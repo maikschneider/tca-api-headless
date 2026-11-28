@@ -1,6 +1,6 @@
 # Publishing the website
 
-Nothing in this repository publishes the site. The `Website` workflow builds and tests it, then uploads `website-dist` (the `/tca-api-headless/` build) as a workflow artifact. Pick one of the options below; each one needs a decision and a settings change by a repository admin.
+**Option A is live:** every push to `main` deploys the tested `/tca-api-headless/` build to GitHub Pages at <https://maikschneider.github.io/tca-api-headless/>. The `Website` workflow builds and tests the site, uploads `website-dist` (the `/tca-api-headless/` build) as a workflow artifact and, outside pull requests, as the Pages artifact that the `deploy` job publishes from `main`. Options B and C stay documented for a later move.
 
 The build output is plain static files: `index.html` per route, `404.html`, `.nojekyll`, `sitemap.xml`, assets under `_astro/`, downloads under `files/`, recorded JSON under `proofs/` and the OpenAPI documents under `contracts/`. No server code runs. Two variables decide where it works:
 
@@ -13,45 +13,25 @@ The build output is plain static files: `index.html` per route, `404.html`, `.no
 
 ## Before any option
 
-- [ ] Replace the placeholder text of Imprint and Privacy (pages 2008 and 2018, both languages) in the TYPO3 content, then `ddev website-export` and commit `website/typo3/`.
-- [ ] Decide the origin: `maikschneider.github.io/tca-api-headless/` or a custom domain.
-- [ ] Decide when to deploy: every push to `main` (the `if:` below) or manual runs only (the variant after it). The `Website` workflow already has a `workflow_dispatch` trigger.
+- [x] Imprint and Privacy (pages 2008 and 2018, both languages) hold the real text in the TYPO3 content. Change them in TYPO3, then `ddev website-export` and commit `website/typo3/`. The privacy text states that the site loads nothing from other origins; re-check it when adding fonts, embeds or analytics.
+- [x] Origin: `maikschneider.github.io/tca-api-headless/`.
+- [x] Deploy on every push to `main`. The `Website` workflow also has a `workflow_dispatch` trigger.
 
-## Option A: GitHub Pages, project page
+## Option A: GitHub Pages, project page (live)
 
 URL: `https://maikschneider.github.io/tca-api-headless/`. There is no `maikschneider.github.io` user site, so nothing redirects the project page to another domain.
 
-1. **Settings → Pages → Build and deployment → Source: GitHub Actions.** This creates the `github-pages` environment; no branch is needed.
-2. Add a deploy job to `.github/workflows/website.yml`. It reuses the tested, extracted project build:
+Setup, as done:
 
-    ```yaml
-    # in the existing website job, after "Check the Composer dist exclusion":
-          - uses: actions/upload-pages-artifact@v5
-            if: github.event_name != 'pull_request'
-            with:
-              path: var/website/project
+1. Pages source *GitHub Actions* (`gh api -X POST repos/maikschneider/tca-api-headless/pages -f build_type=workflow`). This creates the `github-pages` environment; no branch is needed.
+2. The `website` job of `.github/workflows/website.yml` uploads the tested, extracted project build with `actions/upload-pages-artifact@v5` (`path: var/website/project`, not in pull requests). The `deploy` job runs `actions/deploy-pages@v5` for pushes to `main` (`if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'`), with job-level `pages: write` and `id-token: write` and the `github-pages` environment. The workflow keeps `permissions: contents: read` at the top. The Pages artifact leaves out dotfiles such as `.nojekyll`; an Actions deployment runs no Jekyll, so it isn't needed.
+3. Environment `github-pages` → deployment branches: `main` only.
 
-      # a second job, next to `website:`
-      deploy:
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        needs: website
-        runs-on: ubuntu-24.04
-        permissions:
-          pages: write
-          id-token: write
-        environment:
-          name: github-pages
-          url: ${{ steps.deployment.outputs.page_url }}
-        steps:
-          - id: deployment
-            uses: actions/deploy-pages@v5
-    ```
+For manual publishing only, change the `if:` of the deploy job to `github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'` and start it with **Actions → Website → Run workflow** on `main`.
 
-    The workflow keeps `permissions: contents: read` at the top; the job-level permissions above are the only extra rights. The `if:` of the deploy job publishes every push to `main`. For manual publishing only, use `if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'` instead and start it with **Actions → Website → Run workflow** on `main`.
-3. Merge, then check the run's `deploy` job and open the URL. `/tca-api-headless/nope/` must answer with the site's 404 page.
-4. Optional: **Settings → Environments → github-pages → Deployment branches: `main` only.**
+Rollback: re-run **all jobs** of an older successful run that deployed: a `main` push, or with manual-only publishing a `workflow_dispatch` run (a re-run keeps its original event). It rebuilds that revision from its own fixture and deploys it. Re-running just the `deploy` job needs that run's Pages artifact (`retention-days`, default 1 day). GitHub allows re-runs for 30 days; for older revisions, revert the change in a new commit on `main`, which push-triggered publishing deploys and manual-only publishing deploys after **Run workflow** on `main`.
 
-Rollback: re-run **all jobs** of an older successful run that deployed: a `main` push, or with manual-only publishing a `workflow_dispatch` run (a re-run keeps its original event). It rebuilds that revision from its own fixture and deploys it. Re-running just the `deploy` job needs that run's Pages artifact (`retention-days`, default 1 day). GitHub allows re-runs for 30 days; for older revisions, revert the change in a new commit on `main`, which push-triggered publishing deploys and manual-only publishing deploys after **Run workflow** on `main`. To take the site down, set the Pages source to *None*.
+Take the site down: `gh api -X DELETE repos/maikschneider/tca-api-headless/pages` (Settings → Pages → *Unpublish site*). Turning it on again is step 1 plus a new run on `main`.
 
 ## Option B: GitHub Pages with a custom domain
 

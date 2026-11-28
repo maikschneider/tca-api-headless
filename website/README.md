@@ -65,7 +65,7 @@ After an intentional API contract change run `bun run types`, review both genera
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `TYPO3_BASE_URL` | `http://tca-api-headless-website.ddev.site` | Origin of the dedicated content instance |
-| `WEBSITE_SITE` | `https://maikschneider.github.io` | Future public origin, used for absolute SEO URLs; not a deployment |
+| `WEBSITE_SITE` | `https://maikschneider.github.io` | Public origin, used for absolute SEO URLs |
 | `WEBSITE_BASE` | `/tca-api-headless/` | Static deployment base; `/` also supported |
 | `WEBSITE_API` | live | `replay` uses the ignored recordings/files from the last live build |
 | `WEBSITE_DIST` | `dist` | Directory served/tested by the static-only smoke server |
@@ -94,7 +94,7 @@ Smoke opens **every** route in both languages with JS disabled, follows internal
 
 On the project build, `bun run budget` checks the home page weight (HTML ≤ 60 KB and JS ≤ 5 KB gzipped, at most two font files ≤ 120 KB), and `bun run lighthouse` runs Lighthouse mobile three times on `/`, `/de/`, `/features/regions/` and `/contract/` and asserts ≥ 95 in every category, CLS ≤ 0.01, LCP ≤ 2 s and TBT ≤ 50 ms (set `CHROME_PATH` to a Chromium). `bunx impeccable@4.11.1 detect ../var/website/project` runs the design detector; CI reports its findings without failing.
 
-The Actions workflow restores a fresh instance, verifies two restore/export round trips (tracked **and new** files), builds and tests both bases, and uploads `website-dist.tar.gz`. Extract it into a static host's document root configured for the chosen base and `404.html`; no Node/PHP backend is needed. **No deployment or hosting configuration is included**; [HOSTING.md](HOSTING.md) lists the publishing options with exact steps. Legal copy is still placeholder text.
+The Actions workflow restores a fresh instance, verifies two restore/export round trips (tracked **and new** files), builds and tests both bases, and uploads `website-dist.tar.gz`. Extract it into a static host's document root configured for the chosen base and `404.html`; no Node/PHP backend is needed. On every push to `main`, the `deploy` job publishes the tested `/tca-api-headless/` build to GitHub Pages: <https://maikschneider.github.io/tca-api-headless/>. [HOSTING.md](HOSTING.md) describes the setup, rollback and the other publishing options.
 
 `website/` is excluded from Composer dist and from TER packages built with `TYPO3_EXCLUDE_FROM_PACKAGING` pointing to this repository's `packaging_exclude.php`, not from source checkouts. Tailor does not discover that custom file automatically. The existing demo can be checked independently with `cd demo && bun install && bun run check && bun run build`.
 
