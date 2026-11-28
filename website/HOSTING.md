@@ -24,14 +24,14 @@ URL: `https://maikschneider.github.io/tca-api-headless/`. There is no `maikschne
 Setup, as done:
 
 1. Pages source *GitHub Actions* (`gh api -X POST repos/maikschneider/tca-api-headless/pages -f build_type=workflow`). This creates the `github-pages` environment; no branch is needed.
-2. The `website` job of `.github/workflows/website.yml` uploads the tested, extracted project build with `actions/upload-pages-artifact@v5` (`path: var/website/project`, not in pull requests). The `deploy` job runs `actions/deploy-pages@v5` for pushes to `main` (`if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'`), with job-level `pages: write` and `id-token: write` and the `github-pages` environment. The workflow keeps `permissions: contents: read` at the top. The Pages artifact leaves out dotfiles such as `.nojekyll`; an Actions deployment runs no Jekyll, so it isn't needed.
+2. The `website` job of `.github/workflows/website.yml` uploads the tested, extracted project build with `actions/upload-pages-artifact@v5` (`path: var/website/project`, not in pull requests). The `deploy` job runs `actions/deploy-pages@v5` for pushes to `main` (`if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'`), with job-level `pages: write` and `id-token: write`, the `github-pages` environment and the `pages` concurrency group (one deployment at a time, none cancelled). The workflow keeps `permissions: contents: read` at the top. The Pages artifact leaves out dotfiles such as `.nojekyll`; an Actions deployment runs no Jekyll, so it isn't needed.
 3. Environment `github-pages` → deployment branches: `main` only.
 
 For manual publishing only, change the `if:` of the deploy job to `github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'` and start it with **Actions → Website → Run workflow** on `main`.
 
 Rollback: re-run **all jobs** of an older successful run that deployed: a `main` push, or with manual-only publishing a `workflow_dispatch` run (a re-run keeps its original event). It rebuilds that revision from its own fixture and deploys it. Re-running just the `deploy` job needs that run's Pages artifact (`retention-days`, default 1 day). GitHub allows re-runs for 30 days; for older revisions, revert the change in a new commit on `main`, which push-triggered publishing deploys and manual-only publishing deploys after **Run workflow** on `main`.
 
-Take the site down: `gh api -X DELETE repos/maikschneider/tca-api-headless/pages` (Settings → Pages → *Unpublish site*). Turning it on again is step 1 plus a new run on `main`.
+Take the site down: `gh api -X DELETE repos/maikschneider/tca-api-headless/pages`. This removes the Pages configuration, so later `main` runs can't republish the site. Settings → Pages → *Unpublish site* only removes the current deployment; the next push to `main` publishes again. Turning it on again is step 1 plus a new run on `main`.
 
 ## Option B: GitHub Pages with a custom domain
 
