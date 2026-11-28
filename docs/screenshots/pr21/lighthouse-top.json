@@ -1,0 +1,301 @@
+[
+  {
+    "path": "/tca-api-headless/",
+    "runs": 3,
+    "scores": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 122.5,
+    "medianLcp": 890.80495
+  },
+  {
+    "path": "/tca-api-headless/quick-start/",
+    "runs": 3,
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 91.49999999999989,
+    "medianLcp": 796.8879
+  },
+  {
+    "path": "/tca-api-headless/features/",
+    "runs": 3,
+    "scores": {
+      "performance": 98,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 117.99999999999989,
+    "medianLcp": 2029.6144999999997
+  },
+  {
+    "path": "/tca-api-headless/features/regions/",
+    "runs": 3,
+    "scores": {
+      "performance": 98,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 132.0000000000001,
+    "medianLcp": 1876.883680389949
+  },
+  {
+    "path": "/tca-api-headless/features/content/",
+    "runs": 3,
+    "scores": {
+      "performance": 97,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 176,
+    "medianLcp": 2100.8261
+  },
+  {
+    "path": "/tca-api-headless/features/navigation/",
+    "runs": 3,
+    "scores": {
+      "performance": 98,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 140.0000000000001,
+    "medianLcp": 1801.4611
+  },
+  {
+    "path": "/tca-api-headless/features/routing-seo/",
+    "runs": 3,
+    "scores": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 111,
+    "medianLcp": 1801.6694
+  },
+  {
+    "path": "/tca-api-headless/features/translations/",
+    "runs": 3,
+    "scores": {
+      "performance": 98,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 146.0000000000001,
+    "medianLcp": 1727.9226
+  },
+  {
+    "path": "/tca-api-headless/features/links/",
+    "runs": 3,
+    "scores": {
+      "performance": 97,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 157.0000000000001,
+    "medianLcp": 2027.0798
+  },
+  {
+    "path": "/tca-api-headless/contract/",
+    "runs": 3,
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 53.5,
+    "medianLcp": 795.1731
+  },
+  {
+    "path": "/tca-api-headless/specimen/",
+    "runs": 3,
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 42,
+    "medianLcp": 793.35265
+  },
+  {
+    "path": "/tca-api-headless/extensions/",
+    "runs": 3,
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 76,
+    "medianLcp": 836.35885
+  },
+  {
+    "path": "/tca-api-headless/sitemap/",
+    "runs": 3,
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 27.999999999999943,
+    "medianLcp": 797.27775
+  },
+  {
+    "path": "/tca-api-headless/colophon/",
+    "runs": 3,
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 37.99999999999994,
+    "medianLcp": 791.6998
+  },
+  {
+    "path": "/tca-api-headless/de/",
+    "runs": 3,
+    "scores": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 123,
+    "medianLcp": 883.4429
+  },
+  {
+    "path": "/tca-api-headless/de/schnellstart/",
+    "runs": 3,
+    "scores": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 102,
+    "medianLcp": 842.5610635363056
+  },
+  {
+    "path": "/tca-api-headless/de/funktionen/",
+    "runs": 3,
+    "scores": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 93.00000000000011,
+    "medianLcp": 2085
+  },
+  {
+    "path": "/tca-api-headless/de/vertrag/",
+    "runs": 3,
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 78,
+    "medianLcp": 799.697
+  },
+  {
+    "path": "/tca-api-headless/de/muster/",
+    "runs": 3,
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 23.000000000000057,
+    "medianLcp": 793.70705
+  },
+  {
+    "path": "/tca-api-headless/de/erweiterungen/",
+    "runs": 3,
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 72.49999999999994,
+    "medianLcp": 795.35795
+  },
+  {
+    "path": "/tca-api-headless/de/sitemap/",
+    "runs": 3,
+    "scores": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 115.5,
+    "medianLcp": 796.5094
+  },
+  {
+    "path": "/tca-api-headless/kettenblatt/",
+    "runs": 3,
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 22,
+    "medianLcp": 1576.2437
+  },
+  {
+    "path": "/tca-api-headless/kettenblatt/de/",
+    "runs": 3,
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    "maxCls": 0,
+    "medianTbt": 14,
+    "medianLcp": 795.31835
+  }
+]
