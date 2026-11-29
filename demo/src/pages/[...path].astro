@@ -1,7 +1,7 @@
 ---
 import { blocks } from '../components/blocks';
 import Layout from '../layouts/Layout.astro';
-import { loadPage, route, sessionCookie } from '../lib/api';
+import { demoHref, loadPage, route, sessionCookie } from '../lib/api';
 
 // Rendered per request, never prerendered: what the API returns depends on the
 // visitor's TYPO3 session, so a response with a session is private.
@@ -15,6 +15,10 @@ Astro.response.headers.set('Vary', 'Cookie');
 Astro.response.headers.set('Cache-Control', session === undefined ? 'public, max-age=60' : 'private, no-store');
 if (loaded === null) {
   return new Response('Not found', { status: 404, headers: Astro.response.headers });
+}
+if ('url' in loaded) {
+  Astro.response.headers.set('Location', demoHref(loaded.url));
+  return new Response(null, { status: loaded.status, headers: Astro.response.headers });
 }
 const { page, navigation } = loaded;
 ---

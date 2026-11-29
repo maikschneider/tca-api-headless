@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MaikSchneider\TcaApiHeadless\Routing;
+
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Message\UriInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use TYPO3\CMS\Core\Http\Response;
+use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Redirects\Http\Middleware\RedirectHandler;
+
+/**
+ * The redirect EXT:redirects answers a frontend URL with. Its own middleware
+ * decides, so source host and path, regular expressions, schedule, target
+ * resolution and hit counting are the frontend's. Without EXT:redirects there
+ * is none.
+ */
+final readonly class PathRedirect
+{
+    /**
+     * @return array{url: string, statusCode: int}|null
+     */
+    public function find(UriInterface $uri, ServerRequestInterface $request): ?array
+    {
+        if (!ExtensionManagementUtility::isLoaded('redirects')) {
+            return null;
+        }
+
+        $noRedirect = new Response();
+        $fallback = new class($noRedirect) implements RequestHandlerInterface {
+            public function __construct(private readonly ResponseInterface $response)
+            {
+            }
+
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                return $this->response;
+            }
+        };
+        // Query parameters of the API request would be kept by redirects that keep query parameters.
+        $frontendRequest = $request->withUri($uri)->withQueryParams([]);
+        $response = GeneralUtility::makeInstance(RedirectHandler::class)->process($frontendRequest, $fallback);
+        if ($response === $noRedirect || !$response->hasHeader('location')) {
+            return null;
+        }
+
+        return ['url' => (string)$this->absolute(new Uri($response->getHeaderLine('location')), $uri), 'statusCode' => $response->getStatusCode()];
+    }
+
+    /**
+     * EXT:redirects completes a relative target with the host only.
+     */
+    private function absolute(UriInterface $target, UriInterface $uri): UriInterface
+    {
+        if ($target->getScheme() !== '') {
+            return $target;
+        }
+        $target = $target->withScheme($uri->getScheme());
+        if ($target->getHost() === '' || $target->getHost() === $uri->getHost()) {
+            $target = $target->withHost($uri->getHost())->withPort($uri->getPort());
+        }
+
+        return $target;
+    }
+}

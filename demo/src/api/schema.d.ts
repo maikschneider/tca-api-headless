@@ -32,7 +32,7 @@ export interface paths {
         };
         /**
          * Look up a page by its path
-         * @description Resolves the path like the frontend in the request language. An unknown path answers an empty collection.
+         * @description Resolves the path like the frontend in the request language. An unknown path answers an empty collection. A redirect of EXT:redirects for the path comes first: the collection is then empty and carries the redirect.
          */
         get: operations["listHeadless_pages"];
         put?: never;
@@ -424,6 +424,8 @@ export interface components {
             regions: {
                 [key: string]: (components["schemas"]["HeadlessContentRead"] | components["schemas"]["HeadlessContentFallbackRead"])[];
             };
+            /** @description Only on shortcut pages (doktype 4): the page the frontend redirects to, or null when this site does not deliver it. */
+            shortcut?: components["schemas"]["HeadlessPagesShortcut"] | null;
         };
         HeadlessPagesCollection: {
             "@context"?: string;
@@ -453,6 +455,7 @@ export interface components {
                     required?: boolean;
                 }[];
             };
+            redirect?: components["schemas"]["HeadlessPagesRedirect"];
         };
         /** @description Rich text as Portable Text, see https://www.portabletext.org/specification/ */
         PortableText: components["schemas"]["PortableTextBlock"][];
@@ -573,12 +576,31 @@ export interface components {
             /** @description uid of the page in the default language. */
             uid: number;
         };
+        /** @description The redirect of EXT:redirects for the path. */
+        HeadlessPagesRedirect: {
+            /**
+             * Format: uri
+             * @description Absolute URL of the redirect target.
+             */
+            url: string;
+            /** @description HTTP status code of the redirect, e.g. 301. */
+            statusCode: number;
+        };
         /** @description A content type the site allows without its columns. */
         HeadlessContentFallbackRead: {
             uid: number;
             /** @enum {string} */
             CType: "div" | "menu_pages";
             header: string;
+        };
+        HeadlessPagesShortcut: {
+            /** @description uid of the target page in the default language. */
+            uid: number;
+            /**
+             * Format: uri
+             * @description Absolute URL of the target page in the request language.
+             */
+            url: string;
         };
     };
     responses: never;
@@ -619,7 +641,9 @@ export type HeadlessPagesLanguage = components['schemas']['HeadlessPagesLanguage
 export type HeadlessLink = components['schemas']['HeadlessLink'];
 export type HeadlessPagesMeta = components['schemas']['HeadlessPagesMeta'];
 export type HeadlessPagesLookup = components['schemas']['HeadlessPagesLookup'];
+export type HeadlessPagesRedirect = components['schemas']['HeadlessPagesRedirect'];
 export type HeadlessContentFallbackRead = components['schemas']['HeadlessContentFallbackRead'];
+export type HeadlessPagesShortcut = components['schemas']['HeadlessPagesShortcut'];
 export type $defs = Record<string, never>;
 export interface operations {
     showHeadless_navigation: {

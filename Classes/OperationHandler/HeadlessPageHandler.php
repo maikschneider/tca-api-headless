@@ -10,32 +10,27 @@ use MaikSchneider\TcaApi\OperationHandler\GetItemHandler;
 use MaikSchneider\TcaApi\OperationHandler\OperationHandlerInterface;
 use MaikSchneider\TcaApi\Serializer\HydraResponseBuilder;
 use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
-use MaikSchneider\TcaApiHeadless\Composition\PageVisibility;
+use MaikSchneider\TcaApiHeadless\Composition\PageDelivery;
 use MaikSchneider\TcaApiHeadless\EventListener\BuildNavigationTree;
 use MaikSchneider\TcaApiHeadless\Navigation\NavigationDepth;
+use MaikSchneider\TcaApiHeadless\Routing\PathRedirect;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TYPO3\CMS\Core\Exception\SiteNotFoundException;
+use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Routing\PageArguments;
 use TYPO3\CMS\Core\Routing\RouteNotFoundException;
 use TYPO3\CMS\Core\Routing\SiteRouteResult;
 use TYPO3\CMS\Core\Site\Entity\Site;
-use TYPO3\CMS\Core\Site\Entity\SiteInterface;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
-use TYPO3\CMS\Core\Site\SiteFinder;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
-use TYPO3\CMS\Core\Utility\RootlineUtility;
 
 /**
- * Serves the page resources of the add-on: a page is only delivered by the site
- * whose page tree it belongs to, and only like the frontend would: to the
- * frontend user groups of the page and of the ancestors that extend to
- * subpages, and not below a hidden or scheduled ancestor that extends to
- * subpages. Otherwise it answers like a missing record.
+ * Serves the page resources of the add-on: a page is only delivered as
+ * PageDelivery allows; otherwise it answers like a missing record.
  *
  * The page collection is no listing but the lookup of one page by its path,
  * resolved by the site router like a frontend request in the request language.
+ * As in the frontend, a redirect of EXT:redirects for the path comes first.
  */
 final readonly class HeadlessPageHandler implements OperationHandlerInterface
 {
@@ -48,8 +43,8 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         private HydraResponseBuilder $hydraResponseBuilder,
         private DataRepository $dataRepository,
         private ResourceSerializer $serializer,
-        private SiteFinder $siteFinder,
-        private PageVisibility $pageVisibility,
+        private PageDelivery $pageDelivery,
+        private PathRedirect $pathRedirect,
     ) {
     }
 
@@ -72,7 +67,7 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
             return $this->hydraResponseBuilder->buildError(400, 'The query parameter "depth" must be a positive integer.', 'Bad Request');
         }
 
-        if (!$this->isDeliverable((int)$request->getAttribute('tca_api.uid'), $request)) {
+        if (!$this->pageDelivery->isDeliverable((int)$request->getAttribute('tca_api.uid'), $request)) {
             return $this->hydraResponseBuilder->buildError(404, 'Resource not found', 'Not Found');
         }
 
@@ -85,8 +80,9 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
     }
 
     /**
-     * A collection of the page at the given path, or an empty one. Without a path
-     * there is nothing to look up: pages are never enumerated.
+     * A collection of the page at the given path, or an empty one carrying the
+     * redirect for the path. Without a path there is nothing to look up: pages
+     * are never enumerated.
      */
     private function lookUp(ServerRequestInterface $request, ApiDefinition $config): ResponseInterface
     {
@@ -96,24 +92,54 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         }
 
         $baseUrl = (string)$request->getAttribute('tca_api.api_prefix', '/_api') . '/' . $config->resourceName;
+        $tail = ltrim(trim($path), '/');
+        $uri = $this->frontendUri($tail, $request);
+        $redirect = $uri !== null ? $this->pathRedirect->find($uri, $request) : null;
+        $pageUid = $uri !== null && $redirect === null ? $this->resolvePath($uri, $tail, $request) : null;
         $members = [];
-        $pageUid = $this->resolvePath(trim($path), $request);
-        if ($pageUid !== null && $this->isDeliverable($pageUid, $request)) {
+        if ($pageUid !== null && $this->pageDelivery->isDeliverable($pageUid, $request)) {
             $row = $this->dataRepository->findById($config->table, $pageUid, $config, $request->getAttribute('tca_api.language'));
             if ($row !== null) {
                 $members[] = $this->serializer->serialize($row, $config, $baseUrl, [], ['__request' => $request], operation: 'list');
             }
         }
 
-        return $this->hydraResponseBuilder->buildCollection($members, \count($members), $baseUrl, 1, 1, ['path' => $path]);
+        $response = $this->hydraResponseBuilder->buildCollection($members, \count($members), $baseUrl, 1, 1, ['path' => $path]);
+        if ($redirect === null) {
+            return $response;
+        }
+        $collection = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+
+        return $this->hydraResponseBuilder->buildItem([...$collection, 'redirect' => $redirect]);
     }
 
     /**
-     * The page the frontend would serve for the path below the base of the
-     * request language, route enhancers included. The router ignores
-     * visibility; the caller checks it.
+     * The frontend URL of the path below the base of the request language. A
+     * base without a host is served on the host of the request.
      */
-    private function resolvePath(string $path, ServerRequestInterface $request): ?int
+    private function frontendUri(string $tail, ServerRequestInterface $request): ?UriInterface
+    {
+        $language = $request->getAttribute('language');
+        // A query string or fragment is not part of a page path.
+        if (!$language instanceof SiteLanguage || strpbrk($tail, '?#') !== false) {
+            return null;
+        }
+
+        $base = $language->getBase();
+        $uri = $base->withPath(rtrim($base->getPath(), '/') . '/' . $tail);
+        if ($uri->getHost() === '') {
+            $requestUri = $request->getUri();
+            $uri = $uri->withScheme($requestUri->getScheme())->withHost($requestUri->getHost())->withPort($requestUri->getPort());
+        }
+
+        return $uri;
+    }
+
+    /**
+     * The page the frontend would serve at the URL, route enhancers included.
+     * The router ignores visibility; the caller checks it.
+     */
+    private function resolvePath(UriInterface $uri, string $tail, ServerRequestInterface $request): ?int
     {
         $site = $request->getAttribute('site');
         $language = $request->getAttribute('language');
@@ -121,13 +147,6 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
             return null;
         }
 
-        $tail = ltrim($path, '/');
-        // A query string or fragment is not part of a page path.
-        if (strpbrk($tail, '?#') !== false) {
-            return null;
-        }
-        $base = $language->getBase();
-        $uri = $base->withPath(rtrim($base->getPath(), '/') . '/' . $tail);
         // A fresh request: query parameters of the API request (e.g. "id") must not steer the router.
         $routeRequest = new ServerRequest($uri, 'GET');
 
@@ -138,45 +157,5 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         }
 
         return $result instanceof PageArguments ? $result->getPageId() : null;
-    }
-
-    private function isDeliverable(int $pageUid, ServerRequestInterface $request): bool
-    {
-        return $this->belongsToRequestSite($pageUid, $request)
-            && $this->isVisibleThroughAncestors($pageUid);
-    }
-
-    private function belongsToRequestSite(int $pageUid, ServerRequestInterface $request): bool
-    {
-        $site = $request->getAttribute('site');
-        if (!$site instanceof SiteInterface) {
-            return false;
-        }
-
-        try {
-            return $this->siteFinder->getSiteByPageId($pageUid)->getIdentifier() === $site->getIdentifier();
-        } catch (SiteNotFoundException) {
-            return false;
-        }
-    }
-
-    /**
-     * The frontend's inheritance: the page's own groups, and the visibility and
-     * groups of every ancestor that extends to subpages. The page's own
-     * visibility is checked by the read of the definition.
-     */
-    private function isVisibleThroughAncestors(int $pageUid): bool
-    {
-        foreach (GeneralUtility::makeInstance(RootlineUtility::class, $pageUid)->get() as $page) {
-            if ((int)$page['uid'] === $pageUid) {
-                if (!$this->pageVisibility->isGranted($page)) {
-                    return false;
-                }
-            } elseif (($page['extendToSubpages'] ?? false) && !$this->pageVisibility->isVisible($page)) {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

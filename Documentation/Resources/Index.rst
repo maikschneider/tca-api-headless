@@ -69,8 +69,9 @@ Pages
         }
     }
 
-A page of another site, a page of another doktype (for example a folder) and a
-missing page answer with the same ``404 Not Found``.
+A page of another site, a page of another doktype (for example a folder or a
+mount point) and a missing page answer with the same ``404 Not Found``. A
+shortcut page also tells where it leads, see `Shortcut pages`_.
 
 Page by path
 ------------
@@ -112,6 +113,45 @@ A path without a page, or with a page the request may not see (see above, and
 login-protected pages below), returns an empty collection. Without a ``path``
 (missing, empty or not a single string) the request answers with
 ``400 Bad Request``: pages are never listed.
+
+..  _resources-redirects:
+
+Redirects
+~~~~~~~~~
+
+With EXT:redirects installed, the lookup first asks it for a redirect of the
+path, like the frontend does before it resolves a page: a redirect wins over a
+page at the same path. The collection is then empty and carries ``redirect``
+(schema ``HeadlessPagesRedirect``) with the absolute target ``url`` and the
+``statusCode`` the frontend would send.
+
+EXT:redirects matches the frontend URL of the path, that is the base of the
+request language plus ``path`` (``/de/alt`` for
+``GET /de/_api/headless_pages?path=/alt``), against the source host and path
+of its records, flat or as a regular expression, and applies their schedule,
+their targets (pages linked in the request language) and their hit counter
+like for a frontend request. A redirect that leads to the path itself is
+ignored. Without EXT:redirects, responses and the OpenAPI document have no
+``redirect``.
+
+..  code-block:: json
+    :caption: GET /_api/headless_pages?path=/old-about
+
+    {
+        "@context": "http://www.w3.org/ns/hydra/context.jsonld",
+        "@type": "hydra:Collection",
+        "@id": "/_api/headless_pages",
+        "hydra:totalItems": 0,
+        "hydra:member": [],
+        "hydra:view": {
+            "@type": "hydra:PartialCollectionView",
+            "hydra:first": "/_api/headless_pages?path=%2Fold-about&page=1",
+            "hydra:last": "/_api/headless_pages?path=%2Fold-about&page=0",
+            "hydra:previous": null,
+            "hydra:next": null
+        },
+        "redirect": {"url": "https://example.org/about", "statusCode": 301}
+    }
 
 SEO fields and meta
 -------------------
@@ -191,6 +231,37 @@ follows the frontend like a rootline menu (``special = rootline``) with
 The trail is built from the rootline the page request reads anyway, so a deep
 page costs no extra query per level. Only the URL of an untranslated page in a
 language that falls back to the default language costs one query.
+
+..  _resources-shortcut-pages:
+
+Shortcut pages
+--------------
+
+A shortcut page (doktype 4) is delivered with its own fields and content, plus
+``shortcut`` (schema ``HeadlessPagesShortcut``): the ``uid`` and the absolute
+``url`` in the request language of the page the frontend redirects to. It is
+resolved like in the frontend, for every :guilabel:`Shortcut mode`: the
+selected page, the first visible subpage, the parent page, and, on TYPO3 13.4,
+a random subpage, picked anew per request (TYPO3 14 removed this mode and
+takes the first subpage). A shortcut to another shortcut is followed.
+
+``shortcut`` is ``null`` when the frontend has no target or the requesting site
+doesn't deliver it: a hidden or scheduled page, a page the visitor's groups may
+not see, a page that isn't available in the request language, a page of
+another site, or shortcuts that lead to each other. Other pages have no
+``shortcut``.
+
+..  code-block:: json
+    :caption: GET /de/_api/headless_pages/1501 (excerpt)
+
+    {
+        "uid": 1501,
+        "title": "Zur Seite",
+        "shortcut": {"uid": 1510, "url": "https://example.org/de/verknuepfungen/ziel"}
+    }
+
+Mount points (doktype 7) are not supported: they answer with
+``404 Not Found`` like other doktypes.
 
 Regions
 -------

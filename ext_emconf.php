@@ -17,6 +17,8 @@ $EM_CONF[$_EXTKEY] = [
             'tca_api' => '2.4.0-2.99.99',
         ],
         'conflicts' => [],
-        'suggests' => [],
+        'suggests' => [
+            'redirects' => '13.4.0-14.99.99',
+        ],
     ],
 ];

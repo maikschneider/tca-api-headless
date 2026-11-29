@@ -68,7 +68,14 @@ Shapes
     *   -   ``HeadlessPagesCollection``
         -   The path lookup (``GET /_api/headless_pages?path=``): ``path`` is a
             required query parameter, ``hydra:member`` holds at most one
-            ``HeadlessPagesLookup`` (``@type``, ``@id``, ``uid``).
+            ``HeadlessPagesLookup`` (``@type``, ``@id``, ``uid``). With
+            EXT:redirects it may carry ``redirect``
+            (``HeadlessPagesRedirect``: ``url``, ``statusCode``) instead, see
+            :ref:`resources-redirects`.
+    *   -   ``HeadlessPagesShortcut``
+        -   ``shortcut`` of shortcut pages: ``uid`` and absolute ``url`` of the
+            target, or ``null``. Other pages have no ``shortcut``, see
+            :ref:`resources-shortcut-pages`.
     *   -   ``HeadlessNavigationRead``
         -   A navigation entry with required ``uid``, ``url`` (absolute) and
             ``children``, which are navigation entries themselves.
