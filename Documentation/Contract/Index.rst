@@ -34,13 +34,18 @@ Shapes
         -   Shape
     *   -   ``HeadlessPagesRead``
         -   A page (``GET /_api/headless_pages/{uid}``): its columns plus the
-            required ``breadcrumbs``, ``meta`` and ``regions``.
+            required ``breadcrumbs``, ``languages``, ``meta`` and ``regions``.
     *   -   ``HeadlessPagesBreadcrumb``
         -   One page of the trail: ``uid``, ``title``, ``nav_title``, ``url``
             (absolute) and ``doktype``, see :ref:`resources-breadcrumbs`.
+    *   -   ``HeadlessPagesLanguage``
+        -   The page in one site language: ``languageId``, ``locale``,
+            ``hreflang``, ``title``, ``url`` (absolute or ``null``),
+            ``available`` and ``active``, see :ref:`resources-languages`.
     *   -   ``HeadlessPagesMeta``
-        -   ``robots`` (enum), ``canonical`` (absolute URL or ``null``) and
-            ``schema`` (schema.org ``WebPage``), see :ref:`resources`.
+        -   ``robots`` (enum), ``canonical`` (absolute URL or ``null``),
+            ``schema`` (schema.org ``WebPage``) and ``alternates`` (hreflang),
+            see :ref:`resources`.
     *   -   ``regions``
         -   An object of region names, each an array of content elements:
             ``HeadlessContentRead``, or ``HeadlessContentFallbackRead`` when the

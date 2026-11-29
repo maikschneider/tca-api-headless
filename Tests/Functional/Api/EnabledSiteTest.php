@@ -35,6 +35,13 @@ final class EnabledSiteTest extends AbstractApiTestCase
                 ['uid' => 1, 'title' => 'Home', 'nav_title' => '', 'url' => 'http://localhost/', 'doktype' => 1],
                 ['uid' => 2, 'title' => 'About', 'nav_title' => 'About us', 'url' => 'http://localhost/about', 'doktype' => 1],
             ],
+            'languages' => [
+                ['languageId' => 0, 'locale' => 'en-US', 'hreflang' => 'en-US', 'title' => 'English', 'url' => 'http://localhost/about', 'available' => true, 'active' => true],
+                ['languageId' => 1, 'locale' => 'de-DE', 'hreflang' => 'de-DE', 'title' => 'German', 'url' => 'http://localhost/de/ueber-uns', 'available' => true, 'active' => false],
+                ['languageId' => 2, 'locale' => 'fr-FR', 'hreflang' => 'fr-FR', 'title' => 'French', 'url' => null, 'available' => false, 'active' => false],
+                ['languageId' => 3, 'locale' => 'es-ES', 'hreflang' => 'es-ES', 'title' => 'Spanish', 'url' => 'http://localhost/es/about', 'available' => true, 'active' => false],
+                ['languageId' => 4, 'locale' => 'it-IT', 'hreflang' => 'it-IT', 'title' => 'Italian', 'url' => 'http://localhost/it/about', 'available' => true, 'active' => false],
+            ],
             'meta' => [
                 'robots' => 'index,follow',
                 'canonical' => 'http://localhost/about',
@@ -44,6 +51,11 @@ final class EnabledSiteTest extends AbstractApiTestCase
                     'url' => 'http://localhost/about',
                     'name' => 'About',
                     'inLanguage' => 'en-US',
+                ],
+                'alternates' => [
+                    ['hreflang' => 'en-US', 'href' => 'http://localhost/about'],
+                    ['hreflang' => 'de-DE', 'href' => 'http://localhost/de/ueber-uns'],
+                    ['hreflang' => 'x-default', 'href' => 'http://localhost/about'],
                 ],
             ],
             'regions' => [],

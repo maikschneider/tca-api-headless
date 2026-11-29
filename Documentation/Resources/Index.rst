@@ -13,8 +13,8 @@ Pages
 
 ``GET /_api/headless_pages/{uid}``
     A standard page, link or shortcut (doktype 1, 3 or 4) of the requesting
-    site, with its SEO fields, its meta, its breadcrumb trail and its content
-    elements grouped by region.
+    site, with its SEO fields, its meta, its breadcrumb trail, its language
+    versions and its content elements grouped by region.
 
 ..  code-block:: json
     :caption: GET /_api/headless_pages/4
@@ -37,6 +37,10 @@ Pages
             {"uid": 1, "title": "Home", "nav_title": "", "url": "https://example.org/", "doktype": 1},
             {"uid": 4, "title": "Composed", "nav_title": "", "url": "https://example.org/composed", "doktype": 1}
         ],
+        "languages": [
+            {"languageId": 0, "locale": "en-US", "hreflang": "en-US", "title": "English", "url": "https://example.org/composed", "available": true, "active": true},
+            {"languageId": 1, "locale": "de-DE", "hreflang": "de-DE", "title": "German", "url": "https://example.org/de/zusammengesetzt", "available": true, "active": false}
+        ],
         "meta": {
             "robots": "index,follow",
             "canonical": "https://example.org/composed",
@@ -47,7 +51,12 @@ Pages
                 "name": "Composed",
                 "inLanguage": "en-US",
                 "description": "A composed page"
-            }
+            },
+            "alternates": [
+                {"hreflang": "en-US", "href": "https://example.org/composed"},
+                {"hreflang": "de-DE", "href": "https://example.org/de/zusammengesetzt"},
+                {"hreflang": "x-default", "href": "https://example.org/composed"}
+            ]
         },
         "regions": {
             "main": [
@@ -130,6 +139,35 @@ has an absolute ``publicUrl``.
     A schema.org ``WebPage`` as JSON-LD: ``url`` (the canonical URL, or the
     page URL without one), ``name`` (``seo_title`` or ``title``),
     ``inLanguage`` and, if set, ``description``.
+
+``alternates``
+    The hreflang alternates, ``[{hreflang, href}]``, as the frontend renders
+    them with EXT:seo: the :ref:`language versions <resources-languages>` that
+    are translated (and the default language), without those that have a
+    ``canonical_link`` of their own, plus ``x-default`` for the default
+    language. A page with ``no_index`` or with a single alternate has none.
+
+..  _resources-languages:
+
+Language versions
+-----------------
+
+``languages`` lists the page in every enabled language of the site, for a
+language switcher (schema ``HeadlessPagesLanguage``): ``languageId``,
+``locale``, ``hreflang`` and ``title`` of the site language, the absolute
+``url`` of the page in that language, ``available`` and ``active`` (the request
+language).
+
+A version is ``available`` where the frontend serves the page in that
+language, like its language menu: translated, or falling back along the
+language's ``fallbacks``. So an untranslated page is available in a language
+with ``fallbackType: fallback`` or with ``free`` and fallbacks, but not with
+``strict`` or ``free`` without them; the page's setting to hide it in the
+default language or when it is not translated applies too. An unavailable
+version has no ``url`` (``null``).
+
+Each version costs about one query; a version that falls back to the default
+language one more for its URL.
 
 ..  _resources-breadcrumbs:
 

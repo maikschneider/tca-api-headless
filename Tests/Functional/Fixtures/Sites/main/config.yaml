@@ -50,5 +50,17 @@ languages:
     fallbacks: '0'
     flag: es
     languageId: 3
+  -
+    title: Italian
+    enabled: true
+    locale: it_IT
+    hreflang: ''
+    base: /it/
+    websiteTitle: ''
+    navigationTitle: Italiano
+    fallbackType: fallback
+    fallbacks: '0'
+    flag: it
+    languageId: 4
 rootPageId: 1
 websiteTitle: ''
