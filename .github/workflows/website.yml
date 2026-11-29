@@ -111,8 +111,30 @@ jobs:
           git archive HEAD > var/website/package.tar
           test "$(tar -tf var/website/package.tar | grep -c '^website/' || true)" = 0
           tar -tf var/website/package.tar | grep '^Classes/Composition/RegionMapper.php$'
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: var/website/project
       - uses: actions/upload-artifact@v4
         with:
           name: website-dist
           path: var/website/website-dist.tar.gz
           retention-days: 14
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: website
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
