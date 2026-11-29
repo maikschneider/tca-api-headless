@@ -135,10 +135,10 @@ export async function prepare(): Promise<void> {
   const shallow = await record('website', 'en', '_api/headless_navigation/2000?depth=1');
   if (flatten(shallow.body as Navigation).some((node) => node.uid === 2003)) throw new Error('Depth boundary fixture is ineffective');
   if (!entries.find((entry) => entry.site === 'website' && entry.page.uid === 2003)?.page.regions.intro) throw new Error('Inherited Feature layout missing');
-  const fallback = entries.find((entry) => entry.site === 'kettenblatt' && entry.language === 'en' && entry.page.uid === 3001)?.page.regions.main.find((content) => content.CType === 'html');
+  const fallback = entries.find((entry) => entry.site === 'kettenblatt' && entry.language === 'en' && entry.page.uid === 3001)?.page.regions.main.find((content) => content.CType === 'menu_subpages');
   if (!fallback || Object.keys(fallback).sort().join() !== 'CType,header,uid') throw new Error('Real fallback shape differs');
   const allTypes = new Set<string>(entries.flatMap((entry) => Object.values(entry.page.regions).flat().map((content) => content.CType)));
-  for (const ctype of ['text', 'textmedia', 'image', 'header', 'bullets', 'table', 'uploads', 'html']) if (!allTypes.has(ctype)) throw new Error(`No fixture for ${ctype}`);
+  for (const ctype of ['text', 'textmedia', 'image', 'header', 'bullets', 'table', 'uploads', 'menu_subpages']) if (!allTypes.has(ctype)) throw new Error(`No fixture for ${ctype}`);
   for (const entry of entries) {
     entry.meta = entries.filter((other) => other.site === entry.site && other.language === entry.language && other.path.startsWith('/meta/')).map(({ page, output }) => ({ title: page.title ?? '', output }));
     entry.alternates = entries.filter((other) => other.site === entry.site && other.page.uid === entry.page.uid).map(({ language, output }) => ({ language, output }));

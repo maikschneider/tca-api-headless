@@ -1,14 +1,14 @@
 ---
-import type { HeadlessContentTextmediaRead, HeadlessContentTextRead } from '../../api/schema';
+import type { HeadlessContentTextmediaRead, HeadlessContentTextpicRead, HeadlessContentTextRead } from '../../api/schema';
 import type { Language } from '../../lib/config';
 import Heading from '../Heading.astro';
 import RichText from '../RichText.astro';
 import Figure from '../Figure.astro';
 
-export type Props = { content: HeadlessContentTextRead | HeadlessContentTextmediaRead; language: Language; region: string };
+export type Props = { content: HeadlessContentTextRead | HeadlessContentTextmediaRead | HeadlessContentTextpicRead; language: Language; region: string };
 
 const { content, language } = Astro.props;
-const assets = content.CType === 'textmedia' ? (content.assets ?? []) : [];
+const assets = content.CType === 'textmedia' ? (content.assets ?? []) : content.CType === 'textpic' ? (content.image ?? []) : [];
 ---
 
 <section class="block block-text">

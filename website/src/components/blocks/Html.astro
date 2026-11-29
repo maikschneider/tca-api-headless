@@ -1,0 +1,13 @@
+---
+import type { HeadlessContentHtmlRead } from '../../api/schema';
+import type { Language } from '../../lib/config';
+
+export type Props = { content: HeadlessContentHtmlRead; language: Language; region: string };
+
+// The API sends the HTML as the editor entered it, so it is rendered as is.
+const { content } = Astro.props;
+---
+
+<section class="block block-html">
+  <Fragment set:html={content.bodytext ?? ''} />
+</section>

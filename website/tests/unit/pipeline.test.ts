@@ -42,7 +42,7 @@ test('both generated contracts and type extraction are honest about fallback', a
   const specimen = await readFile('src/api/kettenblatt.d.ts', 'utf8');
   expect(extractType(product, 'HeadlessTable')).toContain('head: string[]');
   expect(typeName('textmedia')).toBe('HeadlessContentTextmediaRead');
-  expect(typeName('html')).toBe('HeadlessContentFallbackRead');
-  expect(extractType(specimen, typeName('html'))).toContain('CType: "html"');
-  expect(() => extractType(product, typeName('html'))).toThrow('No generated type');
+  expect(typeName('menu_subpages')).toBe('HeadlessContentFallbackRead');
+  expect(extractType(specimen, typeName('menu_subpages'))).toContain('CType: "menu_subpages"');
+  expect(() => extractType(product, typeName('menu_subpages'))).toThrow('No generated type');
 });
