@@ -147,7 +147,7 @@ describe('content types', () => {
   test('a shortcut holds the visible records in the request language', async () => {
     const headers = (shortcut: Json): string[] => shortcut.records.map((record: Json) => record.header);
 
-    expect(headers(await content('', 903))).toEqual(['Listed fallback type', 'Shared text']);
+    expect(headers(await content('', 903))).toEqual(['Listed fallback type', 'Shared text', 'Translated for members']);
     expect(headers(await content('/de', 903))).toEqual(['Geteilter Text']);
     expect(headers((await content('', 904)).records[0])).toEqual(['Inside the inner shortcut']);
   });

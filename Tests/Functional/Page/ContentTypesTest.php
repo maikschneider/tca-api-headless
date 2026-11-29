@@ -78,7 +78,7 @@ final class ContentTypesTest extends AbstractApiTestCase
         $shortcut = $this->content(903);
 
         self::assertSame(
-            [[916, 'div', 'Listed fallback type'], [910, 'text', 'Shared text']],
+            [[916, 'div', 'Listed fallback type'], [910, 'text', 'Shared text'], [922, 'header', 'Translated for members']],
             self::summary($shortcut['records']),
         );
         self::assertSame(['uid' => 916, 'CType' => 'div', 'header' => 'Listed fallback type'], $shortcut['records'][0]);
@@ -90,11 +90,11 @@ final class ContentTypesTest extends AbstractApiTestCase
     public function aShortcutSendsRecordsOfAFrontendUserGroupOnlyToItsMembers(): void
     {
         self::assertSame(
-            [[916, 'div', 'Listed fallback type'], [910, 'text', 'Shared text'], [913, 'header', 'On a members page'], [914, 'header', 'Shared with members'], [918, 'header', 'Below a members section']],
+            [[916, 'div', 'Listed fallback type'], [910, 'text', 'Shared text'], [913, 'header', 'On a members page'], [914, 'header', 'Shared with members'], [918, 'header', 'Below a members section'], [922, 'header', 'Translated for members']],
             self::summary($this->content(903, frontendUser: 1)['records']),
         );
         self::assertSame(
-            [[916, 'div', 'Listed fallback type'], [910, 'text', 'Shared text']],
+            [[916, 'div', 'Listed fallback type'], [910, 'text', 'Shared text'], [922, 'header', 'Translated for members']],
             self::summary($this->content(903, frontendUser: 2)['records']),
         );
     }
@@ -106,6 +106,14 @@ final class ContentTypesTest extends AbstractApiTestCase
 
         self::assertSame([[903, 'shortcut', 'Geteilt']], self::summary($page['regions']['main']));
         self::assertSame([[910, 'text', 'Geteilter Text']], self::summary($page['regions']['main'][0]['records']));
+    }
+
+    #[Test]
+    public function aShortcutLeavesOutRecordsOfAPageWhoseTranslationIsForMembers(): void
+    {
+        $records = $this->page('http://localhost/de/_api/headless_pages/900', 1)['regions']['main'][0]['records'];
+
+        self::assertSame([[910, 'text', 'Geteilter Text'], [922, 'header', 'Übersetzt für Mitglieder']], self::summary($records));
     }
 
     #[Test]

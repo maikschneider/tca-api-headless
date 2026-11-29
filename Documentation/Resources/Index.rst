@@ -328,11 +328,11 @@ A ``shortcut`` element (:guilabel:`Insert records`) sends the content elements
 it references as ``records``, in the order of its :guilabel:`Items` field and
 with the same schemas as the content of a region. They are read like region
 content: in the request language, visible now, granted to the frontend user's
-groups, on a page the visitor may access (also through parent pages that extend
-their restrictions to subpages), and of a content type of the catalog
-or of :confval:`tca-api-headless-fallbackctypes`; other references are left
-out. In a ``free`` language the referenced elements are sent as they are,
-whatever their language.
+groups, on a page the visitor may access in the request language (also through
+parent pages that extend their restrictions to subpages), and of a content
+type of the catalog or of :confval:`tca-api-headless-fallbackctypes`; other
+references are left out. In a ``free`` language the referenced elements are
+sent as they are, whatever their language.
 
 A shortcut doesn't contain itself or a shortcut it is part of, and shortcuts
 nest three levels deep: a shortcut below that has empty ``records``. All

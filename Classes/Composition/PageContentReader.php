@@ -158,7 +158,8 @@ final readonly class PageContentReader
         }
 
         $pids = array_values(array_diff(array_unique(array_map(static fn (array $record): int => (int)$record[0]['pid'], $records)), [$pageUid]));
-        $accessiblePids = [$pageUid, ...$this->pageAccess->filter($pids)];
+        $language = $request->getAttribute('tca_api.language');
+        $accessiblePids = [$pageUid, ...$this->pageAccess->filter($pids, $language instanceof SiteLanguage ? $language->getLanguageId() : 0)];
 
         return array_filter($records, static fn (array $record): bool => \in_array((int)$record[0]['pid'], $accessiblePids, true));
     }
