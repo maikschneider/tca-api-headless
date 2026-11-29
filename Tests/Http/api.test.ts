@@ -146,6 +146,40 @@ describe('breadcrumbs', () => {
   });
 });
 
+describe('languages', () => {
+  test('list the page in every site language with hreflang alternates in meta', async () => {
+    const page = await get('/de/_api/headless_pages/800');
+
+    expect(page.languages.map(({ languageId, url, available, active }: Json) => ({ languageId, url, available, active }))).toEqual([
+      { languageId: 0, url: `${base}/translated`, available: true, active: false },
+      { languageId: 1, url: `${base}/de/uebersetzt`, available: true, active: true },
+      { languageId: 2, url: `${base}/fr/traduit`, available: true, active: false },
+      { languageId: 3, url: `${base}/es/translated`, available: true, active: false },
+      { languageId: 4, url: `${base}/it/tradotto`, available: true, active: false },
+    ]);
+    expect(page.meta.alternates).toEqual([
+      { hreflang: 'en-US', href: `${base}/translated` },
+      { hreflang: 'de-DE', href: `${base}/de/uebersetzt` },
+      { hreflang: 'fr-FR', href: `${base}/fr/traduit` },
+      { hreflang: 'it-IT', href: `${base}/it/tradotto` },
+      { hreflang: 'x-default', href: `${base}/translated` },
+    ]);
+  });
+
+  test('leave out versions the frontend does not serve', async () => {
+    const page = await get('/_api/headless_pages/801');
+
+    expect(page.languages.map(({ url }: Json) => url)).toEqual([
+      `${base}/untranslated`,
+      null,
+      null,
+      `${base}/es/untranslated`,
+      `${base}/it/untranslated`,
+    ]);
+    expect(page.meta.alternates).toEqual([]);
+  });
+});
+
 describe('meta', () => {
   test('canonical falls back to the absolute page URL in the request language', async () => {
     const en = await get('/_api/headless_pages/40');
@@ -155,6 +189,11 @@ describe('meta', () => {
       robots: 'index,follow',
       canonical: `${base}/meta-defaults`,
       schema: { '@context': 'https://schema.org', '@type': 'WebPage', url: `${base}/meta-defaults`, name: 'Meta defaults', inLanguage: 'en-US' },
+      alternates: [
+        { hreflang: 'en-US', href: `${base}/meta-defaults` },
+        { hreflang: 'de-DE', href: `${base}/de/meta-standard` },
+        { hreflang: 'x-default', href: `${base}/meta-defaults` },
+      ],
     });
     expect(de.meta.canonical).toBe(`${base}/de/meta-standard`);
     expect(de.meta.schema.inLanguage).toBe('de-DE');

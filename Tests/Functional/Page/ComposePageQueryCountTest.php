@@ -52,8 +52,10 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
         $counts = $this->queryCounts();
 
         self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
-        // Two of them are the page's own: its og_image and its URL for the canonical.
-        self::assertLessThanOrEqual(12, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        // Nine of them are the page's own: its og_image, its URL for the canonical,
+        // and its version in each site language with the URLs of the two that
+        // fall back to the default language.
+        self::assertLessThanOrEqual(19, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
     #[Test]
@@ -64,9 +66,9 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
         $first = $this->queryCount(array_key_first(self::CONTENT_COUNTS));
         $counts = $this->queryCounts();
 
-        self::assertLessThanOrEqual(19, $first);
+        self::assertLessThanOrEqual(22, $first);
         self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
-        self::assertLessThanOrEqual(19, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        self::assertLessThanOrEqual(22, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
     /**

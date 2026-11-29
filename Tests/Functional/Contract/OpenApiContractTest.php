@@ -45,11 +45,11 @@ final class OpenApiContractTest extends AbstractApiTestCase
     }
 
     #[Test]
-    public function aPageAlwaysHasBreadcrumbsMetaAndRegions(): void
+    public function aPageAlwaysHasBreadcrumbsLanguagesMetaAndRegions(): void
     {
         $page = $this->openApiDocument('main')['components']['schemas']['HeadlessPagesRead'];
 
-        self::assertSame(['breadcrumbs', 'meta', 'regions'], $page['required']);
+        self::assertSame(['breadcrumbs', 'languages', 'meta', 'regions'], $page['required']);
     }
 
     #[Test]
@@ -86,11 +86,11 @@ final class OpenApiContractTest extends AbstractApiTestCase
         self::assertSame(['/_api/headless_pages', '/_api/headless_pages/{uid}'], array_keys($document['paths']));
         self::assertSame('path', $document['paths']['/_api/headless_pages']['get']['parameters'][0]['name']);
         self::assertSame(
-            ['HeadlessLink', 'HeadlessPagesBreadcrumb', 'HeadlessPagesCollection', 'HeadlessPagesLookup', 'HeadlessPagesMeta', 'HeadlessPagesRead'],
+            ['HeadlessLink', 'HeadlessPagesBreadcrumb', 'HeadlessPagesCollection', 'HeadlessPagesLanguage', 'HeadlessPagesLookup', 'HeadlessPagesMeta', 'HeadlessPagesRead'],
             $this->addedSchemas($schemas),
         );
         self::assertArrayNotHasKey('regions', $schemas['HeadlessPagesRead']['properties']);
-        self::assertSame(['breadcrumbs', 'meta'], $schemas['HeadlessPagesRead']['required']);
+        self::assertSame(['breadcrumbs', 'languages', 'meta'], $schemas['HeadlessPagesRead']['required']);
 
         $response = $this->request('http://pages-only.localhost/_api/headless_pages/500');
         self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());

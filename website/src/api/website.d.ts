@@ -306,6 +306,8 @@ export interface components {
             og_image?: components["schemas"]["FileObject"][];
             /** @description The pages from the site root down to this page that the frontend shows to the visitor, including pages hidden in menus. */
             breadcrumbs: components["schemas"]["HeadlessPagesBreadcrumb"][];
+            /** @description The page in every language of the site, for a language switcher. */
+            languages: components["schemas"]["HeadlessPagesLanguage"][];
             meta: components["schemas"]["HeadlessPagesMeta"];
             /** @description Content elements by region, in their order on the page. */
             regions: {
@@ -401,6 +403,20 @@ export interface components {
             url: string;
             doktype: number;
         };
+        HeadlessPagesLanguage: {
+            languageId: number;
+            /** @description Locale of the site language, e.g. "de-DE". */
+            locale: string;
+            hreflang: string;
+            /** @description Title of the site language. */
+            title: string;
+            /** @description Absolute URL of the page in this language; null when it is not available. */
+            url: string | null;
+            /** @description Whether the frontend serves the page in this language, translated or as a fallback. */
+            available: boolean;
+            /** @description Whether this is the request language. */
+            active: boolean;
+        };
         HeadlessLink: {
             /**
              * Format: uri
@@ -429,6 +445,13 @@ export interface components {
                 inLanguage: string;
                 description?: string;
             };
+            /** @description hreflang alternates as the frontend renders them with EXT:seo: the translated versions and x-default for the default language; none for a single one. */
+            alternates: {
+                /** @description hreflang of a site language, or "x-default". */
+                hreflang: string;
+                /** Format: uri */
+                href: string;
+            }[];
         };
         /** @description The page found at the path; fetch the page itself by its uid. */
         HeadlessPagesLookup: {
