@@ -14,7 +14,8 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
  * Fixtures/tt_content_ctypes.csv: html, textpic, a header with header and
  * appearance fields, and shortcuts to the content of the storage pages
  * 901 (visible), 902 (hidden), 903 (members only), 905 (below a section for
- * members) and 907 (below a hidden section).
+ * members), 907 (below a hidden section), 908 (public, translation for members)
+ * and 909 (for members, public translation).
  */
 final class ContentTypesTest extends AbstractApiTestCase
 {
@@ -90,7 +91,7 @@ final class ContentTypesTest extends AbstractApiTestCase
     public function aShortcutSendsRecordsOfAFrontendUserGroupOnlyToItsMembers(): void
     {
         self::assertSame(
-            [[916, 'div', 'Listed fallback type'], [910, 'text', 'Shared text'], [913, 'header', 'On a members page'], [914, 'header', 'Shared with members'], [918, 'header', 'Below a members section'], [922, 'header', 'Translated for members']],
+            [[916, 'div', 'Listed fallback type'], [910, 'text', 'Shared text'], [913, 'header', 'On a members page'], [914, 'header', 'Shared with members'], [918, 'header', 'Below a members section'], [922, 'header', 'Translated for members'], [923, 'header', 'In a members folder']],
             self::summary($this->content(903, frontendUser: 1)['records']),
         );
         self::assertSame(
@@ -109,11 +110,14 @@ final class ContentTypesTest extends AbstractApiTestCase
     }
 
     #[Test]
-    public function aShortcutLeavesOutRecordsOfAPageWhoseTranslationIsForMembers(): void
+    public function aShortcutSendsRecordsOfAPageThatIsForMembersInEitherLanguageOnlyToMembers(): void
     {
         $records = $this->page('http://localhost/de/_api/headless_pages/900', 1)['regions']['main'][0]['records'];
 
-        self::assertSame([[910, 'text', 'Geteilter Text'], [922, 'header', 'Übersetzt für Mitglieder']], self::summary($records));
+        self::assertSame(
+            [[910, 'text', 'Geteilter Text'], [922, 'header', 'Übersetzt für Mitglieder'], [923, 'header', 'In einem Mitgliederordner']],
+            self::summary($records),
+        );
     }
 
     #[Test]

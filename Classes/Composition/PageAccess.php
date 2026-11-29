@@ -20,9 +20,6 @@ use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
  */
 final readonly class PageAccess
 {
-    /** The fields a page translation brings along. */
-    private const TRANSLATED_FIELDS = ['hidden' => true, 'starttime' => true, 'endtime' => true, 'fe_group' => true];
-
     public function __construct(
         private ConnectionPool $connectionPool,
         private Context $context,
@@ -37,19 +34,20 @@ final readonly class PageAccess
     public function filter(array $pageIds, int $languageId): array
     {
         $pages = $this->withAncestors($pageIds);
-        if ($languageId > 0 && $pages !== []) {
-            $pages = $this->withTranslations($pages, $languageId);
-        }
+        $translations = $languageId > 0 && $pages !== [] ? $this->translations(array_keys($pages), $languageId) : [];
+        // A page and its translation restrict access together.
+        $isVisible = fn (array $page): bool => $this->pageVisibility->isVisible($page)
+            && (!isset($translations[(int)$page['uid']]) || $this->pageVisibility->isVisible($translations[(int)$page['uid']]));
 
-        return array_values(array_filter($pageIds, function (int $pageId) use ($pages): bool {
+        return array_values(array_filter($pageIds, function (int $pageId) use ($pages, $isVisible): bool {
             $page = $pages[$pageId] ?? null;
-            if ($page === null || !$this->pageVisibility->isVisible($page)) {
+            if ($page === null || !$isVisible($page)) {
                 return false;
             }
             $visited = [$pageId => true];
             while (($page = $pages[(int)$page['pid']] ?? null) !== null && !isset($visited[(int)$page['uid']])) {
                 $visited[(int)$page['uid']] = true;
-                if ($page['extendToSubpages'] && !$this->pageVisibility->isVisible($page)) {
+                if ($page['extendToSubpages'] && !$isVisible($page)) {
                     return false;
                 }
             }
@@ -90,28 +88,23 @@ final readonly class PageAccess
     }
 
     /**
-     * @param non-empty-array<int, array<string, mixed>> $pages
-     * @return array<int, array<string, mixed>> $pages with the visibility and groups of their translation
+     * @param non-empty-list<int> $pageIds
+     * @return array<int, array<string, mixed>> visibility and groups of the translations by default page uid
      */
-    private function withTranslations(array $pages, int $languageId): array
+    private function translations(array $pageIds, int $languageId): array
     {
         $queryBuilder = $this->queryBuilder();
-        $translations = $queryBuilder
-            ->select('l10n_parent', ...array_keys(self::TRANSLATED_FIELDS))
+        $rows = $queryBuilder
+            ->select('l10n_parent', 'hidden', 'starttime', 'endtime', 'fe_group')
             ->from('pages')
             ->where(
-                $queryBuilder->expr()->in('l10n_parent', $queryBuilder->createNamedParameter(array_keys($pages), Connection::PARAM_INT_ARRAY)),
+                $queryBuilder->expr()->in('l10n_parent', $queryBuilder->createNamedParameter($pageIds, Connection::PARAM_INT_ARRAY)),
                 $queryBuilder->expr()->eq('sys_language_uid', $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)),
             )
             ->executeQuery()
             ->fetchAllAssociative();
 
-        foreach ($translations as $translation) {
-            $uid = (int)$translation['l10n_parent'];
-            $pages[$uid] = array_intersect_key($translation, self::TRANSLATED_FIELDS) + $pages[$uid];
-        }
-
-        return $pages;
+        return array_column($rows, null, 'l10n_parent');
     }
 
     private function queryBuilder(): QueryBuilder
