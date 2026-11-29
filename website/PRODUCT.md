@@ -33,7 +33,7 @@ The site is its own demo. Every section is rendered from a recorded API response
 
 - Only what is on the extension's main branch is described; work on other branches stays off the site.
 - Content types: the extension's catalog (`text`, `textmedia`, `textpic`, `image`, `header`, `bullets`, `table`, `uploads`, `html`, `shortcut`) plus `menu_subpages` as a fallback type on the specimen site. No code-block content type: preformatted text arrives as a Portable Text block whose spans carry the `code` mark, without a language.
-- Visual variation comes from region × content type × position in the frontend; `layout` and `frame_class` are not delivered.
+- Visual variation comes from region × content type × position in the frontend; the delivered `layout`, `frame_class` and space classes are not used.
 - Must work without JavaScript; interactive islands only when opt-in.
 - Lighthouse mobile ≥ 95 in all categories on the home page; WCAG 2.2 AA; no layout shift.
 
