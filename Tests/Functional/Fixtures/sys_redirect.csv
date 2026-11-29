@@ -10,3 +10,4 @@
 ,8,0,"*","/de/alt",0,"/de/ueber-uns",301,0,0,0
 ,9,0,"*","/old-home",0,"t3://page?uid=2",301,0,0,0
 ,10,0,"*","/shortcuts/target",0,"/shortcuts/target",301,0,0,0
+,11,0,"*","/other-port",0,"//localhost:8443/about",301,0,0,0

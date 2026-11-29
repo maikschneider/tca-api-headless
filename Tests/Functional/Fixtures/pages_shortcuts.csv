@@ -26,6 +26,8 @@
 ,1523,1502,"Second visible","/shortcuts/to-first-subpage/second-visible",1,1024,0,0,0,"",0,0,0
 ,1524,1504,"Only subpage","/shortcuts/to-random-subpage/only-subpage",1,256,0,0,0,"",0,0,0
 ,1525,1500,"Without subpages","/shortcuts/without-subpages",4,4864,0,0,0,"",0,0,1
+,1526,1500,"To folder","/shortcuts/to-folder",4,5120,0,0,0,"",0,1527,0
+,1527,1500,"Folder","/shortcuts/folder",254,5376,0,0,0,"",0,0,0
 ,1550,1,"Verknüpfungen","/verknuepfungen",1,13312,1,1500,0,"",0,0,0
 ,1551,1500,"Zur Seite","/verknuepfungen/zur-seite",4,256,1,1501,0,"",0,1510,0
 ,1560,1500,"Ziel","/verknuepfungen/ziel",1,2560,1,1510,0,"",0,0,0

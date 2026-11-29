@@ -115,7 +115,7 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
 
     /**
      * The frontend URL of the path below the base of the request language. A
-     * base without a host is served on the host of the request.
+     * base without a scheme or host is served with the one of the request.
      */
     private function frontendUri(string $tail, ServerRequestInterface $request): ?UriInterface
     {
@@ -127,9 +127,12 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
 
         $base = $language->getBase();
         $uri = $base->withPath(rtrim($base->getPath(), '/') . '/' . $tail);
+        $requestUri = $request->getUri();
+        if ($uri->getScheme() === '') {
+            $uri = $uri->withScheme($requestUri->getScheme());
+        }
         if ($uri->getHost() === '') {
-            $requestUri = $request->getUri();
-            $uri = $uri->withScheme($requestUri->getScheme())->withHost($requestUri->getHost())->withPort($requestUri->getPort());
+            $uri = $uri->withHost($requestUri->getHost())->withPort($requestUri->getPort());
         }
 
         return $uri;

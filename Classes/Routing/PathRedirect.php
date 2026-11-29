@@ -61,8 +61,11 @@ final readonly class PathRedirect
             return $target;
         }
         $target = $target->withScheme($uri->getScheme());
-        if ($target->getHost() === '' || $target->getHost() === $uri->getHost()) {
-            $target = $target->withHost($uri->getHost())->withPort($uri->getPort());
+        if ($target->getHost() === '') {
+            $target = $target->withHost($uri->getHost());
+        }
+        if ($target->getHost() === $uri->getHost() && $target->getPort() === null) {
+            $target = $target->withPort($uri->getPort());
         }
 
         return $target;

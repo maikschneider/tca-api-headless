@@ -59,6 +59,7 @@ final class ShortcutTargetTest extends AbstractApiTestCase
             'page of another site' => [1509],
             'shortcuts leading to each other' => [1518],
             'no subpage' => [1525],
+            'folder' => [1526],
         ];
     }
 

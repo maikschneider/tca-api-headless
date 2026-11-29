@@ -50,15 +50,16 @@ final readonly class AddShortcutTarget
         if ($page === false || (int)$page['doktype'] !== PageRepository::DOKTYPE_SHORTCUT) {
             return;
         }
-        $data['shortcut'] = $this->target($page, $request, $site, $language);
+        $data['shortcut'] = $this->target($page, $event->getConfig()->recordTypes, $request, $site, $language);
         $event->setData($data);
     }
 
     /**
      * @param array<string, mixed> $page
+     * @param list<string>|null $recordTypes the doktypes the page resource delivers
      * @return array{uid: int, url: string}|null
      */
-    private function target(array $page, ServerRequestInterface $request, Site $site, SiteLanguage $language): ?array
+    private function target(array $page, ?array $recordTypes, ServerRequestInterface $request, Site $site, SiteLanguage $language): ?array
     {
         try {
             // 13.4 resolves random subpages only on request, like its frontend does; 14.3 has no such mode
@@ -76,7 +77,8 @@ final readonly class AddShortcutTarget
             return null;
         }
         $targetUid = (int)$target['uid'];
-        if (!$this->pageRepository->isPageSuitableForLanguage($target, LanguageAspectFactory::createFromSiteLanguage($language))
+        if (($recordTypes !== null && !\in_array((string)$target['doktype'], $recordTypes, true))
+            || !$this->pageRepository->isPageSuitableForLanguage($target, LanguageAspectFactory::createFromSiteLanguage($language))
             || !$this->pageDelivery->isDeliverable($targetUid, $request)
         ) {
             return null;

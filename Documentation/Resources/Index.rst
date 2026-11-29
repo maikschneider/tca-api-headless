@@ -247,8 +247,9 @@ takes the first subpage). A shortcut to another shortcut is followed.
 
 ``shortcut`` is ``null`` when the frontend has no target or the requesting site
 doesn't deliver it: a hidden or scheduled page, a page the visitor's groups may
-not see, a page that isn't available in the request language, a page of
-another site, or shortcuts that lead to each other. Other pages have no
+not see, a page that isn't available in the request language, a page type
+other than standard page and link (for example a folder), a page of another
+site, or shortcuts that lead to each other. Other pages have no
 ``shortcut``.
 
 ..  code-block:: json

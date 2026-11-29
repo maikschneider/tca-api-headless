@@ -55,6 +55,7 @@ final class PathRedirectTest extends AbstractApiTestCase
             'trailing slash' => ['/old-about/', 'http://localhost/about', 301],
             'regular expression' => ['/legacy/42', 'https://example.org/items/42', 302],
             'source host of the site' => ['/only-localhost', 'https://example.org/localhost', 301],
+            'same host on another port' => ['/other-port', 'http://localhost:8443/about', 301],
         ];
     }
 
@@ -76,6 +77,17 @@ final class PathRedirectTest extends AbstractApiTestCase
             $this->lookUp('http://localhost/de/_api/headless_pages?path=/alt')['redirect'],
         );
         self::assertArrayNotHasKey('redirect', $this->lookUp('http://localhost/_api/headless_pages?path=/alt'));
+    }
+
+    #[Test]
+    public function aRelativeTargetGetsTheSchemeOfTheRequestOnABaseWithoutScheme(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_sites.csv');
+
+        self::assertSame(
+            ['url' => 'http://scheme-less.localhost/about', 'statusCode' => 301],
+            $this->lookUp('http://scheme-less.localhost/_api/headless_pages?path=/old-about')['redirect'],
+        );
     }
 
     #[Test]

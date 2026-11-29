@@ -3,3 +3,4 @@
 ,500,0,"Pages only","","/",1,1,1024,0,0
 ,505,0,"Navigation only","","/",1,1,1280,0,0
 ,506,505,"Navigation only child","","/child",1,0,256,0,0
+,510,0,"Scheme-less","","/",1,1,1536,0,0
