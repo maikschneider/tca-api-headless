@@ -77,6 +77,9 @@ final readonly class LinkProcessor implements ColumnProcessorInterface
             return null;
         }
 
+        if (!$isFile) {
+            $url = $this->onFrontendBase($link, $url);
+        }
         $request = LinkLanguageResolver::contextRequest($context);
         if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
             $site = $request?->getAttribute('site');
@@ -89,8 +92,6 @@ final readonly class LinkProcessor implements ColumnProcessorInterface
                 $origin = $normalizedParams->getRequestHost();
             }
             $url = $origin . $url;
-        } else {
-            $url = $this->onFrontendBase($link, $url);
         }
 
         $scheme = strtolower((string)parse_url($url, PHP_URL_SCHEME));

@@ -12,7 +12,8 @@ use TYPO3\TestingFramework\Core\Testbase;
 /**
  * The site "main" with a frontend base on another host and below a path; the
  * site "navigation-only" without one. Fixtures as in the tests of each
- * response part.
+ * response part; page 520 of Fixtures/pages_frontend_base.csv below the root
+ * of the site "scheme-less" links to that root.
  */
 final class FrontendBaseTest extends AbstractApiTestCase
 {
@@ -157,6 +158,23 @@ final class FrontendBaseTest extends AbstractApiTestCase
     public function thePathLookupTakesPathsBelowTheLanguageBase(): void
     {
         self::assertSame([2], array_column($this->json($this->request('http://localhost/de/_api/headless_pages?path=/ueber-uns'))['hydra:member'], 'uid'));
+    }
+
+    #[Test]
+    public function pageLinksOfASiteBaseWithoutHostUseTheFrontendBase(): void
+    {
+        $configFile = $this->instancePath . '/typo3conf/sites/scheme-less/config.yaml';
+        file_put_contents($configFile, str_replace("base: '//scheme-less.localhost/'", "base: '/host-less/'", (string)file_get_contents($configFile)));
+        file_put_contents(\dirname($configFile) . '/settings.yaml', Yaml::dump(['tca_api_headless' => ['frontendBase' => self::FRONTEND_BASE]]));
+        foreach (['pages_sites', 'pages_frontend_base'] as $fixture) {
+            $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
+        }
+
+        // A site base without host matches any host; another one avoids the site "main".
+        $page = $this->json($this->request('http://cms.localhost/host-less/_api/headless_pages/520'));
+
+        self::assertSame('https://www.example.org/app/', $page['canonical_link']['href']);
+        self::assertSame(['https://www.example.org/app/', 'https://www.example.org/app/host-less'], array_column($page['breadcrumbs'], 'url'));
     }
 
     #[Test]
