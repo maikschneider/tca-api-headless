@@ -8,10 +8,14 @@ use MaikSchneider\TcaApi\Configuration\ColumnDefinition;
 use MaikSchneider\TcaApi\Serializer\Processing\ColumnProcessorInterface;
 use MaikSchneider\TcaApi\Serializer\Processing\LinkLanguageResolver;
 use MaikSchneider\TcaApi\Serializer\Processing\TypoLinkProcessor;
+use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
+use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;
 use TYPO3\CMS\Core\Resource\File;
+use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Site\SiteFinder;
 
 /**
  * Sends a typolink column as {href, target, title}, or null when its URL doesn't
@@ -26,6 +30,8 @@ final readonly class LinkProcessor implements ColumnProcessorInterface
         private TypoLinkCodecService $typoLinkCodecService,
         private TypoLinkProcessor $typoLinkProcessor,
         private LinkService $linkService,
+        private SiteFinder $siteFinder,
+        private FrontendBase $frontendBase,
     ) {
     }
 
@@ -53,32 +59,65 @@ final readonly class LinkProcessor implements ColumnProcessorInterface
     }
 
     /**
-     * Resolves a link URL like a typolink field (pages in the request language) and
-     * makes file and root-relative links absolute against the request host.
+     * Resolves a link URL like a typolink field (pages in the request language, on
+     * the frontend base of their site) and makes root-relative links absolute:
+     * files against the request host, other links against the frontend base of
+     * the request site or, without one, the request host.
      *
      * @param array<string, mixed> $context
      */
-    public function url(string $url, ColumnDefinition $config, array $context): ?string
+    public function url(string $link, ColumnDefinition $config, array $context): ?string
     {
-        $url = $this->typoLinkProcessor->process($url, $config, $context);
-        if (\is_string($url) && str_starts_with($url, 't3://')) {
+        $url = $this->typoLinkProcessor->process($link, $config, $context);
+        $isFile = \is_string($url) && str_starts_with($url, 't3://');
+        if ($isFile) {
             $url = $this->fileUrl($url);
         }
         if (!\is_string($url) || $url === '') {
             return null;
         }
 
+        $request = LinkLanguageResolver::contextRequest($context);
         if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
-            $normalizedParams = LinkLanguageResolver::contextRequest($context)?->getAttribute('normalizedParams');
-            if (!$normalizedParams instanceof NormalizedParams) {
-                return null;
+            $site = $request?->getAttribute('site');
+            $origin = !$isFile && $site instanceof Site ? $this->frontendBase->origin($site) : null;
+            if ($origin === null) {
+                $normalizedParams = $request?->getAttribute('normalizedParams');
+                if (!$normalizedParams instanceof NormalizedParams) {
+                    return null;
+                }
+                $origin = $normalizedParams->getRequestHost();
             }
-            $url = $normalizedParams->getRequestHost() . $url;
+            $url = $origin . $url;
+        } else {
+            $url = $this->onFrontendBase($link, $url);
         }
 
         $scheme = strtolower((string)parse_url($url, PHP_URL_SCHEME));
 
         return \in_array($scheme, self::LINK_SCHEMES, true) ? $url : null;
+    }
+
+    /**
+     * A page link's URL on the frontend base of the page's site.
+     */
+    private function onFrontendBase(string $link, string $url): string
+    {
+        try {
+            $linkDetails = $this->linkService->resolve($link);
+        } catch (\Exception) {
+            return $url;
+        }
+        if (($linkDetails['type'] ?? null) !== LinkService::TYPE_PAGE) {
+            return $url;
+        }
+        try {
+            $site = $this->siteFinder->getSiteByPageId((int)($linkDetails['pageuid'] ?? 0));
+        } catch (SiteNotFoundException) {
+            return $url;
+        }
+
+        return $this->frontendBase->move($url, $site);
     }
 
     private function fileUrl(string $link): ?string

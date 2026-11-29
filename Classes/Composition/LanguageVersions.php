@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Composition;
 
+use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\LanguageAspectFactory;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
-use TYPO3\CMS\Core\Routing\RouterInterface;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -23,6 +23,7 @@ final readonly class LanguageVersions
 {
     public function __construct(
         private Context $context,
+        private FrontendBase $frontendBase,
     ) {
     }
 
@@ -48,8 +49,7 @@ final readonly class LanguageVersions
                 'language' => $language,
                 'page' => $page,
                 'url' => $pageRepository->isPageSuitableForLanguage($page, $languageAspect)
-                    // The router takes a page row in the requested language as it is, without reading the page again.
-                    ? (string)$site->getRouter()->generateUri($page, ['_language' => $language], '', RouterInterface::ABSOLUTE_URL)
+                    ? $this->frontendBase->pageUrl($page, $site, $language)
                     : null,
             ];
         }

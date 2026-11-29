@@ -6,8 +6,8 @@ namespace MaikSchneider\TcaApiHeadless\EventListener;
 
 use MaikSchneider\TcaApi\Event\AfterOperationEvent;
 use MaikSchneider\TcaApiHeadless\Composition\LanguageVersions;
+use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
-use TYPO3\CMS\Core\Routing\RouterInterface;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 
@@ -20,6 +20,7 @@ final readonly class AddPageMeta
 {
     public function __construct(
         private LanguageVersions $languageVersions,
+        private FrontendBase $frontendBase,
     ) {
     }
 
@@ -34,12 +35,7 @@ final readonly class AddPageMeta
 
         $data = $event->getData();
         $noIndex = (bool)($data['no_index'] ?? false);
-        $url = (string)$site->getRouter()->generateUri(
-            (int)$data['uid'],
-            ['_language' => $language->getLanguageId()],
-            '',
-            RouterInterface::ABSOLUTE_URL,
-        );
+        $url = $this->frontendBase->pageUrl((int)$data['uid'], $site, $language);
         // As in EXT:seo, a page that must not be indexed gets no canonical URL.
         $canonical = $noIndex ? null : $this->httpUrl($data['canonical_link']['href'] ?? null) ?? $url;
 

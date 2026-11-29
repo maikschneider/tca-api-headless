@@ -6,6 +6,7 @@ namespace MaikSchneider\TcaApiHeadless\EventListener;
 
 use MaikSchneider\TcaApi\Event\AfterOperationEvent;
 use MaikSchneider\TcaApiHeadless\Composition\PageDelivery;
+use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Context\LanguageAspectFactory;
@@ -13,7 +14,6 @@ use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Error\Http\PageNotFoundException;
 use TYPO3\CMS\Core\Exception\Page\RootLineException;
 use TYPO3\CMS\Core\Information\Typo3Version;
-use TYPO3\CMS\Core\Routing\RouterInterface;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -31,6 +31,7 @@ final readonly class AddShortcutTarget
     public function __construct(
         private PageRepository $pageRepository,
         private PageDelivery $pageDelivery,
+        private FrontendBase $frontendBase,
     ) {
     }
 
@@ -86,8 +87,7 @@ final readonly class AddShortcutTarget
 
         return [
             'uid' => $targetUid,
-            // The router takes a page row in the request language as it is, without reading the page again.
-            'url' => (string)$site->getRouter()->generateUri($target, ['_language' => $language], '', RouterInterface::ABSOLUTE_URL),
+            'url' => $this->frontendBase->pageUrl($target, $site, $language),
         ];
     }
 }

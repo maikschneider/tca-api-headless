@@ -6,10 +6,10 @@ namespace MaikSchneider\TcaApiHeadless\EventListener;
 
 use MaikSchneider\TcaApi\Event\AfterOperationEvent;
 use MaikSchneider\TcaApiHeadless\Composition\PageVisibility;
+use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Context\LanguageAspectFactory;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
-use TYPO3\CMS\Core\Routing\RouterInterface;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -37,6 +37,7 @@ final readonly class AddBreadcrumbs
     public function __construct(
         private PageRepository $pageRepository,
         private PageVisibility $pageVisibility,
+        private FrontendBase $frontendBase,
     ) {
     }
 
@@ -71,8 +72,7 @@ final readonly class AddBreadcrumbs
                     'uid' => (int)$page['uid'],
                     'title' => (string)$page['title'],
                     'nav_title' => (string)($page['nav_title'] ?? ''),
-                    // The router takes a page row in the request language as it is, without reading the page again.
-                    'url' => (string)$site->getRouter()->generateUri($page, ['_language' => $language], '', RouterInterface::ABSOLUTE_URL),
+                    'url' => $this->frontendBase->pageUrl($page, $site, $language),
                     'doktype' => (int)$page['doktype'],
                 ];
             }

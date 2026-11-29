@@ -76,6 +76,27 @@ The site set defines these site settings. Change them in the backend module
     Content elements of other types are left out. Every entry must be a
     ``CType`` defined in TCA.
 
+..  confval:: tca_api_headless.frontendBase
+    :name: tca-api-headless-frontendbase
+    :type: string
+    :default: ''
+
+    Absolute URL of the frontend when it runs on another host than TYPO3,
+    e.g. ``https://www.example.org/``. Page URLs use it instead of the site
+    base and keep their path below it, so ``https://cms.example.org/de/about``
+    becomes ``https://www.example.org/de/about``. This applies to ``url`` in
+    navigation, breadcrumbs, languages and shortcut targets,
+    ``meta.canonical``, ``meta.schema.url``, ``meta.alternates``, page links in
+    link columns and Portable Text, and redirect targets on the site.
+    Root-relative links an editor entered get the scheme and host of the
+    frontend base.
+
+    File and image URLs stay on TYPO3, as do URLs outside the site base, e.g.
+    of a language with a base on its own host. The path lookup still takes
+    the path below the base of the request language. Empty: page URLs use the
+    site base. A value that is not an absolute ``http(s)`` URL without query
+    or fragment is logged as a warning and ignored.
+
 Caching
 =======
 

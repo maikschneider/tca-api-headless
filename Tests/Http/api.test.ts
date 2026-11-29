@@ -47,7 +47,7 @@ async function get(path: string, status = 200, headers: Record<string, string> =
 
   const body = JSON.parse(text);
   const url = new URL(base + path);
-  const validate = validatorFor(url.pathname.replace(/^\/(de|fr|es)(?=\/)/, ''), status);
+  const validate = validatorFor(url.pathname.replace(/^\/(de|fr|es|second)(?=\/)/, ''), status);
   expect(validate(body), `${path}: ${ajv.errorsText(validate.errors)}`).toBe(true);
 
   return body;
@@ -270,6 +270,28 @@ describe('meta', () => {
     const [image] = (await get('/_api/headless_pages/41')).og_image;
 
     expect(image.publicUrl).toMatch(new RegExp(`^${base}/fileadmin/\\S+\\.png$`));
+  });
+});
+
+describe('frontend base', () => {
+  // The site "second" has the frontend base https://www.example.org/.
+  test('moves page URLs to the frontend host', async () => {
+    const page = await get('/second/_api/headless_pages/30');
+
+    expect(page.meta.canonical).toBe('https://www.example.org/');
+    expect(page.meta.schema.url).toBe('https://www.example.org/');
+    expect(page.breadcrumbs.map((entry: Json) => entry.url)).toEqual(['https://www.example.org/']);
+    expect(page.languages.map((language: Json) => language.url)).toEqual(['https://www.example.org/']);
+
+    const navigation = await get('/second/_api/headless_navigation/30');
+    expect(navigation.url).toBe('https://www.example.org/');
+    expect(navigation.children.map((child: Json) => child.url)).toEqual(['https://www.example.org/second-child']);
+  });
+
+  test('looks up paths below the site base on the TYPO3 host', async () => {
+    const lookup = await get(`/second/_api/headless_pages?path=${encodeURIComponent('/second-child')}`);
+
+    expect(lookup['hydra:member'].map((page: Json) => page.uid)).toEqual([31]);
   });
 });
 

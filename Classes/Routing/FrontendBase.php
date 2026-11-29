@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MaikSchneider\TcaApiHeadless\Routing;
+
+use Psr\Log\LoggerInterface;
+use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Routing\RouterInterface;
+use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+
+/**
+ * Page URLs on the frontend base of a site (site setting
+ * tca_api_headless.frontendBase) instead of its site base, for a frontend
+ * served from another host than TYPO3. The path below the site base is kept,
+ * so language bases and route enhancers apply as before. Without a frontend
+ * base, URLs are the ones the site router generates.
+ */
+final readonly class FrontendBase
+{
+    public const SETTING = 'tca_api_headless.frontendBase';
+
+    public function __construct(
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    /**
+     * The absolute URL of a page in a language. The router takes a page row in
+     * that language as it is, without reading the page again.
+     *
+     * @param int|array<string, mixed> $page
+     */
+    public function pageUrl(int|array $page, Site $site, SiteLanguage $language): string
+    {
+        return $this->move((string)$site->getRouter()->generateUri($page, ['_language' => $language], '', RouterInterface::ABSOLUTE_URL), $site);
+    }
+
+    /**
+     * A URL below the site base moved to the frontend base; any other URL as it is.
+     */
+    public function move(string $url, Site $site): string
+    {
+        $frontendBase = $this->of($site);
+        if ($frontendBase === null) {
+            return $url;
+        }
+
+        $uri = new Uri($url);
+        $base = $site->getBase();
+        if ($base->getHost() !== '' && ($uri->getHost() !== $base->getHost() || $uri->getPort() !== $base->getPort())) {
+            return $url;
+        }
+        $basePath = rtrim($base->getPath(), '/');
+        $path = $uri->getPath();
+        if ($path !== $basePath && !str_starts_with($path, $basePath . '/')) {
+            return $url;
+        }
+
+        return rtrim($frontendBase, '/') . substr($path, \strlen($basePath))
+            . ($uri->getQuery() !== '' ? '?' . $uri->getQuery() : '')
+            . ($uri->getFragment() !== '' ? '#' . $uri->getFragment() : '');
+    }
+
+    /**
+     * Scheme, host and port of the frontend base, or null without one.
+     */
+    public function origin(Site $site): ?string
+    {
+        $frontendBase = $this->of($site);
+        if ($frontendBase === null) {
+            return null;
+        }
+        $uri = new Uri($frontendBase);
+
+        return $uri->getScheme() . '://' . $uri->getHost() . ($uri->getPort() !== null ? ':' . $uri->getPort() : '');
+    }
+
+    /**
+     * The frontend base, or null when the site has none. Like an invalid URL
+     * setting in core, an invalid value is logged and treated as unset.
+     */
+    private function of(Site $site): ?string
+    {
+        $value = trim((string)$site->getSettings()->get(self::SETTING, ''));
+        if ($value === '') {
+            return null;
+        }
+
+        $parts = parse_url($value);
+        if (!\is_array($parts)
+            || !\in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            || ($parts['host'] ?? '') === ''
+            || isset($parts['query'])
+            || isset($parts['fragment'])
+        ) {
+            $this->logger->warning('Invalid frontend base of site "{site}", using the site base: {value}', ['site' => $site->getIdentifier(), 'value' => $value]);
+            return null;
+        }
+
+        return $value;
+    }
+}

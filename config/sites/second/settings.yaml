@@ -1,3 +1,4 @@
 tca_api_headless:
+  frontendBase: 'https://www.example.org/'
   navigation:
     depth: 1

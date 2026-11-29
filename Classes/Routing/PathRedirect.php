@@ -10,6 +10,7 @@ use Psr\Http\Message\UriInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Redirects\Http\Middleware\RedirectHandler;
@@ -17,11 +18,16 @@ use TYPO3\CMS\Redirects\Http\Middleware\RedirectHandler;
 /**
  * The redirect EXT:redirects answers a frontend URL with. Its own middleware
  * decides, so source host and path, regular expressions, schedule, target
- * resolution and hit counting are the frontend's. Without EXT:redirects there
- * is none.
+ * resolution and hit counting are the frontend's. A target below the site
+ * base is moved to the frontend base. Without EXT:redirects there is none.
  */
 final readonly class PathRedirect
 {
+    public function __construct(
+        private FrontendBase $frontendBase,
+    ) {
+    }
+
     /**
      * @return array{url: string, statusCode: int}|null
      */
@@ -49,7 +55,10 @@ final readonly class PathRedirect
             return null;
         }
 
-        return ['url' => (string)$this->absolute(new Uri($response->getHeaderLine('location')), $uri), 'statusCode' => $response->getStatusCode()];
+        $url = (string)$this->absolute(new Uri($response->getHeaderLine('location')), $uri);
+        $site = $request->getAttribute('site');
+
+        return ['url' => $site instanceof Site ? $this->frontendBase->move($url, $site) : $url, 'statusCode' => $response->getStatusCode()];
     }
 
     /**

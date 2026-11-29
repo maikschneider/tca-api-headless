@@ -32,3 +32,8 @@ settings:
     category: TcaApiHeadless
     type: stringlist
     default: []
+
+  tca_api_headless.frontendBase:
+    category: TcaApiHeadless
+    type: string
+    default: ''
