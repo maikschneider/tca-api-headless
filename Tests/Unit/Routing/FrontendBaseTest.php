@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\AbstractLogger;
 use Psr\Log\NullLogger;
+use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -29,7 +30,8 @@ final class FrontendBaseTest extends UnitTestCase
             'other host' => ['https://cms.example.org/', 'https://www.example.org/', 'https://cms.example.de/about', 'https://cms.example.de/about'],
             'other port' => ['https://cms.example.org/', 'https://www.example.org/', 'https://cms.example.org:8443/about', 'https://cms.example.org:8443/about'],
             'outside the site base path' => ['https://example.org/cms/', 'https://www.example.org/', 'https://example.org/cmsx/about', 'https://example.org/cmsx/about'],
-            'site base without host' => ['/', 'https://www.example.org/', 'http://any.example.org/about', 'https://www.example.org/about'],
+            'site base without host, URL without host' => ['/', 'https://www.example.org/', '/about', 'https://www.example.org/about'],
+            'site base without host, URL with a host' => ['/', 'https://www.example.org/', 'https://example.org/moved', 'https://example.org/moved'],
             'no frontend base' => ['https://cms.example.org/', '', 'https://cms.example.org/about', 'https://cms.example.org/about'],
         ];
     }
@@ -39,6 +41,17 @@ final class FrontendBaseTest extends UnitTestCase
     public function aUrlBelowTheSiteBaseMovesToTheFrontendBase(string $siteBase, string $frontendBase, string $url, string $expected): void
     {
         self::assertSame($expected, (new FrontendBase(new NullLogger()))->move($url, $this->site($siteBase, $frontendBase)));
+    }
+
+    #[Test]
+    public function aSiteBaseWithoutHostHasTheHostOfTheRequest(): void
+    {
+        $subject = new FrontendBase(new NullLogger());
+        $site = $this->site('/', 'https://www.example.org/');
+
+        self::assertSame('https://www.example.org/about', $subject->move('http://cms.example.org/about', $site, new Uri('http://cms.example.org/de/')));
+        self::assertSame('http://cms.example.org:8080/about', $subject->move('http://cms.example.org:8080/about', $site, new Uri('http://cms.example.org/de/')));
+        self::assertSame('https://example.org/moved', $subject->move('https://example.org/moved', $site, new Uri('http://cms.example.org/de/')));
     }
 
     #[Test]

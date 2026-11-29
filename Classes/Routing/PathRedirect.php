@@ -58,7 +58,7 @@ final readonly class PathRedirect
         $url = (string)$this->absolute(new Uri($response->getHeaderLine('location')), $uri);
         $site = $request->getAttribute('site');
 
-        return ['url' => $site instanceof Site ? $this->frontendBase->move($url, $site) : $url, 'statusCode' => $response->getStatusCode()];
+        return ['url' => $site instanceof Site ? $this->frontendBase->move($url, $site, $uri) : $url, 'statusCode' => $response->getStatusCode()];
     }
 
     /**

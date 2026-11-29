@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Routing;
 
+use Psr\Http\Message\UriInterface;
 use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Routing\RouterInterface;
@@ -39,8 +40,10 @@ final readonly class FrontendBase
 
     /**
      * A URL below the site base moved to the frontend base; any other URL as it is.
+     * A site base without host is served on the host of the request: a URL on
+     * another host is not below it, nor is one with a host when no request URI is given.
      */
-    public function move(string $url, Site $site): string
+    public function move(string $url, Site $site, ?UriInterface $requestUri = null): string
     {
         $frontendBase = $this->of($site);
         if ($frontendBase === null) {
@@ -49,7 +52,10 @@ final readonly class FrontendBase
 
         $uri = new Uri($url);
         $base = $site->getBase();
-        if ($base->getHost() !== '' && ($uri->getHost() !== $base->getHost() || $uri->getPort() !== $base->getPort())) {
+        $origin = $base->getHost() !== '' ? $base : $requestUri;
+        $local = ($base->getHost() === '' && $uri->getHost() === '')
+            || ($origin !== null && $uri->getHost() === $origin->getHost() && $uri->getPort() === $origin->getPort());
+        if (!$local) {
             return $url;
         }
         $basePath = rtrim($base->getPath(), '/');
