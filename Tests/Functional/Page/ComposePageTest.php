@@ -12,7 +12,7 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
 /**
  * Pages of Fixtures/pages_composition.csv with the content of
  * Fixtures/tt_content_composition.csv. The site "main" allows the fallback
- * types html and shortcut, the site "second" none.
+ * types div and menu_pages, the site "second" none.
  */
 final class ComposePageTest extends AbstractApiTestCase
 {
@@ -32,7 +32,7 @@ final class ComposePageTest extends AbstractApiTestCase
             'main' => [
                 ['uid' => 201, 'CType' => 'header', 'header' => 'First in main'],
                 ['uid' => 200, 'CType' => 'text', 'header' => 'Second in main'],
-                ['uid' => 202, 'CType' => 'html', 'header' => 'Listed fallback'],
+                ['uid' => 202, 'CType' => 'div', 'header' => 'Listed fallback'],
                 ['uid' => 212, 'CType' => 'header', 'header' => 'All languages'],
             ],
             'left' => [['uid' => 204, 'CType' => 'text', 'header' => 'Left']],
@@ -58,7 +58,7 @@ final class ComposePageTest extends AbstractApiTestCase
     {
         $main = $this->page('http://localhost/_api/headless_pages/4')['regions']['main'];
 
-        self::assertSame(['uid' => 202, 'CType' => 'html', 'header' => 'Listed fallback'], $main[2]);
+        self::assertSame(['uid' => 202, 'CType' => 'div', 'header' => 'Listed fallback'], $main[2]);
     }
 
     #[Test]
@@ -169,7 +169,7 @@ final class ComposePageTest extends AbstractApiTestCase
                 ['$ref' => '#/components/schemas/HeadlessContentFallbackRead'],
             ]],
         ], $schemas['HeadlessPagesRead']['properties']['regions']['additionalProperties']);
-        self::assertSame(['html', 'shortcut'], $schemas['HeadlessContentFallbackRead']['properties']['CType']['enum']);
+        self::assertSame(['div', 'menu_pages'], $schemas['HeadlessContentFallbackRead']['properties']['CType']['enum']);
     }
 
     #[Test]

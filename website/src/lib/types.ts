@@ -20,7 +20,7 @@ export function extractType(source: string, name: string): string {
   return `type ${name} = ${ts.createPrinter({ removeComments: true }).printNode(ts.EmitHint.Unspecified, result, file)};`;
 }
 
-export const typeName = (ctype: string) => ['text', 'textmedia', 'image', 'header', 'bullets', 'table', 'uploads'].includes(ctype)
+export const typeName = (ctype: string) => ['text', 'textmedia', 'textpic', 'image', 'header', 'bullets', 'table', 'uploads', 'html', 'shortcut'].includes(ctype)
   ? `HeadlessContent${ctype[0].toUpperCase()}${ctype.slice(1)}Read` : 'HeadlessContentFallbackRead';
 
 export async function schemaType(site: Site, name: string): Promise<string> {

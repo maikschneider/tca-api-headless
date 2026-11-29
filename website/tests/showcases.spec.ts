@@ -119,7 +119,7 @@ test('strict-missing language leads to the labelled home; free mode owns its ord
 
   await page.goto(path('kettenblatt', 3001, 'de'));
   const document = await source(page, request);
-  expect(document.regions.main[0]).toEqual({ uid: 3110, CType: 'html', header: 'Karte' });
+  expect(document.regions.main[0]).toEqual({ uid: 3110, CType: 'menu_subpages', header: 'Werkstattseiten' });
   expect(document.regions.main.some((element: { CType: string }) => element.CType === 'image')).toBe(true);
 });
 

@@ -123,8 +123,17 @@ final class BodytextProcessorTest extends UnitTestCase
         return [
             'text' => ['text'],
             'textmedia' => ['textmedia'],
+            'textpic' => ['textpic'],
             'any other type' => ['custom'],
         ];
+    }
+
+    #[Test]
+    public function htmlStaysAsEntered(): void
+    {
+        $html = '<div class="embed"><script>track()</script></div>';
+
+        self::assertSame($html, $this->process($html, ['CType' => 'html']));
     }
 
     #[Test]

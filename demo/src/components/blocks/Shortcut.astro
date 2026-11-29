@@ -1,0 +1,18 @@
+---
+import type { HeadlessContentShortcutRead } from '../../api/schema';
+import { blocks } from '.';
+
+export type Props = { content: HeadlessContentShortcutRead };
+
+// The referenced content elements, rendered like the content of a region.
+const { content } = Astro.props;
+---
+
+<div class="shortcut">
+  {
+    content.records.map((record) => {
+      const Block = blocks[record.CType] as (props: { content: typeof record }) => unknown;
+      return <Block content={record} />;
+    })
+  }
+</div>

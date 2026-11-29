@@ -126,6 +126,33 @@ describe('composed page', () => {
   });
 });
 
+describe('content types', () => {
+  const content = async (language: '' | '/de', uid: number): Promise<Json> =>
+    (await get(`${language}/_api/headless_pages/900`)).regions.main.find((entry: Json) => entry.uid === uid);
+
+  test('html is raw, textpic has text and images, headers keep their extras', async () => {
+    expect((await content('', 900)).bodytext).toBe('<div class="embed"><script>track()</script></div>');
+    expect((await content('', 901)).image.map((file: Json) => file.name)).toEqual(['og-image.png']);
+    expect(await content('', 902)).toMatchObject({
+      subheader: 'Below the header',
+      header_layout: 2,
+      header_position: 'center',
+      frame_class: 'ruler-before',
+      space_before_class: 'small',
+      space_after_class: 'large',
+      layout: 1,
+    });
+  });
+
+  test('a shortcut holds the visible records in the request language', async () => {
+    const headers = (shortcut: Json): string[] => shortcut.records.map((record: Json) => record.header);
+
+    expect(headers(await content('', 903))).toEqual(['Listed fallback type', 'Shared text', 'Translated for members']);
+    expect(headers(await content('/de', 903))).toEqual(['Geteilter Text']);
+    expect(headers((await content('', 904)).records[0])).toEqual(['Inside the inner shortcut']);
+  });
+});
+
 describe('breadcrumbs', () => {
   test('lead from the site root to the page in the request language', async () => {
     const trail = async (language: '' | '/de'): Promise<Json[]> =>
@@ -295,11 +322,15 @@ describe('contract', () => {
     const page = await get('/_api/headless_pages/1');
     const navigation = await get('/_api/headless_navigation/70');
     const lookup = await get('/_api/headless_pages?path=/');
+    const composed = await get('/_api/headless_pages/900');
+    const withContent = (change: (content: Json) => Json): Json => ({ ...composed, regions: { main: composed.regions.main.map(change) } });
     const broken: [string, Json][] = [
       ['/_api/headless_pages/1', { ...page, meta: { ...page.meta, robots: 'all' } }],
       ['/_api/headless_pages/1', { ...page, canonical_link: 'https://example.com/canonical' }],
       ['/_api/headless_navigation/70', { ...navigation, url: 'not a URL' }],
       ['/_api/headless_pages', { ...lookup, 'hydra:member': [{ uid: '1' }] }],
+      ['/_api/headless_pages/900', withContent((content) => (content.CType === 'html' ? { ...content, bodytext: [] } : content))],
+      ['/_api/headless_pages/900', withContent(({ records, ...content }) => content)],
     ];
 
     for (const [apiPath, body] of broken) {

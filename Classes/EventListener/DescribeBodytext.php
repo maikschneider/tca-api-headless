@@ -11,7 +11,8 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
  * Types the bodytext that BodytextProcessor sends per content type: list items
- * for bullets, rows for table, Portable Text for every other type.
+ * for bullets, rows for table, an HTML string for html, Portable Text for every
+ * other type.
  */
 #[AsEventListener('tca-api-headless/describe-bodytext')]
 final class DescribeBodytext
@@ -41,6 +42,7 @@ final class DescribeBodytext
             $bodytext = match ((string)$cType) {
                 'bullets' => 'HeadlessBulletList',
                 'table' => 'HeadlessTable',
+                'html' => 'HeadlessHtml',
                 default => 'PortableText',
             };
             $schemas[$name]['properties']['bodytext'] = ['$ref' => self::SCHEMA_PREFIX . $bodytext];
@@ -53,6 +55,12 @@ final class DescribeBodytext
 
         if (isset($used['PortableText'])) {
             $schemas += self::portableTextSchemas();
+        }
+        if (isset($used['HeadlessHtml'])) {
+            $schemas['HeadlessHtml'] = [
+                'type' => 'string',
+                'description' => 'HTML as entered by the editor, neither escaped nor sanitized.',
+            ];
         }
         if (isset($used['HeadlessBulletList'])) {
             $schemas['HeadlessBulletList'] = [

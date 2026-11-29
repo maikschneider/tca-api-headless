@@ -11,9 +11,10 @@ use TYPO3\CMS\Core\Utility\CsvUtility;
 
 /**
  * Structures tt_content.bodytext by the record's CType, the way fluid_styled_content
- * reads it: bullets as a list of items, a table as rows, everything else as rich
- * text converted to Portable Text. Links in rich text resolve like link columns
- * (see LinkProcessor); links that don't resolve keep their text without annotation.
+ * reads it: bullets as a list of items, a table as rows, html as entered (neither
+ * escaped nor sanitized), everything else as rich text converted to Portable Text.
+ * Links in rich text resolve like link columns (see LinkProcessor); links that
+ * don't resolve keep their text without annotation.
  */
 final readonly class BodytextProcessor implements ColumnProcessorInterface
 {
@@ -34,6 +35,7 @@ final readonly class BodytextProcessor implements ColumnProcessorInterface
         return match ($row['CType'] ?? null) {
             'bullets' => (int)($row['bullets_type'] ?? 0) === 2 ? $this->definitionList($bodytext) : $this->bulletList($bodytext),
             'table' => $this->table($bodytext, $row),
+            'html' => $bodytext,
             default => $this->htmlToPortableText->convert(
                 $bodytext,
                 fn (string $href): ?string => $this->linkProcessor->url($href, $config, $context),

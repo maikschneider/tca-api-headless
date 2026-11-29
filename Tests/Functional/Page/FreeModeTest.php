@@ -30,7 +30,7 @@ final class FreeModeTest extends AbstractApiTestCase
     {
         self::assertSame([
             'main' => [
-                ['uid' => 625, 'CType' => 'html', 'header' => 'Brut'],
+                ['uid' => 625, 'CType' => 'div', 'header' => 'Brut'],
                 ['uid' => 620, 'CType' => 'header', 'header' => 'Premier'],
                 ['uid' => 612, 'CType' => 'header', 'header' => 'All languages'],
                 ['uid' => 621, 'CType' => 'text', 'header' => 'Deuxième'],
@@ -60,6 +60,15 @@ final class FreeModeTest extends AbstractApiTestCase
 
         self::assertSame('Membres', end($main)['header']);
         self::assertNotContains('Membres', array_column($this->page('http://localhost/fr/_api/headless_pages/600')['regions']['main'], 'header'));
+    }
+
+    #[Test]
+    public function aShortcutShowsItsRecordsAsTheyAre(): void
+    {
+        $shortcut = $this->page('http://localhost/fr/_api/headless_pages/605')['regions']['main'][0];
+
+        self::assertSame([628, 'shortcut'], [$shortcut['uid'], $shortcut['CType']]);
+        self::assertSame(['Premier', 'First'], array_column($shortcut['records'], 'header'));
     }
 
     #[Test]

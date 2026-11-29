@@ -60,7 +60,7 @@ export NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"
 bun run build
 ```
 
-After an intentional API contract change run `bun run types`, review both generated declarations, then compare again. Direct `openapi-typescript` generates separate product/specimen types because only the latter includes the `html` fallback contract. Downloadable documents and declarations come from that same run.
+After an intentional API contract change run `bun run types`, review both generated declarations, then compare again. Direct `openapi-typescript` generates separate product/specimen types because only the latter includes the `menu_subpages` fallback contract. Downloadable documents and declarations come from that same run.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

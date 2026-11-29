@@ -1,0 +1,30 @@
+"tt_content"
+,"uid","pid","sorting","colPos","CType","header","subheader","header_layout","header_position","header_link","layout","frame_class","space_before_class","space_after_class","bodytext","image","records","hidden","starttime","fe_group","sys_language_uid","l18n_parent"
+,900,900,256,0,"html","Raw HTML","",0,"","",0,"default","","","<div class=""embed""><script>track()</script></div>",0,"",0,0,"",0,0
+,901,900,512,0,"textpic","Text and picture","",0,"","",0,"default","","","<p>Picture text</p>",1,"",0,0,"",0,0
+,902,900,768,0,"header","Styled header","Below the header",2,"center","t3://page?uid=2 _blank",1,"ruler-before","small","large","",0,"",0,0,"",0,0
+,903,900,1024,0,"shortcut","Shared","",0,"","",0,"default","","","",0,"916,910,911,912,913,914,915,917,918,919,922,923",0,0,"",0,0
+,904,900,1280,0,"shortcut","Nested","",0,"","",0,"default","","","",0,"920",0,0,"",0,0
+,905,900,1536,0,"shortcut","Chain","",0,"","",0,"default","","","",0,"930",0,0,"",0,0
+,910,901,256,0,"text","Shared text","",0,"","",0,"default","","","<p>Shared</p>",0,"",0,0,"",0,0
+,911,901,512,0,"header","Hidden shared","",0,"","",0,"default","","","",0,"",1,0,"",0,0
+,912,902,256,0,"header","On a hidden page","",0,"","",0,"default","","","",0,"",0,0,"",0,0
+,913,903,256,0,"header","On a members page","",0,"","",0,"default","","","",0,"",0,0,"",0,0
+,914,901,768,0,"header","Shared with members","",0,"","",0,"default","","","",0,"",0,0,"1",0,0
+,915,901,1024,0,"menu_sitemap","Unlisted type","",0,"","",0,"default","","","",0,"",0,0,"",0,0
+,916,901,1280,0,"div","Listed fallback type","",0,"","",0,"default","","","",0,"",0,0,"",0,0
+,917,901,1536,0,"header","Scheduled shared","",0,"","",0,"default","","","",0,"",0,4102444800,"",0,0
+,920,901,1792,0,"shortcut","Inner shortcut","",0,"","",0,"default","","","",0,"tt_content_921,920,904",0,0,"",0,0
+,921,901,2048,0,"header","Inside the inner shortcut","",0,"","",0,"default","","","",0,"",0,0,"",0,0
+,930,901,2304,0,"shortcut","Level 2","",0,"","",0,"default","","","",0,"931",0,0,"",0,0
+,931,901,2560,0,"shortcut","Level 3","",0,"","",0,"default","","","",0,"932",0,0,"",0,0
+,932,901,2816,0,"shortcut","Level 4","",0,"","",0,"default","","","",0,"933",0,0,"",0,0
+,933,901,3072,0,"header","Below the depth cap","",0,"","",0,"default","","","",0,"",0,0,"",0,0
+,918,905,256,0,"header","Below a members section","",0,"","",0,"default","","","",0,"",0,0,"",0,0
+,919,907,256,0,"header","Below a hidden section","",0,"","",0,"default","","","",0,"",0,0,"",0,0
+,922,908,256,0,"header","Translated for members","",0,"","",0,"default","","","",0,"",0,0,"",0,0
+,923,909,256,0,"header","In a members folder","",0,"","",0,"default","","","",0,"",0,0,"",0,0
+,960,900,1024,0,"shortcut","Geteilt","",0,"","",0,"default","","","",0,"916,910,911,912,913,914,915,917,918,919,922,923",0,0,"",1,903
+,961,901,256,0,"text","Geteilter Text","",0,"","",0,"default","","","<p>Geteilt</p>",0,"",0,0,"",1,910
+,962,908,256,0,"header","Übersetzt für Mitglieder","",0,"","",0,"default","","","",0,"",0,0,"",1,922
+,963,909,256,0,"header","In einem Mitgliederordner","",0,"","",0,"default","","","",0,"",0,0,"",1,923

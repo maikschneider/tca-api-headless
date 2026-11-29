@@ -5,4 +5,4 @@ tca_api_headless:
   navigation:
     depth: 3
   fallbackCTypes:
-    - html
+    - menu_subpages
