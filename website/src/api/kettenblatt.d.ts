@@ -304,6 +304,8 @@ export interface components {
             og_title?: string;
             og_description?: string | null;
             og_image?: components["schemas"]["FileObject"][];
+            /** @description The pages from the site root down to this page that the frontend shows to the visitor, including pages hidden in menus. */
+            breadcrumbs: components["schemas"]["HeadlessPagesBreadcrumb"][];
             meta: components["schemas"]["HeadlessPagesMeta"];
             /** @description Content elements by region, in their order on the page. */
             regions: {
@@ -386,6 +388,18 @@ export interface components {
             body: string[][];
             /** @description Footer row; empty without one. */
             foot: string[];
+        };
+        HeadlessPagesBreadcrumb: {
+            uid: number;
+            title: string;
+            /** @description Navigation title; empty when the page has none. */
+            nav_title: string;
+            /**
+             * Format: uri
+             * @description Absolute URL of the page in the request language.
+             */
+            url: string;
+            doktype: number;
         };
         HeadlessLink: {
             /**
