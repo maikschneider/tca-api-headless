@@ -1,7 +1,11 @@
 "pages"
-,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent","hidden","fe_group"
-,900,1,"Content types","/content-types",1,2304,0,0,0,""
-,901,1,"Shared content","/shared-content",254,2560,0,0,0,""
-,902,1,"Hidden storage","/hidden-storage",254,2816,0,0,1,""
-,903,1,"Members storage","/members-storage",254,3072,0,0,0,"1"
-,950,1,"Inhaltstypen","/inhaltstypen",1,2304,1,900,0,""
+,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent","hidden","fe_group","extendToSubpages"
+,900,1,"Content types","/content-types",1,2304,0,0,0,"",0
+,901,1,"Shared content","/shared-content",254,2560,0,0,0,"",0
+,902,1,"Hidden storage","/hidden-storage",254,2816,0,0,1,"",0
+,903,1,"Members storage","/members-storage",254,3072,0,0,0,"1",0
+,950,1,"Inhaltstypen","/inhaltstypen",1,2304,1,900,0,"",0
+,904,1,"Members section","/members-section",254,3328,0,0,0,"1",1
+,905,904,"Below the members section","/members-section/storage",254,256,0,0,0,"",0
+,906,1,"Hidden section","/hidden-section",254,3584,0,0,1,"",1
+,907,906,"Below the hidden section","/hidden-section/storage",254,256,0,0,0,"",0

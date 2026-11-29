@@ -8,8 +8,6 @@ use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\DataAccess\DataRepository;
 use MaikSchneider\TcaApi\Registry\ApiRegistry;
 use Psr\Http\Message\ServerRequestInterface;
-use TYPO3\CMS\Core\Context\Context;
-use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Site\Entity\SiteSettings;
@@ -40,7 +38,7 @@ final readonly class PageContentReader
         private ApiRegistry $apiRegistry,
         private RecordReader $recordReader,
         private DataRepository $dataRepository,
-        private Context $context,
+        private PageAccess $pageAccess,
     ) {
     }
 
@@ -143,7 +141,8 @@ final readonly class PageContentReader
     /**
      * The referenced content elements a visitor may see, like the frontend's
      * RECORDS object: visible, in the request language, granted to the user's
-     * groups and stored on an accessible page.
+     * groups and stored on a page the visitor may access, also through the
+     * restrictions its ancestors extend to subpages.
      *
      * @param list<array{ApiDefinition, bool}> $passes
      * @param list<int> $uids
@@ -159,7 +158,7 @@ final readonly class PageContentReader
         }
 
         $pids = array_values(array_diff(array_unique(array_map(static fn (array $record): int => (int)$record[0]['pid'], $records)), [$pageUid]));
-        $accessiblePids = [$pageUid, ...GeneralUtility::makeInstance(PageRepository::class, $this->context)->filterAccessiblePageIds($pids)];
+        $accessiblePids = [$pageUid, ...$this->pageAccess->filter($pids)];
 
         return array_filter($records, static fn (array $record): bool => \in_array((int)$record[0]['pid'], $accessiblePids, true));
     }

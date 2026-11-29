@@ -79,9 +79,10 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
         $counts = $this->queryCounts();
 
         self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
-        // Four more than text-only content: the referenced records of both passes,
-        // the file references of the catalog pass and the check of their pages.
-        self::assertLessThanOrEqual(23, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        // Five more than text-only content: the referenced records of both passes,
+        // the file references of the catalog pass, and their pages and the root
+        // page for the access check, one query per tree level.
+        self::assertLessThanOrEqual(24, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
         foreach ($this->json($this->request('http://localhost/_api/headless_pages/62'))['regions']['main'] as $shortcut) {
             self::assertCount(2, $shortcut['records']);
         }

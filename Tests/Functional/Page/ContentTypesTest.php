@@ -13,7 +13,8 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
  * Page 900 of Fixtures/pages_ctypes.csv with the content of
  * Fixtures/tt_content_ctypes.csv: html, textpic, a header with header and
  * appearance fields, and shortcuts to the content of the storage pages
- * 901 (visible), 902 (hidden) and 903 (members only).
+ * 901 (visible), 902 (hidden), 903 (members only), 905 (below a section for
+ * members) and 907 (below a hidden section).
  */
 final class ContentTypesTest extends AbstractApiTestCase
 {
@@ -89,7 +90,7 @@ final class ContentTypesTest extends AbstractApiTestCase
     public function aShortcutSendsRecordsOfAFrontendUserGroupOnlyToItsMembers(): void
     {
         self::assertSame(
-            [[916, 'div', 'Listed fallback type'], [910, 'text', 'Shared text'], [913, 'header', 'On a members page'], [914, 'header', 'Shared with members']],
+            [[916, 'div', 'Listed fallback type'], [910, 'text', 'Shared text'], [913, 'header', 'On a members page'], [914, 'header', 'Shared with members'], [918, 'header', 'Below a members section']],
             self::summary($this->content(903, frontendUser: 1)['records']),
         );
         self::assertSame(
