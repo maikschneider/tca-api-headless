@@ -5,3 +5,5 @@
 ,602,600,"Free child","/free/child",1,256,0,0
 ,603,600,"Enfant","/libre/enfant",1,256,2,602
 ,604,600,"Untranslated child","/free/untranslated",1,512,0,0
+,605,1,"Free shortcut","/free-shortcut",1,4608,0,0
+,606,1,"Raccourci libre","/raccourci-libre",1,4608,2,605

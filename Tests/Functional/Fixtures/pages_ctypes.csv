@@ -1,0 +1,7 @@
+"pages"
+,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent","hidden","fe_group"
+,900,1,"Content types","/content-types",1,2304,0,0,0,""
+,901,1,"Shared content","/shared-content",254,2560,0,0,0,""
+,902,1,"Hidden storage","/hidden-storage",254,2816,0,0,1,""
+,903,1,"Members storage","/members-storage",254,3072,0,0,0,"1"
+,950,1,"Inhaltstypen","/inhaltstypen",1,2304,1,900,0,""

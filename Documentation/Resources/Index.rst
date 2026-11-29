@@ -61,7 +61,7 @@ Pages
         "regions": {
             "main": [
                 {"uid": 201, "CType": "header", "header": "First in main"},
-                {"uid": 202, "CType": "html", "header": "Listed fallback"}
+                {"uid": 202, "CType": "div", "header": "Listed fallback"}
             ],
             "left": [
                 {"uid": 204, "CType": "header", "header": "Left"}
@@ -300,23 +300,69 @@ Content
 =======
 
 ``headless_content`` describes the content elements of a page: text, text &
-media, images, header, bullet list, table and file links (``text``,
-``textmedia``, ``image``, ``header``, ``bullets``, ``table``, ``uploads``). Each
-type has its own schema in the OpenAPI document, discriminated by ``CType``.
-Every type sends ``header`` and its ``header_link`` (a
-:ref:`link <resources-links>`). The resource has no endpoint of its own;
-requests to it answer with ``405 Method Not Allowed``. Content elements are
-delivered inside a page's ``regions``, without ``@id`` and ``@type``.
+media, text & images, images, header, bullet list, table, file links, HTML and
+shortcuts (``text``, ``textmedia``, ``textpic``, ``image``, ``header``,
+``bullets``, ``table``, ``uploads``, ``html``, ``shortcut``). Each type has its
+own schema in the OpenAPI document, discriminated by ``CType``, with the fields
+its backend form shows:
+
+*   ``header`` on every type; ``header_layout``, ``header_position``,
+    ``header_link`` (a :ref:`link <resources-links>`) and ``subheader`` on all
+    types except ``html`` and ``shortcut``, whose forms have no such fields.
+*   The appearance fields ``layout``, ``frame_class``, ``space_before_class``
+    and ``space_after_class`` on every type, as the values stored in the
+    database.
+*   Files in ``assets`` (``textmedia``), ``image`` (``textpic``, ``image``) and
+    ``media`` (``uploads``).
+
+The resource has no endpoint of its own; requests to it answer with
+``405 Method Not Allowed``. Content elements are delivered inside a page's
+``regions``, without ``@id`` and ``@type``.
+
+..  _resources-shortcut:
+
+Shortcuts
+---------
+
+A ``shortcut`` element (:guilabel:`Insert records`) sends the content elements
+it references as ``records``, in the order of its :guilabel:`Items` field and
+with the same schemas as the content of a region. They are read like region
+content: in the request language, visible now, granted to the frontend user's
+groups, on a page the visitor may access, and of a content type of the catalog
+or of :confval:`tca-api-headless-fallbackctypes`; other references are left
+out. In a ``free`` language the referenced elements are sent as they are,
+whatever their language.
+
+A shortcut doesn't contain itself or a shortcut it is part of, and shortcuts
+nest three levels deep: a shortcut below that has empty ``records``. All
+shortcuts of a page and level are read together, so a page with many shortcuts
+costs a constant number of queries per nesting level.
+
+..  code-block:: json
+    :caption: A shortcut to a hidden element and an element of a fallback type
+
+    {
+        "uid": 903,
+        "CType": "shortcut",
+        "header": "Shared",
+        "layout": 0,
+        "frame_class": "default",
+        "space_before_class": "",
+        "space_after_class": "",
+        "records": [
+            {"uid": 916, "CType": "div", "header": "Listed fallback type"}
+        ]
+    }
 
 ..  _resources-bodytext:
 
 Body text
 ---------
 
-``bodytext`` never contains HTML. Its shape depends on ``CType``, as the
-OpenAPI document describes per type:
+``bodytext`` contains HTML only for ``html`` elements. Its shape depends on
+``CType``, as the OpenAPI document describes per type:
 
-``text``, ``textmedia``
+``text``, ``textmedia``, ``textpic``
     Rich text as `Portable Text <https://www.portabletext.org/specification/>`__
     (schema ``PortableText``): paragraphs, headings ``h1`` to ``h6``, block
     quotes and nested bullet or numbered lists; the decorators ``strong``,
@@ -335,6 +381,11 @@ OpenAPI document describes per type:
     when ``table_header_position`` is 1, ``foot`` the last row when the
     element has a table footer; both are empty otherwise. ``table_caption``
     and ``table_header_position`` (2 = first column) are sent as well.
+
+``html``
+    The HTML as the editor entered it (schema ``HeadlessHtml``), neither
+    escaped nor sanitized, like the frontend outputs it. Render it only if you
+    trust the editors who may create HTML elements.
 
 Link annotations are :ref:`links <resources-links>` with ``_key`` and
 ``_type``; ``target`` and ``title`` come from the ``a`` element. A link that

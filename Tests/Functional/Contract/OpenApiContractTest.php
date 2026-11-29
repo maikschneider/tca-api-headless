@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\Test;
  */
 final class OpenApiContractTest extends AbstractApiTestCase
 {
-    private const ADDED_SCHEMAS = '/^(HeadlessContent|HeadlessNavigation|HeadlessPages|HeadlessTable$|HeadlessBulletList$|HeadlessLink$|PortableText)/';
+    private const ADDED_SCHEMAS = '/^(HeadlessContent|HeadlessNavigation|HeadlessPages|HeadlessTable$|HeadlessBulletList$|HeadlessLink$|HeadlessHtml$|PortableText)/';
 
     protected function setUp(): void
     {

@@ -2,7 +2,9 @@ import type { HeadlessContentFallbackRead, HeadlessContentRead } from '../../api
 import Bullets from './Bullets.astro';
 import Fallback from './Fallback.astro';
 import Header from './Header.astro';
+import Html from './Html.astro';
 import Image from './Image.astro';
+import Shortcut from './Shortcut.astro';
 import Table from './Table.astro';
 import Text from './Text.astro';
 import Uploads from './Uploads.astro';
@@ -15,11 +17,14 @@ type Props<T extends Content['CType']> = { content: Extract<Content, { CType: T 
 export const blocks: { [T in Content['CType']]: (props: Props<T>) => unknown } = {
   text: Text,
   textmedia: Text,
+  textpic: Text,
   image: Image,
   header: Header,
   bullets: Bullets,
   table: Table,
   uploads: Uploads,
-  html: Fallback,
-  shortcut: Fallback,
+  html: Html,
+  shortcut: Shortcut,
+  div: Fallback,
+  menu_pages: Fallback,
 };

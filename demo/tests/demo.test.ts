@@ -82,6 +82,16 @@ describe('public pages', () => {
     expect((await render('/missing')).status).toBe(404);
     expect((await render('/de/about')).status).toBe(404);
   });
+
+  test('renders html as entered, textpic images, subheaders and shortcut records', async () => {
+    const page = await render('/content-types');
+    expect(page.status).toBe(200);
+    expect(page.html).toContain('<div class="embed"><script>track()</script></div>');
+    expect(page.html).toContain('<p>Picture text</p>');
+    expect(page.html).toContain('og-image.png');
+    expect(page.html).toContain('<p class="subheader">Below the header</p>');
+    expect(page.html).toMatch(/<div class="shortcut">.*Listed fallback type.*<p>Shared<\/p>.*<\/div>/s);
+  });
 });
 
 describe('login-protected pages', () => {
