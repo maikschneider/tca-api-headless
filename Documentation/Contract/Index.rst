@@ -34,7 +34,10 @@ Shapes
         -   Shape
     *   -   ``HeadlessPagesRead``
         -   A page (``GET /_api/headless_pages/{uid}``): its columns plus the
-            required ``meta`` and ``regions``.
+            required ``breadcrumbs``, ``meta`` and ``regions``.
+    *   -   ``HeadlessPagesBreadcrumb``
+        -   One page of the trail: ``uid``, ``title``, ``nav_title``, ``url``
+            (absolute) and ``doktype``, see :ref:`resources-breadcrumbs`.
     *   -   ``HeadlessPagesMeta``
         -   ``robots`` (enum), ``canonical`` (absolute URL or ``null``) and
             ``schema`` (schema.org ``WebPage``), see :ref:`resources`.

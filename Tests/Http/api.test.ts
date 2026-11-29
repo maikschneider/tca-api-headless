@@ -126,6 +126,26 @@ describe('composed page', () => {
   });
 });
 
+describe('breadcrumbs', () => {
+  test('lead from the site root to the page in the request language', async () => {
+    const trail = async (language: '' | '/de'): Promise<Json[]> =>
+      (await get(`${language}/_api/headless_pages/708`)).breadcrumbs.map(({ uid, title, url }: Json) => ({ uid, title, url }));
+
+    expect(await trail('')).toEqual([
+      { uid: 1, title: 'Home', url: `${base}/` },
+      { uid: 700, title: 'Trail', url: `${base}/trail` },
+      { uid: 701, title: 'Not in menu', url: `${base}/trail/not-in-menu` },
+      { uid: 708, title: 'Destination', url: `${base}/trail/destination` },
+    ]);
+    expect(await trail('/de')).toEqual([
+      { uid: 1, title: 'Start', url: `${base}/de/` },
+      { uid: 700, title: 'Pfad', url: `${base}/de/pfad` },
+      { uid: 701, title: 'Nicht im Menü', url: `${base}/de/pfad/nicht-im-menue` },
+      { uid: 708, title: 'Ziel', url: `${base}/de/pfad/ziel` },
+    ]);
+  });
+});
+
 describe('meta', () => {
   test('canonical falls back to the absolute page URL in the request language', async () => {
     const en = await get('/_api/headless_pages/40');
