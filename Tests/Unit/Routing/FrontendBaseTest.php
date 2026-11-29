@@ -27,6 +27,7 @@ final class FrontendBaseTest extends UnitTestCase
             'query and fragment kept' => ['https://cms.example.org/', 'https://www.example.org/', 'https://cms.example.org/list?page=2&cHash=abc#top', 'https://www.example.org/list?page=2&cHash=abc#top'],
             'site base path replaced' => ['https://example.org/cms/', 'https://www.example.org/app/', 'https://example.org/cms/de/about', 'https://www.example.org/app/de/about'],
             'frontend base with port' => ['https://cms.example.org/', 'http://localhost:4321/', 'https://cms.example.org/about', 'http://localhost:4321/about'],
+            'case-insensitive hostname' => ['https://cms.example.org/', 'https://www.example.org/', 'https://CMS.example.org/about', 'https://www.example.org/about'],
             'other host' => ['https://cms.example.org/', 'https://www.example.org/', 'https://cms.example.de/about', 'https://cms.example.de/about'],
             'other port' => ['https://cms.example.org/', 'https://www.example.org/', 'https://cms.example.org:8443/about', 'https://cms.example.org:8443/about'],
             'outside the site base path' => ['https://example.org/cms/', 'https://www.example.org/', 'https://example.org/cmsx/about', 'https://example.org/cmsx/about'],
@@ -70,6 +71,7 @@ final class FrontendBaseTest extends UnitTestCase
     public static function invalidFrontendBases(): array
     {
         return [
+            'invalid hostname' => ['https://bad host/'],
             'relative' => ['/app/'],
             'scheme-less' => ['//www.example.org/'],
             'other scheme' => ['ftp://www.example.org/'],

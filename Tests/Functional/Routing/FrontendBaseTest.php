@@ -155,6 +155,18 @@ final class FrontendBaseTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function redirectTargetsToFilesStayOnTypo3(): void
+    {
+        $connection = $this->get(\TYPO3\CMS\Core\Database\ConnectionPool::class)->getConnectionForTable('sys_redirect');
+        foreach (['/fileadmin/brochure.pdf', 't3://file?uid=1'] as $index => $target) {
+            $connection->insert('sys_redirect', ['source_host' => '*', 'source_path' => '/file-' . $index, 'target' => $target, 'target_statuscode' => 301]);
+        }
+        foreach ([0, 1] as $index) {
+            self::assertSame('http://localhost/fileadmin/brochure.pdf', $this->json($this->request('http://localhost/_api/headless_pages?path=/file-' . $index))['redirect']['url']);
+        }
+    }
+
+    #[Test]
     public function thePathLookupTakesPathsBelowTheLanguageBase(): void
     {
         self::assertSame([2], array_column($this->json($this->request('http://localhost/de/_api/headless_pages?path=/ueber-uns'))['hydra:member'], 'uid'));

@@ -54,7 +54,7 @@ final readonly class FrontendBase
         $base = $site->getBase();
         $origin = $base->getHost() !== '' ? $base : $requestUri;
         $local = ($base->getHost() === '' && $uri->getHost() === '')
-            || ($origin !== null && $uri->getHost() === $origin->getHost() && $uri->getPort() === $origin->getPort());
+            || ($origin !== null && strcasecmp($uri->getHost(), $origin->getHost()) === 0 && $uri->getPort() === $origin->getPort());
         if (!$local) {
             return $url;
         }
@@ -95,7 +95,8 @@ final readonly class FrontendBase
         }
 
         $parts = parse_url($value);
-        if (!\is_array($parts)
+        if (filter_var($value, FILTER_VALIDATE_URL) === false
+            || !\is_array($parts)
             || !\in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
             || ($parts['host'] ?? '') === ''
             || isset($parts['query'])
