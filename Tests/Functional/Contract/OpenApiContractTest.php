@@ -86,7 +86,7 @@ final class OpenApiContractTest extends AbstractApiTestCase
         self::assertSame(['/_api/headless_pages', '/_api/headless_pages/{uid}'], array_keys($document['paths']));
         self::assertSame('path', $document['paths']['/_api/headless_pages']['get']['parameters'][0]['name']);
         self::assertSame(
-            ['HeadlessLink', 'HeadlessPagesBreadcrumb', 'HeadlessPagesCollection', 'HeadlessPagesLanguage', 'HeadlessPagesLookup', 'HeadlessPagesMeta', 'HeadlessPagesRead'],
+            ['HeadlessLink', 'HeadlessPagesBreadcrumb', 'HeadlessPagesCollection', 'HeadlessPagesLanguage', 'HeadlessPagesLookup', 'HeadlessPagesMeta', 'HeadlessPagesRead', 'HeadlessPagesShortcut'],
             $this->addedSchemas($schemas),
         );
         self::assertArrayNotHasKey('regions', $schemas['HeadlessPagesRead']['properties']);

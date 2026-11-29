@@ -1,5 +1,5 @@
 import { ApiError, createApiClient, hydraItems } from '@xima-media/tca-api-client';
-import type { HeadlessNavigationRead, HeadlessPagesRead, paths } from '../api/schema';
+import type { HeadlessNavigationRead, HeadlessPagesRead, HeadlessPagesRedirect, paths } from '../api/schema';
 
 // The TYPO3 site that serves the API. Only this origin ever gets the visitor's cookie.
 export const typo3Origin = new URL(process.env.TYPO3_BASE_URL ?? 'http://tca-api-headless.ddev.site').origin;
@@ -61,22 +61,38 @@ export interface LoadedPage {
   navigation: HeadlessNavigationRead;
 }
 
+export interface Redirect {
+  url: string;
+  status: number;
+}
+
 // The page at the path with the navigation from the site root, as the visitor
-// may see them; null if there is none. Path lookup first, then the composed page.
-export async function loadPage(language: Language, path: string, session: string | undefined): Promise<LoadedPage | null> {
+// may see them, or where the visitor is sent instead: the redirect of
+// EXT:redirects for the path, or the target of a shortcut page like the
+// frontend's redirect (307). Null if there is neither. Path lookup first, then
+// the composed page, whose breadcrumb trail starts at the site root.
+export async function loadPage(language: Language, path: string, session: string | undefined): Promise<LoadedPage | Redirect | null> {
   const options = requestOptions(language, session);
-  const [page, root] = await Promise.all([lookUp(path, options), lookUp('/', options)]);
-  if (page === null || root === null) {
+  const found = await lookUp(path, options);
+  if (found.redirect !== undefined) {
+    return { url: found.redirect.url, status: found.redirect.statusCode };
+  }
+  if (found.uid === null) {
     return null;
   }
 
   try {
-    const [shown, navigation] = await Promise.all([
-      api.GET('/_api/headless_pages/{uid}', { ...options, params: { path: { uid: page } } }),
-      api.GET('/_api/headless_navigation/{uid}', { ...options, params: { path: { uid: root } } }),
-    ]);
-    if (shown.data === undefined || navigation.data === undefined) {
+    const shown = await api.GET('/_api/headless_pages/{uid}', { ...options, params: { path: { uid: found.uid } } });
+    if (shown.data === undefined) {
       throw new Error(`No page data for ${language}:${path}`);
+    }
+    if (shown.data.shortcut !== undefined) {
+      return shown.data.shortcut === null ? null : { url: shown.data.shortcut.url, status: 307 };
+    }
+    const root = shown.data.breadcrumbs[0]?.uid ?? found.uid;
+    const navigation = await api.GET('/_api/headless_navigation/{uid}', { ...options, params: { path: { uid: root } } });
+    if (navigation.data === undefined) {
+      throw new Error(`No navigation data for ${language}:${path}`);
     }
 
     return { page: shown.data, navigation: navigation.data };
@@ -88,8 +104,8 @@ export async function loadPage(language: Language, path: string, session: string
   }
 }
 
-async function lookUp(path: string, options: ReturnType<typeof requestOptions>): Promise<number | null> {
+async function lookUp(path: string, options: ReturnType<typeof requestOptions>): Promise<{ uid: number | null; redirect?: HeadlessPagesRedirect }> {
   const { data } = await api.GET('/_api/headless_pages', { ...options, params: { query: { path } } });
 
-  return hydraItems(data)[0]?.uid ?? null;
+  return { uid: hydraItems(data)[0]?.uid ?? null, redirect: data?.redirect };
 }

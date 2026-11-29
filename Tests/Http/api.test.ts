@@ -73,6 +73,22 @@ describe('path lookup', () => {
     expect(await lookUp('', '/missing')).toEqual([]);
     expect(await lookUp('/de', '/about')).toEqual([]);
     expect(await lookUp('', '/members')).toEqual([]);
+    expect(await get('/_api/headless_pages?path=/missing')).not.toHaveProperty('redirect');
+  });
+
+  test('answers a redirected path with the redirect of EXT:redirects', async () => {
+    const redirect = async (language: '' | '/de', path: string): Promise<Json> => {
+      const collection = await get(`${language}/_api/headless_pages?path=${encodeURIComponent(path)}`);
+      expect(collection['hydra:member']).toEqual([]);
+
+      return collection.redirect;
+    };
+
+    expect(await redirect('', '/old-about')).toEqual({ url: `${base}/about`, statusCode: 301 });
+    expect(await redirect('/de', '/alt')).toEqual({ url: `${base}/de/ueber-uns`, statusCode: 301 });
+    expect(await redirect('', '/legacy/42')).toEqual({ url: 'https://example.org/items/42', statusCode: 302 });
+    // The page at the path comes second, like in the frontend.
+    expect(await redirect('', '/shortcuts/moved')).toEqual({ url: 'https://example.org/moved', statusCode: 307 });
   });
 
   test('never lists pages without a path', async () => {
@@ -92,6 +108,13 @@ describe('path lookup', () => {
 });
 
 describe('composed page', () => {
+  test('a shortcut page leads to its target in the request language', async () => {
+    expect((await get('/_api/headless_pages/1501')).shortcut).toEqual({ uid: 1510, url: `${base}/shortcuts/target` });
+    expect((await get('/de/_api/headless_pages/1501')).shortcut).toEqual({ uid: 1510, url: `${base}/de/verknuepfungen/ziel` });
+    expect((await get('/_api/headless_pages/1506')).shortcut).toBeNull();
+    expect(await get('/_api/headless_pages/1510')).not.toHaveProperty('shortcut');
+  });
+
   test('groups content into regions in both languages', async () => {
     const en = await get('/_api/headless_pages/1');
     const de = await get('/de/_api/headless_pages/1');

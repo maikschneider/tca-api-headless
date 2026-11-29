@@ -8,10 +8,12 @@ use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
 use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
 use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessPageHandler;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
+use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 
 /**
  * Types the page collection as what HeadlessPageHandler makes of it: the lookup
- * of one page by its mandatory path, answered with at most one page reference.
+ * of one page by its mandatory path, answered with at most one page reference,
+ * or with the redirect for the path when EXT:redirects is installed.
  */
 #[AsEventListener('tca-api-headless/describe-path-lookup')]
 final class DescribePathLookup
@@ -49,12 +51,28 @@ final class DescribePathLookup
             'maxItems' => 1,
             'items' => ['$ref' => self::SCHEMA_PREFIX . $lookupSchema],
         ];
+        $description = 'Resolves the path like the frontend in the request language. An unknown path answers an empty collection.';
+        if (ExtensionManagementUtility::isLoaded('redirects')) {
+            $redirectSchema = $schemaName . 'Redirect';
+            $document['components']['schemas'][$redirectSchema] = [
+                'type' => 'object',
+                'description' => 'The redirect of EXT:redirects for the path.',
+                'properties' => [
+                    'url' => ['type' => 'string', 'format' => 'uri', 'description' => 'Absolute URL of the redirect target.'],
+                    'statusCode' => ['type' => 'integer', 'description' => 'HTTP status code of the redirect, e.g. 301.'],
+                ],
+                'required' => ['url', 'statusCode'],
+                'additionalProperties' => false,
+            ];
+            $document['components']['schemas'][$collectionSchema]['properties']['redirect'] = ['$ref' => self::SCHEMA_PREFIX . $redirectSchema];
+            $description .= ' A redirect of EXT:redirects for the path comes first: the collection is then empty and carries the redirect.';
+        }
 
         $path = $event->getContext()->prefix . '/' . HeadlessPageHandler::LOOKUP_RESOURCE;
         if (isset($document['paths'][$path]['get'])) {
             $operation = $document['paths'][$path]['get'];
             $operation['summary'] = 'Look up a page by its path';
-            $operation['description'] = 'Resolves the path like the frontend in the request language. An unknown path answers an empty collection.';
+            $operation['description'] = $description;
             // The lookup has no pages to paginate or fields to select.
             $operation['parameters'] = [[
                 'name' => 'path',

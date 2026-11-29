@@ -1,0 +1,34 @@
+"pages"
+,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent","hidden","fe_group","extendToSubpages","shortcut","shortcut_mode"
+,1500,1,"Shortcuts","/shortcuts",1,13312,0,0,0,"",0,0,0
+,1501,1500,"To page","/shortcuts/to-page",4,256,0,0,0,"",0,1510,0
+,1502,1500,"To first subpage","/shortcuts/to-first-subpage",4,512,0,0,0,"",0,0,1
+,1503,1500,"To parent","/shortcuts/to-parent",4,768,0,0,0,"",0,0,3
+,1504,1500,"To random subpage","/shortcuts/to-random-subpage",4,1024,0,0,0,"",0,0,2
+,1505,1500,"Chain","/shortcuts/chain",4,1280,0,0,0,"",0,1501,0
+,1506,1500,"To hidden","/shortcuts/to-hidden",4,1536,0,0,0,"",0,1511,0
+,1507,1500,"To members","/shortcuts/to-members",4,1792,0,0,0,"",0,1512,0
+,1508,1500,"Below hidden","/shortcuts/below-hidden",4,2048,0,0,0,"",0,1514,0
+,1509,1500,"To other site","/shortcuts/to-other-site",4,2304,0,0,0,"",0,11,0
+,1510,1500,"Target","/shortcuts/target",1,2560,0,0,0,"",0,0,0
+,1511,1500,"Hidden","/shortcuts/hidden",1,2816,0,0,1,"",0,0,0
+,1512,1500,"Members","/shortcuts/members",1,3072,0,0,0,"1",0,0,0
+,1513,1500,"Hidden section","/shortcuts/hidden-section",1,3328,0,0,1,"",1,0,0
+,1514,1513,"Inside","/shortcuts/hidden-section/inside",1,256,0,0,0,"",0,0,0
+,1515,1500,"English only","/shortcuts/english-only",1,3584,0,0,0,"",0,0,0
+,1516,1500,"Moved","/shortcuts/moved",1,3840,0,0,0,"",0,0,0
+,1517,1500,"To English only","/shortcuts/to-english-only",4,4096,0,0,0,"",0,1515,0
+,1518,1500,"Loop A","/shortcuts/loop-a",4,4352,0,0,0,"",0,1519,0
+,1519,1500,"Loop B","/shortcuts/loop-b",4,4608,0,0,0,"",0,1518,0
+,1520,1502,"Hidden first","/shortcuts/to-first-subpage/hidden-first",1,256,0,0,1,"",0,0,0
+,1521,1502,"Folder","/shortcuts/to-first-subpage/folder",254,512,0,0,0,"",0,0,0
+,1522,1502,"First visible","/shortcuts/to-first-subpage/first-visible",1,768,0,0,0,"",0,0,0
+,1523,1502,"Second visible","/shortcuts/to-first-subpage/second-visible",1,1024,0,0,0,"",0,0,0
+,1524,1504,"Only subpage","/shortcuts/to-random-subpage/only-subpage",1,256,0,0,0,"",0,0,0
+,1525,1500,"Without subpages","/shortcuts/without-subpages",4,4864,0,0,0,"",0,0,1
+,1526,1500,"To folder","/shortcuts/to-folder",4,5120,0,0,0,"",0,1527,0
+,1527,1500,"Folder","/shortcuts/folder",254,5376,0,0,0,"",0,0,0
+,1550,1,"Verknüpfungen","/verknuepfungen",1,13312,1,1500,0,"",0,0,0
+,1551,1500,"Zur Seite","/verknuepfungen/zur-seite",4,256,1,1501,0,"",0,1510,0
+,1560,1500,"Ziel","/verknuepfungen/ziel",1,2560,1,1510,0,"",0,0,0
+,1567,1500,"Zu Nur Englisch","/verknuepfungen/zu-nur-englisch",4,4096,1,1517,0,"",0,1515,0
