@@ -10,12 +10,11 @@ use MaikSchneider\TcaApi\OperationHandler\GetItemHandler;
 use MaikSchneider\TcaApi\OperationHandler\OperationHandlerInterface;
 use MaikSchneider\TcaApi\Serializer\HydraResponseBuilder;
 use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
-use MaikSchneider\TcaApiHeadless\Composition\FrontendGroups;
+use MaikSchneider\TcaApiHeadless\Composition\PageVisibility;
 use MaikSchneider\TcaApiHeadless\EventListener\BuildNavigationTree;
 use MaikSchneider\TcaApiHeadless\Navigation\NavigationDepth;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
-use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Routing\PageArguments;
@@ -50,8 +49,7 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         private DataRepository $dataRepository,
         private ResourceSerializer $serializer,
         private SiteFinder $siteFinder,
-        private Context $context,
-        private FrontendGroups $frontendGroups,
+        private PageVisibility $pageVisibility,
     ) {
     }
 
@@ -169,19 +167,12 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
      */
     private function isVisibleThroughAncestors(int $pageUid): bool
     {
-        $now = (int)$this->context->getPropertyFromAspect('date', 'timestamp');
-
         foreach (GeneralUtility::makeInstance(RootlineUtility::class, $pageUid)->get() as $page) {
-            $isPage = (int)$page['uid'] === $pageUid;
-            if (!$isPage && !($page['extendToSubpages'] ?? false)) {
-                continue;
-            }
-            if (!$this->frontendGroups->grant($page['fe_group'] ?? '')) {
-                return false;
-            }
-            $starttime = (int)($page['starttime'] ?? 0);
-            $endtime = (int)($page['endtime'] ?? 0);
-            if (!$isPage && (($page['hidden'] ?? false) || $starttime > $now || ($endtime !== 0 && $endtime <= $now))) {
+            if ((int)$page['uid'] === $pageUid) {
+                if (!$this->pageVisibility->isGranted($page)) {
+                    return false;
+                }
+            } elseif (($page['extendToSubpages'] ?? false) && !$this->pageVisibility->isVisible($page)) {
                 return false;
             }
         }

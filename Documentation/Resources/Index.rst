@@ -13,8 +13,8 @@ Pages
 
 ``GET /_api/headless_pages/{uid}``
     A standard page, link or shortcut (doktype 1, 3 or 4) of the requesting
-    site, with its SEO fields, its meta and its content elements grouped by
-    region.
+    site, with its SEO fields, its meta, its breadcrumb trail and its content
+    elements grouped by region.
 
 ..  code-block:: json
     :caption: GET /_api/headless_pages/4
@@ -33,6 +33,10 @@ Pages
         "og_title": "",
         "og_description": null,
         "og_image": [],
+        "breadcrumbs": [
+            {"uid": 1, "title": "Home", "nav_title": "", "url": "https://example.org/", "doktype": 1},
+            {"uid": 4, "title": "Composed", "nav_title": "", "url": "https://example.org/composed", "doktype": 1}
+        ],
         "meta": {
             "robots": "index,follow",
             "canonical": "https://example.org/composed",
@@ -126,6 +130,29 @@ has an absolute ``publicUrl``.
     A schema.org ``WebPage`` as JSON-LD: ``url`` (the canonical URL, or the
     page URL without one), ``name`` (``seo_title`` or ``title``),
     ``inLanguage`` and, if set, ``description``.
+
+..  _resources-breadcrumbs:
+
+Breadcrumbs
+-----------
+
+``breadcrumbs`` is the trail from the site root down to the page (schema
+``HeadlessPagesBreadcrumb``): ``uid``, ``title``, ``nav_title`` (empty when
+unset), the absolute ``url`` in the request language and ``doktype``. It
+follows the frontend like a rootline menu (``special = rootline``) with
+``includeNotInMenu = 1``:
+
+*   Pages hidden in menus stay in the trail: they are still part of the
+    visitor's path.
+*   Hidden and scheduled pages, pages of other frontend user groups, pages not
+    available in the request language (see `Translations`_), folders, spacers
+    and backend user sections are left out.
+*   Titles and URLs follow the page translations; in a language that falls
+    back to the default language, untranslated pages keep their default title.
+
+The trail is built from the rootline the page request reads anyway, so a deep
+page costs no extra query per level. Only the URL of an untranslated page in a
+language that falls back to the default language costs one query.
 
 Regions
 -------

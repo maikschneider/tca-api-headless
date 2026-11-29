@@ -1,0 +1,13 @@
+services:
+  MaikSchneider\TcaApiHeadless\Tests\Functional\QueryCounting\CountBreadcrumbQueries:
+    tags:
+      - name: event.listener
+        identifier: 'breadcrumb-query-counter/start'
+        event: MaikSchneider\TcaApi\Event\AfterOperationEvent
+        method: start
+        before: 'tca-api-headless/add-breadcrumbs'
+      - name: event.listener
+        identifier: 'breadcrumb-query-counter/stop'
+        event: MaikSchneider\TcaApi\Event\AfterOperationEvent
+        method: stop
+        after: 'tca-api-headless/add-breadcrumbs'
