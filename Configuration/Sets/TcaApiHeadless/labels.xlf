@@ -39,6 +39,12 @@
 			<trans-unit id="settings.description.tca_api_headless.fallbackCTypes" resname="settings.description.tca_api_headless.fallbackCTypes">
 				<source>Content types outside the built-in catalog that are delivered with uid, CType and header only. Content of other types is left out.</source>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.frontendBase" resname="settings.tca_api_headless.frontendBase">
+				<source>Frontend base URL</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.frontendBase" resname="settings.description.tca_api_headless.frontendBase">
+				<source>Absolute URL of the frontend, e.g. https://www.example.org/, when it runs on another host than TYPO3. Page URLs and links use it instead of the site base; file and image URLs stay on TYPO3. Empty: the site base.</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

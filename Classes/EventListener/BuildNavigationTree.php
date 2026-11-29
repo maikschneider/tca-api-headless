@@ -8,12 +8,12 @@ use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\Event\AfterOperationEvent;
 use MaikSchneider\TcaApiHeadless\Composition\RecordReader;
 use MaikSchneider\TcaApiHeadless\Navigation\NavigationDepth;
+use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Context\LanguageAspect;
 use TYPO3\CMS\Core\Context\LanguageAspectFactory;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
-use TYPO3\CMS\Core\Routing\RouterInterface;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Site\SiteFinder;
@@ -36,6 +36,7 @@ final readonly class BuildNavigationTree
         private RecordReader $recordReader,
         private PageRepository $pageRepository,
         private SiteFinder $siteFinder,
+        private FrontendBase $frontendBase,
     ) {
     }
 
@@ -50,7 +51,7 @@ final readonly class BuildNavigationTree
 
         $data = $event->getData();
         $pageUid = (int)$data['uid'];
-        $data['url'] = $this->url($pageUid, $site, $language);
+        $data['url'] = $this->frontendBase->pageUrl($pageUid, $site, $language);
         $data['children'] = $this->subpagesOf($pageUid, $event->getConfig(), $request, $site, $language);
         $event->setData($data);
     }
@@ -73,7 +74,7 @@ final readonly class BuildNavigationTree
                 if (!$this->isInMenu($row, $languageAspect) || isset($otherSiteRoots[(int)$row['uid']])) {
                     continue;
                 }
-                $node['url'] = $this->url($row, $site, $language);
+                $node['url'] = $this->frontendBase->pageUrl($row, $site, $language);
                 $node['children'] = [];
                 $nodes[(int)$row['pid']][(int)$row['uid']] = $node;
             }
@@ -113,16 +114,5 @@ final readonly class BuildNavigationTree
         }
 
         return $roots;
-    }
-
-    /**
-     * The router takes a page row in the request language as it is, without
-     * reading the page again.
-     *
-     * @param int|array<string, mixed> $page
-     */
-    private function url(int|array $page, Site $site, SiteLanguage $language): string
-    {
-        return (string)$site->getRouter()->generateUri($page, ['_language' => $language], '', RouterInterface::ABSOLUTE_URL);
     }
 }

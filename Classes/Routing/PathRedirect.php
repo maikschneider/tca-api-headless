@@ -10,6 +10,10 @@ use Psr\Http\Message\UriInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use TYPO3\CMS\Core\Http\Response;
 use TYPO3\CMS\Core\Http\Uri;
+use TYPO3\CMS\Core\Routing\RouteNotFoundException;
+use TYPO3\CMS\Core\Routing\SiteMatcher;
+use TYPO3\CMS\Core\Routing\SiteRouteResult;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Redirects\Http\Middleware\RedirectHandler;
@@ -17,11 +21,17 @@ use TYPO3\CMS\Redirects\Http\Middleware\RedirectHandler;
 /**
  * The redirect EXT:redirects answers a frontend URL with. Its own middleware
  * decides, so source host and path, regular expressions, schedule, target
- * resolution and hit counting are the frontend's. Without EXT:redirects there
- * is none.
+ * resolution and hit counting are the frontend's. A target below the site
+ * base is moved to the frontend base. Without EXT:redirects there is none.
  */
 final readonly class PathRedirect
 {
+    public function __construct(
+        private FrontendBase $frontendBase,
+        private SiteMatcher $siteMatcher,
+    ) {
+    }
+
     /**
      * @return array{url: string, statusCode: int}|null
      */
@@ -49,7 +59,33 @@ final readonly class PathRedirect
             return null;
         }
 
-        return ['url' => (string)$this->absolute(new Uri($response->getHeaderLine('location')), $uri), 'statusCode' => $response->getStatusCode()];
+        $url = (string)$this->absolute(new Uri($response->getHeaderLine('location')), $uri);
+        $site = $request->getAttribute('site');
+
+        $moved = $site instanceof Site ? $this->frontendBase->move($url, $site, $uri) : $url;
+        // Only page targets move: files and other endpoints on TYPO3 keep their URLs.
+        if ($moved !== $url && $this->isPage($url, $request)) {
+            $url = $moved;
+        }
+
+        return ['url' => $url, 'statusCode' => $response->getStatusCode()];
+    }
+
+    private function isPage(string $url, ServerRequestInterface $request): bool
+    {
+        $targetRequest = $request->withUri(new Uri($url))->withQueryParams([]);
+        try {
+            $route = $this->siteMatcher->matchRequest($targetRequest);
+            $site = $route instanceof SiteRouteResult ? $route->getSite() : null;
+            if (!$site instanceof Site) {
+                return false;
+            }
+            $site->getRouter()->matchRequest($targetRequest, $route);
+        } catch (RouteNotFoundException) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
