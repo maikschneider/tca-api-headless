@@ -70,27 +70,29 @@ export interface Redirect {
 // may see them, or where the visitor is sent instead: the redirect of
 // EXT:redirects for the path, or the target of a shortcut page like the
 // frontend's redirect (307). Null if there is neither. Path lookup first, then
-// the composed page.
+// the composed page, whose breadcrumb trail starts at the site root.
 export async function loadPage(language: Language, path: string, session: string | undefined): Promise<LoadedPage | Redirect | null> {
   const options = requestOptions(language, session);
-  const [found, root] = await Promise.all([lookUp(path, options), lookUp('/', options)]);
+  const found = await lookUp(path, options);
   if (found.redirect !== undefined) {
     return { url: found.redirect.url, status: found.redirect.statusCode };
   }
-  if (found.uid === null || root.uid === null) {
+  if (found.uid === null) {
     return null;
   }
 
   try {
-    const [shown, navigation] = await Promise.all([
-      api.GET('/_api/headless_pages/{uid}', { ...options, params: { path: { uid: found.uid } } }),
-      api.GET('/_api/headless_navigation/{uid}', { ...options, params: { path: { uid: root.uid } } }),
-    ]);
-    if (shown.data === undefined || navigation.data === undefined) {
+    const shown = await api.GET('/_api/headless_pages/{uid}', { ...options, params: { path: { uid: found.uid } } });
+    if (shown.data === undefined) {
       throw new Error(`No page data for ${language}:${path}`);
     }
     if (shown.data.shortcut !== undefined) {
       return shown.data.shortcut === null ? null : { url: shown.data.shortcut.url, status: 307 };
+    }
+    const root = shown.data.breadcrumbs[0]?.uid ?? found.uid;
+    const navigation = await api.GET('/_api/headless_navigation/{uid}', { ...options, params: { path: { uid: root } } });
+    if (navigation.data === undefined) {
+      throw new Error(`No navigation data for ${language}:${path}`);
     }
 
     return { page: shown.data, navigation: navigation.data };
