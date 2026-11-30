@@ -97,6 +97,23 @@ The site set defines these site settings. Change them in the backend module
     site base. A value that is not an absolute ``http(s)`` URL without query
     or fragment is logged as a warning and ignored.
 
+..  confval:: tca_api_headless.forms.enabled
+    :name: tca-api-headless-forms-enabled
+    :type: bool
+    :default: false
+
+    Serves the forms of EXT:form on the site, see :ref:`forms`. Needs
+    EXT:form (``typo3/cms-form``) and its site set.
+
+..  confval:: tca_api_headless.forms.allowedOrigins
+    :name: tca-api-headless-forms-allowedorigins
+    :type: stringlist
+    :default: []
+
+    Origins besides the site's own and the origin of ``frontendBase`` that may
+    submit forms, e.g. ``https://www.example.org``. A browser on another
+    origin also needs TCA API's CORS settings.
+
 Caching
 =======
 

@@ -149,3 +149,14 @@ describe('helpers', () => {
     expect(JSON.parse(json).name).toBe(name);
   });
 });
+
+describe('forms', () => {
+  test('a cacheable page carries the form, never an interaction', async () => {
+    const contact = await render('/contact');
+    expect(contact.status).toBe(200);
+    expect(contact.cacheControl).toBe('public, max-age=60');
+    expect(contact.html).toContain(`<tca-form data-api="${typo3Origin}" data-uid="1600"></tca-form>`);
+    expect(contact.html).not.toContain('"state"');
+    expect(contact.html).not.toContain('honeypot');
+  });
+});

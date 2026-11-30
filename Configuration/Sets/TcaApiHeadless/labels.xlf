@@ -45,6 +45,18 @@
 			<trans-unit id="settings.description.tca_api_headless.frontendBase" resname="settings.description.tca_api_headless.frontendBase">
 				<source>Absolute URL of the frontend, e.g. https://www.example.org/, when it runs on another host than TYPO3. Page URLs and links use it instead of the site base; file and image URLs stay on TYPO3. Empty: the site base.</source>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.forms.enabled" resname="settings.tca_api_headless.forms.enabled">
+				<source>Enable forms</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.forms.enabled" resname="settings.description.tca_api_headless.forms.enabled">
+				<source>Serve the headless_forms resource on this site: form content elements of EXT:form as definitions and their submissions.</source>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.forms.allowedOrigins" resname="settings.tca_api_headless.forms.allowedOrigins">
+				<source>Allowed origins of form submissions</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.forms.allowedOrigins" resname="settings.description.tca_api_headless.forms.allowedOrigins">
+				<source>Browser origins besides the site's own that may submit forms, e.g. https://www.example.org. Submissions from other origins are rejected.</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

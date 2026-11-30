@@ -411,3 +411,82 @@ describe('login-protected pages', () => {
     expect(titles(await get('/de/_api/headless_navigation/400', 200, member))).toEqual(['Mitglieder', 'Übersetzt für Mitglieder']);
   });
 });
+
+describe('forms', () => {
+  const demoOrigin = 'http://localhost:4321';
+
+  // Validates a forms response against the schema the spec documents for the operation and status.
+  async function form(method: 'get' | 'post', path: string, status: number, init: RequestInit = {}): Promise<Json> {
+    const response = await fetch(base + path, { method: method.toUpperCase(), ...init });
+    const text = await response.text();
+    expect(response.status, `${path}: ${text.slice(0, 300)}`).toBe(status);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const template = path.includes('/headless_forms/') ? '/_api/headless_forms/{uid}' : '/_api/headless_forms';
+    const content = spec.paths[template][method].responses[status].content;
+    const [type] = Object.keys(content);
+    expect(response.headers.get('content-type')).toBe(type);
+    const body = JSON.parse(text);
+    const validate = ajv.compile({ $ref: `openapi${content[type].schema.$ref}` });
+    expect(validate(body), `${path}: ${ajv.errorsText(validate.errors)}`).toBe(true);
+
+    return body;
+  }
+
+  function post(body: unknown, status: number, headers: Record<string, string> = {}): Promise<Json> {
+    return form('post', '/_api/headless_forms', status, {
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+  }
+
+  function submission(interaction: Json, values: Record<string, string>, requestId: string): Json {
+    return {
+      protocolVersion: 1,
+      form: 1600,
+      state: interaction.state,
+      expectedRevision: interaction.revision,
+      action: 'submit',
+      requestId,
+      values: { ...values, [interaction.definition.honeypot]: '' },
+    };
+  }
+
+  const valid = { name: 'Jane', email: 'jane@example.com', topic: 'support', message: 'Hello there' };
+
+  test('begin, reject, complete and replay an interaction', async () => {
+    const begun = await form('get', '/_api/headless_forms/1600', 200);
+    expect(begun.definition.elements.map((element: Json) => element.type)).toEqual(['Text', 'Email', 'SingleSelect', 'Fieldset']);
+
+    const rejected = await post(submission(begun, { ...valid, email: 'nope' }, `http-${crypto.randomUUID()}`), 422, { Origin: demoOrigin });
+    expect(rejected.fieldErrors.map((error: Json) => error.path)).toEqual([['email']]);
+
+    const requestId = `http-${crypto.randomUUID()}`;
+    const completed = await post(submission(rejected, valid, requestId), 200, { Origin: demoOrigin });
+    expect(completed.completion.message.text).toBe('Thank you for your message.');
+    expect(await post(submission(rejected, valid, requestId), 200)).toEqual(completed);
+    expect(await post({ protocolVersion: 1, form: 1600, state: begun.state, intent: 'resume' }, 200)).toEqual(completed);
+    expect((await post(submission(rejected, valid, `http-${crypto.randomUUID()}`), 409)).code).toBe('interaction_terminal');
+  });
+
+  test('translates the definition', async () => {
+    const begun = await form('get', '/de/_api/headless_forms/1600', 200);
+    expect(begun.actions[0].label).toBe('Absenden');
+  });
+
+  test('rejects other origins, other media types and unsupported forms', async () => {
+    const begun = await form('get', '/_api/headless_forms/1600', 200);
+    expect((await post(submission(begun, valid, `http-${crypto.randomUUID()}`), 403, { Origin: 'https://evil.example' })).code).toBe('origin_not_allowed');
+    expect((await post(submission(begun, valid, `http-${crypto.randomUUID()}`), 415, { 'Content-Type': 'text/plain' })).code).toBe('unsupported_media_type');
+    expect((await form('get', '/_api/headless_forms/1617', 501)).code).toBe('unsupported_form_configuration');
+  });
+
+  test('allows the demo origin to submit from the browser', async () => {
+    const preflight = await fetch(`${base}/_api/headless_forms`, {
+      method: 'OPTIONS',
+      headers: { Origin: demoOrigin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' },
+    });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get('access-control-allow-origin')).toBe(demoOrigin);
+    expect(preflight.headers.get('access-control-allow-headers')).toContain('Content-Type');
+  });
+});

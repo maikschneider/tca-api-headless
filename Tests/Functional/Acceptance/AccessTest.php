@@ -41,7 +41,7 @@ final class AccessTest extends AbstractApiTestCase
         419 => ['' => ['/access/scheduled-section/page', []]],
     ];
 
-    protected array $coreExtensionsToLoad = ['seo'];
+    protected array $coreExtensionsToLoad = ['seo', 'form'];
 
     protected function setUp(): void
     {

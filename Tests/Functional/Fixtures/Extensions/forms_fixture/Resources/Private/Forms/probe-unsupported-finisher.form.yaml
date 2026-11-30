@@ -1,0 +1,22 @@
+type: Form
+identifier: probe-unsupported-finisher
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: FlashMessage
+    options:
+      messageBody: Thanks
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty

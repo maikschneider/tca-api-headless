@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MaikSchneider\TcaApiHeadless\Form\Renderer;
+
+use Psr\EventDispatcher\EventDispatcherInterface;
+use TYPO3\CMS\Core\Information\Typo3Version;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
+use TYPO3\CMS\Extbase\Validation\Validator\StringLengthValidator;
+use TYPO3\CMS\Form\Domain\Model\FormElements\AbstractSection;
+use TYPO3\CMS\Form\Domain\Model\FormElements\FormElementInterface;
+use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
+use TYPO3\CMS\Form\Domain\Model\Renderable\RootRenderableInterface;
+use TYPO3\CMS\Form\Domain\Renderer\RendererInterface;
+use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
+use TYPO3\CMS\Form\Event\BeforeRenderableIsRenderedEvent;
+use TYPO3\CMS\Form\Service\TranslationService;
+
+/**
+ * Renders the current page of a form as the JSON the API serves, from within
+ * the native FormRuntime::render(). Like the Fluid renderer and its
+ * RenderRenderableViewHelper, it triggers the beforeRendering lifecycle of
+ * the TYPO3 version for the form and every rendered renderable first.
+ */
+final class InteractionRenderer implements RendererInterface
+{
+    private FormRuntime $formRuntime;
+
+    private ?string $honeypot = null;
+
+    public function __construct(
+        private readonly EventDispatcherInterface $eventDispatcher,
+        private readonly TranslationService $translationService,
+    ) {
+    }
+
+    public function setFormRuntime(FormRuntime $formRuntime): void
+    {
+        $this->formRuntime = $formRuntime;
+    }
+
+    public function getFormRuntime(): FormRuntime
+    {
+        return $this->formRuntime;
+    }
+
+    public function render(): string
+    {
+        $form = $this->formRuntime->getFormDefinition();
+        $page = $this->formRuntime->getCurrentPage();
+        if ($page === null) {
+            throw new \LogicException('A form past its last page has nothing to render.', 1796050101);
+        }
+        $this->beforeRendering($form);
+        $this->beforeRendering($page);
+        $values = [];
+        $elements = $this->elements($page, $values);
+
+        return json_encode([
+            'definition' => [
+                'id' => $form->getRenderingOptions()['_originalIdentifier'] ?? $form->getIdentifier(),
+                'label' => $this->text($this->formRuntime, 'label') ?? '',
+                'step' => ['id' => $page->getIdentifier(), 'position' => $page->getIndex(), 'label' => $this->text($page, 'label') ?? ''],
+                'elements' => $elements,
+                'honeypot' => $this->honeypot,
+            ],
+            'values' => (object)$values,
+            'fieldErrors' => $this->fieldErrors(),
+            'submitLabel' => $this->text($this->formRuntime, 'submitButtonLabel') ?? '',
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
+
+    private function beforeRendering(RootRenderableInterface $renderable): void
+    {
+        if ((new Typo3Version())->getMajorVersion() >= 14) {
+            // @phpstan-ignore class.notFound (the event of TYPO3 14 replaces the hook of TYPO3 13)
+            $this->eventDispatcher->dispatch(new BeforeRenderableIsRenderedEvent($renderable, $this->formRuntime));
+            return;
+        }
+        foreach ($GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ext/form']['beforeRendering'] ?? [] as $className) {
+            if (!\is_string($className) || !class_exists($className)) {
+                throw new \UnexpectedValueException('A beforeRendering hook of EXT:form is no class.', 1796050102);
+            }
+            $hook = GeneralUtility::makeInstance($className);
+            if (method_exists($hook, 'beforeRendering')) {
+                $hook->beforeRendering($this->formRuntime, $renderable);
+            }
+        }
+    }
+
+    /**
+     * @param array<string, string|null> $values collects the current values of the rendered fields
+     * @return list<array<string, mixed>>
+     */
+    private function elements(AbstractSection $parent, array &$values): array
+    {
+        $elements = [];
+        foreach ($parent->getElements() as $element) {
+            $this->beforeRendering($element);
+            if (!$element->isEnabled()) {
+                continue;
+            }
+            if ($element->getType() === 'Honeypot') {
+                $this->honeypot = $element->getIdentifier();
+                continue;
+            }
+            $elements[] = $this->element($element, $values);
+        }
+
+        return $elements;
+    }
+
+    /**
+     * @param array<string, string|null> $values
+     * @return array<string, mixed>
+     */
+    private function element(RenderableInterface $element, array &$values): array
+    {
+        $data = [
+            'id' => $element->getIdentifier(),
+            'type' => $element->getType(),
+            'label' => $this->text($element, 'label') ?? '',
+            'description' => $this->text($element, 'elementDescription'),
+        ];
+        if ($element instanceof AbstractSection) {
+            return $data + ['children' => $this->elements($element, $values)];
+        }
+        if (!$element instanceof FormElementInterface) {
+            return $data;
+        }
+
+        $value = $this->formRuntime[$element->getIdentifier()];
+        $values[$element->getIdentifier()] = \is_scalar($value) ? (string)$value : null;
+        $data['required'] = $element->isRequired();
+        if ($element->getType() === 'SingleSelect') {
+            $data['prompt'] = $this->text($element, 'prompt');
+            $data['options'] = [];
+            foreach ((array)$this->translationService->translateFormElementValue($element, ['options'], $this->formRuntime) as $optionValue => $label) {
+                $data['options'][] = ['value' => (string)$optionValue, 'label' => (string)$label];
+            }
+
+            return $data;
+        }
+
+        [$minLength, $maxLength] = $this->lengthLimits($element);
+        $data['placeholder'] = $this->text($element, 'fluidAdditionalAttributes', 'placeholder');
+        $data['minLength'] = $minLength;
+        $data['maxLength'] = $maxLength;
+
+        return $data;
+    }
+
+    /**
+     * The tightest limits of the element's StringLength validators.
+     *
+     * @return array{?int, ?int}
+     */
+    private function lengthLimits(FormElementInterface $element): array
+    {
+        $minimum = null;
+        $maximum = null;
+        foreach ($element->getValidators() as $validator) {
+            if (!$validator instanceof StringLengthValidator) {
+                continue;
+            }
+            $options = $validator->getOptions();
+            if ((int)($options['minimum'] ?? 0) > 0) {
+                $minimum = max($minimum ?? 0, (int)$options['minimum']);
+            }
+            if (isset($options['maximum']) && (int)$options['maximum'] > 0) {
+                $maximum = min($maximum ?? PHP_INT_MAX, (int)$options['maximum']);
+            }
+        }
+
+        return [$minimum, $maximum];
+    }
+
+    /**
+     * @return list<array{path: list<string>, code: string, message: string}>
+     */
+    private function fieldErrors(): array
+    {
+        $parameters = $this->formRuntime->getRequest()->getAttribute('extbase');
+        if (!$parameters instanceof ExtbaseRequestParameters) {
+            return [];
+        }
+        $prefix = $this->formRuntime->getIdentifier() . '.';
+        $errors = [];
+        foreach ($parameters->getOriginalRequestMappingResults()->getFlattenedErrors() as $path => $fieldErrors) {
+            $identifier = str_starts_with($path, $prefix) ? substr($path, \strlen($prefix)) : $path;
+            $element = $this->formRuntime->getFormDefinition()->getElementByIdentifier($identifier);
+            foreach ($fieldErrors as $error) {
+                $message = $error->render();
+                if ($element !== null && $error->getCode() !== 0) {
+                    $message = $this->translationService->translateFormElementError($element, $error->getCode(), $error->getArguments(), $message, $this->formRuntime);
+                }
+                $errors[] = ['path' => [$identifier], 'code' => (string)$error->getCode(), 'message' => $message];
+            }
+        }
+
+        return $errors;
+    }
+
+    private function text(RootRenderableInterface $renderable, string ...$propertyParts): ?string
+    {
+        $text = $this->translationService->translateFormElementValue($renderable, $propertyParts, $this->formRuntime);
+
+        return \is_string($text) && $text !== '' ? $text : null;
+    }
+}

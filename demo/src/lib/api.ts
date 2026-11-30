@@ -3,6 +3,8 @@ import type { HeadlessNavigationRead, HeadlessPagesRead, HeadlessPagesRedirect, 
 
 // The TYPO3 site that serves the API. Only this origin ever gets the visitor's cookie.
 export const typo3Origin = new URL(process.env.TYPO3_BASE_URL ?? 'http://tca-api-headless.ddev.site').origin;
+// The same site as the browser reaches it; it may differ from the server's view (e.g. inside a container network).
+export const typo3PublicOrigin = new URL(process.env.TYPO3_PUBLIC_URL ?? typo3Origin).origin;
 export const sessionCookie = process.env.TYPO3_SESSION_COOKIE ?? 'fe_typo_user';
 
 export const languages = {

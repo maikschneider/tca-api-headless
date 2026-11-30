@@ -22,3 +22,6 @@ parameters:
 						tca_api.language: TYPO3\CMS\Core\Site\Entity\SiteLanguage|null
 						tca_api.operation: string|null
 						tca_api.uid: int|null
+
+		# Code branching on the TYPO3 version ignores the API of the other version.
+		reportUnmatchedIgnoredErrors: false

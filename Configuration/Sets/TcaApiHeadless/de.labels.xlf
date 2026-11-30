@@ -59,6 +59,22 @@
 				<source>Absolute URL of the frontend, e.g. https://www.example.org/, when it runs on another host than TYPO3. Page URLs and links use it instead of the site base; file and image URLs stay on TYPO3. Empty: the site base.</source>
 				<target>Absolute URL des Frontends, z. B. https://www.example.org/, wenn es auf einem anderen Host als TYPO3 läuft. Seiten-URLs und Links verwenden sie statt der Basis der Site; Datei- und Bild-URLs bleiben bei TYPO3. Leer: die Basis der Site.</target>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.forms.enabled" resname="settings.tca_api_headless.forms.enabled">
+				<source>Enable forms</source>
+				<target>Formulare aktivieren</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.forms.enabled" resname="settings.description.tca_api_headless.forms.enabled">
+				<source>Serve the headless_forms resource on this site: form content elements of EXT:form as definitions and their submissions.</source>
+				<target>Die Ressource headless_forms auf dieser Site ausliefern: Formular-Inhaltselemente von EXT:form als Definitionen und ihre Absendungen.</target>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.forms.allowedOrigins" resname="settings.tca_api_headless.forms.allowedOrigins">
+				<source>Allowed origins of form submissions</source>
+				<target>Erlaubte Origins für Formular-Absendungen</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.forms.allowedOrigins" resname="settings.description.tca_api_headless.forms.allowedOrigins">
+				<source>Browser origins besides the site's own that may submit forms, e.g. https://www.example.org. Submissions from other origins are rejected.</source>
+				<target>Browser-Origins neben dem der Site, die Formulare absenden dürfen, z. B. https://www.example.org. Absendungen anderer Origins werden abgelehnt.</target>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

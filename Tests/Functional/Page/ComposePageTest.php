@@ -169,7 +169,7 @@ final class ComposePageTest extends AbstractApiTestCase
                 ['$ref' => '#/components/schemas/HeadlessContentFallbackRead'],
             ]],
         ], $schemas['HeadlessPagesRead']['properties']['regions']['additionalProperties']);
-        self::assertSame(['div', 'menu_pages'], $schemas['HeadlessContentFallbackRead']['properties']['CType']['enum']);
+        self::assertSame(['div', 'menu_pages', 'form_formframework'], $schemas['HeadlessContentFallbackRead']['properties']['CType']['enum']);
     }
 
     #[Test]

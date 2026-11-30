@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Forms of EXT:form through the API (opt-in per site with `tca_api_headless.forms.enabled`): `GET /_api/headless_forms/{uid}` begins an interaction with a form content element, `POST /_api/headless_forms` submits or resumes it. EXT:form's own runtime validates and runs the finishers. Single-page forms with Text, Email, Textarea, SingleSelect, Fieldset, GridRow, GridColumn and Honeypot, and the finishers SaveToDatabase, EmailToReceiver, EmailToSender, Confirmation and Redirect; other forms answer 501. Retries with the same `requestId` get the stored answer, a second request while finishers run gets `202 processing`, and the command `tca-api-headless:forms:clean-up` ends abandoned runs and deletes expired interactions. No exactly-once guarantee. JSON only, from the site's origin or `tca_api_headless.forms.allowedOrigins`, never cached. The OpenAPI document types elements and answers as closed unions; the demo renders a contact form.
+
 ### Docs
 
 - Static product website in `website/` with its own design system (process-ink colours, drawn diagrams, quiet motion), bilingual feature proofs, an extension catalog and a fictional specimen site, built from a dedicated TYPO3 content fixture (not part of the extension package).
