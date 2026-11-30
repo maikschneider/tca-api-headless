@@ -31,21 +31,35 @@ final readonly class PageTypoScript
 
     public function of(int $pageId, Site $site, ServerRequestInterface $request): FrontendTypoScript
     {
-        // Deepest page first, as the frontend's rootline.
-        $rootLine = [];
-        foreach (GeneralUtility::makeInstance(RootlineUtility::class, $pageId)->get() as $page) {
-            $rootLine[] = $page;
+        // Deepest page first, as the frontend's rootline; templates are read up to a site that is a TypoScript root.
+        $rootLine = GeneralUtility::makeInstance(RootlineUtility::class, $pageId)->get();
+        $templateRootLine = [];
+        foreach ($rootLine as $index => $page) {
+            $templateRootLine[$index] = $page;
             if ($site->isTypoScriptRoot() && (int)$page['uid'] === $site->getRootPageId()) {
                 break;
             }
         }
-        $sysTemplateRows = $this->sysTemplateRepository->getSysTemplateRowsByRootline($rootLine, $request);
+        $sysTemplateRows = $this->sysTemplateRepository->getSysTemplateRowsByRootline($templateRootLine, $request);
+
+        // Like the frontend: the local rootline ends at the site root or the first template with "root".
+        $templatesByPid = array_combine(array_column($sysTemplateRows, 'pid'), $sysTemplateRows);
+        $localRootLine = [];
+        foreach ($rootLine as $page) {
+            array_unshift($localRootLine, $page);
+            $uid = (int)$page['uid'];
+            if (($uid === $site->getRootPageId() && $site->isTypoScriptRoot()) || (int)($templatesByPid[$uid]['root'] ?? 0) === 1) {
+                break;
+            }
+        }
+        $fullRootLine = $rootLine;
+        ksort($fullRootLine);
         $conditionVariables = [
             'request' => $request,
             'pageId' => $pageId,
-            'page' => $rootLine[0] ?? [],
-            'fullRootLine' => array_reverse($rootLine),
-            'localRootLine' => array_reverse($rootLine),
+            'page' => reset($rootLine) ?: [],
+            'fullRootLine' => $fullRootLine,
+            'localRootLine' => $localRootLine,
             'site' => $site,
             'siteLanguage' => $request->getAttribute('language'),
         ];

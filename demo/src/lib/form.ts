@@ -23,8 +23,10 @@ const texts = {
     expired: 'The form expired and was reloaded. Please check your entries and send it again.',
     changed: 'The form changed meanwhile and was reloaded. Please check your entries and send it again.',
     failed: 'Your message could not be processed.',
-    partial: 'Your message was processed only in part. Please do not send it again; contact us another way if needed.',
+    partial: 'Your message may have been processed at least in part. Please do not send it again; contact us another way if needed.',
     offline: 'The connection was lost. Please send the form again.',
+    pending: 'Your message is still being processed. Please do not send it again.',
+    check: 'Check again',
   },
   de: {
     loading: 'Das Formular wird geladen…',
@@ -33,12 +35,12 @@ const texts = {
     expired: 'Das Formular ist abgelaufen und wurde neu geladen. Bitte prüfen Sie Ihre Eingaben und senden Sie es erneut.',
     changed: 'Das Formular wurde inzwischen geändert und neu geladen. Bitte prüfen Sie Ihre Eingaben und senden Sie es erneut.',
     failed: 'Ihre Nachricht konnte nicht verarbeitet werden.',
-    partial: 'Ihre Nachricht wurde nur teilweise verarbeitet. Bitte senden Sie sie nicht erneut, sondern kontaktieren Sie uns bei Bedarf auf anderem Weg.',
+    partial: 'Ihre Nachricht wurde womöglich zumindest teilweise verarbeitet. Bitte senden Sie sie nicht erneut, sondern kontaktieren Sie uns bei Bedarf auf anderem Weg.',
     offline: 'Die Verbindung wurde unterbrochen. Bitte senden Sie das Formular erneut.',
+    pending: 'Ihre Nachricht wird noch verarbeitet. Bitte senden Sie sie nicht erneut.',
+    check: 'Erneut prüfen',
   },
 };
-
-const resumeAttempts = 10;
 
 class TcaForm extends HTMLElement {
   private client!: ReturnType<typeof createClient<paths>>;
@@ -102,10 +104,18 @@ class TcaForm extends HTMLElement {
     try {
       answer = await this.post(body);
     } catch {
-      answer = await this.resume(interaction.state).catch(() => {
+      try {
+        answer = await this.resume(interaction.state);
+        if (answer.status === 'active' && answer.revision === interaction.revision) {
+          // The submission never arrived: keep what the visitor entered.
+          this.notice = this.texts.offline;
+          answer = { ...answer, values: { ...answer.values, ...values } };
+        }
+      } catch {
+        // Neither answer arrived: the same revision again, with what the visitor entered.
         this.notice = this.texts.offline;
-        return interaction;
-      });
+        answer = { ...interaction, values: { ...interaction.values, ...values } };
+      }
     }
     this.removeAttribute('aria-busy');
     await this.handle(answer, values);
@@ -125,11 +135,26 @@ class TcaForm extends HTMLElement {
     return this.post({ protocolVersion: 1, form: this.uid, state, intent: 'resume' });
   }
 
-  private async handle(answer: Answer, values: Record<string, string>): Promise<void> {
-    for (let attempt = 0; answer.status === 'processing' && attempt < resumeAttempts; attempt++) {
+  // Polls a running submission until it ends or its processing deadline passed.
+  private async settle(answer: Answer): Promise<Answer> {
+    while (answer.status === 'processing' && Date.now() < Date.parse(answer.processingDeadline) + answer.pollAfterSeconds * 1000) {
       this.status(this.texts.sending);
       await new Promise((resolve) => setTimeout(resolve, answer.status === 'processing' ? answer.pollAfterSeconds * 1000 : 0));
       answer = await this.resume(answer.state);
+    }
+
+    return answer;
+  }
+
+  private async handle(answer: Answer, values: Record<string, string>): Promise<void> {
+    if (answer.status === 'processing') {
+      const state = answer.state;
+      try {
+        answer = await this.settle(answer);
+      } catch {
+        this.pending(state, values);
+        return;
+      }
     }
 
     switch (answer.status) {
@@ -145,10 +170,11 @@ class TcaForm extends HTMLElement {
         this.status(answer.completion.message?.text ?? '', 'completed');
         return;
       case 'failed':
-        this.status(answer.outcome === 'partial' ? this.texts.partial : this.texts.failed, 'failed');
+        // Only "none" is certain: with "partial" or "unknown" something may have taken effect.
+        this.status(answer.outcome === 'none' ? this.texts.failed : this.texts.partial, 'failed');
         return;
       case 'processing':
-        this.status(this.texts.sending);
+        this.pending(answer.state, values);
         return;
       case 'error':
         if (answer.code === 'interaction_expired' || answer.code === 'definition_changed') {
@@ -158,11 +184,24 @@ class TcaForm extends HTMLElement {
         }
         if (answer.code === 'revision_conflict' && this.interaction !== null) {
           // Another tab sent this interaction meanwhile: show where it stands.
-          await this.handle(await this.resume(this.interaction.state), values);
+          const state = this.interaction.state;
+          await this.resume(state).then((current) => this.handle(current, values), () => this.pending(state, values));
           return;
         }
         this.status(`${this.texts.failed} (${answer.code})`, 'failed');
     }
+  }
+
+  // A run that has not ended yet, or could not be asked: offer to check again, never to send again.
+  private pending(state: string, values: Record<string, string>): void {
+    this.status(this.texts.pending, 'notice');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = this.texts.check;
+    button.addEventListener('click', () => {
+      void this.resume(state).then((answer) => this.handle(answer, values), () => this.pending(state, values));
+    });
+    this.append(button);
   }
 
   private render(interaction: HeadlessFormsInteraction): void {

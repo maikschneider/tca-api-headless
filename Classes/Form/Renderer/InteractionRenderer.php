@@ -145,7 +145,10 @@ final class InteractionRenderer implements RendererInterface
         }
 
         [$minLength, $maxLength] = $this->lengthLimits($element);
-        $data['placeholder'] = $this->text($element, 'fluidAdditionalAttributes', 'placeholder');
+        // Translated like the native templates: the whole attributes array, keyed "properties.<attribute>".
+        $attributes = $this->translationService->translateFormElementValue($element, ['fluidAdditionalAttributes'], $this->formRuntime);
+        $placeholder = \is_array($attributes) ? ($attributes['placeholder'] ?? null) : null;
+        $data['placeholder'] = \is_string($placeholder) && $placeholder !== '' ? $placeholder : null;
         $data['minLength'] = $minLength;
         $data['maxLength'] = $maxLength;
 

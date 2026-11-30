@@ -71,7 +71,8 @@ final readonly class FormRuntimeFactory
     public function create(array $contentElement, ServerRequestInterface $request, string $honeypot, ?array $submission, FinisherObservation $observation): BoundForm
     {
         $frontendRequest = $this->frontendRequest($contentElement, $request);
-        $arguments = $submission === null ? [] : $submission['values'] + ['__state' => $submission['formState'], '__currentPage' => 1];
+        // The server's arguments win over values of the same name.
+        $arguments = $submission === null ? [] : ['__state' => $submission['formState'], '__currentPage' => 1] + $submission['values'];
         $parameters = (new ExtbaseRequestParameters())
             ->setPluginName('Formframework')
             ->setControllerExtensionName('Form')
@@ -82,7 +83,7 @@ final readonly class FormRuntimeFactory
         return $this->withRequest($frontendRequest, function () use ($contentElement, $frontendRequest, $honeypot, $parameters, $observation): BoundForm {
             $definition = $this->definition($contentElement, $frontendRequest);
             $prototype = GeneralUtility::makeInstance(ConfigurationService::class)->getPrototypeConfiguration((string)($definition['prototypeName'] ?? 'standard'));
-            $this->formSupport->assertSupported($definition, (array)($prototype['finishersDefinition'] ?? []));
+            $this->formSupport->assertSupported($definition, $prototype);
 
             $form = GeneralUtility::makeInstance(ArrayFormFactory::class)->build($definition, null, $frontendRequest);
             $form->setRendererClassName(InteractionRenderer::class);
@@ -105,7 +106,8 @@ final readonly class FormRuntimeFactory
 
             return new BoundForm(
                 $form->bind(new Request($frontendRequest->withAttribute('extbase', $parameters))),
-                hash('sha256', serialize($definition)),
+                // What the finishers run with: the definition and the prototype it inherits from.
+                hash('sha256', serialize([$definition, $prototype])),
                 self::fields($definition['renderables'] ?? []),
             );
         });

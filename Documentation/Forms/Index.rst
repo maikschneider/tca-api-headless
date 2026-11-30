@@ -57,7 +57,8 @@ Answers
 ``200`` ``completed``
     The finishers ran. ``completion`` holds the message of a
     :guilabel:`Confirmation` finisher or the ``navigation`` target of a
-    :guilabel:`Redirect` finisher.
+    :guilabel:`Redirect` finisher. Resuming an interaction that is still at
+    its first page answers ``200`` ``active``.
 ``422`` ``active``
     Invalid values: the next revision of the same page with ``fieldErrors``.
     Nothing ran.

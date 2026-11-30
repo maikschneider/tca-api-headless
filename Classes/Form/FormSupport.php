@@ -47,10 +47,10 @@ final readonly class FormSupport
 
     /**
      * @param array<string, mixed> $definition the form definition with its overrides applied
-     * @param array<string, mixed> $finishersDefinition the finishersDefinition of the form's prototype
+     * @param array<string, mixed> $prototype the configuration of the form's prototype
      * @throws UnsupportedFormConfiguration
      */
-    public function assertSupported(array $definition, array $finishersDefinition): void
+    public function assertSupported(array $definition, array $prototype): void
     {
         if (($definition['invalid'] ?? false) === true) {
             throw new UnsupportedFormConfiguration('The form definition could not be loaded.', 1796050001);
@@ -61,6 +61,7 @@ final readonly class FormSupport
         }
         $this->assertElements($pages[0]['renderables'] ?? []);
 
+        $finishersDefinition = (array)($prototype['finishersDefinition'] ?? []);
         foreach ($definition['finishers'] ?? [] as $finisher) {
             $identifier = (string)($finisher['identifier'] ?? '');
             $implementation = $finishersDefinition[$identifier]['implementationClassName'] ?? null;
@@ -68,8 +69,10 @@ final readonly class FormSupport
                 throw new UnsupportedFormConfiguration(sprintf('The finisher "%s" is not supported.', $identifier), 1796050003);
             }
         }
-        // Such a variant replaces the observed finishers by unobserved ones while the form is bound.
-        foreach ($definition['variants'] ?? [] as $variant) {
+        // Such a variant replaces the observed finishers by unobserved ones while the form is bound,
+        // also one the prototype gives every form.
+        $variants = [...(array)($definition['variants'] ?? []), ...(array)($prototype['formElementsDefinition']['Form']['variants'] ?? [])];
+        foreach ($variants as $variant) {
             if (\is_array($variant) && \array_key_exists('finishers', $variant)) {
                 throw new UnsupportedFormConfiguration('Variants that replace the finishers are not supported.', 1796050004);
             }

@@ -111,6 +111,9 @@ final readonly class ExtFormInteractionAdapter
         if ($this->store->countAttempts($uid) >= InteractionStore::MAX_ATTEMPTS) {
             return InteractionResponse::error(429, 'too_many_attempts');
         }
+        if (self::hasInternalNames($submission['values'])) {
+            return InteractionResponse::error(400, 'unknown_values');
+        }
 
         $observation = new FinisherObservation($this->formSupport);
         try {
@@ -140,7 +143,8 @@ final readonly class ExtFormInteractionAdapter
         }
 
         $owner = bin2hex(random_bytes(16));
-        if (!$this->store->claim($uid, (int)$interaction['revision'], $requestId, $fingerprint, $owner, $now)) {
+        // The lease starts now, not when the request arrived: binding and validation take time.
+        if (!$this->store->claim($uid, (int)$interaction['revision'], $requestId, $fingerprint, $owner, time())) {
             return $this->reloaded($handle, $requestId, $fingerprint);
         }
         $observation->guardWith(function (array $effects) use ($uid, $owner): void {
@@ -216,13 +220,17 @@ final readonly class ExtFormInteractionAdapter
      */
     private function reloaded(string $handle, string $requestId, string $fingerprint): InteractionResponse
     {
-        $interaction = $this->store->find($handle) ?? throw new \LogicException('An interaction is never deleted while it is used.', 1796050205);
+        $interaction = $this->store->find($handle);
+        if ($interaction === null) {
+            // The clean-up deleted it after it expired.
+            return InteractionResponse::error(410, 'interaction_expired');
+        }
         $attempt = $this->store->findAttempt((int)$interaction['uid'], $requestId);
         if ($attempt !== null && hash_equals((string)$attempt['fingerprint'], $fingerprint)) {
             return new InteractionResponse((int)$attempt['http_status'], self::withState(self::decode($attempt['response']), $handle));
         }
         if ($interaction['status'] === 'active') {
-            return InteractionResponse::error(409, 'revision_conflict');
+            return self::isExpired($interaction, time()) ? InteractionResponse::error(410, 'interaction_expired') : InteractionResponse::error(409, 'revision_conflict');
         }
 
         return $this->known($interaction, $handle, $requestId, $fingerprint);
@@ -235,8 +243,10 @@ final readonly class ExtFormInteractionAdapter
      */
     private function known(array $interaction, string $handle, string $requestId, string $fingerprint): InteractionResponse
     {
-        if ($interaction['request_id'] === $requestId && !hash_equals((string)$interaction['fingerprint'], $fingerprint)) {
-            return InteractionResponse::error(409, 'request_id_conflict');
+        if ($interaction['request_id'] === $requestId) {
+            return hash_equals((string)$interaction['fingerprint'], $fingerprint)
+                ? $this->stored($interaction, $handle)
+                : InteractionResponse::error(409, 'request_id_conflict');
         }
         if ($interaction['status'] === 'processing') {
             return $this->stored($interaction, $handle);
@@ -350,6 +360,22 @@ final readonly class ExtFormInteractionAdapter
     private static function isExpired(array $interaction, int $now): bool
     {
         return $interaction['status'] !== 'processing' && (int)$interaction['expires'] < $now;
+    }
+
+    /**
+     * Names of EXT:form's own arguments (form state, page, session) are never values.
+     *
+     * @param array<string, string> $values
+     */
+    private static function hasInternalNames(array $values): bool
+    {
+        foreach (array_keys($values) as $name) {
+            if (str_starts_with((string)$name, '__')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

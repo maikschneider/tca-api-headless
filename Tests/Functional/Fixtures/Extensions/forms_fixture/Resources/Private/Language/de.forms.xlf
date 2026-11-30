@@ -15,6 +15,10 @@
 				<source>Your name</source>
 				<target>Ihr Name</target>
 			</trans-unit>
+			<trans-unit id="contact.element.name.properties.placeholder">
+				<source>Jane Doe</source>
+				<target>Erika Mustermann</target>
+			</trans-unit>
 			<trans-unit id="contact.element.topic.properties.prompt">
 				<source>Please choose</source>
 				<target>Bitte wählen</target>

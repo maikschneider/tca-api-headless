@@ -426,7 +426,9 @@ describe('forms', () => {
     const [type] = Object.keys(content);
     expect(response.headers.get('content-type')).toBe(type);
     const body = JSON.parse(text);
-    const validate = ajv.compile({ $ref: `openapi${content[type].schema.$ref}` });
+    const schema = content[type].schema;
+    const refs: string[] = schema.$ref !== undefined ? [schema.$ref] : schema.oneOf.map((member: Json) => member.$ref);
+    const validate = ajv.compile({ oneOf: refs.map((ref) => ({ $ref: `openapi${ref}` })) });
     expect(validate(body), `${path}: ${ajv.errorsText(validate.errors)}`).toBe(true);
 
     return body;
@@ -456,6 +458,7 @@ describe('forms', () => {
   test('begin, reject, complete and replay an interaction', async () => {
     const begun = await form('get', '/_api/headless_forms/1600', 200);
     expect(begun.definition.elements.map((element: Json) => element.type)).toEqual(['Text', 'Email', 'SingleSelect', 'Fieldset']);
+    expect((await post({ protocolVersion: 1, form: 1600, state: begun.state, intent: 'resume' }, 200)).status).toBe('active');
 
     const rejected = await post(submission(begun, { ...valid, email: 'nope' }, `http-${crypto.randomUUID()}`), 422, { Origin: demoOrigin });
     expect(rejected.fieldErrors.map((error: Json) => error.path)).toEqual([['email']]);

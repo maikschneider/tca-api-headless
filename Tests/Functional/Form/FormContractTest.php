@@ -28,11 +28,17 @@ final class FormContractTest extends AbstractFormTestCase
             ['oneOf' => [['$ref' => '#/components/schemas/HeadlessFormsSubmission'], ['$ref' => '#/components/schemas/HeadlessFormsResume']]],
             $create['requestBody']['content']['application/json']['schema'],
         );
-        $responses = array_map(static fn (int|string $status): string => $schema($create, (int)$status)['$ref'], array_keys($create['responses']));
+        $responses = array_map(
+            static fn (int|string $status): string => implode('|', array_map(
+                static fn (array $schema): string => substr($schema['$ref'], \strlen('#/components/schemas/HeadlessForms')),
+                $schema($create, (int)$status)['oneOf'] ?? [$schema($create, (int)$status)],
+            )),
+            array_keys($create['responses']),
+        );
         self::assertSame([
-            200 => 'Completed', 202 => 'Processing', 400 => 'Error', 403 => 'Error', 404 => 'Error', 409 => 'Error', 410 => 'Error',
+            200 => 'Completed|Interaction', 202 => 'Processing', 400 => 'Error', 403 => 'Error', 404 => 'Error', 409 => 'Error', 410 => 'Error',
             413 => 'Error', 415 => 'Error', 422 => 'Interaction', 429 => 'Error', 500 => 'Failed', 501 => 'Error',
-        ], array_combine(array_keys($create['responses']), array_map(static fn (string $ref): string => substr($ref, \strlen('#/components/schemas/HeadlessForms')), $responses)));
+        ], array_combine(array_keys($create['responses']), $responses));
         self::assertSame(['schema' => ['type' => 'integer']], array_intersect_key($create['responses'][202]['headers']['Retry-After'], ['schema' => true]));
     }
 

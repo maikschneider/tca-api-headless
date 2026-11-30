@@ -61,7 +61,7 @@ final class DescribeForms
         $create['requestBody'] = ['required' => true, 'content' => ['application/json' => ['schema' => ['oneOf' => [$ref('Submission'), $ref('Resume')]]]]];
         $error = static fn (string $description): array => $json($ref('Error'), $description);
         $create['responses'] = [
-            '200' => $json($ref('Completed'), 'The finishers ran'),
+            '200' => $json(['oneOf' => [$ref('Completed'), $ref('Interaction')]], 'The finishers ran, or a resume of an interaction at its first page'),
             '202' => [
                 'description' => 'Another request is processing the interaction',
                 'headers' => ['Retry-After' => ['description' => 'Seconds to wait before resuming', 'schema' => ['type' => 'integer']]],

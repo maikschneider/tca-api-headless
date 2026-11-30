@@ -5,7 +5,7 @@
 //                   "member": ddev fe-session member
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { Subprocess } from 'bun';
-import { demoHref, jsonLd, typo3Origin } from '../src/lib/api';
+import { demoHref, jsonLd, typo3Origin, typo3PublicOrigin } from '../src/lib/api';
 
 const port = 4399;
 const demo = `http://127.0.0.1:${port}`;
@@ -155,7 +155,7 @@ describe('forms', () => {
     const contact = await render('/contact');
     expect(contact.status).toBe(200);
     expect(contact.cacheControl).toBe('public, max-age=60');
-    expect(contact.html).toContain(`<tca-form data-api="${typo3Origin}" data-uid="1600"></tca-form>`);
+    expect(contact.html).toContain(`<tca-form data-api="${typo3PublicOrigin}" data-uid="1600"></tca-form>`);
     expect(contact.html).not.toContain('"state"');
     expect(contact.html).not.toContain('honeypot');
   });

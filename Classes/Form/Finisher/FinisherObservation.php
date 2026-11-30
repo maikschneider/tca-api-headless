@@ -100,7 +100,8 @@ final class FinisherObservation
                 }
             }
             if ($failing === null) {
-                return $this->failed('internal_error', $this->records === [] ? 'none' : 'unknown');
+                // Thrown between finishers (e.g. by a variant condition): what ran before is all that is known.
+                return $this->failed('internal_error', $this->effects() !== [] ? 'partial' : ($this->records === [] ? 'none' : 'unknown'));
             }
             if ($thrown instanceof PropagateResponseException && ($this->formSupport->finisher($failing['identifier'])['navigation'] ?? false)) {
                 $url = $navigation($thrown->getResponse()->getHeaderLine('Location'));

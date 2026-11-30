@@ -51,6 +51,7 @@ final class FormInteractionTest extends AbstractFormTestCase
         self::assertSame(['Kontakt', 'Ihre Anfrage', 'Absenden'], [$data['definition']['label'], $data['definition']['step']['label'], $data['actions'][0]['label']]);
         $elements = array_column($data['definition']['elements'], null, 'id');
         self::assertSame(['Ihr Name', 'Email'], [$elements['name']['label'], $elements['email']['label']], 'untranslated labels fall back');
+        self::assertSame('Erika Mustermann', $elements['name']['placeholder']);
         self::assertSame('Bitte wählen', $elements['topic']['prompt']);
         self::assertSame([['value' => 'sales', 'label' => 'Sales'], ['value' => 'support', 'label' => 'Kundendienst']], $elements['topic']['options']);
     }
@@ -232,6 +233,7 @@ final class FormInteractionTest extends AbstractFormTestCase
         yield 'a short request id' => [static fn (array $body): array => ['requestId' => 'short'] + $body, 400, 'invalid_request'];
         yield 'a value no string' => [static fn (array $body): array => ['values' => ['name' => ['Jane']] + $body['values']] + $body, 400, 'invalid_request'];
         yield 'an unknown value' => [static fn (array $body): array => ['values' => ['__currentPage' => '2'] + $body['values']] + $body, 400, 'unknown_values'];
+        yield 'the form state as a value' => [static fn (array $body): array => ['values' => ['__state' => 'forged'] + $body['values']] + $body, 400, 'unknown_values'];
         yield 'a malformed state' => [static fn (array $body): array => ['state' => 'a b'] + $body, 400, 'invalid_request'];
         yield 'another form' => [static fn (array $body): array => ['form' => 1621] + $body, 400, 'invalid_state'];
         yield 'a missing form' => [static fn (array $body): array => ['form' => 1604] + $body, 404, 'form_not_found'];

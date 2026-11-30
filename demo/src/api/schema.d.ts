@@ -918,13 +918,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The finishers ran */
+            /** @description The finishers ran, or a resume of an interaction at its first page */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HeadlessFormsCompleted"];
+                    "application/json": components["schemas"]["HeadlessFormsCompleted"] | components["schemas"]["HeadlessFormsInteraction"];
                 };
             };
             /** @description Another request is processing the interaction */

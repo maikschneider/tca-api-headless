@@ -12,6 +12,9 @@
 			<trans-unit id="contact.element.name.properties.label">
 				<source>Your name</source>
 			</trans-unit>
+			<trans-unit id="contact.element.name.properties.placeholder">
+				<source>Jane Doe</source>
+			</trans-unit>
 			<trans-unit id="contact.element.topic.properties.prompt">
 				<source>Please choose</source>
 			</trans-unit>

@@ -102,38 +102,45 @@ final readonly class InteractionStore
      */
     public function advance(int $interaction, int $revision, string $formState, string $honeypot, string $requestId, string $fingerprint, int $httpStatus, array $response, int $now): bool
     {
-        $changed = $this->connection()->update(
-            self::INTERACTIONS,
-            ['revision' => $revision + 1, 'form_state' => $formState, 'honeypot' => $honeypot, 'http_status' => $httpStatus, 'response' => self::encode($response)],
-            ['uid' => $interaction, 'revision' => $revision, 'status' => 'active'],
-        );
-        if ($changed !== 1) {
-            return false;
-        }
-        $this->recordAttempt($interaction, $requestId, $fingerprint, $httpStatus, $response, $now);
+        // One transaction: a retry never sees the new revision without the attempt that answers it.
+        return $this->connection()->transactional(function (Connection $connection) use ($interaction, $revision, $formState, $honeypot, $requestId, $fingerprint, $httpStatus, $response, $now): bool {
+            $changed = $connection->update(
+                self::INTERACTIONS,
+                ['revision' => $revision + 1, 'form_state' => $formState, 'honeypot' => $honeypot, 'http_status' => $httpStatus, 'response' => self::encode($response)],
+                ['uid' => $interaction, 'revision' => $revision, 'status' => 'active'],
+            );
+            if ($changed !== 1) {
+                return false;
+            }
+            $this->recordAttempt($connection, $interaction, $requestId, $fingerprint, $httpStatus, $response, $now);
 
-        return true;
+            return true;
+        });
     }
 
     /**
      * Makes $owner the only request that may run the finishers. False if the
-     * interaction is no longer active in this revision.
+     * interaction is no longer active in this revision or expired.
      */
     public function claim(int $interaction, int $revision, string $requestId, string $fingerprint, string $owner, int $now): bool
     {
-        return $this->connection()->update(
-            self::INTERACTIONS,
-            [
-                'status' => 'processing',
-                'request_id' => $requestId,
-                'fingerprint' => $fingerprint,
-                'owner' => $owner,
-                'lease_until' => $now + self::LEASE,
-                'deadline' => $now + self::DEADLINE,
-                'expires' => $now + self::RETENTION,
-            ],
-            ['uid' => $interaction, 'revision' => $revision, 'status' => 'active'],
-        ) === 1;
+        $query = $this->connection()->createQueryBuilder();
+        $query->update(self::INTERACTIONS)
+            ->set('status', 'processing')
+            ->set('request_id', $requestId)
+            ->set('fingerprint', $fingerprint)
+            ->set('owner', $owner)
+            ->set('lease_until', $now + self::LEASE)
+            ->set('deadline', $now + self::DEADLINE)
+            ->set('expires', $now + self::RETENTION)
+            ->where(
+                $query->expr()->eq('uid', $query->createNamedParameter($interaction, Connection::PARAM_INT)),
+                $query->expr()->eq('revision', $query->createNamedParameter($revision, Connection::PARAM_INT)),
+                $query->expr()->eq('status', $query->createNamedParameter('active')),
+                $query->expr()->gte('expires', $query->createNamedParameter($now, Connection::PARAM_INT)),
+            );
+
+        return $query->executeStatement() === 1;
     }
 
     /**
@@ -169,18 +176,20 @@ final readonly class InteractionStore
      */
     public function complete(int $interaction, string $owner, string $status, int $httpStatus, array $response, int $now): bool
     {
-        $row = $this->connection()->select(['request_id', 'fingerprint'], self::INTERACTIONS, ['uid' => $interaction, 'owner' => $owner, 'status' => 'processing'])->fetchAssociative();
-        $changed = $this->connection()->update(
-            self::INTERACTIONS,
-            ['status' => $status, 'http_status' => $httpStatus, 'response' => self::encode($response)],
-            ['uid' => $interaction, 'owner' => $owner, 'status' => 'processing'],
-        );
-        if ($changed !== 1 || $row === false) {
-            return false;
-        }
-        $this->recordAttempt($interaction, (string)$row['request_id'], (string)$row['fingerprint'], $httpStatus, $response, $now);
+        return $this->connection()->transactional(function (Connection $connection) use ($interaction, $owner, $status, $httpStatus, $response, $now): bool {
+            $row = $connection->select(['request_id', 'fingerprint'], self::INTERACTIONS, ['uid' => $interaction, 'owner' => $owner, 'status' => 'processing'])->fetchAssociative();
+            $changed = $connection->update(
+                self::INTERACTIONS,
+                ['status' => $status, 'http_status' => $httpStatus, 'response' => self::encode($response)],
+                ['uid' => $interaction, 'owner' => $owner, 'status' => 'processing'],
+            );
+            if ($changed !== 1 || $row === false) {
+                return false;
+            }
+            $this->recordAttempt($connection, $interaction, (string)$row['request_id'], (string)$row['fingerprint'], $httpStatus, $response, $now);
 
-        return true;
+            return true;
+        });
     }
 
     /**
@@ -205,15 +214,27 @@ final readonly class InteractionStore
         $reaped = 0;
         foreach ($rows as $row) {
             $body = $response($row);
-            $changed = $this->connection()->update(
-                self::INTERACTIONS,
-                ['status' => 'failed', 'http_status' => 500, 'response' => self::encode($body)],
-                ['uid' => $row['uid'], 'owner' => $row['owner'], 'status' => 'processing'],
-            );
-            if ($changed === 1) {
-                $this->recordAttempt((int)$row['uid'], (string)$row['request_id'], (string)$row['fingerprint'], 500, $body, $now);
-                $reaped++;
-            }
+            $reaped += (int)$this->connection()->transactional(function (Connection $connection) use ($row, $body, $now): bool {
+                // Only the run as read: a heartbeat meanwhile changes lease, beats or effects.
+                $changed = $connection->update(
+                    self::INTERACTIONS,
+                    ['status' => 'failed', 'http_status' => 500, 'response' => self::encode($body)],
+                    [
+                        'uid' => $row['uid'],
+                        'owner' => $row['owner'],
+                        'status' => 'processing',
+                        'lease_until' => $row['lease_until'],
+                        'deadline' => $row['deadline'],
+                        'beats' => $row['beats'],
+                    ],
+                );
+                if ($changed !== 1) {
+                    return false;
+                }
+                $this->recordAttempt($connection, (int)$row['uid'], (string)$row['request_id'], (string)$row['fingerprint'], 500, $body, $now);
+
+                return true;
+            });
         }
 
         return $reaped;
@@ -233,20 +254,35 @@ final readonly class InteractionStore
             $query->expr()->lt('expires', $query->createNamedParameter($now, Connection::PARAM_INT)),
             $query->expr()->neq('status', $query->createNamedParameter('processing')),
         )->executeQuery()->fetchFirstColumn();
-        foreach (array_chunk(array_map(intval(...), $uids), 500) as $chunk) {
-            $this->connection()->delete(self::ATTEMPTS, ['interaction' => $chunk], ['interaction' => Connection::PARAM_INT_ARRAY]);
-            $this->connection()->delete(self::INTERACTIONS, ['uid' => $chunk], ['uid' => Connection::PARAM_INT_ARRAY]);
+
+        $deleted = 0;
+        foreach (array_map(intval(...), $uids) as $uid) {
+            $deleted += (int)$this->connection()->transactional(function (Connection $connection) use ($uid, $now): bool {
+                // Checked again in the delete: a claim may have made it a running one meanwhile.
+                $delete = $connection->createQueryBuilder();
+                $delete->delete(self::INTERACTIONS)->where(
+                    $delete->expr()->eq('uid', $delete->createNamedParameter($uid, Connection::PARAM_INT)),
+                    $delete->expr()->lt('expires', $delete->createNamedParameter($now, Connection::PARAM_INT)),
+                    $delete->expr()->neq('status', $delete->createNamedParameter('processing')),
+                );
+                if ($delete->executeStatement() !== 1) {
+                    return false;
+                }
+                $connection->delete(self::ATTEMPTS, ['interaction' => $uid]);
+
+                return true;
+            });
         }
 
-        return \count($uids);
+        return $deleted;
     }
 
     /**
      * @param array<string, mixed> $response
      */
-    private function recordAttempt(int $interaction, string $requestId, string $fingerprint, int $httpStatus, array $response, int $now): void
+    private function recordAttempt(Connection $connection, int $interaction, string $requestId, string $fingerprint, int $httpStatus, array $response, int $now): void
     {
-        $this->connection()->insert(self::ATTEMPTS, [
+        $connection->insert(self::ATTEMPTS, [
             'interaction' => $interaction,
             'request_id' => $requestId,
             'fingerprint' => $fingerprint,
