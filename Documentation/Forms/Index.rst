@@ -99,7 +99,8 @@ Forms with a single page and these elements:
 *   Text, Email, Textarea, SingleSelect
 *   Fieldset, GridRow, GridColumn
 *   Honeypot (EXT:form's spam protection, sent as ``definition.honeypot``:
-    a field to send empty and never show)
+    a field to send empty and never show; its name can change with every
+    revision, so take it from the latest answer)
 
 And these finishers: SaveToDatabase, EmailToReceiver, EmailToSender,
 Confirmation, Redirect.

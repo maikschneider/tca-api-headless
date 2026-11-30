@@ -649,7 +649,7 @@ export interface components {
                 label: string;
             };
             elements: components["schemas"]["HeadlessFormsElement"][];
-            /** @description Name of a field to send empty and never show. */
+            /** @description Name of a field to send empty and never show. It can change with every revision. */
             honeypot: string | null;
         };
         HeadlessFormsInteraction: {

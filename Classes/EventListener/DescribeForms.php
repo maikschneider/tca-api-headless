@@ -132,7 +132,7 @@ final class DescribeForms
                 'label' => ['type' => 'string'],
                 'step' => $object(['id' => ['type' => 'string'], 'position' => ['type' => 'integer'], 'label' => ['type' => 'string']]),
                 'elements' => ['type' => 'array', 'items' => $ref('Element')],
-                'honeypot' => ['type' => ['string', 'null'], 'description' => 'Name of a field to send empty and never show.'],
+                'honeypot' => ['type' => ['string', 'null'], 'description' => 'Name of a field to send empty and never show. It can change with every revision.'],
             ]),
             'Interaction' => $object([
                 'protocolVersion' => $protocol,
