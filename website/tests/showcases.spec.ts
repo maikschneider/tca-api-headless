@@ -20,7 +20,7 @@ for (const language of ['en', 'de']) {
       expect(commands.length).toBeGreaterThan(0);
       for (const command of commands) {
         expect(command).toContain('maikschneider/tca-api-headless:dev-main');
-        expect(command).toContain('"maikschneider/tca-api:dev-release/2.4.0 as 2.4.0"');
+        expect(command).toContain('"maikschneider/tca-api:dev-main as 2.4.0"');
       }
     }
   });
