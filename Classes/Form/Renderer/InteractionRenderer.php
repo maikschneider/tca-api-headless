@@ -53,7 +53,9 @@ final class InteractionRenderer implements RendererInterface
         if ($page === null) {
             throw new \LogicException('A form past its last page has nothing to render.', 1796050101);
         }
+        // Like the native renderer and its template: the definition, the runtime, then the page.
         $this->beforeRendering($form);
+        $this->beforeRendering($this->formRuntime);
         $this->beforeRendering($page);
         $values = [];
         $elements = $this->elements($page, $values);

@@ -79,6 +79,7 @@ final class FormInteractionTest extends AbstractFormTestCase
 
         self::assertSame(['Marker [bR]', 'Probe [bR]'], [$data['definition']['label'], $data['definition']['step']['label']]);
         self::assertSame(['Name [bR]', 'Greeting [bR]'], array_column($data['definition']['elements'], 'label'));
+        self::assertSame([['action' => 'submit', 'label' => 'Submit [bR]']], $data['actions'], 'the form runtime itself is rendered too');
         self::assertSame('Hello', $data['values']['greeting']);
 
         $german = $this->begin(1605, 'http://localhost/de');

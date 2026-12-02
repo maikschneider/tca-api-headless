@@ -6,13 +6,14 @@ namespace MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture;
 
 use TYPO3\CMS\Form\Domain\Model\FormDefinition;
 use TYPO3\CMS\Form\Domain\Model\Renderable\RootRenderableInterface;
+use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 use TYPO3\CMS\Form\Event\BeforeRenderableIsRenderedEvent;
 
 /**
  * A visible beforeRendering effect on both TYPO3 versions: appends a marker
  * to the label of every renderable of a form with the rendering option
- * "beforeRenderingMarker", once per call. A TYPO3 13 hook and a TYPO3 14
- * event listener.
+ * "beforeRenderingMarker", once per call, and to the submit button label when
+ * called with the form runtime. A TYPO3 13 hook and a TYPO3 14 event listener.
  */
 final class BeforeRenderingMarker
 {
@@ -20,6 +21,13 @@ final class BeforeRenderingMarker
 
     public function beforeRendering(mixed $formRuntime, RootRenderableInterface $renderable): void
     {
+        if ($renderable instanceof FormRuntime) {
+            $form = $renderable->getFormDefinition();
+            if ($form->getRenderingOptions()['beforeRenderingMarker'] ?? false) {
+                $form->setRenderingOption('submitButtonLabel', ($form->getRenderingOptions()['submitButtonLabel'] ?? '') . self::MARKER);
+            }
+            return;
+        }
         $form = $renderable instanceof FormDefinition ? $renderable : (method_exists($renderable, 'getRootForm') ? $renderable->getRootForm() : null);
         if (($form?->getRenderingOptions()['beforeRenderingMarker'] ?? false) && method_exists($renderable, 'setLabel')) {
             $renderable->setLabel($renderable->getLabel() . self::MARKER);
