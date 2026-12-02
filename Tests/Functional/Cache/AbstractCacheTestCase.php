@@ -84,4 +84,29 @@ abstract class AbstractCacheTestCase extends AbstractApiTestCase
     {
         return array_column($collection['hydra:member'], 'uid');
     }
+
+    /**
+     * Pages and content of the content type fixtures, with content shortcuts
+     * referencing content on other pages.
+     */
+    protected function importReferencedContent(): void
+    {
+        foreach (['pages_ctypes', 'tt_content_ctypes', 'sys_file_storage', 'sys_file', 'sys_file_reference_ctypes'] as $fixture) {
+            $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $page a headless_pages show response
+     * @return list<string> the headers of the records of the shortcut $shortcut in region main
+     */
+    protected static function sharedHeaders(array $page, string $shortcut = 'Shared'): array
+    {
+        foreach ($page['regions']['main'] as $content) {
+            if ($content['header'] === $shortcut) {
+                return array_column($content['records'], 'header');
+            }
+        }
+        self::fail('The page has no shortcut "' . $shortcut . '".');
+    }
 }

@@ -47,6 +47,7 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
     public function aPageExpiresWhenItsContentEnds(): void
     {
         $this->update('tt_content', 201, ['endtime' => self::AT]);
+        $this->update('tt_content', 209, ['starttime' => self::AT + 7200]);
         self::assertContains('First in main', self::headersIn($this->warm('/_api/headless_pages/4')));
 
         $this->moveClockTo(self::AT - 60);
@@ -70,20 +71,30 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
     }
 
     #[Test]
-    public function aNavigationExpiresWhenASubpageStartsOrEnds(): void
+    public function aNavigationExpiresWhenASubpageStarts(): void
+    {
+        self::assertNotContains('Scheduled', self::childTitles($this->warm('/_api/headless_navigation/70')));
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertNotContains('Scheduled', self::childTitles($this->fetch('/_api/headless_navigation/70', 'HIT')));
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertContains('Scheduled', self::childTitles($this->fetch('/_api/headless_navigation/70', 'MISS')));
+    }
+
+    #[Test]
+    public function aNavigationExpiresWhenASubpageEnds(): void
     {
         $this->update('pages', 74, ['endtime' => self::AT]);
+        $this->update('pages', 82, ['starttime' => self::AT + 7200]);
         $navigation = $this->warm('/_api/headless_navigation/70');
-        self::assertNotContains('Scheduled', self::childTitles($navigation));
         self::assertSame(['Product A'], self::childTitles($navigation['children'][0]));
 
         $this->moveClockTo(self::AT - 60);
         self::assertSame($navigation, $this->fetch('/_api/headless_navigation/70', 'HIT'));
 
         $this->moveClockTo(self::AT + 60);
-        $navigation = $this->fetch('/_api/headless_navigation/70', 'MISS');
-        self::assertContains('Scheduled', self::childTitles($navigation));
-        self::assertSame([], self::childTitles($navigation['children'][0]));
+        self::assertSame([], self::childTitles($this->fetch('/_api/headless_navigation/70', 'MISS')['children'][0]));
     }
 
     #[Test]
@@ -182,6 +193,22 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
     }
 
     #[Test]
+    public function aShortcutPageExpiresWhenTheTargetOfAShortcutSubpageStarts(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_shortcuts.csv');
+        $this->update('pages', 1522, ['doktype' => 4, 'shortcut' => 1510]);
+        $this->update('pages', 1510, ['starttime' => self::AT]);
+
+        self::assertSame(1523, $this->warm('/_api/headless_pages/1502')['shortcut']['uid']);
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertSame(1523, $this->fetch('/_api/headless_pages/1502', 'HIT')['shortcut']['uid']);
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertSame(1510, $this->fetch('/_api/headless_pages/1502', 'MISS')['shortcut']['uid']);
+    }
+
+    #[Test]
     public function aShortcutPageExpiresWhenAnEarlierSubpageStarts(): void
     {
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_shortcuts.csv');
@@ -224,27 +251,6 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
 
         $this->moveClockTo(self::AT + 60);
         self::assertContains('Translated for members', $this->sharedHeaders($this->fetch('/_api/headless_pages/900', 'MISS')));
-    }
-
-    private function importReferencedContent(): void
-    {
-        foreach (['pages_ctypes', 'tt_content_ctypes', 'sys_file_storage', 'sys_file', 'sys_file_reference_ctypes'] as $fixture) {
-            $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
-        }
-    }
-
-    /**
-     * @param array<string, mixed> $page
-     * @return list<string> the headers of the records of the shortcut "Shared"
-     */
-    private function sharedHeaders(array $page): array
-    {
-        foreach ($page['regions']['main'] as $content) {
-            if ($content['header'] === 'Shared') {
-                return array_column($content['records'], 'header');
-            }
-        }
-        self::fail('The page has no shortcut "Shared".');
     }
 
     /**

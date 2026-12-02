@@ -72,6 +72,8 @@ final readonly class RecordReader
             return [];
         }
         $constraints = [[ExactFilter::class, new FilterContext($uids, $config->table, 't.uid', ['type' => 'int'], $request, $config)]];
+        // Records left out (hidden, untranslated, on another page) only reappear by an edit of the table.
+        $this->cacheDependencies->addTag($config->table);
 
         return $this->read($config, $constraints, $request, $overlay);
     }

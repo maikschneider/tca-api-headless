@@ -96,8 +96,9 @@ final readonly class AddShortcutTarget
 
     /**
      * A cached response expires when a page the shortcut can lead to starts or
-     * ends: for every shortcut of the chain, the selected page, a subpage of it
-     * or of the shortcut, or the parent page.
+     * ends: for every shortcut of the chain, the selected page, the subpages
+     * or the parent page it leads to. A shortcut can lead to a subpage that is
+     * a shortcut itself, so the chain follows every visible one.
      *
      * @param array<string, mixed> $page
      */
@@ -108,15 +109,29 @@ final readonly class AddShortcutTarget
         }
 
         $visited = [];
-        while ($page !== [] && (int)$page['doktype'] === PageRepository::DOKTYPE_SHORTCUT && !isset($visited[(int)$page['uid']])) {
+        $pending = [$page];
+        while (($page = array_shift($pending)) !== null) {
+            if ($page === [] || (int)$page['doktype'] !== PageRepository::DOKTYPE_SHORTCUT || isset($visited[(int)$page['uid']])) {
+                continue;
+            }
             $visited[(int)$page['uid']] = true;
             $selected = (int)$page['shortcut'];
-            $this->cacheDependencies->expireWithPages(
-                array_values(array_filter([$selected, (int)$page['pid']])),
-                array_values(array_filter([(int)$page['uid'], $selected])),
-            );
-            // The next shortcut of the chain, whether it is visible yet or not.
-            $page = $selected > 0 ? $this->pageRepository->getPage_noCheck($selected) : [];
+            $base = $selected ?: (int)$page['uid'];
+
+            switch ((int)$page['shortcut_mode']) {
+                case PageRepository::SHORTCUT_MODE_NONE:
+                    $this->cacheDependencies->expireWithPages($selected > 0 ? [$selected] : []);
+                    $pending[] = $selected > 0 ? $this->pageRepository->getPage_noCheck($selected) : [];
+                    break;
+                case PageRepository::SHORTCUT_MODE_PARENT_PAGE:
+                    $parent = (int)($this->pageRepository->getPage_noCheck($base)['pid'] ?? 0);
+                    $this->cacheDependencies->expireWithPages(array_values(array_filter([$base, $parent])));
+                    $pending[] = $parent > 0 ? $this->pageRepository->getPage_noCheck($parent) : [];
+                    break;
+                default:
+                    $this->cacheDependencies->expireWithPages([], [$base]);
+                    array_push($pending, ...array_values($this->pageRepository->getMenu($base, '*', 'sorting', 'AND pages.doktype = ' . PageRepository::DOKTYPE_SHORTCUT, false)));
+            }
         }
     }
 }

@@ -79,6 +79,28 @@ final class InvalidationTest extends AbstractCacheTestCase
     }
 
     #[Test]
+    public function unhidingContentReferencedByAShortcutFlushesThePage(): void
+    {
+        $this->importReferencedContent();
+        self::assertNotContains('Hidden shared', $this->sharedHeaders($this->warm('/_api/headless_pages/900')));
+
+        $this->process(['tt_content' => [911 => ['hidden' => 0]]]);
+
+        self::assertContains('Hidden shared', $this->sharedHeaders($this->fetch('/_api/headless_pages/900', 'MISS')));
+    }
+
+    #[Test]
+    public function editingATranslationOfContentReferencedByAShortcutFlushesTheTranslatedPage(): void
+    {
+        $this->importReferencedContent();
+        self::assertSame(['Geteilter Text'], $this->sharedHeaders($this->warm('/de/_api/headless_pages/900'), 'Geteilt'));
+
+        $this->process(['tt_content' => [961 => ['header' => 'Geänderter Text']]]);
+
+        self::assertSame(['Geänderter Text'], $this->sharedHeaders($this->fetch('/de/_api/headless_pages/900', 'MISS'), 'Geteilt'));
+    }
+
+    #[Test]
     public function changingTheLayoutOfAPageFlushesIt(): void
     {
         self::assertSame(['content', 'aside', 'right'], array_keys($this->warm('/_api/headless_pages/6')['regions']));
