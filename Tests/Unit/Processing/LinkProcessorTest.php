@@ -12,6 +12,7 @@ use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Log\NullLogger;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\EventDispatcher\NoopEventDispatcher;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
@@ -35,7 +36,7 @@ final class LinkProcessorTest extends UnitTestCase
         );
         $this->subject = new LinkProcessor(
             new TypoLinkCodecService(new NoopEventDispatcher()),
-            new TypoLinkProcessor($linkService, $this->createMock(SiteFinder::class), new LinkLanguageResolver($this->createMock(ConnectionPool::class))),
+            new TypoLinkProcessor($linkService, $this->createMock(SiteFinder::class), new LinkLanguageResolver($this->createMock(ConnectionPool::class), new Context())),
             $linkService,
             $this->createMock(SiteFinder::class),
             new FrontendBase(new NullLogger()),
