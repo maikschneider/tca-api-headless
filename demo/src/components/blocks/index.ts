@@ -1,6 +1,7 @@
 import type { HeadlessContentFallbackRead, HeadlessContentRead } from '../../api/schema';
 import Bullets from './Bullets.astro';
 import Fallback from './Fallback.astro';
+import Form from './Form.astro';
 import Header from './Header.astro';
 import Html from './Html.astro';
 import Image from './Image.astro';
@@ -27,4 +28,5 @@ export const blocks: { [T in Content['CType']]: (props: Props<T>) => unknown } =
   shortcut: Shortcut,
   div: Fallback,
   menu_pages: Fallback,
+  form_formframework: Form,
 };

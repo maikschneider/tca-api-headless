@@ -1,0 +1,323 @@
+// The browser side of a form: begins an interaction with TYPO3 directly (CORS),
+// renders its current page and handles every answer of the interaction
+// protocol. Nothing of an interaction is part of the server-rendered page,
+// which may be cached.
+import createClient from 'openapi-fetch';
+import type {
+  HeadlessFormsCompleted,
+  HeadlessFormsElement,
+  HeadlessFormsError,
+  HeadlessFormsFailed,
+  HeadlessFormsInteraction,
+  HeadlessFormsProcessing,
+  paths,
+} from '../api/schema';
+
+type Answer = HeadlessFormsInteraction | HeadlessFormsCompleted | HeadlessFormsFailed | HeadlessFormsProcessing | HeadlessFormsError;
+
+const texts = {
+  en: {
+    loading: 'Loading the form…',
+    sending: 'Sending…',
+    unavailable: 'The form is not available.',
+    expired: 'The form expired and was reloaded. Please check your entries and send it again.',
+    changed: 'The form changed meanwhile and was reloaded. Please check your entries and send it again.',
+    failed: 'Your message could not be processed.',
+    partial: 'Your message may have been processed at least in part. Please do not send it again; contact us another way if needed.',
+    offline: 'The connection was lost. Please send the form again.',
+    pending: 'Your message is still being processed. Please do not send it again.',
+    check: 'Check again',
+    completed: 'Thank you, your message was sent.',
+  },
+  de: {
+    loading: 'Das Formular wird geladen…',
+    sending: 'Wird gesendet…',
+    unavailable: 'Das Formular ist nicht verfügbar.',
+    expired: 'Das Formular ist abgelaufen und wurde neu geladen. Bitte prüfen Sie Ihre Eingaben und senden Sie es erneut.',
+    changed: 'Das Formular wurde inzwischen geändert und neu geladen. Bitte prüfen Sie Ihre Eingaben und senden Sie es erneut.',
+    failed: 'Ihre Nachricht konnte nicht verarbeitet werden.',
+    partial: 'Ihre Nachricht wurde womöglich zumindest teilweise verarbeitet. Bitte senden Sie sie nicht erneut, sondern kontaktieren Sie uns bei Bedarf auf anderem Weg.',
+    offline: 'Die Verbindung wurde unterbrochen. Bitte senden Sie das Formular erneut.',
+    pending: 'Ihre Nachricht wird noch verarbeitet. Bitte senden Sie sie nicht erneut.',
+    check: 'Erneut prüfen',
+    completed: 'Vielen Dank, Ihre Nachricht wurde gesendet.',
+  },
+};
+
+class TcaForm extends HTMLElement {
+  private client!: ReturnType<typeof createClient<paths>>;
+  private uid = 0;
+  private texts = texts.en;
+  private interaction: HeadlessFormsInteraction | null = null;
+  private notice = '';
+
+  connectedCallback(): void {
+    const language = document.documentElement.lang === 'de' ? 'de' : 'en';
+    this.texts = texts[language];
+    this.uid = Number(this.dataset.uid);
+    // The visitor's TYPO3 session is irrelevant here: forms of the demo are public.
+    this.client = createClient<paths>({ baseUrl: (this.dataset.api ?? '') + (language === 'de' ? '/de' : '') });
+    this.status(this.texts.loading);
+    void this.begin();
+  }
+
+  private async begin(values: Record<string, string> = {}): Promise<void> {
+    // A network or CORS failure throws, a refused form answers without data.
+    const { data } = await this.client.GET('/_api/headless_forms/{uid}', { params: { path: { uid: this.uid } } }).catch(() => ({ data: undefined }));
+    if (data === undefined) {
+      this.status(this.texts.unavailable);
+      return;
+    }
+    for (const [name, value] of Object.entries(values)) {
+      if (name in data.values) {
+        data.values[name] = value;
+      }
+    }
+    this.render(data);
+  }
+
+  private async submit(form: HTMLFormElement): Promise<void> {
+    const interaction = this.interaction;
+    if (interaction === null) {
+      return;
+    }
+    const values: Record<string, string> = {};
+    for (const [name, value] of new FormData(form)) {
+      values[name] = String(value);
+    }
+    if (interaction.definition.honeypot !== null) {
+      values[interaction.definition.honeypot] = '';
+    }
+    form.querySelector('button')?.setAttribute('disabled', '');
+    this.notice = '';
+    this.setAttribute('aria-busy', 'true');
+    // One requestId per attempt: a retry after a lost answer gets the stored result.
+    const requestId = crypto.randomUUID();
+    const body = {
+      protocolVersion: 1 as const,
+      form: this.uid,
+      state: interaction.state,
+      expectedRevision: interaction.revision,
+      action: 'submit' as const,
+      requestId,
+      values,
+    };
+    let answer: Answer;
+    try {
+      answer = await this.post(body);
+    } catch {
+      try {
+        answer = await this.recover(interaction.state, interaction.revision, values);
+      } catch {
+        // Neither answer arrived: the submission may have run, so check again, never send again.
+        this.removeAttribute('aria-busy');
+        this.pending(interaction.state, values, interaction.revision);
+        return;
+      }
+    }
+    this.removeAttribute('aria-busy');
+    await this.handle(answer, values);
+  }
+
+  // Where an interaction stands after a lost answer; still at the revision sent, the submission never arrived.
+  private async recover(state: string, revision: number | null, values: Record<string, string>): Promise<Answer> {
+    const answer = await this.resume(state);
+    if (answer.status === 'active' && answer.revision === revision) {
+      this.notice = this.texts.offline;
+      return { ...answer, values: { ...answer.values, ...values } };
+    }
+
+    return answer;
+  }
+
+  private async post(body: paths['/_api/headless_forms']['post']['requestBody']['content']['application/json']): Promise<Answer> {
+    const { data, error } = await this.client.POST('/_api/headless_forms', { body });
+    const answer = data ?? error;
+    if (answer === undefined) {
+      throw new Error('No answer');
+    }
+
+    return answer;
+  }
+
+  private resume(state: string): Promise<Answer> {
+    return this.post({ protocolVersion: 1, form: this.uid, state, intent: 'resume' });
+  }
+
+  // Polls a running submission until it ends or its processing deadline passed.
+  private async settle(answer: Answer): Promise<Answer> {
+    while (answer.status === 'processing' && Date.now() < Date.parse(answer.processingDeadline) + answer.pollAfterSeconds * 1000) {
+      this.status(this.texts.sending);
+      await new Promise((resolve) => setTimeout(resolve, answer.status === 'processing' ? answer.pollAfterSeconds * 1000 : 0));
+      answer = await this.resume(answer.state);
+    }
+
+    return answer;
+  }
+
+  private async handle(answer: Answer, values: Record<string, string>): Promise<void> {
+    if (answer.status === 'processing') {
+      const state = answer.state;
+      try {
+        answer = await this.settle(answer);
+      } catch {
+        this.pending(state, values);
+        return;
+      }
+    }
+
+    switch (answer.status) {
+      case 'active':
+        this.render(answer);
+        return;
+      case 'completed':
+        if (answer.completion.navigation !== null) {
+          const target = new URL(answer.completion.navigation.url);
+          window.location.replace(target.origin === new URL(this.dataset.api ?? '').origin ? target.pathname + target.search + target.hash : target.href);
+          return;
+        }
+        this.status(answer.completion.message?.text ?? this.texts.completed, 'completed');
+        return;
+      case 'failed':
+        // Only "none" is certain: with "partial" or "unknown" something may have taken effect.
+        this.status(answer.outcome === 'none' ? this.texts.failed : this.texts.partial, 'failed');
+        return;
+      case 'processing':
+        this.pending(answer.state, values);
+        return;
+      case 'error':
+        if (answer.code === 'interaction_expired' || answer.code === 'definition_changed') {
+          this.notice = answer.code === 'interaction_expired' ? this.texts.expired : this.texts.changed;
+          await this.begin(values);
+          return;
+        }
+        if (answer.code === 'revision_conflict' && this.interaction !== null) {
+          // Another tab sent this interaction meanwhile: show where it stands.
+          const state = this.interaction.state;
+          await this.resume(state).then((current) => this.handle(current, values), () => this.pending(state, values));
+          return;
+        }
+        this.status(`${this.texts.failed} (${answer.code})`, 'failed');
+    }
+  }
+
+  // A run that has not ended yet, or could not be asked: offer to check again, never to send again.
+  private pending(state: string, values: Record<string, string>, revision: number | null = null): void {
+    this.status(this.texts.pending, 'notice');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = this.texts.check;
+    button.addEventListener('click', () => {
+      void this.recover(state, revision, values).then((answer) => this.handle(answer, values), () => this.pending(state, values, revision));
+    });
+    this.append(button);
+  }
+
+  private render(interaction: HeadlessFormsInteraction): void {
+    this.interaction = interaction;
+    const form = document.createElement('form');
+    form.noValidate = true;
+    if (this.notice !== '') {
+      form.append(this.paragraph(this.notice, 'notice'));
+    }
+    form.append(...interaction.definition.elements.map((element) => this.element(element, interaction)));
+    const button = document.createElement('button');
+    button.type = 'submit';
+    button.textContent = interaction.actions[0]?.label ?? 'Submit';
+    form.append(button);
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      void this.submit(form);
+    });
+    this.replaceChildren(form);
+
+    const invalid = form.querySelector<HTMLElement>('[aria-invalid="true"]');
+    (invalid ?? (this.notice !== '' ? form.querySelector<HTMLElement>('.notice') : null))?.focus();
+  }
+
+  private element(element: HeadlessFormsElement, interaction: HeadlessFormsInteraction): HTMLElement {
+    if (element.type === 'Fieldset' || element.type === 'GridRow' || element.type === 'GridColumn') {
+      const container = document.createElement(element.type === 'Fieldset' ? 'fieldset' : 'div');
+      container.className = element.type;
+      if (element.type === 'Fieldset' && element.label !== '') {
+        const legend = document.createElement('legend');
+        legend.textContent = element.label;
+        container.append(legend);
+      }
+      container.append(...element.children.map((child) => this.element(child, interaction)));
+
+      return container;
+    }
+
+    const id = `form-${this.uid}-${element.id}`;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'field';
+    const label = document.createElement('label');
+    label.htmlFor = id;
+    label.textContent = element.label + (element.required ? ' *' : '');
+    wrapper.append(label);
+
+    let control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+    if (element.type === 'SingleSelect') {
+      control = document.createElement('select');
+      const options = element.prompt === null ? [] : [{ value: '', label: element.prompt }];
+      for (const option of [...options, ...element.options]) {
+        control.append(new Option(option.label, option.value));
+      }
+    } else {
+      control = document.createElement(element.type === 'Textarea' ? 'textarea' : 'input');
+      if (control instanceof HTMLInputElement) {
+        control.type = element.type === 'Email' ? 'email' : 'text';
+      }
+      if (element.placeholder !== null) control.placeholder = element.placeholder;
+      if (element.minLength !== null) control.minLength = element.minLength;
+      if (element.maxLength !== null) control.maxLength = element.maxLength;
+    }
+    control.id = id;
+    control.name = element.id;
+    control.required = element.required;
+    control.value = interaction.values[element.id] ?? '';
+    wrapper.append(control);
+
+    const describedBy: string[] = [];
+    if (element.description !== null) {
+      const description = this.paragraph(element.description, 'description');
+      description.id = `${id}-description`;
+      describedBy.push(description.id);
+      wrapper.append(description);
+    }
+    const errors = interaction.fieldErrors.filter((error) => error.path.join('.') === element.id);
+    if (errors.length > 0) {
+      const error = this.paragraph(errors.map((fieldError) => fieldError.message).join(' '), 'error');
+      error.id = `${id}-error`;
+      describedBy.push(error.id);
+      control.setAttribute('aria-invalid', 'true');
+      wrapper.append(error);
+    }
+    if (describedBy.length > 0) {
+      control.setAttribute('aria-describedby', describedBy.join(' '));
+    }
+
+    return wrapper;
+  }
+
+  private status(text: string, kind = 'status'): void {
+    const paragraph = this.paragraph(text, kind);
+    paragraph.setAttribute('role', kind === 'failed' ? 'alert' : 'status');
+    this.replaceChildren(paragraph);
+    if (kind !== 'status') {
+      paragraph.focus();
+    }
+  }
+
+  private paragraph(text: string, className: string): HTMLParagraphElement {
+    const paragraph = document.createElement('p');
+    paragraph.className = className;
+    paragraph.textContent = text;
+    paragraph.tabIndex = -1;
+
+    return paragraph;
+  }
+}
+
+customElements.define('tca-form', TcaForm);

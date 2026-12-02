@@ -66,6 +66,10 @@ OpenAPI document describes every response.
 
         The OpenAPI document and generated client types.
 
+    ..  card:: :ref:`Forms <forms>`
+
+        Forms of EXT:form: interactions, retries and limits.
+
 ..  Table of Contents
 
 ..  toctree::
@@ -78,3 +82,4 @@ OpenAPI document describes every response.
     Configuration/Index
     Resources/Index
     Contract/Index
+    Forms/Index

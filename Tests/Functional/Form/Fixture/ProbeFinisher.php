@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture;
+
+use MaikSchneider\TcaApiHeadless\Form\ExtFormInteractionAdapter;
+use MaikSchneider\TcaApiHeadless\Form\InteractionStore;
+use TYPO3\CMS\Form\Domain\Finishers\AbstractFinisher;
+
+/**
+ * Finisher "Probe" of the test forms: cancels the chain, fails unexpectedly
+ * or lets the reaper end the run it is part of, as its option "mode" says.
+ */
+final class ProbeFinisher extends AbstractFinisher
+{
+    private ExtFormInteractionAdapter $adapter;
+
+    public function injectAdapter(ExtFormInteractionAdapter $adapter): void
+    {
+        $this->adapter = $adapter;
+    }
+
+    protected function executeInternal(): ?string
+    {
+        switch ($this->parseOption('mode')) {
+            case 'cancel':
+                $this->finisherContext->cancel();
+                break;
+            case 'runtimeException':
+                throw new \RuntimeException('The probe finisher failed unexpectedly.', 1796050401);
+            case 'reapSelf':
+                // A lost lease: the reaper ends this run meanwhile.
+                $this->adapter->reap(time() + InteractionStore::DEADLINE + 1);
+                break;
+        }
+
+        return null;
+    }
+}

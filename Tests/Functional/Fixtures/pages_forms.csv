@@ -1,0 +1,13 @@
+"pages"
+,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent","fe_group","nav_hide"
+,1600,1,"Contact","/contact",1,16384,0,0,"",0
+,1601,1,"Kontakt","/kontakt",1,16384,1,1600,"",0
+,1602,1,"Members contact","/members-contact",1,16640,0,0,"1",1
+,1603,1600,"Thanks","/contact/thanks",1,256,0,0,"",0
+,1604,1,"Form probes","/form-probes",1,16896,0,0,"",1
+,1605,1,"Formularproben","/formularproben",1,16896,1,1604,"",1
+,1650,0,"Language hosts","/",1,256,0,0,"",0
+,1651,0,"Sprachhosts","/",1,256,1,1650,"",0
+,1652,1650,"Thanks","/thanks",1,256,0,0,"",0
+,1653,1650,"Danke","/danke",1,256,1,1652,"",0
+,1660,0,"API prefix","/",1,256,0,0,"",0

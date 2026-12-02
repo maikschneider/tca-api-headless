@@ -1,0 +1,12 @@
+base: 'http://prefix.localhost/'
+dependencies:
+  - maikschneider/tca-api-headless
+  - typo3/form
+languages:
+  -
+    title: English
+    enabled: true
+    locale: en_US
+    base: /
+    languageId: 0
+rootPageId: 1660

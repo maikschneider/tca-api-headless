@@ -1,0 +1,31 @@
+type: Form
+identifier: probe-redirect-language-host
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: Redirect
+    options:
+      pageUid: 1652
+  -
+    identifier: EmailToReceiver
+    options:
+      subject: 'Probe from {name}'
+      recipients:
+        owner@example.com: Owner
+      senderAddress: noreply@example.com
+      senderName: Forms fixture
+      attachUploads: false
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty

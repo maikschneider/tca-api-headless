@@ -8,8 +8,13 @@ services:
     MaikSchneider\TcaApi\OperationHandler\OperationHandlerInterface:
       tags: ['tca_api.operation_handler']
 
+  # The forms services depend on EXT:form; Services.php registers them when it is installed.
   MaikSchneider\TcaApiHeadless\:
     resource: '../Classes/*'
+    exclude:
+      - '../Classes/Command/'
+      - '../Classes/Form/'
+      - '../Classes/OperationHandler/HeadlessFormHandler.php'
 
   # tca-api creates column processors with GeneralUtility::makeInstance().
   MaikSchneider\TcaApiHeadless\Processing\BodytextProcessor:

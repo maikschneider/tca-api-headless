@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\Test;
  */
 final class PathRedirectTest extends AbstractApiTestCase
 {
-    protected array $coreExtensionsToLoad = ['seo', 'redirects'];
+    protected array $coreExtensionsToLoad = ['seo', 'redirects', 'form'];
 
     protected function setUp(): void
     {

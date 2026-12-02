@@ -1,0 +1,32 @@
+renderingOptions:
+  beforeRenderingMarker: true
+  translation:
+    translationFiles:
+      100: 'EXT:forms_fixture/Resources/Private/Language/forms.xlf'
+type: Form
+identifier: marker
+label: Marker
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      message: 'Done.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty
+      -
+        type: Text
+        identifier: greeting
+        label: Greeting
+        defaultValue: Hello
