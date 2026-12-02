@@ -64,12 +64,7 @@ final readonly class AddShortcutTarget
      */
     private function target(array $page, ?array $recordTypes, ServerRequestInterface $request, Site $site, SiteLanguage $language): ?array
     {
-        // The target is the selected page, a subpage of it or of the page, or the parent page.
-        $selected = (int)$page['shortcut'];
-        $this->cacheDependencies->expireWithPages(
-            array_values(array_filter([$selected, (int)$page['pid']])),
-            array_values(array_filter([(int)$page['uid'], $selected])),
-        );
+        $this->expireWithChain($page);
         try {
             // 13.4 resolves random subpages only on request, like its frontend does; 14.3 has no such mode
             // and takes a group check flag as second argument instead.
@@ -97,5 +92,31 @@ final readonly class AddShortcutTarget
             'uid' => $targetUid,
             'url' => $this->frontendBase->pageUrl($target, $site, $language),
         ];
+    }
+
+    /**
+     * A cached response expires when a page the shortcut can lead to starts or
+     * ends: for every shortcut of the chain, the selected page, a subpage of it
+     * or of the shortcut, or the parent page.
+     *
+     * @param array<string, mixed> $page
+     */
+    private function expireWithChain(array $page): void
+    {
+        if (!$this->cacheDependencies->isCollecting()) {
+            return;
+        }
+
+        $visited = [];
+        while ($page !== [] && (int)$page['doktype'] === PageRepository::DOKTYPE_SHORTCUT && !isset($visited[(int)$page['uid']])) {
+            $visited[(int)$page['uid']] = true;
+            $selected = (int)$page['shortcut'];
+            $this->cacheDependencies->expireWithPages(
+                array_values(array_filter([$selected, (int)$page['pid']])),
+                array_values(array_filter([(int)$page['uid'], $selected])),
+            );
+            // The next shortcut of the chain, whether it is visible yet or not.
+            $page = $selected > 0 ? $this->pageRepository->getPage_noCheck($selected) : [];
+        }
     }
 }

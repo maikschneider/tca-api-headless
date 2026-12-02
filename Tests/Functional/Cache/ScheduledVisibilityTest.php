@@ -167,6 +167,21 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
     }
 
     #[Test]
+    public function aShortcutPageExpiresWhenTheTargetOfAChainedShortcutStarts(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_shortcuts.csv');
+        $this->update('pages', 1510, ['starttime' => self::AT]);
+
+        self::assertNull($this->warm('/_api/headless_pages/1505')['shortcut']);
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertNull($this->fetch('/_api/headless_pages/1505', 'HIT')['shortcut']);
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertSame(1510, $this->fetch('/_api/headless_pages/1505', 'MISS')['shortcut']['uid']);
+    }
+
+    #[Test]
     public function aShortcutPageExpiresWhenAnEarlierSubpageStarts(): void
     {
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_shortcuts.csv');

@@ -38,6 +38,14 @@ final readonly class CacheDependencies
     }
 
     /**
+     * Whether the current request collects for a cache miss.
+     */
+    public function isCollecting(): bool
+    {
+        return $this->cacheTagCollector->isActive();
+    }
+
+    /**
      * Expire with the next start or end of the records DataRepository::findCollection()
      * reads with the same arguments (or findById() when $uid is given).
      *
