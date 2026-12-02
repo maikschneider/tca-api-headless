@@ -47,7 +47,7 @@ async function get(path: string, status = 200, headers: Record<string, string> =
 
   const body = JSON.parse(text);
   const url = new URL(base + path);
-  const validate = validatorFor(url.pathname.replace(/^\/(de|fr|es)(?=\/)/, ''), status);
+  const validate = validatorFor(url.pathname.replace(/^\/(de|fr|es|second)(?=\/)/, ''), status);
   expect(validate(body), `${path}: ${ajv.errorsText(validate.errors)}`).toBe(true);
 
   return body;
@@ -73,6 +73,22 @@ describe('path lookup', () => {
     expect(await lookUp('', '/missing')).toEqual([]);
     expect(await lookUp('/de', '/about')).toEqual([]);
     expect(await lookUp('', '/members')).toEqual([]);
+    expect(await get('/_api/headless_pages?path=/missing')).not.toHaveProperty('redirect');
+  });
+
+  test('answers a redirected path with the redirect of EXT:redirects', async () => {
+    const redirect = async (language: '' | '/de', path: string): Promise<Json> => {
+      const collection = await get(`${language}/_api/headless_pages?path=${encodeURIComponent(path)}`);
+      expect(collection['hydra:member']).toEqual([]);
+
+      return collection.redirect;
+    };
+
+    expect(await redirect('', '/old-about')).toEqual({ url: `${base}/about`, statusCode: 301 });
+    expect(await redirect('/de', '/alt')).toEqual({ url: `${base}/de/ueber-uns`, statusCode: 301 });
+    expect(await redirect('', '/legacy/42')).toEqual({ url: 'https://example.org/items/42', statusCode: 302 });
+    // The page at the path comes second, like in the frontend.
+    expect(await redirect('', '/shortcuts/moved')).toEqual({ url: 'https://example.org/moved', statusCode: 307 });
   });
 
   test('never lists pages without a path', async () => {
@@ -92,6 +108,13 @@ describe('path lookup', () => {
 });
 
 describe('composed page', () => {
+  test('a shortcut page leads to its target in the request language', async () => {
+    expect((await get('/_api/headless_pages/1501')).shortcut).toEqual({ uid: 1510, url: `${base}/shortcuts/target` });
+    expect((await get('/de/_api/headless_pages/1501')).shortcut).toEqual({ uid: 1510, url: `${base}/de/verknuepfungen/ziel` });
+    expect((await get('/_api/headless_pages/1506')).shortcut).toBeNull();
+    expect(await get('/_api/headless_pages/1510')).not.toHaveProperty('shortcut');
+  });
+
   test('groups content into regions in both languages', async () => {
     const en = await get('/_api/headless_pages/1');
     const de = await get('/de/_api/headless_pages/1');
@@ -126,6 +149,87 @@ describe('composed page', () => {
   });
 });
 
+describe('content types', () => {
+  const content = async (language: '' | '/de', uid: number): Promise<Json> =>
+    (await get(`${language}/_api/headless_pages/900`)).regions.main.find((entry: Json) => entry.uid === uid);
+
+  test('html is raw, textpic has text and images, headers keep their extras', async () => {
+    expect((await content('', 900)).bodytext).toBe('<div class="embed"><script>track()</script></div>');
+    expect((await content('', 901)).image.map((file: Json) => file.name)).toEqual(['og-image.png']);
+    expect(await content('', 902)).toMatchObject({
+      subheader: 'Below the header',
+      header_layout: 2,
+      header_position: 'center',
+      frame_class: 'ruler-before',
+      space_before_class: 'small',
+      space_after_class: 'large',
+      layout: 1,
+    });
+  });
+
+  test('a shortcut holds the visible records in the request language', async () => {
+    const headers = (shortcut: Json): string[] => shortcut.records.map((record: Json) => record.header);
+
+    expect(headers(await content('', 903))).toEqual(['Listed fallback type', 'Shared text', 'Translated for members']);
+    expect(headers(await content('/de', 903))).toEqual(['Geteilter Text']);
+    expect(headers((await content('', 904)).records[0])).toEqual(['Inside the inner shortcut']);
+  });
+});
+
+describe('breadcrumbs', () => {
+  test('lead from the site root to the page in the request language', async () => {
+    const trail = async (language: '' | '/de'): Promise<Json[]> =>
+      (await get(`${language}/_api/headless_pages/708`)).breadcrumbs.map(({ uid, title, url }: Json) => ({ uid, title, url }));
+
+    expect(await trail('')).toEqual([
+      { uid: 1, title: 'Home', url: `${base}/` },
+      { uid: 700, title: 'Trail', url: `${base}/trail` },
+      { uid: 701, title: 'Not in menu', url: `${base}/trail/not-in-menu` },
+      { uid: 708, title: 'Destination', url: `${base}/trail/destination` },
+    ]);
+    expect(await trail('/de')).toEqual([
+      { uid: 1, title: 'Start', url: `${base}/de/` },
+      { uid: 700, title: 'Pfad', url: `${base}/de/pfad` },
+      { uid: 701, title: 'Nicht im Menü', url: `${base}/de/pfad/nicht-im-menue` },
+      { uid: 708, title: 'Ziel', url: `${base}/de/pfad/ziel` },
+    ]);
+  });
+});
+
+describe('languages', () => {
+  test('list the page in every site language with hreflang alternates in meta', async () => {
+    const page = await get('/de/_api/headless_pages/800');
+
+    expect(page.languages.map(({ languageId, url, available, active }: Json) => ({ languageId, url, available, active }))).toEqual([
+      { languageId: 0, url: `${base}/translated`, available: true, active: false },
+      { languageId: 1, url: `${base}/de/uebersetzt`, available: true, active: true },
+      { languageId: 2, url: `${base}/fr/traduit`, available: true, active: false },
+      { languageId: 3, url: `${base}/es/translated`, available: true, active: false },
+      { languageId: 4, url: `${base}/it/tradotto`, available: true, active: false },
+    ]);
+    expect(page.meta.alternates).toEqual([
+      { hreflang: 'en-US', href: `${base}/translated` },
+      { hreflang: 'de-DE', href: `${base}/de/uebersetzt` },
+      { hreflang: 'fr-FR', href: `${base}/fr/traduit` },
+      { hreflang: 'it-IT', href: `${base}/it/tradotto` },
+      { hreflang: 'x-default', href: `${base}/translated` },
+    ]);
+  });
+
+  test('leave out versions the frontend does not serve', async () => {
+    const page = await get('/_api/headless_pages/801');
+
+    expect(page.languages.map(({ url }: Json) => url)).toEqual([
+      `${base}/untranslated`,
+      null,
+      null,
+      `${base}/es/untranslated`,
+      `${base}/it/untranslated`,
+    ]);
+    expect(page.meta.alternates).toEqual([]);
+  });
+});
+
 describe('meta', () => {
   test('canonical falls back to the absolute page URL in the request language', async () => {
     const en = await get('/_api/headless_pages/40');
@@ -135,6 +239,11 @@ describe('meta', () => {
       robots: 'index,follow',
       canonical: `${base}/meta-defaults`,
       schema: { '@context': 'https://schema.org', '@type': 'WebPage', url: `${base}/meta-defaults`, name: 'Meta defaults', inLanguage: 'en-US' },
+      alternates: [
+        { hreflang: 'en-US', href: `${base}/meta-defaults` },
+        { hreflang: 'de-DE', href: `${base}/de/meta-standard` },
+        { hreflang: 'x-default', href: `${base}/meta-defaults` },
+      ],
     });
     expect(de.meta.canonical).toBe(`${base}/de/meta-standard`);
     expect(de.meta.schema.inLanguage).toBe('de-DE');
@@ -161,6 +270,28 @@ describe('meta', () => {
     const [image] = (await get('/_api/headless_pages/41')).og_image;
 
     expect(image.publicUrl).toMatch(new RegExp(`^${base}/fileadmin/\\S+\\.png$`));
+  });
+});
+
+describe('frontend base', () => {
+  // The site "second" has the frontend base https://www.example.org/.
+  test('moves page URLs to the frontend host', async () => {
+    const page = await get('/second/_api/headless_pages/30');
+
+    expect(page.meta.canonical).toBe('https://www.example.org/');
+    expect(page.meta.schema.url).toBe('https://www.example.org/');
+    expect(page.breadcrumbs.map((entry: Json) => entry.url)).toEqual(['https://www.example.org/']);
+    expect(page.languages.map((language: Json) => language.url)).toEqual(['https://www.example.org/']);
+
+    const navigation = await get('/second/_api/headless_navigation/30');
+    expect(navigation.url).toBe('https://www.example.org/');
+    expect(navigation.children.map((child: Json) => child.url)).toEqual(['https://www.example.org/second-child']);
+  });
+
+  test('looks up paths below the site base on the TYPO3 host', async () => {
+    const lookup = await get(`/second/_api/headless_pages?path=${encodeURIComponent('/second-child')}`);
+
+    expect(lookup['hydra:member'].map((page: Json) => page.uid)).toEqual([31]);
   });
 });
 
@@ -236,11 +367,15 @@ describe('contract', () => {
     const page = await get('/_api/headless_pages/1');
     const navigation = await get('/_api/headless_navigation/70');
     const lookup = await get('/_api/headless_pages?path=/');
+    const composed = await get('/_api/headless_pages/900');
+    const withContent = (change: (content: Json) => Json): Json => ({ ...composed, regions: { main: composed.regions.main.map(change) } });
     const broken: [string, Json][] = [
       ['/_api/headless_pages/1', { ...page, meta: { ...page.meta, robots: 'all' } }],
       ['/_api/headless_pages/1', { ...page, canonical_link: 'https://example.com/canonical' }],
       ['/_api/headless_navigation/70', { ...navigation, url: 'not a URL' }],
       ['/_api/headless_pages', { ...lookup, 'hydra:member': [{ uid: '1' }] }],
+      ['/_api/headless_pages/900', withContent((content) => (content.CType === 'html' ? { ...content, bodytext: [] } : content))],
+      ['/_api/headless_pages/900', withContent(({ records, ...content }) => content)],
     ];
 
     for (const [apiPath, body] of broken) {

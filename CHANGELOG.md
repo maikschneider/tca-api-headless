@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Docs
+
+- Static product website in `website/` with its own design system (process-ink colours, drawn diagrams, quiet motion), bilingual feature proofs, an extension catalog and a fictional specimen site, built from a dedicated TYPO3 content fixture (not part of the extension package).
+- Publishing options for the website (GitHub Pages, custom domain, other static hosts) in `website/HOSTING.md`.
+- The website is published on GitHub Pages at https://maikschneider.github.io/tca-api-headless/ on every push to `main`.
+
 ### Added
 
 - Site set `maikschneider/tca-api-headless` with the settings `tca_api_headless.enabled`, `regions`, `navigation.depth` and `fallbackCTypes`.
@@ -20,4 +26,10 @@ All notable changes to this project are documented in this file. The format foll
 - Free-mode translations: in a site language with `fallbackType: free`, `regions` hold the content elements of the request language (and of all languages) in their own order instead of translations of the default language. A page without a translation has the content of the default language.
 - Links carry `target` and `title` (`null` when not set) next to the absolute `href`: link annotations in Portable Text and the link columns `canonical_link` and the new `header_link` of content elements, typed as `HeadlessLink` in the OpenAPI document.
 - `GET /_api/headless_navigation/{uid}?depth=…` requests a number of navigation levels, capped to the new site setting `navigation.maxDepth` (default 5). Without it, `navigation.depth` applies; a depth that is not a positive integer answers with 400.
-- Response caching, opt-in per site with the new site setting `cache.enabled` (default `false`): composed pages, path lookups (per `path`) and navigation trees (per `depth`) are stored in TCA API's response cache, flushed by backend edits of the records they contain and expired when one of these records starts or ends.
+- Response caching, opt-in per site with the new site setting `cache.enabled` (default `false`): composed pages, path lookups (per `path`) and navigation trees (per `depth`) are stored in TCA API's response cache, flushed by backend edits of the records and redirects they depend on, and expired when one of them starts or ends.
+- `headless_pages` sends a typed `breadcrumbs` trail from the site root down to the page (`uid`, `title`, `nav_title`, absolute `url`, `doktype`) in the request language. Pages hidden in menus stay in the trail; hidden, scheduled, login-protected for other groups and untranslated pages as well as folders and spacers are left out. Built from the rootline the page request reads anyway.
+- `headless_pages` sends its typed `languages`: the page in every site language for a language switcher (`languageId`, `locale`, `hreflang`, `title`, absolute `url`, `available`, `active`). A version is available where the frontend serves the page, by the language's `fallbackType` and the page's translation settings; an unavailable one has no `url`. `meta.alternates` holds the hreflang alternates with `x-default` as the frontend renders them with EXT:seo.
+- Content types `html` (`bodytext` as entered, typed as `HeadlessHtml`), `textpic` (Portable Text and `image`) and `shortcut`: its `records` are the referenced content elements, read like region content (request language, visibility, frontend user groups, a page the visitor may access in the request language and through its parent pages, catalog and fallback types), at most three shortcut levels deep and without cycles. All content types send the appearance fields `layout`, `frame_class`, `space_before_class` and `space_after_class`, and the types whose form has them `header_layout`, `header_position` and `subheader`. A site that listed `html` or `shortcut` in `fallbackCTypes` now gets them with all their fields.
+- Shortcut pages send their typed `shortcut` target (`uid`, absolute `url` in the request language), resolved like the frontend for every shortcut mode, or `null` when the site doesn't deliver the target. Mount points stay unsupported.
+- With EXT:redirects installed (suggested), the path lookup answers a redirected path with an empty collection carrying the typed `redirect` (absolute `url`, `statusCode`) the frontend would send; a redirect wins over a page at the same path. Without EXT:redirects nothing changes.
+- Site setting `tca_api_headless.frontendBase` for a frontend on another host than TYPO3: page URLs in navigation, breadcrumbs, languages, shortcut targets, `meta` (canonical, schema.org URL, hreflang alternates), page links in link columns and Portable Text and redirect targets use it instead of the site base, keeping their path below it. Root-relative links get its host; file and image URLs stay on TYPO3. Unset, nothing changes.

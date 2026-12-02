@@ -119,6 +119,119 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
         $this->fetch('/_api/headless_pages/2', 'HIT');
     }
 
+    #[Test]
+    public function aPageExpiresWhenAnAncestorInItsBreadcrumbsStarts(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_breadcrumbs.csv');
+        $this->update('pages', 704, ['starttime' => self::AT]);
+        $titles = fn (array $page): array => array_column($page['breadcrumbs'], 'title');
+
+        self::assertNotContains('Scheduled', $titles($this->warm('/_api/headless_pages/708')));
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertNotContains('Scheduled', $titles($this->fetch('/_api/headless_pages/708', 'HIT')));
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertContains('Scheduled', $titles($this->fetch('/_api/headless_pages/708', 'MISS')));
+    }
+
+    #[Test]
+    public function aPageExpiresWhenATranslationOfItStarts(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_languages.csv');
+        $this->update('pages', 850, ['starttime' => self::AT]);
+        $isAvailableInGerman = fn (array $page): bool => array_column($page['languages'], 'available', 'languageId')[1];
+
+        self::assertFalse($isAvailableInGerman($this->warm('/_api/headless_pages/800')));
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertFalse($isAvailableInGerman($this->fetch('/_api/headless_pages/800', 'HIT')));
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertTrue($isAvailableInGerman($this->fetch('/_api/headless_pages/800', 'MISS')));
+    }
+
+    #[Test]
+    public function aShortcutPageExpiresWhenItsTargetStarts(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_shortcuts.csv');
+        $this->update('pages', 1510, ['starttime' => self::AT]);
+
+        self::assertNull($this->warm('/_api/headless_pages/1501')['shortcut']);
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertNull($this->fetch('/_api/headless_pages/1501', 'HIT')['shortcut']);
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertSame(1510, $this->fetch('/_api/headless_pages/1501', 'MISS')['shortcut']['uid']);
+    }
+
+    #[Test]
+    public function aShortcutPageExpiresWhenAnEarlierSubpageStarts(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_shortcuts.csv');
+        $this->update('pages', 1522, ['starttime' => self::AT]);
+
+        self::assertSame(1523, $this->warm('/_api/headless_pages/1502')['shortcut']['uid']);
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertSame(1523, $this->fetch('/_api/headless_pages/1502', 'HIT')['shortcut']['uid']);
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertSame(1522, $this->fetch('/_api/headless_pages/1502', 'MISS')['shortcut']['uid']);
+    }
+
+    #[Test]
+    public function aPageExpiresWhenContentReferencedByAShortcutStarts(): void
+    {
+        $this->importReferencedContent();
+        $this->update('tt_content', 917, ['starttime' => self::AT]);
+
+        self::assertNotContains('Scheduled shared', $this->sharedHeaders($this->warm('/_api/headless_pages/900')));
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertNotContains('Scheduled shared', $this->sharedHeaders($this->fetch('/_api/headless_pages/900', 'HIT')));
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertContains('Scheduled shared', $this->sharedHeaders($this->fetch('/_api/headless_pages/900', 'MISS')));
+    }
+
+    #[Test]
+    public function aPageExpiresWhenThePageOfContentReferencedByAShortcutStarts(): void
+    {
+        $this->importReferencedContent();
+        $this->update('pages', 908, ['starttime' => self::AT]);
+
+        self::assertNotContains('Translated for members', $this->sharedHeaders($this->warm('/_api/headless_pages/900')));
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertNotContains('Translated for members', $this->sharedHeaders($this->fetch('/_api/headless_pages/900', 'HIT')));
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertContains('Translated for members', $this->sharedHeaders($this->fetch('/_api/headless_pages/900', 'MISS')));
+    }
+
+    private function importReferencedContent(): void
+    {
+        foreach (['pages_ctypes', 'tt_content_ctypes', 'sys_file_storage', 'sys_file', 'sys_file_reference_ctypes'] as $fixture) {
+            $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $page
+     * @return list<string> the headers of the records of the shortcut "Shared"
+     */
+    private function sharedHeaders(array $page): array
+    {
+        foreach ($page['regions']['main'] as $content) {
+            if ($content['header'] === 'Shared') {
+                return array_column($content['records'], 'header');
+            }
+        }
+        self::fail('The page has no shortcut "Shared".');
+    }
+
     /**
      * @param array<string, mixed> $values
      */

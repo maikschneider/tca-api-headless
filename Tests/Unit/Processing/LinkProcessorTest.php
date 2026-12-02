@@ -8,8 +8,10 @@ use MaikSchneider\TcaApi\Configuration\ColumnDefinition;
 use MaikSchneider\TcaApi\Serializer\Processing\LinkLanguageResolver;
 use MaikSchneider\TcaApi\Serializer\Processing\TypoLinkProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\LinkProcessor;
+use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Psr\Log\NullLogger;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\EventDispatcher\NoopEventDispatcher;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
@@ -35,6 +37,8 @@ final class LinkProcessorTest extends UnitTestCase
             new TypoLinkCodecService(new NoopEventDispatcher()),
             new TypoLinkProcessor($linkService, $this->createMock(SiteFinder::class), new LinkLanguageResolver($this->createMock(ConnectionPool::class))),
             $linkService,
+            $this->createMock(SiteFinder::class),
+            new FrontendBase(new NullLogger()),
         );
     }
 

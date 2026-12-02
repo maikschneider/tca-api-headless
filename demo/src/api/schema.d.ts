@@ -32,7 +32,7 @@ export interface paths {
         };
         /**
          * Look up a page by its path
-         * @description Resolves the path like the frontend in the request language. An unknown path answers an empty collection.
+         * @description Resolves the path like the frontend in the request language. An unknown path answers an empty collection. A redirect of EXT:redirects for the path comes first: the collection is then empty and carries the redirect.
          */
         get: operations["listHeadless_pages"];
         put?: never;
@@ -127,8 +127,15 @@ export interface components {
              */
             CType: "text";
             header?: string;
+            header_layout?: number;
+            header_position?: string;
             header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
             bodytext?: components["schemas"]["PortableText"];
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
         };
         HeadlessContentTextmediaRead: {
             /** @example HeadlessContent */
@@ -141,9 +148,38 @@ export interface components {
              */
             CType: "textmedia";
             header?: string;
+            header_layout?: number;
+            header_position?: string;
             header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
             bodytext?: components["schemas"]["PortableText"];
             assets?: components["schemas"]["FileObject"][];
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+        };
+        HeadlessContentTextpicRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "textpic";
+            header?: string;
+            header_layout?: number;
+            header_position?: string;
+            header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
+            bodytext?: components["schemas"]["PortableText"];
+            image?: components["schemas"]["FileObject"][];
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
         };
         HeadlessContentImageRead: {
             /** @example HeadlessContent */
@@ -156,8 +192,15 @@ export interface components {
              */
             CType: "image";
             header?: string;
+            header_layout?: number;
+            header_position?: string;
             header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
             image?: components["schemas"]["FileObject"][];
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
         };
         HeadlessContentHeaderRead: {
             /** @example HeadlessContent */
@@ -170,7 +213,14 @@ export interface components {
              */
             CType: "header";
             header?: string;
+            header_layout?: number;
+            header_position?: string;
             header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
         };
         HeadlessContentBulletsRead: {
             /** @example HeadlessContent */
@@ -183,9 +233,16 @@ export interface components {
              */
             CType: "bullets";
             header?: string;
+            header_layout?: number;
+            header_position?: string;
             header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
             bullets_type?: number;
             bodytext?: components["schemas"]["HeadlessBulletList"];
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
         };
         HeadlessContentTableRead: {
             /** @example HeadlessContent */
@@ -198,9 +255,16 @@ export interface components {
              */
             CType: "table";
             header?: string;
+            header_layout?: number;
+            header_position?: string;
             header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
             bodytext?: components["schemas"]["HeadlessTable"];
             table_caption?: string | null;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
             table_header_position?: number;
         };
         HeadlessContentUploadsRead: {
@@ -214,10 +278,52 @@ export interface components {
              */
             CType: "uploads";
             header?: string;
+            header_layout?: number;
+            header_position?: string;
             header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
             media?: components["schemas"]["FileObject"][];
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
         };
-        HeadlessContentRead: components["schemas"]["HeadlessContentTextRead"] | components["schemas"]["HeadlessContentTextmediaRead"] | components["schemas"]["HeadlessContentImageRead"] | components["schemas"]["HeadlessContentHeaderRead"] | components["schemas"]["HeadlessContentBulletsRead"] | components["schemas"]["HeadlessContentTableRead"] | components["schemas"]["HeadlessContentUploadsRead"];
+        HeadlessContentHtmlRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "html";
+            header?: string;
+            bodytext?: components["schemas"]["HeadlessHtml"];
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+        };
+        HeadlessContentShortcutRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "shortcut";
+            header?: string;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+            /** @description The referenced content elements a visitor may see, in the order of the records field. */
+            records: (components["schemas"]["HeadlessContentRead"] | components["schemas"]["HeadlessContentFallbackRead"])[];
+        };
+        HeadlessContentRead: components["schemas"]["HeadlessContentTextRead"] | components["schemas"]["HeadlessContentTextmediaRead"] | components["schemas"]["HeadlessContentTextpicRead"] | components["schemas"]["HeadlessContentImageRead"] | components["schemas"]["HeadlessContentHeaderRead"] | components["schemas"]["HeadlessContentBulletsRead"] | components["schemas"]["HeadlessContentTableRead"] | components["schemas"]["HeadlessContentUploadsRead"] | components["schemas"]["HeadlessContentHtmlRead"] | components["schemas"]["HeadlessContentShortcutRead"];
         HeadlessContentCollection: {
             "@context"?: string;
             /** @example hydra:Collection */
@@ -309,11 +415,17 @@ export interface components {
             og_title?: string;
             og_description?: string | null;
             og_image?: components["schemas"]["FileObject"][];
+            /** @description The pages from the site root down to this page that the frontend shows to the visitor, including pages hidden in menus. */
+            breadcrumbs: components["schemas"]["HeadlessPagesBreadcrumb"][];
+            /** @description The page in every language of the site, for a language switcher. */
+            languages: components["schemas"]["HeadlessPagesLanguage"][];
             meta: components["schemas"]["HeadlessPagesMeta"];
             /** @description Content elements by region, in their order on the page. */
             regions: {
                 [key: string]: (components["schemas"]["HeadlessContentRead"] | components["schemas"]["HeadlessContentFallbackRead"])[];
             };
+            /** @description Only on shortcut pages (doktype 4): the page the frontend redirects to, or null when this site does not deliver it. */
+            shortcut?: components["schemas"]["HeadlessPagesShortcut"] | null;
         };
         HeadlessPagesCollection: {
             "@context"?: string;
@@ -343,6 +455,7 @@ export interface components {
                     required?: boolean;
                 }[];
             };
+            redirect?: components["schemas"]["HeadlessPagesRedirect"];
         };
         /** @description Rich text as Portable Text, see https://www.portabletext.org/specification/ */
         PortableText: components["schemas"]["PortableTextBlock"][];
@@ -380,6 +493,8 @@ export interface components {
             /** @description Link title; null when not set. */
             title: string | null;
         };
+        /** @description HTML as entered by the editor, neither escaped nor sanitized. */
+        HeadlessHtml: string;
         /** @description One entry per line; terms and definitions for a definition list (bullets_type 2). */
         HeadlessBulletList: string[] | {
             term: string;
@@ -391,6 +506,32 @@ export interface components {
             body: string[][];
             /** @description Footer row; empty without one. */
             foot: string[];
+        };
+        HeadlessPagesBreadcrumb: {
+            uid: number;
+            title: string;
+            /** @description Navigation title; empty when the page has none. */
+            nav_title: string;
+            /**
+             * Format: uri
+             * @description Absolute URL of the page in the request language.
+             */
+            url: string;
+            doktype: number;
+        };
+        HeadlessPagesLanguage: {
+            languageId: number;
+            /** @description Locale of the site language, e.g. "de-DE". */
+            locale: string;
+            hreflang: string;
+            /** @description Title of the site language. */
+            title: string;
+            /** @description Absolute URL of the page in this language; null when it is not available. */
+            url: string | null;
+            /** @description Whether the frontend serves the page in this language, translated or as a fallback. */
+            available: boolean;
+            /** @description Whether this is the request language. */
+            active: boolean;
         };
         HeadlessLink: {
             /**
@@ -420,6 +561,13 @@ export interface components {
                 inLanguage: string;
                 description?: string;
             };
+            /** @description hreflang alternates as the frontend renders them with EXT:seo: the translated versions and x-default for the default language; none for a single one. */
+            alternates: {
+                /** @description hreflang of a site language, or "x-default". */
+                hreflang: string;
+                /** Format: uri */
+                href: string;
+            }[];
         };
         /** @description The page found at the path; fetch the page itself by its uid. */
         HeadlessPagesLookup: {
@@ -428,12 +576,31 @@ export interface components {
             /** @description uid of the page in the default language. */
             uid: number;
         };
+        /** @description The redirect of EXT:redirects for the path. */
+        HeadlessPagesRedirect: {
+            /**
+             * Format: uri
+             * @description Absolute URL of the redirect target.
+             */
+            url: string;
+            /** @description HTTP status code of the redirect, e.g. 301. */
+            statusCode: number;
+        };
         /** @description A content type the site allows without its columns. */
         HeadlessContentFallbackRead: {
             uid: number;
             /** @enum {string} */
-            CType: "html" | "shortcut";
+            CType: "div" | "menu_pages";
             header: string;
+        };
+        HeadlessPagesShortcut: {
+            /** @description uid of the target page in the default language. */
+            uid: number;
+            /**
+             * Format: uri
+             * @description Absolute URL of the target page in the request language.
+             */
+            url: string;
         };
     };
     responses: never;
@@ -448,11 +615,14 @@ export type HydraError = components['schemas']['HydraError'];
 export type ValidationError = components['schemas']['ValidationError'];
 export type HeadlessContentTextRead = components['schemas']['HeadlessContentTextRead'];
 export type HeadlessContentTextmediaRead = components['schemas']['HeadlessContentTextmediaRead'];
+export type HeadlessContentTextpicRead = components['schemas']['HeadlessContentTextpicRead'];
 export type HeadlessContentImageRead = components['schemas']['HeadlessContentImageRead'];
 export type HeadlessContentHeaderRead = components['schemas']['HeadlessContentHeaderRead'];
 export type HeadlessContentBulletsRead = components['schemas']['HeadlessContentBulletsRead'];
 export type HeadlessContentTableRead = components['schemas']['HeadlessContentTableRead'];
 export type HeadlessContentUploadsRead = components['schemas']['HeadlessContentUploadsRead'];
+export type HeadlessContentHtmlRead = components['schemas']['HeadlessContentHtmlRead'];
+export type HeadlessContentShortcutRead = components['schemas']['HeadlessContentShortcutRead'];
 export type HeadlessContentRead = components['schemas']['HeadlessContentRead'];
 export type HeadlessContentCollection = components['schemas']['HeadlessContentCollection'];
 export type HeadlessNavigationRead = components['schemas']['HeadlessNavigationRead'];
@@ -463,12 +633,17 @@ export type PortableText = components['schemas']['PortableText'];
 export type PortableTextBlock = components['schemas']['PortableTextBlock'];
 export type PortableTextSpan = components['schemas']['PortableTextSpan'];
 export type PortableTextLink = components['schemas']['PortableTextLink'];
+export type HeadlessHtml = components['schemas']['HeadlessHtml'];
 export type HeadlessBulletList = components['schemas']['HeadlessBulletList'];
 export type HeadlessTable = components['schemas']['HeadlessTable'];
+export type HeadlessPagesBreadcrumb = components['schemas']['HeadlessPagesBreadcrumb'];
+export type HeadlessPagesLanguage = components['schemas']['HeadlessPagesLanguage'];
 export type HeadlessLink = components['schemas']['HeadlessLink'];
 export type HeadlessPagesMeta = components['schemas']['HeadlessPagesMeta'];
 export type HeadlessPagesLookup = components['schemas']['HeadlessPagesLookup'];
+export type HeadlessPagesRedirect = components['schemas']['HeadlessPagesRedirect'];
 export type HeadlessContentFallbackRead = components['schemas']['HeadlessContentFallbackRead'];
+export type HeadlessPagesShortcut = components['schemas']['HeadlessPagesShortcut'];
 export type $defs = Record<string, never>;
 export interface operations {
     showHeadless_navigation: {

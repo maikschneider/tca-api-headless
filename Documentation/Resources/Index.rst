@@ -13,8 +13,8 @@ Pages
 
 ``GET /_api/headless_pages/{uid}``
     A standard page, link or shortcut (doktype 1, 3 or 4) of the requesting
-    site, with its SEO fields, its meta and its content elements grouped by
-    region.
+    site, with its SEO fields, its meta, its breadcrumb trail, its language
+    versions and its content elements grouped by region.
 
 ..  code-block:: json
     :caption: GET /_api/headless_pages/4
@@ -33,6 +33,14 @@ Pages
         "og_title": "",
         "og_description": null,
         "og_image": [],
+        "breadcrumbs": [
+            {"uid": 1, "title": "Home", "nav_title": "", "url": "https://example.org/", "doktype": 1},
+            {"uid": 4, "title": "Composed", "nav_title": "", "url": "https://example.org/composed", "doktype": 1}
+        ],
+        "languages": [
+            {"languageId": 0, "locale": "en-US", "hreflang": "en-US", "title": "English", "url": "https://example.org/composed", "available": true, "active": true},
+            {"languageId": 1, "locale": "de-DE", "hreflang": "de-DE", "title": "German", "url": "https://example.org/de/zusammengesetzt", "available": true, "active": false}
+        ],
         "meta": {
             "robots": "index,follow",
             "canonical": "https://example.org/composed",
@@ -43,12 +51,17 @@ Pages
                 "name": "Composed",
                 "inLanguage": "en-US",
                 "description": "A composed page"
-            }
+            },
+            "alternates": [
+                {"hreflang": "en-US", "href": "https://example.org/composed"},
+                {"hreflang": "de-DE", "href": "https://example.org/de/zusammengesetzt"},
+                {"hreflang": "x-default", "href": "https://example.org/composed"}
+            ]
         },
         "regions": {
             "main": [
                 {"uid": 201, "CType": "header", "header": "First in main"},
-                {"uid": 202, "CType": "html", "header": "Listed fallback"}
+                {"uid": 202, "CType": "div", "header": "Listed fallback"}
             ],
             "left": [
                 {"uid": 204, "CType": "header", "header": "Left"}
@@ -56,8 +69,9 @@ Pages
         }
     }
 
-A page of another site, a page of another doktype (for example a folder) and a
-missing page answer with the same ``404 Not Found``.
+A page of another site, a page of another doktype (for example a folder or a
+mount point) and a missing page answer with the same ``404 Not Found``. A
+shortcut page also tells where it leads, see `Shortcut pages`_.
 
 Page by path
 ------------
@@ -100,6 +114,45 @@ login-protected pages below), returns an empty collection. Without a ``path``
 (missing, empty or not a single string) the request answers with
 ``400 Bad Request``: pages are never listed.
 
+..  _resources-redirects:
+
+Redirects
+~~~~~~~~~
+
+With EXT:redirects installed, the lookup first asks it for a redirect of the
+path, like the frontend does before it resolves a page: a redirect wins over a
+page at the same path. The collection is then empty and carries ``redirect``
+(schema ``HeadlessPagesRedirect``) with the absolute target ``url`` and the
+``statusCode`` the frontend would send.
+
+EXT:redirects matches the frontend URL of the path, that is the base of the
+request language plus ``path`` (``/de/alt`` for
+``GET /de/_api/headless_pages?path=/alt``), against the source host and path
+of its records, flat or as a regular expression, and applies their schedule,
+their targets (pages linked in the request language) and their hit counter
+like for a frontend request. A redirect that leads to the path itself is
+ignored. Without EXT:redirects, responses and the OpenAPI document have no
+``redirect``.
+
+..  code-block:: json
+    :caption: GET /_api/headless_pages?path=/old-about
+
+    {
+        "@context": "http://www.w3.org/ns/hydra/context.jsonld",
+        "@type": "hydra:Collection",
+        "@id": "/_api/headless_pages",
+        "hydra:totalItems": 0,
+        "hydra:member": [],
+        "hydra:view": {
+            "@type": "hydra:PartialCollectionView",
+            "hydra:first": "/_api/headless_pages?path=%2Fold-about&page=1",
+            "hydra:last": "/_api/headless_pages?path=%2Fold-about&page=0",
+            "hydra:previous": null,
+            "hydra:next": null
+        },
+        "redirect": {"url": "https://example.org/about", "statusCode": 301}
+    }
+
 SEO fields and meta
 -------------------
 
@@ -126,6 +179,90 @@ has an absolute ``publicUrl``.
     A schema.org ``WebPage`` as JSON-LD: ``url`` (the canonical URL, or the
     page URL without one), ``name`` (``seo_title`` or ``title``),
     ``inLanguage`` and, if set, ``description``.
+
+``alternates``
+    The hreflang alternates, ``[{hreflang, href}]``, as the frontend renders
+    them with EXT:seo: the :ref:`language versions <resources-languages>` that
+    are translated (and the default language), without those that have a
+    ``canonical_link`` of their own, plus ``x-default`` for the default
+    language. A page with ``no_index`` or with a single alternate has none.
+
+..  _resources-languages:
+
+Language versions
+-----------------
+
+``languages`` lists the page in every enabled language of the site, for a
+language switcher (schema ``HeadlessPagesLanguage``): ``languageId``,
+``locale``, ``hreflang`` and ``title`` of the site language, the absolute
+``url`` of the page in that language, ``available`` and ``active`` (the request
+language).
+
+A version is ``available`` where the frontend serves the page in that
+language, like its language menu: translated, or falling back along the
+language's ``fallbacks``. So an untranslated page is available in a language
+with ``fallbackType: fallback`` or with ``free`` and fallbacks, but not with
+``strict`` or ``free`` without them; the page's setting to hide it in the
+default language or when it is not translated applies too. An unavailable
+version has no ``url`` (``null``).
+
+Each version costs about one query; a version that falls back to the default
+language one more for its URL.
+
+..  _resources-breadcrumbs:
+
+Breadcrumbs
+-----------
+
+``breadcrumbs`` is the trail from the site root down to the page (schema
+``HeadlessPagesBreadcrumb``): ``uid``, ``title``, ``nav_title`` (empty when
+unset), the absolute ``url`` in the request language and ``doktype``. It
+follows the frontend like a rootline menu (``special = rootline``) with
+``includeNotInMenu = 1``:
+
+*   Pages hidden in menus stay in the trail: they are still part of the
+    visitor's path.
+*   Hidden and scheduled pages, pages of other frontend user groups, pages not
+    available in the request language (see `Translations`_), folders, spacers
+    and backend user sections are left out.
+*   Titles and URLs follow the page translations; in a language that falls
+    back to the default language, untranslated pages keep their default title.
+
+The trail is built from the rootline the page request reads anyway, so a deep
+page costs no extra query per level. Only the URL of an untranslated page in a
+language that falls back to the default language costs one query.
+
+..  _resources-shortcut-pages:
+
+Shortcut pages
+--------------
+
+A shortcut page (doktype 4) is delivered with its own fields and content, plus
+``shortcut`` (schema ``HeadlessPagesShortcut``): the ``uid`` and the absolute
+``url`` in the request language of the page the frontend redirects to. It is
+resolved like in the frontend, for every :guilabel:`Shortcut mode`: the
+selected page, the first visible subpage, the parent page, and, on TYPO3 13.4,
+a random subpage, picked anew per request (TYPO3 14 removed this mode and
+takes the first subpage). A shortcut to another shortcut is followed.
+
+``shortcut`` is ``null`` when the frontend has no target or the requesting site
+doesn't deliver it: a hidden or scheduled page, a page the visitor's groups may
+not see, a page that isn't available in the request language, a page type
+other than standard page and link (for example a folder), a page of another
+site, or shortcuts that lead to each other. Other pages have no
+``shortcut``.
+
+..  code-block:: json
+    :caption: GET /de/_api/headless_pages/1501 (excerpt)
+
+    {
+        "uid": 1501,
+        "title": "Zur Seite",
+        "shortcut": {"uid": 1510, "url": "https://example.org/de/verknuepfungen/ziel"}
+    }
+
+Mount points (doktype 7) are not supported: they answer with
+``404 Not Found`` like other doktypes.
 
 Regions
 -------
@@ -235,23 +372,70 @@ Content
 =======
 
 ``headless_content`` describes the content elements of a page: text, text &
-media, images, header, bullet list, table and file links (``text``,
-``textmedia``, ``image``, ``header``, ``bullets``, ``table``, ``uploads``). Each
-type has its own schema in the OpenAPI document, discriminated by ``CType``.
-Every type sends ``header`` and its ``header_link`` (a
-:ref:`link <resources-links>`). The resource has no endpoint of its own;
-requests to it answer with ``405 Method Not Allowed``. Content elements are
-delivered inside a page's ``regions``, without ``@id`` and ``@type``.
+media, text & images, images, header, bullet list, table, file links, HTML and
+shortcuts (``text``, ``textmedia``, ``textpic``, ``image``, ``header``,
+``bullets``, ``table``, ``uploads``, ``html``, ``shortcut``). Each type has its
+own schema in the OpenAPI document, discriminated by ``CType``, with the fields
+its backend form shows:
+
+*   ``header`` on every type; ``header_layout``, ``header_position``,
+    ``header_link`` (a :ref:`link <resources-links>`) and ``subheader`` on all
+    types except ``html`` and ``shortcut``, whose forms have no such fields.
+*   The appearance fields ``layout``, ``frame_class``, ``space_before_class``
+    and ``space_after_class`` on every type, as the values stored in the
+    database.
+*   Files in ``assets`` (``textmedia``), ``image`` (``textpic``, ``image``) and
+    ``media`` (``uploads``).
+
+The resource has no endpoint of its own; requests to it answer with
+``405 Method Not Allowed``. Content elements are delivered inside a page's
+``regions``, without ``@id`` and ``@type``.
+
+..  _resources-shortcut:
+
+Shortcuts
+---------
+
+A ``shortcut`` element (:guilabel:`Insert records`) sends the content elements
+it references as ``records``, in the order of its :guilabel:`Items` field and
+with the same schemas as the content of a region. They are read like region
+content: in the request language, visible now, granted to the frontend user's
+groups, on a page the visitor may access in the request language (also through
+parent pages that extend their restrictions to subpages), and of a content
+type of the catalog or of :confval:`tca-api-headless-fallbackctypes`; other
+references are left out. In a ``free`` language the referenced elements are
+sent as they are, whatever their language.
+
+A shortcut doesn't contain itself or a shortcut it is part of, and shortcuts
+nest three levels deep: a shortcut below that has empty ``records``. All
+shortcuts of a page and level are read together, so a page with many shortcuts
+costs a constant number of queries per nesting level.
+
+..  code-block:: json
+    :caption: A shortcut to a hidden element and an element of a fallback type
+
+    {
+        "uid": 903,
+        "CType": "shortcut",
+        "header": "Shared",
+        "layout": 0,
+        "frame_class": "default",
+        "space_before_class": "",
+        "space_after_class": "",
+        "records": [
+            {"uid": 916, "CType": "div", "header": "Listed fallback type"}
+        ]
+    }
 
 ..  _resources-bodytext:
 
 Body text
 ---------
 
-``bodytext`` never contains HTML. Its shape depends on ``CType``, as the
-OpenAPI document describes per type:
+``bodytext`` contains HTML only for ``html`` elements. Its shape depends on
+``CType``, as the OpenAPI document describes per type:
 
-``text``, ``textmedia``
+``text``, ``textmedia``, ``textpic``
     Rich text as `Portable Text <https://www.portabletext.org/specification/>`__
     (schema ``PortableText``): paragraphs, headings ``h1`` to ``h6``, block
     quotes and nested bullet or numbered lists; the decorators ``strong``,
@@ -270,6 +454,11 @@ OpenAPI document describes per type:
     when ``table_header_position`` is 1, ``foot`` the last row when the
     element has a table footer; both are empty otherwise. ``table_caption``
     and ``table_header_position`` (2 = first column) are sent as well.
+
+``html``
+    The HTML as the editor entered it (schema ``HeadlessHtml``), neither
+    escaped nor sanitized, like the frontend outputs it. Render it only if you
+    trust the editors who may create HTML elements.
 
 Link annotations are :ref:`links <resources-links>` with ``_key`` and
 ``_type``; ``target`` and ``title`` come from the ``a`` element. A link that

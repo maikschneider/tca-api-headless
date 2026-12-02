@@ -12,7 +12,7 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
 /**
  * Types the regions that ComposePageRegions adds to a page: content of the
  * headless_content types, and the fallback types the site allows as
- * HeadlessContentFallbackRead.
+ * HeadlessContentFallbackRead. The records of a shortcut are typed the same way.
  */
 #[AsEventListener('tca-api-headless/describe-regions')]
 final class DescribeRegions
@@ -61,6 +61,21 @@ final class DescribeRegions
         ];
         $page['required'] = array_values(array_unique([...$page['required'] ?? [], 'regions']));
         unset($page);
+
+        $typeSchemas = (array)($document['components']['schemas'][$contentSchema]['discriminator']['mapping'] ?? []);
+        $shortcutReference = (string)($typeSchemas['shortcut'] ?? '');
+        $shortcutSchema = substr($shortcutReference, \strlen(self::SCHEMA_PREFIX));
+        if (str_starts_with($shortcutReference, self::SCHEMA_PREFIX) && isset($document['components']['schemas'][$shortcutSchema]['properties'])) {
+            $shortcut = &$document['components']['schemas'][$shortcutSchema];
+            $shortcut['properties']['records'] = [
+                'type' => 'array',
+                'description' => 'The referenced content elements a visitor may see, in the order of the records field.',
+                'items' => $item,
+            ];
+            $shortcut['required'] = array_values(array_unique([...$shortcut['required'] ?? [], 'records']));
+            unset($shortcut);
+        }
+
         $event->setDocument($document);
     }
 }

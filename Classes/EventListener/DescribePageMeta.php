@@ -52,8 +52,21 @@ final class DescribePageMeta
                     'required' => ['@context', '@type', 'url', 'name', 'inLanguage'],
                     'additionalProperties' => false,
                 ],
+                'alternates' => [
+                    'type' => 'array',
+                    'description' => 'hreflang alternates as the frontend renders them with EXT:seo: the translated versions and x-default for the default language; none for a single one.',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'hreflang' => ['type' => 'string', 'description' => 'hreflang of a site language, or "x-default".'],
+                            'href' => ['type' => 'string', 'format' => 'uri'],
+                        ],
+                        'required' => ['hreflang', 'href'],
+                        'additionalProperties' => false,
+                    ],
+                ],
             ],
-            'required' => ['robots', 'canonical', 'schema'],
+            'required' => ['robots', 'canonical', 'schema', 'alternates'],
             'additionalProperties' => false,
         ];
         $page = &$document['components']['schemas'][$pageSchema];

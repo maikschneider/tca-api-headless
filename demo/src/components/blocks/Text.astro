@@ -1,18 +1,18 @@
 ---
 import { PortableText } from 'astro-portabletext';
-import type { HeadlessContentTextmediaRead, HeadlessContentTextRead } from '../../api/schema';
+import type { HeadlessContentTextmediaRead, HeadlessContentTextpicRead, HeadlessContentTextRead } from '../../api/schema';
 import Heading from '../Heading.astro';
 import PortableTextLink from '../PortableTextLink.astro';
 import Figure from '../Figure.astro';
 
-export type Props = { content: HeadlessContentTextRead | HeadlessContentTextmediaRead };
+export type Props = { content: HeadlessContentTextRead | HeadlessContentTextmediaRead | HeadlessContentTextpicRead };
 
 const { content } = Astro.props;
-const assets = content.CType === 'textmedia' ? (content.assets ?? []) : [];
+const files = content.CType === 'textmedia' ? (content.assets ?? []) : content.CType === 'textpic' ? (content.image ?? []) : [];
 ---
 
 <section class="block">
   <Heading header={content.header} link={content.header_link} />
   <PortableText value={content.bodytext ?? []} components={{ mark: { link: PortableTextLink } }} />
-  {assets.map((file) => <Figure file={file} />)}
+  {files.map((file) => <Figure file={file} />)}
 </section>

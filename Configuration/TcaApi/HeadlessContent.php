@@ -15,7 +15,7 @@ return [
         'resourceType' => 'HeadlessContent',
         'operations' => [],
         'recordTypes' => [
-            'include' => ['text', 'textmedia', 'image', 'header', 'bullets', 'table', 'uploads'],
+            'include' => ['text', 'textmedia', 'textpic', 'image', 'header', 'bullets', 'table', 'uploads', 'html', 'shortcut'],
             'typeColumns' => true,
         ],
         'enabledSetting' => 'tca_api_headless.enabled',
@@ -23,7 +23,14 @@ return [
     'columns' => [
         'CType' => ['groups' => ['list', 'show']],
         'header' => ['groups' => ['list', 'show']],
+        'subheader' => ['groups' => ['list', 'show']],
+        'header_layout' => ['groups' => ['list', 'show']],
+        'header_position' => ['groups' => ['list', 'show']],
         'header_link' => ['groups' => ['list', 'show'], 'processor' => LinkProcessor::class],
+        'layout' => ['groups' => ['list', 'show']],
+        'frame_class' => ['groups' => ['list', 'show']],
+        'space_before_class' => ['groups' => ['list', 'show']],
+        'space_after_class' => ['groups' => ['list', 'show']],
         'bodytext' => ['groups' => ['list', 'show'], 'processor' => BodytextProcessor::class],
         'bullets_type' => ['groups' => ['list', 'show']],
         'table_caption' => ['groups' => ['list', 'show']],

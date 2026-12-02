@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\Test;
  */
 final class OpenApiContractTest extends AbstractApiTestCase
 {
-    private const ADDED_SCHEMAS = '/^(HeadlessContent|HeadlessNavigation|HeadlessPages|HeadlessTable$|HeadlessBulletList$|HeadlessLink$|PortableText)/';
+    private const ADDED_SCHEMAS = '/^(HeadlessContent|HeadlessNavigation|HeadlessPages|HeadlessTable$|HeadlessBulletList$|HeadlessLink$|HeadlessHtml$|PortableText)/';
 
     protected function setUp(): void
     {
@@ -45,11 +45,11 @@ final class OpenApiContractTest extends AbstractApiTestCase
     }
 
     #[Test]
-    public function aPageAlwaysHasMetaAndRegions(): void
+    public function aPageAlwaysHasBreadcrumbsLanguagesMetaAndRegions(): void
     {
         $page = $this->openApiDocument('main')['components']['schemas']['HeadlessPagesRead'];
 
-        self::assertSame(['meta', 'regions'], $page['required']);
+        self::assertSame(['breadcrumbs', 'languages', 'meta', 'regions'], $page['required']);
     }
 
     #[Test]
@@ -86,16 +86,17 @@ final class OpenApiContractTest extends AbstractApiTestCase
         self::assertSame(['/_api/headless_pages', '/_api/headless_pages/{uid}'], array_keys($document['paths']));
         self::assertSame('path', $document['paths']['/_api/headless_pages']['get']['parameters'][0]['name']);
         self::assertSame(
-            ['HeadlessLink', 'HeadlessPagesCollection', 'HeadlessPagesLookup', 'HeadlessPagesMeta', 'HeadlessPagesRead'],
+            ['HeadlessLink', 'HeadlessPagesBreadcrumb', 'HeadlessPagesCollection', 'HeadlessPagesLanguage', 'HeadlessPagesLookup', 'HeadlessPagesMeta', 'HeadlessPagesRead', 'HeadlessPagesShortcut'],
             $this->addedSchemas($schemas),
         );
         self::assertArrayNotHasKey('regions', $schemas['HeadlessPagesRead']['properties']);
-        self::assertSame(['meta'], $schemas['HeadlessPagesRead']['required']);
+        self::assertSame(['breadcrumbs', 'languages', 'meta'], $schemas['HeadlessPagesRead']['required']);
 
         $response = $this->request('http://pages-only.localhost/_api/headless_pages/500');
         self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
         $page = $this->json($response);
         self::assertArrayHasKey('meta', $page);
+        self::assertSame([500], array_column($page['breadcrumbs'], 'uid'));
         self::assertArrayNotHasKey('regions', $page);
     }
 

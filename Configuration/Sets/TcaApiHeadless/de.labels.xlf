@@ -51,6 +51,14 @@
 				<source>Content types outside the built-in catalog that are delivered with uid, CType and header only. Content of other types is left out.</source>
 				<target>Inhaltstypen außerhalb des eingebauten Katalogs, die nur mit uid, CType und header ausgeliefert werden. Inhalte anderer Typen werden weggelassen.</target>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.frontendBase" resname="settings.tca_api_headless.frontendBase">
+				<source>Frontend base URL</source>
+				<target>Basis-URL des Frontends</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.frontendBase" resname="settings.description.tca_api_headless.frontendBase">
+				<source>Absolute URL of the frontend, e.g. https://www.example.org/, when it runs on another host than TYPO3. Page URLs and links use it instead of the site base; file and image URLs stay on TYPO3. Empty: the site base.</source>
+				<target>Absolute URL des Frontends, z. B. https://www.example.org/, wenn es auf einem anderen Host als TYPO3 läuft. Seiten-URLs und Links verwenden sie statt der Basis der Site; Datei- und Bild-URLs bleiben bei TYPO3. Leer: die Basis der Site.</target>
+			</trans-unit>
 			<trans-unit id="settings.tca_api_headless.cache.enabled" resname="settings.tca_api_headless.cache.enabled">
 				<source>Cache responses</source>
 				<target>Antworten cachen</target>

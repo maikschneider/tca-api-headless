@@ -1,6 +1,6 @@
 tca_api_headless:
   fallbackCTypes:
-    - html
-    - shortcut
+    - div
+    - menu_pages
   navigation:
     maxDepth: 3

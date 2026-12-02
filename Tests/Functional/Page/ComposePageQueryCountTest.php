@@ -52,8 +52,10 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
         $counts = $this->queryCounts();
 
         self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
-        // Two of them are the page's own: its og_image and its URL for the canonical.
-        self::assertLessThanOrEqual(12, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        // Nine of them are the page's own: its og_image, its URL for the canonical,
+        // and its version in each site language with the URLs of the two that
+        // fall back to the default language.
+        self::assertLessThanOrEqual(19, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
     #[Test]
@@ -64,9 +66,26 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
         $first = $this->queryCount(array_key_first(self::CONTENT_COUNTS));
         $counts = $this->queryCounts();
 
-        self::assertLessThanOrEqual(19, $first);
+        self::assertLessThanOrEqual(22, $first);
         self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
-        self::assertLessThanOrEqual(19, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        self::assertLessThanOrEqual(22, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function shortcutsCostAConstantNumberOfQueries(): void
+    {
+        $this->createShortcutPages();
+
+        $counts = $this->queryCounts();
+
+        self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        // Five more than text-only content: the referenced records of both passes,
+        // the file references of the catalog pass, and their pages and the root
+        // page for the access check, one query per tree level.
+        self::assertLessThanOrEqual(24, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        foreach ($this->json($this->request('http://localhost/_api/headless_pages/62'))['regions']['main'] as $shortcut) {
+            self::assertCount(2, $shortcut['records']);
+        }
     }
 
     /**
@@ -132,6 +151,54 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
                         'sorting_foreign' => $position,
                     ]);
                 }
+            }
+        }
+    }
+
+    /**
+     * Shortcuts, each to a text element and a fallback-type element on a
+     * storage page of its own.
+     */
+    private function createShortcutPages(): void
+    {
+        $connectionPool = $this->getConnectionPool();
+        $contentUid = 1000;
+        $storageUid = 100;
+        foreach (self::CONTENT_COUNTS as $pageUid => $contentCount) {
+            $connectionPool->getConnectionForTable('pages')->insert('pages', [
+                'uid' => $pageUid,
+                'pid' => 1,
+                'title' => 'Shortcuts ' . $contentCount,
+                'slug' => '/shortcuts-' . $contentCount,
+                'doktype' => 1,
+            ]);
+            for ($i = 0; $i < $contentCount; $i++) {
+                $storageUid++;
+                $connectionPool->getConnectionForTable('pages')->insert('pages', [
+                    'uid' => $storageUid,
+                    'pid' => 1,
+                    'title' => 'Storage ' . $storageUid,
+                    'doktype' => 254,
+                ]);
+                $references = [];
+                foreach (['text', 'div'] as $cType) {
+                    $references[] = ++$contentUid;
+                    $connectionPool->getConnectionForTable('tt_content')->insert('tt_content', [
+                        'uid' => $contentUid,
+                        'pid' => $storageUid,
+                        'CType' => $cType,
+                        'header' => 'Content ' . $contentUid,
+                        'bodytext' => '<p>Text of <strong>' . $contentUid . '</strong></p>',
+                    ]);
+                }
+                $connectionPool->getConnectionForTable('tt_content')->insert('tt_content', [
+                    'uid' => ++$contentUid,
+                    'pid' => $pageUid,
+                    'sorting' => $i,
+                    'CType' => 'shortcut',
+                    'header' => 'Shortcut ' . $contentUid,
+                    'records' => implode(',', $references),
+                ]);
             }
         }
     }

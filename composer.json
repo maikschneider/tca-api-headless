@@ -36,7 +36,7 @@
 		"armin/editorconfig-cli": "^2.1",
 		"ergebnis/composer-normalize": "^2.45",
 		"friendsofphp/php-cs-fixer": "^3.64",
-		"maikschneider/tca-api": "dev-release/2.4.0 as 2.4.0",
+		"maikschneider/tca-api": "dev-main as 2.4.0",
 		"move-elevator/composer-translation-validator": "^1.3",
 		"phpstan/extension-installer": "^1.3",
 		"phpunit/phpunit": "^11.5 || ^12.5",
@@ -46,7 +46,11 @@
 		"symfony/translation": "^7.2",
 		"symfony/yaml": "^7.2",
 		"typo3/cms-install": "^13.4 || ^14.3",
+		"typo3/cms-redirects": "^13.4 || ^14.3",
 		"typo3/testing-framework": "^9.5"
+	},
+	"suggest": {
+		"typo3/cms-redirects": "Answers the path lookup with the redirect EXT:redirects would send."
 	},
 	"repositories": [
 		{

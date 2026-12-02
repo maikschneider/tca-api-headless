@@ -9,4 +9,5 @@ const { content } = Astro.props;
 
 <section class="block">
   <Heading header={content.header} link={content.header_link} />
+  {content.subheader && <p class="subheader">{content.subheader}</p>}
 </section>

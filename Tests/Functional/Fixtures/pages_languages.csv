@@ -1,0 +1,19 @@
+"pages"
+,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent","hidden","no_index","canonical_link","l18n_cfg"
+,800,1,"Translated","/translated",1,16384,0,0,0,0,"",0
+,801,1,"Untranslated","/untranslated",1,16640,0,0,0,0,"",0
+,802,1,"Hidden from search","/hidden-from-search",1,16896,0,0,0,1,"",0
+,803,1,"Own canonical","/own-canonical",1,17152,0,0,0,0,"",0
+,804,1,"Translated only","/translated-only",1,17408,0,0,0,0,"",2
+,805,1,"No default","/no-default",1,17664,0,0,0,0,"",1
+,806,1,"Hidden translation","/hidden-translation",1,17920,0,0,0,0,"",0
+,850,1,"Übersetzt","/uebersetzt",1,16384,1,800,0,0,"",0
+,851,1,"Traduit","/traduit",1,16384,2,800,0,0,"",0
+,852,1,"Tradotto","/tradotto",1,16384,4,800,0,0,"",0
+,853,1,"Vor Suche verborgen","/vor-suche-verborgen",1,16896,1,802,0,1,"",0
+,854,1,"Eigene Kanonische","/eigene-kanonische",1,17152,1,803,0,0,"https://example.com/kanonisch",0
+,855,1,"Canonique propre","/canonique-propre",1,17152,2,803,0,0,"",0
+,856,1,"Nur übersetzt","/nur-uebersetzt",1,17408,1,804,0,0,"",2
+,857,1,"Ohne Standard","/ohne-standard",1,17664,1,805,0,0,"",1
+,858,1,"Verborgene Übersetzung","/verborgene-uebersetzung",1,17920,1,806,1,0,"",0
+,859,1,"Traduction visible","/traduction-visible",1,17920,2,806,0,0,"",0

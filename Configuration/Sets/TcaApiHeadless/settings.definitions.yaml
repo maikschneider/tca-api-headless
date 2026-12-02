@@ -33,6 +33,11 @@ settings:
     type: stringlist
     default: []
 
+  tca_api_headless.frontendBase:
+    category: TcaApiHeadless
+    type: string
+    default: ''
+
   tca_api_headless.cache.enabled:
     category: TcaApiHeadless
     type: bool

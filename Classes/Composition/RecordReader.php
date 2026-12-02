@@ -16,10 +16,9 @@ use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
 
 /**
- * Reads the records stored on some pages through TCA API's read pipeline in a
- * single query: language overlay (or the records of one language as they are),
- * enable fields, the frontend user groups of the request, embeds and column
- * processors of the definition.
+ * Reads records through TCA API's read pipeline in a single query: language
+ * overlay (or the records as they are), enable fields, the frontend user
+ * groups of the request, embeds and column processors of the definition.
  */
 final readonly class RecordReader
 {
@@ -34,6 +33,8 @@ final readonly class RecordReader
     }
 
     /**
+     * The records stored on some pages.
+     *
      * @param list<int> $pids
      * @param int|null $languageId Read the records of this language (and of all languages) as they
      *                             are, instead of the default-language records with their overlay
@@ -41,25 +42,51 @@ final readonly class RecordReader
      */
     public function readByPid(ApiDefinition $config, array $pids, ServerRequestInterface $request, ?int $languageId = null): array
     {
-        $language = $request->getAttribute('tca_api.language');
-        $constraints = [
-            [ExactFilter::class, new FilterContext($pids, $config->table, 't.pid', ['type' => 'int'], $request, $config)],
-            [FrontendGroupFilter::class, new FilterContext(null, $config->table, 't.fe_group', [], $request, $config)],
-        ];
-        $overlayLanguage = $language;
+        $constraints = [[ExactFilter::class, new FilterContext($pids, $config->table, 't.pid', ['type' => 'int'], $request, $config)]];
+        $overlay = true;
         $schema = $this->schemaFactory->get($config->table);
         if ($languageId !== null && $schema->isLanguageAware()) {
             $languageField = $schema->getCapability(TcaSchemaCapability::Language)->getLanguageField()->getName();
             $constraints[] = [ExactFilter::class, new FilterContext([$languageId, -1], $config->table, 't.' . $languageField, ['type' => 'int'], $request, $config)];
-            $overlayLanguage = null;
+            $overlay = false;
         }
 
         // DataHandler flushes the pageId tag of the page a record is created on, moved to or changed on.
         foreach ($pids as $pid) {
             $this->cacheDependencies->addTag('pageId_' . $pid);
         }
-        $this->cacheDependencies->expireWithRecords($config->table, $constraints, $config, $overlayLanguage);
 
+        return $this->read($config, $constraints, $request, $overlay);
+    }
+
+    /**
+     * Records by uid: default-language records with their overlay, or with
+     * $overlay false the records as they are, whatever their language.
+     *
+     * @param list<int> $uids
+     * @return list<array{array<string, mixed>, array<string, mixed>}> raw row and serialized record
+     */
+    public function readByUid(ApiDefinition $config, array $uids, ServerRequestInterface $request, bool $overlay): array
+    {
+        if ($uids === []) {
+            return [];
+        }
+        $constraints = [[ExactFilter::class, new FilterContext($uids, $config->table, 't.uid', ['type' => 'int'], $request, $config)]];
+
+        return $this->read($config, $constraints, $request, $overlay);
+    }
+
+    /**
+     * @param list<array{class-string, FilterContext}> $constraints
+     * @return list<array{array<string, mixed>, array<string, mixed>}>
+     */
+    private function read(ApiDefinition $config, array $constraints, ServerRequestInterface $request, bool $overlay): array
+    {
+        $language = $request->getAttribute('tca_api.language');
+        $constraints[] = [FrontendGroupFilter::class, new FilterContext(null, $config->table, 't.fe_group', [], $request, $config)];
+        $overlayLanguage = $overlay ? $language : null;
+
+        $this->cacheDependencies->expireWithRecords($config->table, $constraints, $config, $overlayLanguage);
         $rows = $this->dataRepository->findCollection($config->table, $constraints, 0, 0, ['sorting' => 'asc'], $config, $overlayLanguage);
         // The query checks the groups of the default language; a translation may restrict itself further.
         $rows = array_values(array_filter($rows, fn (array $row): bool => $this->frontendGroups->grant($row['fe_group'] ?? '')));

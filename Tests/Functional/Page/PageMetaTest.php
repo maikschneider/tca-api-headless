@@ -13,6 +13,12 @@ use PHPUnit\Framework\Attributes\Test;
  */
 final class PageMetaTest extends AbstractApiTestCase
 {
+    private const ALTERNATES_OF_PAGE_40 = [
+        ['hreflang' => 'en-US', 'href' => 'http://localhost/meta-defaults'],
+        ['hreflang' => 'de-DE', 'href' => 'http://localhost/de/meta-standard'],
+        ['hreflang' => 'x-default', 'href' => 'http://localhost/meta-defaults'],
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -39,6 +45,7 @@ final class PageMetaTest extends AbstractApiTestCase
                 'name' => 'Meta defaults',
                 'inLanguage' => 'en-US',
             ],
+            'alternates' => self::ALTERNATES_OF_PAGE_40,
         ], $this->meta('http://localhost/_api/headless_pages/40'));
 
         self::assertSame([
@@ -51,6 +58,7 @@ final class PageMetaTest extends AbstractApiTestCase
                 'name' => 'Meta Standard',
                 'inLanguage' => 'de-DE',
             ],
+            'alternates' => self::ALTERNATES_OF_PAGE_40,
         ], $this->meta('http://localhost/de/_api/headless_pages/40'));
     }
 
@@ -86,6 +94,8 @@ final class PageMetaTest extends AbstractApiTestCase
                 'inLanguage' => 'en-US',
                 'description' => 'Explicit description',
             ],
+            // Its only version has a canonical URL of its own.
+            'alternates' => [],
         ], $this->meta('http://localhost/_api/headless_pages/41'));
     }
 
@@ -145,7 +155,7 @@ final class PageMetaTest extends AbstractApiTestCase
         $schemas = $this->openApiDocument('main')['components']['schemas'];
 
         self::assertSame(['$ref' => '#/components/schemas/HeadlessPagesMeta'], $schemas['HeadlessPagesRead']['properties']['meta']);
-        self::assertSame(['robots', 'canonical', 'schema'], $schemas['HeadlessPagesMeta']['required']);
+        self::assertSame(['robots', 'canonical', 'schema', 'alternates'], $schemas['HeadlessPagesMeta']['required']);
         self::assertSame(
             ['@context', '@type', 'url', 'name', 'inLanguage', 'description'],
             array_keys($schemas['HeadlessPagesMeta']['properties']['schema']['properties']),

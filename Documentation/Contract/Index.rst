@@ -34,10 +34,18 @@ Shapes
         -   Shape
     *   -   ``HeadlessPagesRead``
         -   A page (``GET /_api/headless_pages/{uid}``): its columns plus the
-            required ``meta`` and ``regions``.
+            required ``breadcrumbs``, ``languages``, ``meta`` and ``regions``.
+    *   -   ``HeadlessPagesBreadcrumb``
+        -   One page of the trail: ``uid``, ``title``, ``nav_title``, ``url``
+            (absolute) and ``doktype``, see :ref:`resources-breadcrumbs`.
+    *   -   ``HeadlessPagesLanguage``
+        -   The page in one site language: ``languageId``, ``locale``,
+            ``hreflang``, ``title``, ``url`` (absolute or ``null``),
+            ``available`` and ``active``, see :ref:`resources-languages`.
     *   -   ``HeadlessPagesMeta``
-        -   ``robots`` (enum), ``canonical`` (absolute URL or ``null``) and
-            ``schema`` (schema.org ``WebPage``), see :ref:`resources`.
+        -   ``robots`` (enum), ``canonical`` (absolute URL or ``null``),
+            ``schema`` (schema.org ``WebPage``) and ``alternates`` (hreflang),
+            see :ref:`resources`.
     *   -   ``regions``
         -   An object of region names, each an array of content elements:
             ``HeadlessContentRead``, or ``HeadlessContentFallbackRead`` when the
@@ -60,7 +68,14 @@ Shapes
     *   -   ``HeadlessPagesCollection``
         -   The path lookup (``GET /_api/headless_pages?path=``): ``path`` is a
             required query parameter, ``hydra:member`` holds at most one
-            ``HeadlessPagesLookup`` (``@type``, ``@id``, ``uid``).
+            ``HeadlessPagesLookup`` (``@type``, ``@id``, ``uid``). With
+            EXT:redirects it may carry ``redirect``
+            (``HeadlessPagesRedirect``: ``url``, ``statusCode``) instead, see
+            :ref:`resources-redirects`.
+    *   -   ``HeadlessPagesShortcut``
+        -   ``shortcut`` of shortcut pages: ``uid`` and absolute ``url`` of the
+            target, or ``null``. Other pages have no ``shortcut``, see
+            :ref:`resources-shortcut-pages`.
     *   -   ``HeadlessNavigationRead``
         -   A navigation entry with required ``uid``, ``url`` (absolute) and
             ``children``, which are navigation entries themselves.

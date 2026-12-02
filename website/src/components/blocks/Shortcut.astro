@@ -1,0 +1,19 @@
+---
+import type { HeadlessContentShortcutRead } from '../../api/schema';
+import type { Language } from '../../lib/config';
+import { blocks, type Content } from '.';
+
+export type Props = { content: HeadlessContentShortcutRead; language: Language; region: string };
+
+// The inserted content elements, rendered like the content of a region.
+const { content, language, region } = Astro.props;
+---
+
+<div class="block block-shortcut">
+  {
+    content.records.map((record) => {
+      const Block = blocks[record.CType] as (props: { content: Content; language: Language; region: string }) => unknown;
+      return <Block content={record} language={language} region={region} />;
+    })
+  }
+</div>

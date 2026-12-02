@@ -82,6 +82,29 @@ describe('public pages', () => {
     expect((await render('/missing')).status).toBe(404);
     expect((await render('/de/about')).status).toBe(404);
   });
+
+  test('redirects redirected paths and shortcut pages', async () => {
+    const redirect = async (path: string) => {
+      const response = await fetch(demo + path, { redirect: 'manual' });
+      return [response.status, response.headers.get('location')];
+    };
+
+    expect(await redirect('/old-about')).toEqual([301, '/about']);
+    expect(await redirect('/legacy/42')).toEqual([302, 'https://example.org/items/42']);
+    expect(await redirect('/shortcuts/to-page')).toEqual([307, '/shortcuts/target']);
+    expect(await redirect('/de/verknuepfungen/zur-seite')).toEqual([307, '/de/verknuepfungen/ziel']);
+    expect((await render('/shortcuts/to-hidden')).status).toBe(404);
+  });
+
+  test('renders html as entered, textpic images, subheaders and shortcut records', async () => {
+    const page = await render('/content-types');
+    expect(page.status).toBe(200);
+    expect(page.html).toContain('<div class="embed"><script>track()</script></div>');
+    expect(page.html).toContain('<p>Picture text</p>');
+    expect(page.html).toContain('og-image.png');
+    expect(page.html).toContain('<p class="subheader">Below the header</p>');
+    expect(page.html).toMatch(/<div class="shortcut">.*Listed fallback type.*<p>Shared<\/p>.*<\/div>/s);
+  });
 });
 
 describe('login-protected pages', () => {

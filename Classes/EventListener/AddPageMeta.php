@@ -5,18 +5,25 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\EventListener;
 
 use MaikSchneider\TcaApi\Event\AfterOperationEvent;
+use MaikSchneider\TcaApiHeadless\Composition\LanguageVersions;
+use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
-use TYPO3\CMS\Core\Routing\RouterInterface;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 
 /**
- * Adds robots, canonical URL and a schema.org WebPage to a headless_pages
- * show response, built from its serialized columns only.
+ * Adds robots, canonical URL, a schema.org WebPage and the hreflang
+ * alternates to a headless_pages show response.
  */
 #[AsEventListener('tca-api-headless/add-page-meta')]
-final class AddPageMeta
+final readonly class AddPageMeta
 {
+    public function __construct(
+        private LanguageVersions $languageVersions,
+        private FrontendBase $frontendBase,
+    ) {
+    }
+
     public function __invoke(AfterOperationEvent $event): void
     {
         $request = $event->getRequest();
@@ -28,12 +35,7 @@ final class AddPageMeta
 
         $data = $event->getData();
         $noIndex = (bool)($data['no_index'] ?? false);
-        $url = (string)$site->getRouter()->generateUri(
-            (int)$data['uid'],
-            ['_language' => $language->getLanguageId()],
-            '',
-            RouterInterface::ABSOLUTE_URL,
-        );
+        $url = $this->frontendBase->pageUrl((int)$data['uid'], $site, $language);
         // As in EXT:seo, a page that must not be indexed gets no canonical URL.
         $canonical = $noIndex ? null : $this->httpUrl($data['canonical_link']['href'] ?? null) ?? $url;
 
@@ -52,6 +54,8 @@ final class AddPageMeta
             'robots' => ($noIndex ? 'noindex' : 'index') . ',' . (($data['no_follow'] ?? false) ? 'nofollow' : 'follow'),
             'canonical' => $canonical,
             'schema' => $schema,
+            // As in EXT:seo, a page that must not be indexed gets no hreflang alternates.
+            'alternates' => $noIndex ? [] : $this->languageVersions->alternates((int)$data['uid'], $site),
         ];
         $event->setData($data);
     }
