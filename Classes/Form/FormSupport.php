@@ -62,7 +62,7 @@ final readonly class FormSupport
         $this->assertElements($pages[0]['renderables'] ?? []);
 
         $finishersDefinition = (array)($prototype['finishersDefinition'] ?? []);
-        foreach ($definition['finishers'] ?? [] as $finisher) {
+        foreach (self::finishers($definition, $prototype) as $finisher) {
             $identifier = (string)($finisher['identifier'] ?? '');
             $implementation = $finishersDefinition[$identifier]['implementationClassName'] ?? null;
             if ($implementation === null || $implementation !== ($this->finisher($identifier)['implementation'] ?? null)) {
@@ -77,6 +77,19 @@ final readonly class FormSupport
                 throw new UnsupportedFormConfiguration('Variants that replace the finishers are not supported.', 1796050004);
             }
         }
+    }
+
+    /**
+     * The finishers a bound form runs, in their order: those the prototype
+     * gives every form, then those of the definition.
+     *
+     * @param array<string, mixed> $definition
+     * @param array<string, mixed> $prototype
+     * @return list<array<string, mixed>>
+     */
+    public static function finishers(array $definition, array $prototype): array
+    {
+        return array_values([...(array)($prototype['formElementsDefinition']['Form']['finishers'] ?? []), ...(array)($definition['finishers'] ?? [])]);
     }
 
     /**

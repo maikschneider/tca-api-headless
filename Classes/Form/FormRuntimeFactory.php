@@ -88,12 +88,13 @@ final readonly class FormRuntimeFactory
             $form = GeneralUtility::makeInstance(ArrayFormFactory::class)->build($definition, null, $frontendRequest);
             $form->setRendererClassName(InteractionRenderer::class);
             $finishers = $form->getFinishers();
+            $identifiers = array_column(FormSupport::finishers($definition, $prototype), 'identifier');
             $form->setOptions(['finishers' => []], true);
             foreach ($finishers as $index => $finisher) {
                 if ($finisher instanceof RedirectFinisher && (new Typo3Version())->getMajorVersion() < 14) {
                     $finisher = ApiRedirectFinisher::of($finisher);
                 }
-                $form->addFinisher(new ObservedFinisher($finisher, (string)$definition['finishers'][$index]['identifier'], $observation));
+                $form->addFinisher(new ObservedFinisher($finisher, (string)$identifiers[$index], $observation));
             }
             if ((new Typo3Version())->getMajorVersion() < 14) {
                 $emptyValidator = GeneralUtility::makeInstance(ValidatorResolver::class)->createValidator(EmptyValidator::class, [], $frontendRequest);

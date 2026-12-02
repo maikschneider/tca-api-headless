@@ -7,6 +7,7 @@ namespace MaikSchneider\TcaApiHeadless\Tests\Unit\Form;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use MaikSchneider\TcaApiHeadless\Form\UnsupportedFormConfiguration;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Form\Domain\Finishers\DeleteUploadsFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\SaveToDatabaseFinisher;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -52,5 +53,27 @@ final class FormSupportTest extends UnitTestCase
         $prototype['formElementsDefinition']['Form']['variants'] = [['identifier' => 'label-only', 'condition' => 'true', 'label' => 'Other label']];
 
         (new FormSupport())->assertSupported(self::DEFINITION, $prototype);
+    }
+
+    #[Test]
+    public function anUnsupportedFinisherOfThePrototypeIsUnsupported(): void
+    {
+        $prototype = self::PROTOTYPE;
+        $prototype['finishersDefinition']['DeleteUploads'] = ['implementationClassName' => DeleteUploadsFinisher::class];
+        $prototype['formElementsDefinition']['Form']['finishers'] = [['identifier' => 'DeleteUploads']];
+
+        $this->expectException(UnsupportedFormConfiguration::class);
+        $this->expectExceptionCode(1796050003);
+
+        (new FormSupport())->assertSupported(self::DEFINITION, $prototype);
+    }
+
+    #[Test]
+    public function theFinishersOfThePrototypeRunFirst(): void
+    {
+        $prototype = self::PROTOTYPE;
+        $prototype['formElementsDefinition']['Form']['finishers'] = [['identifier' => 'EmailToReceiver']];
+
+        self::assertSame(['EmailToReceiver', 'SaveToDatabase'], array_column(FormSupport::finishers(self::DEFINITION, $prototype), 'identifier'));
     }
 }
