@@ -100,7 +100,7 @@ final readonly class ExtFormInteractionAdapter
         $attempt = $this->store->findAttempt($uid, $requestId);
         if ($attempt !== null) {
             return hash_equals((string)$attempt['fingerprint'], $fingerprint)
-                ? new InteractionResponse((int)$attempt['http_status'], self::withState(self::decode($attempt['response']), $handle))
+                ? new InteractionResponse((int)$attempt['http_status'], self::withState(self::decodeAnswer($attempt['response']), $handle))
                 : InteractionResponse::error(409, 'request_id_conflict');
         }
         if ($interaction['status'] !== 'active') {
@@ -228,7 +228,7 @@ final readonly class ExtFormInteractionAdapter
         }
         $attempt = $this->store->findAttempt((int)$interaction['uid'], $requestId);
         if ($attempt !== null && hash_equals((string)$attempt['fingerprint'], $fingerprint)) {
-            return new InteractionResponse((int)$attempt['http_status'], self::withState(self::decode($attempt['response']), $handle));
+            return new InteractionResponse((int)$attempt['http_status'], self::withState(self::decodeAnswer($attempt['response']), $handle));
         }
         if ($interaction['status'] === 'active') {
             return self::isExpired($interaction, time()) ? InteractionResponse::error(410, 'interaction_expired') : InteractionResponse::error(409, 'revision_conflict');
@@ -273,7 +273,7 @@ final readonly class ExtFormInteractionAdapter
             ], self::POLL_AFTER_SECONDS);
         }
 
-        return new InteractionResponse((int)$interaction['http_status'], self::withState(self::decode($interaction['response']), $handle));
+        return new InteractionResponse((int)$interaction['http_status'], self::withState(self::decodeAnswer($interaction['response']), $handle));
     }
 
     /**
@@ -402,6 +402,17 @@ final readonly class ExtFormInteractionAdapter
         $data = json_decode((string)$json, true, 64, JSON_THROW_ON_ERROR);
 
         return \is_array($data) ? $data : [];
+    }
+
+    /**
+     * A stored answer as it was sent: JSON objects stay objects, even empty
+     * ones or those with numeric keys.
+     *
+     * @return array<string, mixed>
+     */
+    private static function decodeAnswer(mixed $json): array
+    {
+        return (array)json_decode((string)$json, false, 64, JSON_THROW_ON_ERROR);
     }
 
     private static function site(ServerRequestInterface $request): Site

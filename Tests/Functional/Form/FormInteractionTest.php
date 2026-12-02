@@ -168,6 +168,19 @@ final class FormInteractionTest extends AbstractFormTestCase
     }
 
     #[Test]
+    public function aStoredAnswerKeepsItsObjects(): void
+    {
+        $begin = $this->request('http://localhost/_api/headless_forms/1625');
+        $body = (string)$begin->getBody();
+        self::assertStringContainsString('"values":{}', $body);
+
+        $state = $this->json($begin)['state'];
+        $resumed = $this->resume(1625, $state);
+        self::assertSame(200, $resumed->getStatusCode());
+        self::assertSame($body, (string)$resumed->getBody());
+    }
+
+    #[Test]
     public function anExpiredInteractionIsGone(): void
     {
         $begin = $this->begin(1600);
