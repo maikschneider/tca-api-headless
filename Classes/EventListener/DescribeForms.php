@@ -33,7 +33,9 @@ final class DescribeForms
         $resources = $event->getResources();
         $forms = $resources[HeadlessFormHandler::RESOURCE] ?? null;
         $document = $event->getDocument();
-        if ($forms === null || !isset($document['paths']['/_api/headless_forms/{uid}']['get'], $document['paths']['/_api/headless_forms']['post'])) {
+        $showPath = $event->getContext()->prefix . '/' . HeadlessFormHandler::RESOURCE . '/{uid}';
+        $createPath = $event->getContext()->prefix . '/' . HeadlessFormHandler::RESOURCE;
+        if ($forms === null || !isset($document['paths'][$showPath]['get'], $document['paths'][$createPath]['post'])) {
             return;
         }
         $prefix = (new OpenApiSchemaNames($resources))->of($forms);
@@ -47,7 +49,7 @@ final class DescribeForms
         }
 
         $json = static fn (array $schema, string $description): array => ['description' => $description, 'content' => ['application/json' => ['schema' => $schema]]];
-        $show = &$document['paths']['/_api/headless_forms/{uid}']['get'];
+        $show = &$document['paths'][$showPath]['get'];
         unset($show['parameters']);
         $show['summary'] = 'Begin an interaction with a form';
         $show['description'] = 'Every call begins a new interaction with the form content element: its first page, values and handle.';
@@ -55,7 +57,7 @@ final class DescribeForms
         $show['responses']['501'] = $json($ref('Error'), 'The form uses elements, finishers or steps the API does not support');
         unset($show);
 
-        $create = &$document['paths']['/_api/headless_forms']['post'];
+        $create = &$document['paths'][$createPath]['post'];
         $create['summary'] = 'Submit or resume an interaction';
         $create['description'] = 'Submits the values of the current page, or reads the current state of an interaction after a lost response. A retry with the same requestId gets the stored result; nothing runs twice. There is no exactly-once guarantee for effects outside TYPO3.';
         $create['requestBody'] = ['required' => true, 'content' => ['application/json' => ['schema' => ['oneOf' => [$ref('Submission'), $ref('Resume')]]]]];

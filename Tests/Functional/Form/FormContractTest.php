@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional\Form;
 
 use MaikSchneider\TcaApiHeadless\EventListener\DescribeForms;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -13,12 +14,22 @@ use PHPUnit\Framework\Attributes\Test;
  */
 final class FormContractTest extends AbstractFormTestCase
 {
-    #[Test]
-    public function theOperationsAnswerWithTheInteractionProtocol(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function apiPrefixes(): iterable
     {
-        $document = $this->openApiDocument('main');
-        $show = $document['paths']['/_api/headless_forms/{uid}']['get'];
-        $create = $document['paths']['/_api/headless_forms']['post'];
+        yield 'the default prefix' => ['main', '/_api'];
+        yield 'a prefix of the site' => ['api-prefix', '/api'];
+    }
+
+    #[Test]
+    #[DataProvider('apiPrefixes')]
+    public function theOperationsAnswerWithTheInteractionProtocol(string $site, string $prefix): void
+    {
+        $document = $this->openApiDocument($site);
+        $show = $document['paths'][$prefix . '/headless_forms/{uid}']['get'];
+        $create = $document['paths'][$prefix . '/headless_forms']['post'];
         $schema = static fn (array $operation, int $status): mixed => $operation['responses'][$status]['content']['application/json']['schema'] ?? null;
 
         self::assertArrayNotHasKey('parameters', $show, 'no sparse fieldsets');
