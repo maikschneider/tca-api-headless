@@ -6,3 +6,7 @@
 ,1603,1600,"Thanks","/contact/thanks",1,256,0,0,"",0
 ,1604,1,"Form probes","/form-probes",1,16896,0,0,"",1
 ,1605,1,"Formularproben","/formularproben",1,16896,1,1604,"",1
+,1650,0,"Language hosts","/",1,256,0,0,"",0
+,1651,0,"Sprachhosts","/",1,256,1,1650,"",0
+,1652,1650,"Thanks","/thanks",1,256,0,0,"",0
+,1653,1650,"Danke","/danke",1,256,1,1652,"",0

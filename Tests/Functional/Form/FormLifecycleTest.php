@@ -29,6 +29,7 @@ final class FormLifecycleTest extends AbstractFormTestCase
         yield 'an unexpected exception' => [1612, 'finisher_error', 'none'];
         yield 'a finisher exception after an effect' => [1614, 'finisher_exception', 'partial'];
         yield 'an unexpected exception after an effect' => [1615, 'finisher_error', 'partial'];
+        yield 'a redirect to another site' => [1624, 'navigation_rejected', 'none'];
     }
 
     #[Test]
@@ -50,6 +51,15 @@ final class FormLifecycleTest extends AbstractFormTestCase
 
         self::assertSame(['message' => null, 'navigation' => ['url' => 'http://localhost/contact/thanks', 'mode' => 'replace']], $data['completion']);
         self::assertSame([], $this->mails(), 'nothing runs after the redirect');
+    }
+
+    #[Test]
+    public function aRedirectToALanguageBaseOnAnotherHostIsANavigationResult(): void
+    {
+        $base = 'http://hosts.example.de';
+        $data = $this->uncached($this->submit($this->begin(1630, $base), ['name' => 'Jane'], null, [], $base), 200);
+
+        self::assertSame(['message' => null, 'navigation' => ['url' => 'http://hosts.example.de/danke', 'mode' => 'replace']], $data['completion']);
     }
 
     #[Test]

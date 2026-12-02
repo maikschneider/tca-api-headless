@@ -69,7 +69,9 @@ Answers
     A finisher failed or cancelled the chain. ``outcome`` tells whether
     finishers with effects ran before (``partial``), the failing one may have
     taken effect (``unknown``) or none did (``none``). There is no automatic
-    retry: a failed interaction is final.
+    retry: a failed interaction is final. A :guilabel:`Redirect` finisher to
+    a page outside the site base and the language bases of the site fails
+    with ``navigation_rejected``.
 ``409``, ``410``, ``4xx``, ``501`` ``error``
     A ``code`` such as ``revision_conflict``, ``request_id_conflict``,
     ``interaction_terminal``, ``definition_changed``, ``interaction_expired``

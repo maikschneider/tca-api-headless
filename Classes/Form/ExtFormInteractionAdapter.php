@@ -8,6 +8,7 @@ use MaikSchneider\TcaApiHeadless\Form\Finisher\FinisherObservation;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\OwnershipLost;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
@@ -309,22 +310,28 @@ final readonly class ExtFormInteractionAdapter
     }
 
     /**
-     * The frontend URL of a redirect target on the site; null for any other target.
+     * The frontend URL of a redirect target below the site base or a language
+     * base of the site; null for any other target.
      */
     private function navigationTarget(string $url, ServerRequestInterface $request): ?string
     {
         $site = self::site($request);
-        $base = $site->getBase();
-        if ($base->getHost() === '') {
-            $requestUri = $request->getUri();
-            $base = $base->withScheme($requestUri->getScheme())->withHost($requestUri->getHost())->withPort($requestUri->getPort());
-        }
-        $base = rtrim((string)$base, '/');
-        if ($url !== $base && !str_starts_with($url, $base . '/')) {
-            return null;
+        $requestUri = $request->getUri();
+        $bases = [$site->getBase(), ...array_map(static fn (SiteLanguage $language): UriInterface => $language->getBase(), $site->getAllLanguages())];
+        foreach ($bases as $base) {
+            if ($base->getHost() === '') {
+                $base = $base->withHost($requestUri->getHost())->withPort($requestUri->getPort());
+            }
+            if ($base->getScheme() === '') {
+                $base = $base->withScheme($requestUri->getScheme());
+            }
+            $base = rtrim((string)$base, '/');
+            if ($url === $base || str_starts_with($url, $base . '/')) {
+                return $this->frontendBase->move($url, $site, $requestUri);
+            }
         }
 
-        return $this->frontendBase->move($url, $site, $request->getUri());
+        return null;
     }
 
     /**

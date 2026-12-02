@@ -81,7 +81,7 @@ final class FormInteractionTest extends AbstractFormTestCase
         self::assertSame(['Name [bR]', 'Greeting [bR]'], array_column($data['definition']['elements'], 'label'));
         self::assertSame('Hello', $data['values']['greeting']);
 
-        $german = $this->begin(1605, '/de');
+        $german = $this->begin(1605, 'http://localhost/de');
         // TYPO3 14 translates default values in a beforeRendering listener; TYPO3 13 has none.
         self::assertSame((new Typo3Version())->getMajorVersion() >= 14 ? 'Hallo' : 'Hello', $german['values']['greeting']);
     }
@@ -266,10 +266,10 @@ final class FormInteractionTest extends AbstractFormTestCase
     #[Test]
     public function anInteractionBelongsToItsLanguage(): void
     {
-        $german = $this->begin(1600, '/de');
+        $german = $this->begin(1600, 'http://localhost/de');
 
         self::assertSame('invalid_state', $this->uncached($this->submit($german, self::CONTACT_VALUES), 400)['code']);
-        self::assertSame(200, $this->submit($german, self::CONTACT_VALUES, null, [], '/de')->getStatusCode());
+        self::assertSame(200, $this->submit($german, self::CONTACT_VALUES, null, [], 'http://localhost/de')->getStatusCode());
     }
 
     /**

@@ -15,7 +15,8 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
 
 /**
  * Forms of the forms_fixture extension on site "main": the contact form
- * (tt_content 1600, page /contact) and probe forms (page /form-probes). Mails
+ * (tt_content 1600, page /contact) and probe forms (page /form-probes); site
+ * "language-hosts" serves German on a host of its own. Mails
  * go to an mbox file; database effects are rows of tx_formsfixture_submission.
  */
 abstract class AbstractFormTestCase extends AbstractApiTestCase
@@ -55,9 +56,9 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
      *
      * @return array<string, mixed>
      */
-    protected function begin(int $uid, string $language = ''): array
+    protected function begin(int $uid, string $base = 'http://localhost'): array
     {
-        $response = $this->request('http://localhost' . $language . '/_api/headless_forms/' . $uid);
+        $response = $this->request($base . '/_api/headless_forms/' . $uid);
         self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
 
         return $this->json($response) + ['uid' => $uid];
@@ -70,7 +71,7 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
      * @param array<string, mixed> $values
      * @param array<string, string> $headers
      */
-    protected function submit(array $interaction, array $values, ?string $requestId = null, array $headers = [], string $language = ''): ResponseInterface
+    protected function submit(array $interaction, array $values, ?string $requestId = null, array $headers = [], string $base = 'http://localhost'): ResponseInterface
     {
         $honeypot = $interaction['definition']['honeypot'] ?? null;
         if (\is_string($honeypot) && !\array_key_exists($honeypot, $values)) {
@@ -85,24 +86,24 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
             'action' => 'submit',
             'requestId' => $requestId ?? bin2hex(random_bytes(8)),
             'values' => (object)$values,
-        ], $headers, $language);
+        ], $headers, $base);
     }
 
-    protected function resume(int $uid, string $state, string $language = ''): ResponseInterface
+    protected function resume(int $uid, string $state, string $base = 'http://localhost'): ResponseInterface
     {
-        return $this->post(['protocolVersion' => 1, 'form' => $uid, 'state' => $state, 'intent' => 'resume'], [], $language);
+        return $this->post(['protocolVersion' => 1, 'form' => $uid, 'state' => $state, 'intent' => 'resume'], [], $base);
     }
 
     /**
      * @param array<string, mixed>|string $body
      * @param array<string, string> $headers
      */
-    protected function post(array|string $body, array $headers = [], string $language = '', ?InternalRequestContext $context = null): ResponseInterface
+    protected function post(array|string $body, array $headers = [], string $base = 'http://localhost', ?InternalRequestContext $context = null): ResponseInterface
     {
         $stream = new Stream('php://temp', 'rw');
         $stream->write(\is_string($body) ? $body : json_encode($body, JSON_THROW_ON_ERROR));
         $stream->rewind();
-        $request = (new InternalRequest('http://localhost' . $language . '/_api/headless_forms'))
+        $request = (new InternalRequest($base . '/_api/headless_forms'))
             ->withMethod('POST')
             ->withHeader('Content-Type', 'application/json')
             ->withBody($stream);
