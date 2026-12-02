@@ -58,10 +58,10 @@ Answers
     The finishers ran. ``completion`` holds the message of a
     :guilabel:`Confirmation` finisher or the ``navigation`` target of a
     :guilabel:`Redirect` finisher. Resuming an interaction that is still at
-    its first page answers ``200`` ``active``.
+    its first page without a rejected submission answers ``200`` ``active``.
 ``422`` ``active``
     Invalid values: the next revision of the same page with ``fieldErrors``.
-    Nothing ran.
+    Nothing ran. Resuming the interaction answers this again.
 ``202`` ``processing``
     Another request is running the finishers of this interaction. Resume it
     after ``pollAfterSeconds`` (also sent as ``Retry-After``).

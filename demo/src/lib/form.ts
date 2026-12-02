@@ -27,6 +27,7 @@ const texts = {
     offline: 'The connection was lost. Please send the form again.',
     pending: 'Your message is still being processed. Please do not send it again.',
     check: 'Check again',
+    completed: 'Thank you, your message was sent.',
   },
   de: {
     loading: 'Das Formular wird geladen…',
@@ -39,6 +40,7 @@ const texts = {
     offline: 'Die Verbindung wurde unterbrochen. Bitte senden Sie das Formular erneut.',
     pending: 'Ihre Nachricht wird noch verarbeitet. Bitte senden Sie sie nicht erneut.',
     check: 'Erneut prüfen',
+    completed: 'Vielen Dank, Ihre Nachricht wurde gesendet.',
   },
 };
 
@@ -105,20 +107,27 @@ class TcaForm extends HTMLElement {
       answer = await this.post(body);
     } catch {
       try {
-        answer = await this.resume(interaction.state);
-        if (answer.status === 'active' && answer.revision === interaction.revision) {
-          // The submission never arrived: keep what the visitor entered.
-          this.notice = this.texts.offline;
-          answer = { ...answer, values: { ...answer.values, ...values } };
-        }
+        answer = await this.recover(interaction.state, interaction.revision, values);
       } catch {
-        // Neither answer arrived: the same revision again, with what the visitor entered.
-        this.notice = this.texts.offline;
-        answer = { ...interaction, values: { ...interaction.values, ...values } };
+        // Neither answer arrived: the submission may have run, so check again, never send again.
+        this.removeAttribute('aria-busy');
+        this.pending(interaction.state, values, interaction.revision);
+        return;
       }
     }
     this.removeAttribute('aria-busy');
     await this.handle(answer, values);
+  }
+
+  // Where an interaction stands after a lost answer; still at the revision sent, the submission never arrived.
+  private async recover(state: string, revision: number | null, values: Record<string, string>): Promise<Answer> {
+    const answer = await this.resume(state);
+    if (answer.status === 'active' && answer.revision === revision) {
+      this.notice = this.texts.offline;
+      return { ...answer, values: { ...answer.values, ...values } };
+    }
+
+    return answer;
   }
 
   private async post(body: paths['/_api/headless_forms']['post']['requestBody']['content']['application/json']): Promise<Answer> {
@@ -167,7 +176,7 @@ class TcaForm extends HTMLElement {
           window.location.replace(target.origin === new URL(this.dataset.api ?? '').origin ? target.pathname + target.search + target.hash : target.href);
           return;
         }
-        this.status(answer.completion.message?.text ?? '', 'completed');
+        this.status(answer.completion.message?.text ?? this.texts.completed, 'completed');
         return;
       case 'failed':
         // Only "none" is certain: with "partial" or "unknown" something may have taken effect.
@@ -193,13 +202,13 @@ class TcaForm extends HTMLElement {
   }
 
   // A run that has not ended yet, or could not be asked: offer to check again, never to send again.
-  private pending(state: string, values: Record<string, string>): void {
+  private pending(state: string, values: Record<string, string>, revision: number | null = null): void {
     this.status(this.texts.pending, 'notice');
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = this.texts.check;
     button.addEventListener('click', () => {
-      void this.resume(state).then((answer) => this.handle(answer, values), () => this.pending(state, values));
+      void this.recover(state, revision, values).then((answer) => this.handle(answer, values), () => this.pending(state, values, revision));
     });
     this.append(button);
   }
