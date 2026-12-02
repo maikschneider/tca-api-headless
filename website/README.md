@@ -100,8 +100,8 @@ The Actions workflow restores a fresh instance, verifies two restore/export roun
 
 ### Known-good dependency snapshot
 
-The initial fixture/build was exercised with TYPO3 `14.3.12` and tca-api revision `bb4a71bf98182a57af2caa73095ae69d5c550c5d` on PHP 8.4. CI logs resolved versions rather than pretending the development branch is pinned. If upstream drifts, this temporary constraint was verified with Composer's resolver:
+The fixture/build was exercised with TYPO3 `14.3.12` and tca-api `main` at `cb695987d7a9d4866d274f09bab4e13a4bd66083` on PHP 8.4. CI logs resolved versions rather than pretending the development branch is pinned. If upstream drifts, this temporary constraint was verified with Composer's resolver:
 
 ```bash
-ddev composer update --no-progress --with=typo3/cms-core:14.3.12 --with=maikschneider/tca-api:dev-release/2.4.0#bb4a71bf98182a57af2caa73095ae69d5c550c5d
+ddev composer update --no-progress --with=typo3/cms-core:14.3.12 --with=maikschneider/tca-api:dev-main#cb695987d7a9d4866d274f09bab4e13a4bd66083
 ```
