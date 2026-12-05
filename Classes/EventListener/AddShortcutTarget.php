@@ -16,9 +16,9 @@ use TYPO3\CMS\Core\Error\Http\PageNotFoundException;
 use TYPO3\CMS\Core\Exception\Page\RootLineException;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\LinkHandling\Exception\UnknownLinkHandlerException;
-use TYPO3\CMS\Core\LinkHandling\Exception\UnknownUrnException;
 use TYPO3\CMS\Core\LinkHandling\LinkService;
 use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;
+use TYPO3\CMS\Core\Resource\Exception\InvalidPathException;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -164,7 +164,7 @@ final readonly class AddShortcutTarget
         }
         try {
             $target = $this->linkService->resolve($url);
-        } catch (UnknownLinkHandlerException|UnknownUrnException) {
+        } catch (UnknownLinkHandlerException|InvalidPathException) {
             return 0;
         }
 
