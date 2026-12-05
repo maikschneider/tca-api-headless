@@ -145,3 +145,7 @@ response cache stores its composed pages, path lookups and navigation trees
     and redirects.
 *   Changes outside records, such as site configuration, backend layouts
     defined in records or file metadata, need a cache flush.
+*   Only successful responses are stored. Forms (:ref:`forms`) are never
+    cached.
+*   On TYPO3 13.4, a shortcut page to a random subpage keeps the target of the
+    cached response until the entry is flushed or expires.
