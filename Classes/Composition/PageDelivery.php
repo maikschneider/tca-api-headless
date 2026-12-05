@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Composition;
 
+use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Site\Entity\SiteInterface;
@@ -23,6 +24,7 @@ final readonly class PageDelivery
     public function __construct(
         private SiteFinder $siteFinder,
         private PageVisibility $pageVisibility,
+        private CacheDependencies $cacheDependencies,
     ) {
     }
 
@@ -46,9 +48,17 @@ final readonly class PageDelivery
         }
     }
 
+    /**
+     * A cached response expires when a page of the rootline or a translation
+     * of one starts or ends: breadcrumbs and language versions depend on
+     * them as well.
+     */
     private function isVisibleThroughAncestors(int $pageUid): bool
     {
-        foreach (GeneralUtility::makeInstance(RootlineUtility::class, $pageUid)->get() as $page) {
+        $rootline = GeneralUtility::makeInstance(RootlineUtility::class, $pageUid)->get();
+        $this->cacheDependencies->expireWithPages(array_values(array_map(static fn (array $page): int => (int)$page['uid'], $rootline)));
+
+        foreach ($rootline as $page) {
             if ((int)$page['uid'] === $pageUid) {
                 if (!$this->pageVisibility->isGranted($page)) {
                     return false;

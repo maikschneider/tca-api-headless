@@ -45,6 +45,12 @@
 			<trans-unit id="settings.description.tca_api_headless.frontendBase" resname="settings.description.tca_api_headless.frontendBase">
 				<source>Absolute URL of the frontend, e.g. https://www.example.org/, when it runs on another host than TYPO3. Page URLs and links use it instead of the site base; file and image URLs stay on TYPO3. Empty: the site base.</source>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.cache.enabled" resname="settings.tca_api_headless.cache.enabled">
+				<source>Cache responses</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.cache.enabled" resname="settings.description.tca_api_headless.cache.enabled">
+				<source>Store page, path lookup and navigation responses in the TCA API response cache. Entries are flushed when their records change and expire when a record starts or ends.</source>
+			</trans-unit>
 			<trans-unit id="settings.tca_api_headless.forms.enabled" resname="settings.tca_api_headless.forms.enabled">
 				<source>Enable forms</source>
 			</trans-unit>

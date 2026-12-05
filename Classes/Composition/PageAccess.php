@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Composition;
 
+use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
@@ -16,7 +17,8 @@ use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
  * granted to the user's groups, and every ancestor that extends to subpages
  * as well, like a page request checks its rootline. In another language the
  * translation of a page restricts it further. Reads one query per tree level
- * for all pages together, plus one for their translations.
+ * for all pages together, plus one for their translations. A cached response
+ * expires when one of these pages or translations starts or ends.
  */
 final readonly class PageAccess
 {
@@ -24,6 +26,7 @@ final readonly class PageAccess
         private ConnectionPool $connectionPool,
         private Context $context,
         private PageVisibility $pageVisibility,
+        private CacheDependencies $cacheDependencies,
     ) {
     }
 
@@ -34,6 +37,7 @@ final readonly class PageAccess
     public function filter(array $pageIds, int $languageId): array
     {
         $pages = $this->withAncestors($pageIds);
+        $this->cacheDependencies->expireWithPages(array_keys($pages));
         $translations = $languageId > 0 && $pages !== [] ? $this->translations(array_keys($pages), $languageId) : [];
         // A page and its translation restrict access together.
         $isVisible = fn (array $page): bool => $this->pageVisibility->isVisible($page)

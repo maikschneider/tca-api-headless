@@ -10,6 +10,7 @@ use MaikSchneider\TcaApi\OperationHandler\GetItemHandler;
 use MaikSchneider\TcaApi\OperationHandler\OperationHandlerInterface;
 use MaikSchneider\TcaApi\Serializer\HydraResponseBuilder;
 use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
+use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use MaikSchneider\TcaApiHeadless\Composition\PageDelivery;
 use MaikSchneider\TcaApiHeadless\EventListener\BuildNavigationTree;
 use MaikSchneider\TcaApiHeadless\Navigation\NavigationDepth;
@@ -45,6 +46,7 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         private ResourceSerializer $serializer,
         private PageDelivery $pageDelivery,
         private PathRedirect $pathRedirect,
+        private CacheDependencies $cacheDependencies,
     ) {
     }
 
@@ -98,7 +100,9 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         $pageUid = $uri !== null && $redirect === null ? $this->resolvePath($uri, $tail, $request) : null;
         $members = [];
         if ($pageUid !== null && $this->pageDelivery->isDeliverable($pageUid, $request)) {
-            $row = $this->dataRepository->findById($config->table, $pageUid, $config, $request->getAttribute('tca_api.language'));
+            $language = $request->getAttribute('tca_api.language');
+            $this->cacheDependencies->expireWithRecords($config->table, [], $config, $language, $pageUid);
+            $row = $this->dataRepository->findById($config->table, $pageUid, $config, $language);
             if ($row !== null) {
                 $members[] = $this->serializer->serialize($row, $config, $baseUrl, [], ['__request' => $request], operation: 'list');
             }

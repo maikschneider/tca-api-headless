@@ -6,17 +6,21 @@ namespace MaikSchneider\TcaApiHeadless\Tests\Unit\Configuration;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Symfony\Component\Yaml\Yaml;
 use TYPO3\CMS\Core\Package\PackageManager;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 /**
  * Every resource of the add-on is switched on per site by its site set (forms
- * by their own opt-in), is not cached and exposes only the columns it lists.
+ * by their own opt-in), is cached only on sites that turn the cache on (forms
+ * never) and exposes only the columns it lists.
  */
 final class ResourceDefinitionsTest extends UnitTestCase
 {
     private const ENABLED_SETTINGS = ['HeadlessForms' => 'tca_api_headless.forms.enabled'];
+
+    private const UNCACHED = ['HeadlessForms'];
 
     protected function setUp(): void
     {
@@ -55,9 +59,24 @@ final class ResourceDefinitionsTest extends UnitTestCase
 
     #[Test]
     #[DataProvider('definitionFiles')]
-    public function theResourceIsNotCached(string $file): void
+    public function theResourceIsCachedOnlyWhereTheSiteTurnsTheCacheOn(string $file): void
     {
-        self::assertFalse($this->definition($file)['cache']['enabled'] ?? null);
+        $cache = $this->definition($file)['cache'] ?? [];
+
+        if (in_array(basename($file, '.php'), self::UNCACHED, true)) {
+            self::assertSame(['enabled' => false], $cache);
+            return;
+        }
+        self::assertTrue($cache['enabled'] ?? null);
+        self::assertSame('tca_api_headless.cache.enabled', $cache['enabledSetting'] ?? null);
+    }
+
+    #[Test]
+    public function theCacheIsOffByDefault(): void
+    {
+        $definitions = Yaml::parseFile(__DIR__ . '/../../../Configuration/Sets/TcaApiHeadless/settings.definitions.yaml');
+
+        self::assertSame(['category' => 'TcaApiHeadless', 'type' => 'bool', 'default' => false], $definitions['settings']['tca_api_headless.cache.enabled'] ?? null);
     }
 
     #[Test]

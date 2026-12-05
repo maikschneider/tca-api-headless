@@ -21,6 +21,8 @@ The site set defines these site settings. Change them in the backend module
         depth: 2
         maxDepth: 5
       fallbackCTypes: []
+      cache:
+        enabled: false
 
 ..  confval-menu::
     :name: site-settings
@@ -97,6 +99,14 @@ The site set defines these site settings. Change them in the backend module
     site base. A value that is not an absolute ``http(s)`` URL without query
     or fragment is logged as a warning and ignored.
 
+..  confval:: tca_api_headless.cache.enabled
+    :name: tca-api-headless-cache-enabled
+    :type: bool
+    :default: false
+
+    Stores the responses of this extension in TCA API's response cache, see
+    :ref:`configuration-caching`.
+
 ..  confval:: tca_api_headless.forms.enabled
     :name: tca-api-headless-forms-enabled
     :type: bool
@@ -114,7 +124,29 @@ The site set defines these site settings. Change them in the backend module
     submit forms, e.g. ``https://www.example.org``. A browser on another
     origin also needs TCA API's CORS settings.
 
+..  _configuration-caching:
+
 Caching
 =======
 
-TCA API's response cache is off for the resources of this extension.
+With :confval:`tca-api-headless-cache-enabled` set on a site, TCA API's
+response cache stores its composed pages, path lookups and navigation trees
+(default lifetime: one day). Sites without the setting are not cached.
+
+*   The lookup is cached per ``path``, the navigation per ``depth``.
+*   Editing a record in the backend flushes every response it is part of:
+    content elements created on, moved to or from, changed on or deleted from
+    a page, edits of pages and their translations, new, moved or hidden
+    pages, and edits of redirects.
+*   A response expires when one of its records starts or ends, also a record
+    that is not visible yet: content of the page and the content its
+    shortcuts reference, the page, its translations and its rootline, the
+    target and subpages of a shortcut page (on TYPO3 14 also the page a link
+    page in its chain leads to), the pages of a navigation tree, and
+    redirects.
+*   Changes outside records, such as site configuration, backend layouts
+    defined in records or file metadata, need a cache flush.
+*   Only successful responses are stored. Forms (:ref:`forms`) are never
+    cached.
+*   On TYPO3 13.4, a shortcut page to a random subpage keeps the target of the
+    cached response until the entry is flushed or expires.

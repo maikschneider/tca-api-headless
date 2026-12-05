@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Routing;
 
+use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
@@ -29,6 +30,7 @@ final readonly class PathRedirect
     public function __construct(
         private FrontendBase $frontendBase,
         private SiteMatcher $siteMatcher,
+        private CacheDependencies $cacheDependencies,
     ) {
     }
 
@@ -40,6 +42,9 @@ final readonly class PathRedirect
         if (!ExtensionManagementUtility::isLoaded('redirects')) {
             return null;
         }
+        // Any redirect can match the URL, so a cached lookup depends on all of them.
+        $this->cacheDependencies->addTag('sys_redirect');
+        $this->cacheDependencies->expireWithTable('sys_redirect');
 
         $noRedirect = new Response();
         $fallback = new class($noRedirect) implements RequestHandlerInterface {
