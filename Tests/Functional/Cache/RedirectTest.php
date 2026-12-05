@@ -15,7 +15,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 final class RedirectTest extends AbstractCacheTestCase
 {
-    protected array $coreExtensionsToLoad = ['seo', 'redirects'];
+    protected array $coreExtensionsToLoad = ['seo', 'redirects', 'form'];
 
     /** 2030-01-01 */
     private const AT = 1893456000;
