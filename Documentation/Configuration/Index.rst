@@ -141,8 +141,9 @@ response cache stores its composed pages, path lookups and navigation trees
 *   A response expires when one of its records starts or ends, also a record
     that is not visible yet: content of the page and the content its
     shortcuts reference, the page, its translations and its rootline, the
-    target and subpages of a shortcut page, the pages of a navigation tree,
-    and redirects.
+    target and subpages of a shortcut page (on TYPO3 14 also the page a link
+    page in its chain leads to), the pages of a navigation tree, and
+    redirects.
 *   Changes outside records, such as site configuration, backend layouts
     defined in records or file metadata, need a cache flush.
 *   Only successful responses are stored. Forms (:ref:`forms`) are never

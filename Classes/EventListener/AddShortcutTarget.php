@@ -15,6 +15,10 @@ use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Error\Http\PageNotFoundException;
 use TYPO3\CMS\Core\Exception\Page\RootLineException;
 use TYPO3\CMS\Core\Information\Typo3Version;
+use TYPO3\CMS\Core\LinkHandling\Exception\UnknownLinkHandlerException;
+use TYPO3\CMS\Core\LinkHandling\Exception\UnknownUrnException;
+use TYPO3\CMS\Core\LinkHandling\LinkService;
+use TYPO3\CMS\Core\LinkHandling\TypoLinkCodecService;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -34,6 +38,8 @@ final readonly class AddShortcutTarget
         private PageDelivery $pageDelivery,
         private FrontendBase $frontendBase,
         private CacheDependencies $cacheDependencies,
+        private TypoLinkCodecService $typoLinkCodec,
+        private LinkService $linkService,
     ) {
     }
 
@@ -98,7 +104,8 @@ final readonly class AddShortcutTarget
      * A cached response expires when a page the shortcut can lead to starts or
      * ends: for every shortcut of the chain, the selected page, the subpages
      * or the parent page it leads to. A shortcut can lead to a subpage that is
-     * a shortcut itself, so the chain follows every visible one.
+     * a shortcut itself, so the chain follows every visible one; TYPO3 14 also
+     * follows link pages to another page.
      *
      * @param array<string, mixed> $page
      */
@@ -108,13 +115,23 @@ final readonly class AddShortcutTarget
             return;
         }
 
+        $hops = [PageRepository::DOKTYPE_SHORTCUT];
+        if ((new Typo3Version())->getMajorVersion() >= 14) {
+            $hops[] = PageRepository::DOKTYPE_LINK;
+        }
         $visited = [];
         $pending = [$page];
         while (($page = array_shift($pending)) !== null) {
-            if ($page === [] || (int)$page['doktype'] !== PageRepository::DOKTYPE_SHORTCUT || isset($visited[(int)$page['uid']])) {
+            if ($page === [] || !\in_array((int)$page['doktype'], $hops, true) || isset($visited[(int)$page['uid']])) {
                 continue;
             }
             $visited[(int)$page['uid']] = true;
+            if ((int)$page['doktype'] === PageRepository::DOKTYPE_LINK) {
+                $linked = $this->linkedPage($page);
+                $this->cacheDependencies->expireWithPages($linked > 0 ? [$linked] : []);
+                $pending[] = $linked > 0 ? $this->pageRepository->getPage_noCheck($linked) : [];
+                continue;
+            }
             $selected = (int)$page['shortcut'];
             $base = $selected ?: (int)$page['uid'];
 
@@ -130,8 +147,27 @@ final readonly class AddShortcutTarget
                     break;
                 default:
                     $this->cacheDependencies->expireWithPages([], [$base]);
-                    array_push($pending, ...array_values($this->pageRepository->getMenu($base, '*', 'sorting', 'AND pages.doktype = ' . PageRepository::DOKTYPE_SHORTCUT, false)));
+                    array_push($pending, ...array_values($this->pageRepository->getMenu($base, '*', 'sorting', 'AND pages.doktype IN (' . implode(',', $hops) . ')', false)));
             }
         }
+    }
+
+    /**
+     * @param array<string, mixed> $page a link page
+     * @return int the uid of the page it links to, 0 for other targets
+     */
+    private function linkedPage(array $page): int
+    {
+        $url = $this->typoLinkCodec->decode((string)($page['link'] ?? ''))['url'];
+        if ($url === '') {
+            return 0;
+        }
+        try {
+            $target = $this->linkService->resolve($url);
+        } catch (UnknownLinkHandlerException|UnknownUrnException) {
+            return 0;
+        }
+
+        return ($target['type'] ?? '') === LinkService::TYPE_PAGE ? (int)($target['pageuid'] ?? 0) : 0;
     }
 }

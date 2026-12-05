@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional\Cache;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Information\Typo3Version;
 
 /**
  * A cached response expires when one of the records it is built from starts or
@@ -205,6 +206,27 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
         self::assertSame(1523, $this->fetch('/_api/headless_pages/1502', 'HIT')['shortcut']['uid']);
 
         $this->moveClockTo(self::AT + 60);
+        self::assertSame(1510, $this->fetch('/_api/headless_pages/1502', 'MISS')['shortcut']['uid']);
+    }
+
+    #[Test]
+    public function aShortcutPageExpiresWhenThePageOfALinkInTheChainStarts(): void
+    {
+        if ((new Typo3Version())->getMajorVersion() < 14) {
+            self::markTestSkipped('TYPO3 13 does not follow link pages from shortcuts.');
+        }
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_shortcuts.csv');
+        $this->update('pages', 1510, ['starttime' => self::AT]);
+        // A shortcut to link page 1516, and one to its first subpage, link page 1522; both link to 1510.
+        $this->update('pages', 1501, ['shortcut' => 1516]);
+        $this->update('pages', 1516, ['doktype' => 3, 'link' => 't3://page?uid=1510']);
+        $this->update('pages', 1522, ['doktype' => 3, 'link' => 't3://page?uid=1510']);
+
+        self::assertNull($this->warm('/_api/headless_pages/1501')['shortcut']);
+        self::assertSame(1523, $this->warm('/_api/headless_pages/1502')['shortcut']['uid']);
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertSame(1510, $this->fetch('/_api/headless_pages/1501', 'MISS')['shortcut']['uid']);
         self::assertSame(1510, $this->fetch('/_api/headless_pages/1502', 'MISS')['shortcut']['uid']);
     }
 
