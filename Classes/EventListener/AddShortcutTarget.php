@@ -147,7 +147,8 @@ final readonly class AddShortcutTarget
                     break;
                 default:
                     $this->cacheDependencies->expireWithPages([], [$base]);
-                    array_push($pending, ...array_values($this->pageRepository->getMenu($base, '*', 'sorting', 'AND pages.doktype IN (' . implode(',', $hops) . ')', false)));
+                    // Translations may have another doktype: the loop checks the overlaid subpages.
+                    array_push($pending, ...array_values($this->pageRepository->getMenu($base, '*', 'sorting', '', false)));
             }
         }
     }
