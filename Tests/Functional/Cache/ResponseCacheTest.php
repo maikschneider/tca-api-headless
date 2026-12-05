@@ -70,4 +70,20 @@ final class ResponseCacheTest extends AbstractCacheTestCase
         self::assertSame($threeLevels, $this->fetch('/_api/headless_navigation/70?depth=3', 'HIT'));
         self::assertSame($defaultDepth, $this->fetch('/_api/headless_navigation/70', 'HIT'));
     }
+
+    #[Test]
+    public function errorsAreNotCached(): void
+    {
+        $this->warm('/_api/headless_pages/4');
+
+        foreach (['/_api/headless_pages/99999' => 404, '/_api/headless_navigation/1?depth=0' => 400, '/_api/headless_pages' => 400] as $path => $status) {
+            foreach ([1, 2] as $request) {
+                $response = $this->request('http://localhost' . $path);
+                self::assertSame($status, $response->getStatusCode(), $path);
+                self::assertSame('', $response->getHeaderLine('X-TCA-API-Cache'), $path);
+            }
+        }
+
+        self::assertSame(1, $this->getConnectionPool()->getConnectionForTable('cache_tca_api')->count('*', 'cache_tca_api', []));
+    }
 }
