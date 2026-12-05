@@ -4,6 +4,48 @@
  */
 
 export interface paths {
+    "/_api/headless_forms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit or resume an interaction
+         * @description Submits the values of the current page, or reads the current state of an interaction after a lost response. A retry with the same requestId gets the stored result; nothing runs twice. There is no exactly-once guarantee for effects outside TYPO3.
+         */
+        post: operations["createHeadless_forms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/_api/headless_forms/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Begin an interaction with a form
+         * @description Every call begins a new interaction with the form content element: its first page, values and handle.
+         */
+        get: operations["showHeadless_forms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/_api/headless_navigation/{uid}": {
         parameters: {
             query?: never;
@@ -519,6 +561,205 @@ export interface components {
             url: string;
             doktype: number;
         };
+        HeadlessFormsTextElement: {
+            id: string;
+            /** @constant */
+            type: "Text";
+            label: string;
+            description: string | null;
+            required: boolean;
+            placeholder: string | null;
+            minLength: number | null;
+            maxLength: number | null;
+        };
+        HeadlessFormsEmailElement: {
+            id: string;
+            /** @constant */
+            type: "Email";
+            label: string;
+            description: string | null;
+            required: boolean;
+            placeholder: string | null;
+            minLength: number | null;
+            maxLength: number | null;
+        };
+        HeadlessFormsTextareaElement: {
+            id: string;
+            /** @constant */
+            type: "Textarea";
+            label: string;
+            description: string | null;
+            required: boolean;
+            placeholder: string | null;
+            minLength: number | null;
+            maxLength: number | null;
+        };
+        HeadlessFormsSingleSelectElement: {
+            id: string;
+            /** @constant */
+            type: "SingleSelect";
+            label: string;
+            description: string | null;
+            required: boolean;
+            prompt: string | null;
+            options: components["schemas"]["HeadlessFormsOption"][];
+        };
+        HeadlessFormsFieldsetElement: {
+            id: string;
+            /** @constant */
+            type: "Fieldset";
+            label: string;
+            description: string | null;
+            children: components["schemas"]["HeadlessFormsElement"][];
+        };
+        HeadlessFormsGridRowElement: {
+            id: string;
+            /** @constant */
+            type: "GridRow";
+            label: string;
+            description: string | null;
+            children: components["schemas"]["HeadlessFormsElement"][];
+        };
+        HeadlessFormsGridColumnElement: {
+            id: string;
+            /** @constant */
+            type: "GridColumn";
+            label: string;
+            description: string | null;
+            children: components["schemas"]["HeadlessFormsElement"][];
+        };
+        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"];
+        HeadlessFormsOption: {
+            value: string;
+            label: string;
+        };
+        HeadlessFormsFieldError: {
+            /** @description Identifiers from the form to the field. */
+            path: string[];
+            /** @description Code of the validator error. */
+            code: string;
+            message: string;
+        };
+        HeadlessFormsDefinition: {
+            id: string;
+            label: string;
+            step: {
+                id: string;
+                position: number;
+                label: string;
+            };
+            elements: components["schemas"]["HeadlessFormsElement"][];
+            /** @description Name of a field to send empty and never show. It can change with every revision. */
+            honeypot: string | null;
+        };
+        HeadlessFormsInteraction: {
+            /** @constant */
+            protocolVersion: 1;
+            /** @constant */
+            status: "active";
+            /** @description Opaque handle of the interaction. */
+            state: string;
+            revision: number;
+            /** Format: date-time */
+            expiresAt: string;
+            definition: components["schemas"]["HeadlessFormsDefinition"];
+            values: {
+                [key: string]: string | null;
+            };
+            fieldErrors: components["schemas"]["HeadlessFormsFieldError"][];
+            formErrors: components["schemas"]["HeadlessFormsFieldError"][];
+            actions: {
+                /** @constant */
+                action: "submit";
+                label: string;
+            }[];
+        };
+        HeadlessFormsCompleted: {
+            /** @constant */
+            protocolVersion: 1;
+            /** @constant */
+            status: "completed";
+            /** @description Opaque handle of the interaction. */
+            state: string;
+            requestId: string;
+            completion: {
+                message: {
+                    /** @constant */
+                    format: "plain";
+                    text: string;
+                } | null;
+                navigation: {
+                    /** Format: uri */
+                    url: string;
+                    /** @constant */
+                    mode: "replace";
+                } | null;
+            };
+        };
+        HeadlessFormsFailed: {
+            /** @constant */
+            protocolVersion: 1;
+            /** @constant */
+            status: "failed";
+            /** @description Opaque handle of the interaction. */
+            state: string;
+            requestId: string;
+            /** @enum {string} */
+            code: "finisher_cancelled" | "finisher_exception" | "finisher_error" | "navigation_rejected" | "unobserved_finisher" | "internal_error" | "processing_orphaned";
+            /**
+             * @description Whether finishers with effects (database, mail) ran before the failure.
+             * @enum {string}
+             */
+            outcome: "none" | "partial" | "unknown";
+            /** @constant */
+            retryAllowed: false;
+        };
+        HeadlessFormsProcessing: {
+            /** @constant */
+            protocolVersion: 1;
+            /** @constant */
+            status: "processing";
+            /** @description Opaque handle of the interaction. */
+            state: string;
+            revision: number;
+            requestId: string;
+            pollAfterSeconds: number;
+            /** Format: date-time */
+            processingDeadline: string;
+        };
+        HeadlessFormsError: {
+            /** @constant */
+            protocolVersion: 1;
+            /** @constant */
+            status: "error";
+            /** @enum {string} */
+            code: "invalid_json" | "invalid_request" | "invalid_state" | "unknown_values" | "origin_not_allowed" | "form_not_found" | "request_id_conflict" | "revision_conflict" | "interaction_terminal" | "definition_changed" | "interaction_expired" | "request_too_large" | "unsupported_media_type" | "too_many_attempts" | "unsupported_form_configuration";
+        };
+        HeadlessFormsSubmission: {
+            /** @constant */
+            protocolVersion: 1;
+            /** @description uid of the form content element. */
+            form: number;
+            /** @description Opaque handle of the interaction. */
+            state: string;
+            expectedRevision: number;
+            /** @constant */
+            action: "submit";
+            /** @description New for every attempt, the same for its retries. */
+            requestId: string;
+            values: {
+                [key: string]: string;
+            };
+        };
+        HeadlessFormsResume: {
+            /** @constant */
+            protocolVersion: 1;
+            form: number;
+            /** @description Opaque handle of the interaction. */
+            state: string;
+            /** @constant */
+            intent: "resume";
+        };
         HeadlessPagesLanguage: {
             languageId: number;
             /** @description Locale of the site language, e.g. "de-DE". */
@@ -590,7 +831,7 @@ export interface components {
         HeadlessContentFallbackRead: {
             uid: number;
             /** @enum {string} */
-            CType: "div" | "menu_pages";
+            CType: "div" | "menu_pages" | "form_formframework";
             header: string;
         };
         HeadlessPagesShortcut: {
@@ -637,6 +878,24 @@ export type HeadlessHtml = components['schemas']['HeadlessHtml'];
 export type HeadlessBulletList = components['schemas']['HeadlessBulletList'];
 export type HeadlessTable = components['schemas']['HeadlessTable'];
 export type HeadlessPagesBreadcrumb = components['schemas']['HeadlessPagesBreadcrumb'];
+export type HeadlessFormsTextElement = components['schemas']['HeadlessFormsTextElement'];
+export type HeadlessFormsEmailElement = components['schemas']['HeadlessFormsEmailElement'];
+export type HeadlessFormsTextareaElement = components['schemas']['HeadlessFormsTextareaElement'];
+export type HeadlessFormsSingleSelectElement = components['schemas']['HeadlessFormsSingleSelectElement'];
+export type HeadlessFormsFieldsetElement = components['schemas']['HeadlessFormsFieldsetElement'];
+export type HeadlessFormsGridRowElement = components['schemas']['HeadlessFormsGridRowElement'];
+export type HeadlessFormsGridColumnElement = components['schemas']['HeadlessFormsGridColumnElement'];
+export type HeadlessFormsElement = components['schemas']['HeadlessFormsElement'];
+export type HeadlessFormsOption = components['schemas']['HeadlessFormsOption'];
+export type HeadlessFormsFieldError = components['schemas']['HeadlessFormsFieldError'];
+export type HeadlessFormsDefinition = components['schemas']['HeadlessFormsDefinition'];
+export type HeadlessFormsInteraction = components['schemas']['HeadlessFormsInteraction'];
+export type HeadlessFormsCompleted = components['schemas']['HeadlessFormsCompleted'];
+export type HeadlessFormsFailed = components['schemas']['HeadlessFormsFailed'];
+export type HeadlessFormsProcessing = components['schemas']['HeadlessFormsProcessing'];
+export type HeadlessFormsError = components['schemas']['HeadlessFormsError'];
+export type HeadlessFormsSubmission = components['schemas']['HeadlessFormsSubmission'];
+export type HeadlessFormsResume = components['schemas']['HeadlessFormsResume'];
 export type HeadlessPagesLanguage = components['schemas']['HeadlessPagesLanguage'];
 export type HeadlessLink = components['schemas']['HeadlessLink'];
 export type HeadlessPagesMeta = components['schemas']['HeadlessPagesMeta'];
@@ -646,6 +905,198 @@ export type HeadlessContentFallbackRead = components['schemas']['HeadlessContent
 export type HeadlessPagesShortcut = components['schemas']['HeadlessPagesShortcut'];
 export type $defs = Record<string, never>;
 export interface operations {
+    createHeadless_forms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeadlessFormsSubmission"] | components["schemas"]["HeadlessFormsResume"];
+            };
+        };
+        responses: {
+            /** @description The finishers ran, or a resume of an interaction at its first page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsCompleted"] | components["schemas"]["HeadlessFormsInteraction"];
+                };
+            };
+            /** @description Another request is processing the interaction */
+            202: {
+                headers: {
+                    /** @description Seconds to wait before resuming */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsProcessing"];
+                };
+            };
+            /** @description Malformed request, values of unknown fields or a state of another form or language */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsError"];
+                };
+            };
+            /** @description The origin is not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsError"];
+                };
+            };
+            /** @description The form is not available */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsError"];
+                };
+            };
+            /** @description Outdated revision, a reused requestId, a finished interaction or a changed form */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsError"];
+                };
+            };
+            /** @description The interaction expired */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsError"];
+                };
+            };
+            /** @description The request is too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsError"];
+                };
+            };
+            /** @description The request is not JSON */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsError"];
+                };
+            };
+            /** @description Invalid values: the next revision with field errors */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsInteraction"];
+                };
+            };
+            /** @description The interaction accepts no further attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsError"];
+                };
+            };
+            /** @description A finisher failed */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsFailed"];
+                };
+            };
+            /** @description The form uses elements, finishers or steps the API does not support */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsError"];
+                };
+            };
+        };
+    };
+    showHeadless_forms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new interaction */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsInteraction"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+            /** @description The form uses elements, finishers or steps the API does not support */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsError"];
+                };
+            };
+        };
+    };
     showHeadless_navigation: {
         parameters: {
             query?: {

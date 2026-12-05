@@ -1,0 +1,19 @@
+{
+	"name": "maikschneider/tca-api-headless-forms-fixture",
+	"description": "Functional test and demo fixture: forms of EXT:form and a probe finisher for the headless_forms resource",
+	"license": "GPL-2.0-or-later",
+	"type": "typo3-cms-extension",
+	"require": {
+		"maikschneider/tca-api-headless": "*",
+		"typo3/cms-form": "^13.4 || ^14.3"
+	},
+	"extra": {
+		"typo3/cms": {
+			"Package": {
+				"providesPackages": {}
+			},
+			"extension-key": "forms_fixture",
+			"version": "1.0.0"
+		}
+	}
+}

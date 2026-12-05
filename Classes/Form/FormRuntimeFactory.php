@@ -1,0 +1,304 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MaikSchneider\TcaApiHeadless\Form;
+
+use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiRedirectFinisher;
+use MaikSchneider\TcaApiHeadless\Form\Finisher\FinisherObservation;
+use MaikSchneider\TcaApiHeadless\Form\Finisher\ObservedFinisher;
+use MaikSchneider\TcaApiHeadless\Form\Renderer\InteractionRenderer;
+use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Configuration\FlexForm\FlexFormTools;
+use TYPO3\CMS\Core\Crypto\HashAlgo;
+use TYPO3\CMS\Core\Crypto\HashService;
+use TYPO3\CMS\Core\Information\Typo3Version;
+use TYPO3\CMS\Core\Service\FlexFormService;
+use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\Utility\ArrayUtility;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
+use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
+use TYPO3\CMS\Extbase\Mvc\Request;
+use TYPO3\CMS\Extbase\Validation\ValidatorResolver;
+use TYPO3\CMS\Form\Domain\Configuration\ArrayProcessing\ArrayProcessing;
+use TYPO3\CMS\Form\Domain\Configuration\ArrayProcessing\ArrayProcessor;
+use TYPO3\CMS\Form\Domain\Configuration\ConfigurationService;
+use TYPO3\CMS\Form\Domain\Configuration\FormDefinition\Converters\FinisherOptionsFlexFormOverridesConverter;
+use TYPO3\CMS\Form\Domain\Configuration\FormDefinition\Converters\FlexFormFinisherOverridesConverterDto;
+use TYPO3\CMS\Form\Domain\Factory\ArrayFormFactory;
+use TYPO3\CMS\Form\Domain\Finishers\RedirectFinisher;
+use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
+use TYPO3\CMS\Form\Domain\Runtime\FormState;
+use TYPO3\CMS\Form\Mvc\Configuration\ConfigurationManagerInterface as FormConfigurationManagerInterface;
+use TYPO3\CMS\Form\Mvc\Persistence\FormPersistenceManagerInterface;
+use TYPO3\CMS\Form\Mvc\Validation\EmptyValidator;
+use TYPO3\CMS\Form\Security\HashScope;
+use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
+
+/**
+ * Builds the FormRuntime of a form content element the way the form plugin
+ * does (definition, FlexForm finisher overrides, uncached content object),
+ * with three differences for the API:
+ *
+ * - the definition is checked against FormSupport before anything is bound,
+ * - every finisher runs wrapped in an ObservedFinisher, in its native order,
+ * - the definition renders with the InteractionRenderer.
+ *
+ * TYPO3 13 keeps the names of honeypot fields in the frontend session, which
+ * API clients don't have: there the native honeypot is replaced by one whose
+ * name the interaction store keeps. TYPO3 14 keeps it in the form state.
+ */
+final readonly class FormRuntimeFactory
+{
+    public function __construct(
+        private PageTypoScript $pageTypoScript,
+        private ConfigurationManagerInterface $extbaseConfigurationManager,
+        private FormPersistenceManagerInterface $formPersistenceManager,
+        private FormSupport $formSupport,
+        private HashService $hashService,
+    ) {
+    }
+
+    /**
+     * The form of a content element, bound to a request without submission
+     * (the first page) or with one.
+     *
+     * @param array<string, mixed> $contentElement the overlaid tt_content row
+     * @param array{formState: string, values: array<string, string>}|null $submission
+     * @throws UnsupportedFormConfiguration before anything is bound
+     */
+    public function create(array $contentElement, ServerRequestInterface $request, string $honeypot, ?array $submission, FinisherObservation $observation): BoundForm
+    {
+        $frontendRequest = $this->frontendRequest($contentElement, $request);
+        // The server's arguments win over values of the same name.
+        $arguments = $submission === null ? [] : ['__state' => $submission['formState'], '__currentPage' => 1] + $submission['values'];
+        $parameters = (new ExtbaseRequestParameters())
+            ->setPluginName('Formframework')
+            ->setControllerExtensionName('Form')
+            ->setControllerName('FormFrontend')
+            ->setControllerActionName('perform')
+            ->setArguments($arguments);
+
+        return $this->withRequest($frontendRequest, function () use ($contentElement, $frontendRequest, $honeypot, $parameters, $observation): BoundForm {
+            $definition = $this->definition($contentElement, $frontendRequest);
+            $prototype = GeneralUtility::makeInstance(ConfigurationService::class)->getPrototypeConfiguration((string)($definition['prototypeName'] ?? 'standard'));
+            $this->formSupport->assertSupported($definition, $prototype);
+
+            $form = GeneralUtility::makeInstance(ArrayFormFactory::class)->build($definition, null, $frontendRequest);
+            $form->setRendererClassName(InteractionRenderer::class);
+            $finishers = $form->getFinishers();
+            $identifiers = array_column(FormSupport::finishers($definition, $prototype), 'identifier');
+            $form->setOptions(['finishers' => []], true);
+            foreach ($finishers as $index => $finisher) {
+                if ($finisher instanceof RedirectFinisher && (new Typo3Version())->getMajorVersion() < 14) {
+                    $finisher = ApiRedirectFinisher::of($finisher);
+                }
+                $form->addFinisher(new ObservedFinisher($finisher, (string)$identifiers[$index], $observation));
+            }
+            if ((new Typo3Version())->getMajorVersion() < 14) {
+                $emptyValidator = GeneralUtility::makeInstance(ValidatorResolver::class)->createValidator(EmptyValidator::class, [], $frontendRequest);
+                if ($emptyValidator === null) {
+                    throw new \LogicException('The honeypot validator could not be created.', 1796050009);
+                }
+                $form->setRenderingOption('honeypot', ['enable' => false]);
+                $form->getPageByIndex(0)->createElement($honeypot, 'Honeypot')->addValidator($emptyValidator);
+            }
+
+            return new BoundForm(
+                $form->bind(new Request($frontendRequest->withAttribute('extbase', $parameters))),
+                // What the finishers run with: the definition and the prototype it inherits from.
+                hash('sha256', serialize([$definition, $prototype])),
+                self::fields($definition['renderables'] ?? []),
+            );
+        });
+    }
+
+    /**
+     * @param array<array-key, mixed> $renderables
+     * @return list<string>
+     */
+    private static function fields(array $renderables): array
+    {
+        $fields = [];
+        foreach ($renderables as $renderable) {
+            if (!\is_array($renderable)) {
+                continue;
+            }
+            if (\in_array($renderable['type'] ?? null, FormSupport::FIELDS, true)) {
+                $fields[] = (string)$renderable['identifier'];
+            }
+            $fields = [...$fields, ...self::fields((array)($renderable['renderables'] ?? []))];
+        }
+
+        return $fields;
+    }
+
+    /**
+     * The native render(): the JSON of the current page, or the finishers
+     * after the last page.
+     */
+    public function render(FormRuntime $runtime): string
+    {
+        return $this->withRequest($runtime->getRequest(), static fn (): string => (string)$runtime->render());
+    }
+
+    /**
+     * The form state as the native form submits it in its hidden field.
+     */
+    public function signState(FormState $state): string
+    {
+        $serialized = base64_encode(serialize($state));
+        if ((new Typo3Version())->getMajorVersion() >= 14) {
+            // @phpstan-ignore class.notFound, arguments.count (TYPO3 14 signs the form state with SHA3-256)
+            return $this->hashService->appendHmac($serialized, HashScope::FormState->prefix(), HashAlgo::SHA3_256);
+        }
+
+        return $this->hashService->appendHmac($serialized, HashScope::FormState->prefix());
+    }
+
+    /**
+     * Like FormFrontendController::renderAction() of both TYPO3 versions.
+     *
+     * @param array<string, mixed> $contentElement
+     * @return array<string, mixed>
+     */
+    private function definition(array $contentElement, ServerRequestInterface $request): array
+    {
+        $flexForm = self::flexFormArray((string)($contentElement['pi_flexform'] ?? ''));
+        $settings = (array)($flexForm['settings'] ?? []);
+        $persistenceIdentifier = (string)($settings['persistenceIdentifier'] ?? '');
+        if ($persistenceIdentifier === '') {
+            throw new UnsupportedFormConfiguration('The content element selects no form.', 1796050008);
+        }
+
+        $typoScriptSettings = $this->extbaseConfigurationManager->getConfiguration(ConfigurationManagerInterface::CONFIGURATION_TYPE_SETTINGS, 'form');
+        if ((new Typo3Version())->getMajorVersion() >= 14) {
+            // @phpstan-ignore argument.type (the signature of TYPO3 14: load($identifier, $typoScriptSettings, $request))
+            $definition = $this->formPersistenceManager->load($persistenceIdentifier, $typoScriptSettings, $request);
+        } else {
+            $formSettings = GeneralUtility::makeInstance(FormConfigurationManagerInterface::class)->getYamlConfiguration($typoScriptSettings, true);
+            // @phpstan-ignore argument.type (the signature of TYPO3 13: load($identifier, $formSettings, $typoScriptSettings))
+            $definition = $this->formPersistenceManager->load($persistenceIdentifier, $formSettings, $typoScriptSettings);
+        }
+        $definition['persistenceIdentifier'] = $persistenceIdentifier;
+        if ((bool)($settings['overrideFinishers'] ?? false)) {
+            $definition = $this->overrideFinishers($definition, (string)$contentElement['pi_flexform']);
+        }
+        $definition = ArrayUtility::setValueByPath($definition, 'renderingOptions._originalIdentifier', $definition['identifier'], '.');
+        $definition['identifier'] .= '-' . (int)$contentElement['uid'];
+
+        return $definition;
+    }
+
+    /**
+     * The finisher options an editor overrides in the content element, like
+     * FormFrontendController::overrideByFlexFormSettings().
+     *
+     * @param array<string, mixed> $definition
+     * @return array<string, mixed>
+     */
+    private function overrideFinishers(array $definition, string $flexFormXml): array
+    {
+        $flexForm = GeneralUtility::xml2array($flexFormXml);
+        if (!\is_array($flexForm) || !isset($definition['finishers'])) {
+            return $definition;
+        }
+        $prototypeName = (string)($definition['prototypeName'] ?? 'standard');
+        $prototype = GeneralUtility::makeInstance(ConfigurationService::class)->getPrototypeConfiguration($prototypeName);
+        foreach ($definition['finishers'] as $index => $finisher) {
+            $identifier = (string)$finisher['identifier'];
+            $sheetIdentifier = md5($definition['persistenceIdentifier'] . $prototypeName . $definition['identifier'] . $identifier);
+            $sheetSettings = $this->sheetSettings($flexForm, $sheetIdentifier);
+            if (!isset($sheetSettings['finishers'][$identifier])) {
+                continue;
+            }
+            $prototypeFinisher = $prototype['finishersDefinition'][$identifier] ?? [];
+            $converterDto = GeneralUtility::makeInstance(FlexFormFinisherOverridesConverterDto::class, $prototypeFinisher, $finisher, $identifier, $sheetSettings);
+            GeneralUtility::makeInstance(ArrayProcessor::class, $prototypeFinisher['FormEngine']['elements'] ?? [])->forEach(
+                GeneralUtility::makeInstance(
+                    ArrayProcessing::class,
+                    'modifyFinisherOptionsFromFlexFormOverrides',
+                    '^(.*)(?:\.config\.type|\.section)$',
+                    GeneralUtility::makeInstance(FinisherOptionsFlexFormOverridesConverter::class, $converterDto),
+                ),
+            );
+            $definition['finishers'][$index] = $converterDto->getFinisherDefinition();
+        }
+
+        return $definition;
+    }
+
+    /**
+     * @param array<string, mixed> $flexForm
+     * @return array<string, mixed>
+     */
+    private function sheetSettings(array $flexForm, string $sheetIdentifier): array
+    {
+        if (!isset($flexForm['data'][$sheetIdentifier])) {
+            return [];
+        }
+        $xml = GeneralUtility::makeInstance(FlexFormTools::class)->flexArray2Xml(['data' => [$sheetIdentifier => $flexForm['data'][$sheetIdentifier]]]);
+
+        return (array)(self::flexFormArray($xml)['settings'] ?? []);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function flexFormArray(string $xml): array
+    {
+        if ((new Typo3Version())->getMajorVersion() >= 14) {
+            // @phpstan-ignore method.notFound (TYPO3 14 moved the conversion here)
+            return GeneralUtility::makeInstance(FlexFormTools::class)->convertFlexFormContentToArray($xml);
+        }
+
+        // TYPO3 13 converts FlexForm data with this service only.
+        return GeneralUtility::makeInstance(FlexFormService::class)->convertFlexFormContentToArray($xml);
+    }
+
+    /**
+     * The request of the form plugin rendering the content element uncached
+     * (EXT:form processes submissions of uncached plugins only), with the
+     * frontend TypoScript of its page.
+     *
+     * @param array<string, mixed> $contentElement
+     */
+    private function frontendRequest(array $contentElement, ServerRequestInterface $request): ServerRequestInterface
+    {
+        $site = $request->getAttribute('site');
+        if (!$site instanceof Site) {
+            throw new \LogicException('A form is rendered in a site only.', 1796050009);
+        }
+        $contentObject = GeneralUtility::makeInstance(ContentObjectRenderer::class);
+        $contentObject->setRequest($request);
+        $contentObject->start($contentElement, 'tt_content');
+        $contentObject->setUserObjectType(ContentObjectRenderer::OBJECTTYPE_USER_INT);
+
+        $frontendRequest = $request
+            ->withAttribute('currentContentObject', $contentObject)
+            ->withAttribute('frontend.typoscript', $this->pageTypoScript->of((int)$contentElement['pid'], $site, $request));
+        $contentObject->setRequest($frontendRequest);
+        $this->extbaseConfigurationManager->setRequest($frontendRequest);
+
+        return $frontendRequest;
+    }
+
+    /**
+     * EXT:form reads parts of its configuration from $GLOBALS['TYPO3_REQUEST'].
+     *
+     * @template T
+     * @param \Closure(): T $callback
+     * @return T
+     */
+    private function withRequest(ServerRequestInterface $request, \Closure $callback): mixed
+    {
+        $previous = $GLOBALS['TYPO3_REQUEST'] ?? null;
+        $GLOBALS['TYPO3_REQUEST'] = $request;
+        try {
+            return $callback();
+        } finally {
+            $GLOBALS['TYPO3_REQUEST'] = $previous;
+        }
+    }
+}

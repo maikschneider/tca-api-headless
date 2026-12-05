@@ -1,0 +1,24 @@
+type: Form
+identifier: probe-finisher-exception
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: EmailToReceiver
+    options:
+      subject: 'Probe from {name}'
+      senderAddress: noreply@example.com
+      attachUploads: false
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty

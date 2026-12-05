@@ -1,0 +1,13 @@
+name: tests/forms-fixture
+label: 'Forms fixture'
+priority: 200
+
+persistenceManager:
+  allowedExtensionPaths:
+    100: 'EXT:forms_fixture/Resources/Private/Forms/'
+
+prototypes:
+  standard:
+    finishersDefinition:
+      Probe:
+        implementationClassName: MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ProbeFinisher

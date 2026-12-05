@@ -1,0 +1,5 @@
+tca_api:
+  apiPrefix: '/api/'
+tca_api_headless:
+  forms:
+    enabled: true

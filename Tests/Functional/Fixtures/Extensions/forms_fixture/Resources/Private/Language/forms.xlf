@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+	<file source-language="en" datatype="plaintext" original="EXT:forms_fixture/Resources/Private/Language/forms.xlf" date="2026-11-30T00:00:00Z" product-name="forms_fixture">
+		<header/>
+		<body>
+			<trans-unit id="contact.element.contact.properties.label">
+				<source>Contact</source>
+			</trans-unit>
+			<trans-unit id="contact.element.page-1.properties.label">
+				<source>Your request</source>
+			</trans-unit>
+			<trans-unit id="contact.element.name.properties.label">
+				<source>Your name</source>
+			</trans-unit>
+			<trans-unit id="contact.element.name.properties.placeholder">
+				<source>Jane Doe</source>
+			</trans-unit>
+			<trans-unit id="contact.element.topic.properties.prompt">
+				<source>Please choose</source>
+			</trans-unit>
+			<trans-unit id="contact.element.topic.properties.options.support">
+				<source>Support</source>
+			</trans-unit>
+			<trans-unit id="contact.element.contact.renderingOptions.submitButtonLabel">
+				<source>Send</source>
+			</trans-unit>
+			<trans-unit id="marker.element.greeting.properties.defaultValue">
+				<source>Hello</source>
+			</trans-unit>
+		</body>
+	</file>
+</xliff>

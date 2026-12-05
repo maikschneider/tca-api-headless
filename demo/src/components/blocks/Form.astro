@@ -1,0 +1,31 @@
+---
+import type { HeadlessContentFallbackRead } from '../../api/schema';
+import { typo3PublicOrigin } from '../../lib/api';
+
+export type Props = { content: HeadlessContentFallbackRead };
+
+// A form of EXT:form: the page only carries its uid, the browser begins the
+// interaction (src/lib/form.ts), so a cached page never holds one.
+const { content } = Astro.props;
+---
+
+<section class="block form" data-ctype={content.CType}>
+  {content.header && <h2>{content.header}</h2>}
+  <tca-form data-api={typo3PublicOrigin} data-uid={content.uid}></tca-form>
+</section>
+
+<script>
+  import '../../lib/form';
+</script>
+
+<style is:global>
+  tca-form .field { margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.25rem; max-width: 32rem; }
+  tca-form input, tca-form textarea, tca-form select { font: inherit; padding: 0.4rem; border: 1px solid #9ca3af; border-radius: 4px; }
+  tca-form [aria-invalid='true'] { border-color: #b91c1c; outline-color: #b91c1c; }
+  tca-form .error { color: #b91c1c; margin: 0; }
+  tca-form .description { color: #6b7280; margin: 0; font-size: 0.875rem; }
+  tca-form .notice, tca-form .failed { color: #92400e; background: #fef3c7; padding: 0.5rem; }
+  tca-form .completed { color: #065f46; background: #d1fae5; padding: 0.5rem; }
+  tca-form fieldset { border: 1px solid #e5e7eb; margin: 0 0 1rem; max-width: 32rem; }
+  tca-form button { font: inherit; padding: 0.5rem 1rem; }
+</style>

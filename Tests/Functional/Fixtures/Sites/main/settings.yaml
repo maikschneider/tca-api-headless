@@ -2,5 +2,13 @@ tca_api_headless:
   fallbackCTypes:
     - div
     - menu_pages
+    - form_formframework
   navigation:
     maxDepth: 3
+  forms:
+    enabled: true
+    allowedOrigins:
+      - 'http://localhost:4321'
+tca_api:
+  corsEnabled: true
+  corsOrigin: 'http://localhost:4321'

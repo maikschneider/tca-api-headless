@@ -67,6 +67,22 @@
 				<source>Store page, path lookup and navigation responses in the TCA API response cache. Entries are flushed when their records change and expire when a record starts or ends.</source>
 				<target>Seiten-, Pfad- und Navigationsantworten im Antwort-Cache von TCA API speichern. Einträge werden geleert, wenn sich ihre Datensätze ändern, und laufen ab, wenn ein Datensatz beginnt oder endet.</target>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.forms.enabled" resname="settings.tca_api_headless.forms.enabled">
+				<source>Enable forms</source>
+				<target>Formulare aktivieren</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.forms.enabled" resname="settings.description.tca_api_headless.forms.enabled">
+				<source>Serve the headless_forms resource on this site: form content elements of EXT:form as definitions and their submissions.</source>
+				<target>Die Ressource headless_forms auf dieser Site ausliefern: Formular-Inhaltselemente von EXT:form als Definitionen und ihre Absendungen.</target>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.forms.allowedOrigins" resname="settings.tca_api_headless.forms.allowedOrigins">
+				<source>Allowed origins of form submissions</source>
+				<target>Erlaubte Origins für Formular-Absendungen</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.forms.allowedOrigins" resname="settings.description.tca_api_headless.forms.allowedOrigins">
+				<source>Browser origins besides the site's own that may submit forms, e.g. https://www.example.org. Submissions from other origins are rejected.</source>
+				<target>Browser-Origins neben dem der Site, die Formulare absenden dürfen, z. B. https://www.example.org. Absendungen anderer Origins werden abgelehnt.</target>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

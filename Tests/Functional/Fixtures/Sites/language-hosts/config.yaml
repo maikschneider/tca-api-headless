@@ -1,0 +1,22 @@
+base: 'http://hosts.localhost/'
+dependencies:
+  - maikschneider/tca-api-headless
+  - typo3/form
+languages:
+  -
+    title: English
+    enabled: true
+    locale: en_US
+    base: /
+    fallbackType: strict
+    fallbacks: ''
+    languageId: 0
+  -
+    title: German
+    enabled: true
+    locale: de_DE
+    base: 'http://hosts.example.de/'
+    fallbackType: strict
+    fallbacks: ''
+    languageId: 1
+rootPageId: 1650

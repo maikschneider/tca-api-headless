@@ -1,6 +1,7 @@
 base: 'http://localhost/'
 dependencies:
   - maikschneider/tca-api-headless
+  - typo3/form
 languages:
   -
     title: English

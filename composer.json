@@ -1,6 +1,6 @@
 {
 	"name": "maikschneider/tca-api-headless",
-	"description": "Headless page delivery on top of TCA API: composed pages, typed content elements, navigation and SEO meta as JSON, described by OpenAPI.",
+	"description": "Headless page delivery on top of TCA API: composed pages, typed content elements, navigation, SEO meta and forms as JSON, described by OpenAPI.",
 	"license": "GPL-2.0-or-later",
 	"type": "typo3-cms-extension",
 	"keywords": [
@@ -37,6 +37,7 @@
 		"ergebnis/composer-normalize": "^2.45",
 		"friendsofphp/php-cs-fixer": "^3.64",
 		"maikschneider/tca-api": "dev-main as 2.4.0",
+		"maikschneider/tca-api-headless-forms-fixture": "@dev",
 		"move-elevator/composer-translation-validator": "^1.3",
 		"phpstan/extension-installer": "^1.3",
 		"phpunit/phpunit": "^11.5 || ^12.5",
@@ -45,17 +46,23 @@
 		"ssch/typo3-rector": "^3.0",
 		"symfony/translation": "^7.2",
 		"symfony/yaml": "^7.2",
+		"typo3/cms-form": "^13.4 || ^14.3",
 		"typo3/cms-install": "^13.4 || ^14.3",
 		"typo3/cms-redirects": "^13.4 || ^14.3",
 		"typo3/testing-framework": "^9.5"
 	},
 	"suggest": {
+		"typo3/cms-form": "Serves forms of EXT:form through the API.",
 		"typo3/cms-redirects": "Answers the path lookup with the redirect EXT:redirects would send."
 	},
 	"repositories": [
 		{
 			"type": "vcs",
 			"url": "https://github.com/maikschneider/tca-api"
+		},
+		{
+			"type": "path",
+			"url": "Tests/Functional/Fixtures/Extensions/forms_fixture"
 		}
 	],
 	"autoload": {

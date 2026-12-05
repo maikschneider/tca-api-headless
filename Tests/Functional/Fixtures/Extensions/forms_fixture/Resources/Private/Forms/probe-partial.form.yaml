@@ -1,0 +1,35 @@
+type: Form
+identifier: probe-partial
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: SaveToDatabase
+    options:
+      table: tx_formsfixture_submission
+      mode: insert
+      databaseColumnMappings:
+        pid:
+          value: 1
+      elements:
+        name:
+          mapOnDatabaseColumn: name
+  -
+    identifier: EmailToReceiver
+    options:
+      subject: 'Probe from {name}'
+      senderAddress: noreply@example.com
+      attachUploads: false
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty

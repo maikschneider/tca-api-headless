@@ -19,7 +19,7 @@ final class FrontendBaseTest extends AbstractApiTestCase
 {
     private const FRONTEND_BASE = 'https://www.example.org/app/';
 
-    protected array $coreExtensionsToLoad = ['seo', 'redirects'];
+    protected array $coreExtensionsToLoad = ['seo', 'redirects', 'form'];
 
     protected array $testExtensionsToLoad = [
         'maikschneider/tca-api',

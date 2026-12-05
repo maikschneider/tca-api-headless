@@ -1,0 +1,201 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MaikSchneider\TcaApiHeadless\EventListener;
+
+use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
+use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
+use MaikSchneider\TcaApiHeadless\Form\FormSupport;
+use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessFormHandler;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
+
+/**
+ * Replaces the generic record schemas of the forms resource with the
+ * interaction protocol: closed unions of the elements and of the responses,
+ * each with a constant type or status.
+ */
+#[AsEventListener('tca-api-headless/describe-forms')]
+final class DescribeForms
+{
+    public const ERROR_CODES = [
+        'invalid_json', 'invalid_request', 'invalid_state', 'unknown_values', 'origin_not_allowed', 'form_not_found',
+        'request_id_conflict', 'revision_conflict', 'interaction_terminal', 'definition_changed', 'interaction_expired',
+        'request_too_large', 'unsupported_media_type', 'too_many_attempts', 'unsupported_form_configuration',
+    ];
+
+    public const FAILURE_CODES = ['finisher_cancelled', 'finisher_exception', 'finisher_error', 'navigation_rejected', 'unobserved_finisher', 'internal_error', 'processing_orphaned'];
+
+    private const CONTAINERS = ['Fieldset', 'GridRow', 'GridColumn'];
+
+    public function __invoke(ModifyOpenApiDocumentEvent $event): void
+    {
+        $resources = $event->getResources();
+        $forms = $resources[HeadlessFormHandler::RESOURCE] ?? null;
+        $document = $event->getDocument();
+        $showPath = $event->getContext()->prefix . '/' . HeadlessFormHandler::RESOURCE . '/{uid}';
+        $createPath = $event->getContext()->prefix . '/' . HeadlessFormHandler::RESOURCE;
+        if ($forms === null || !isset($document['paths'][$showPath]['get'], $document['paths'][$createPath]['post'])) {
+            return;
+        }
+        $prefix = (new OpenApiSchemaNames($resources))->of($forms);
+        $ref = static fn (string $name): array => ['$ref' => '#/components/schemas/' . $prefix . $name];
+        $schemas = $this->schemas($ref);
+        foreach (['Read', 'Write', 'Collection'] as $generic) {
+            unset($document['components']['schemas'][$prefix . $generic]);
+        }
+        foreach ($schemas as $name => $schema) {
+            $document['components']['schemas'][$prefix . $name] = $schema;
+        }
+
+        $json = static fn (array $schema, string $description): array => ['description' => $description, 'content' => ['application/json' => ['schema' => $schema]]];
+        $show = &$document['paths'][$showPath]['get'];
+        unset($show['parameters']);
+        $show['summary'] = 'Begin an interaction with a form';
+        $show['description'] = 'Every call begins a new interaction with the form content element: its first page, values and handle.';
+        $show['responses']['200'] = $json($ref('Interaction'), 'The new interaction');
+        $show['responses']['501'] = $json($ref('Error'), 'The form uses elements, finishers or steps the API does not support');
+        unset($show);
+
+        $create = &$document['paths'][$createPath]['post'];
+        $create['summary'] = 'Submit or resume an interaction';
+        $create['description'] = 'Submits the values of the current page, or reads the current state of an interaction after a lost response. A retry with the same requestId gets the stored result; nothing runs twice. There is no exactly-once guarantee for effects outside TYPO3.';
+        $create['requestBody'] = ['required' => true, 'content' => ['application/json' => ['schema' => ['oneOf' => [$ref('Submission'), $ref('Resume')]]]]];
+        $error = static fn (string $description): array => $json($ref('Error'), $description);
+        $create['responses'] = [
+            '200' => $json(['oneOf' => [$ref('Completed'), $ref('Interaction')]], 'The finishers ran, or a resume of an interaction at its first page'),
+            '202' => [
+                'description' => 'Another request is processing the interaction',
+                'headers' => ['Retry-After' => ['description' => 'Seconds to wait before resuming', 'schema' => ['type' => 'integer']]],
+                'content' => ['application/json' => ['schema' => $ref('Processing')]],
+            ],
+            '400' => $error('Malformed request, values of unknown fields or a state of another form or language'),
+            '403' => $error('The origin is not allowed'),
+            '404' => $error('The form is not available'),
+            '409' => $error('Outdated revision, a reused requestId, a finished interaction or a changed form'),
+            '410' => $error('The interaction expired'),
+            '413' => $error('The request is too large'),
+            '415' => $error('The request is not JSON'),
+            '422' => $json($ref('Interaction'), 'Invalid values: the next revision with field errors'),
+            '429' => $error('The interaction accepts no further attempts'),
+            '500' => $json($ref('Failed'), 'A finisher failed'),
+            '501' => $error('The form uses elements, finishers or steps the API does not support'),
+        ];
+        unset($create);
+
+        $event->setDocument($document);
+    }
+
+    /**
+     * @param \Closure(string): array<string, string> $ref
+     * @return array<string, array<string, mixed>>
+     */
+    private function schemas(\Closure $ref): array
+    {
+        $object = static fn (array $properties): array => [
+            'type' => 'object',
+            'properties' => $properties,
+            'required' => array_keys($properties),
+            'additionalProperties' => false,
+        ];
+        $nullable = static fn (string $type): array => ['type' => [$type, 'null']];
+        $state = ['type' => 'string', 'description' => 'Opaque handle of the interaction.'];
+        $protocol = ['const' => 1];
+        $base = static fn (string $type): array => [
+            'id' => ['type' => 'string'],
+            'type' => ['const' => $type],
+            'label' => ['type' => 'string'],
+            'description' => $nullable('string'),
+        ];
+
+        $schemas = [];
+        $elements = [];
+        foreach (FormSupport::FIELDS as $type) {
+            $schemas[$type . 'Element'] = $object($base($type) + ['required' => ['type' => 'boolean']] + ($type === 'SingleSelect'
+                ? ['prompt' => $nullable('string'), 'options' => ['type' => 'array', 'items' => $ref('Option')]]
+                : ['placeholder' => $nullable('string'), 'minLength' => $nullable('integer'), 'maxLength' => $nullable('integer')]));
+            $elements[] = $ref($type . 'Element');
+        }
+        foreach (self::CONTAINERS as $type) {
+            $schemas[$type . 'Element'] = $object($base($type) + ['children' => ['type' => 'array', 'items' => $ref('Element')]]);
+            $elements[] = $ref($type . 'Element');
+        }
+
+        return $schemas + [
+            'Element' => ['oneOf' => $elements],
+            'Option' => $object(['value' => ['type' => 'string'], 'label' => ['type' => 'string']]),
+            'FieldError' => $object([
+                'path' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Identifiers from the form to the field.'],
+                'code' => ['type' => 'string', 'description' => 'Code of the validator error.'],
+                'message' => ['type' => 'string'],
+            ]),
+            'Definition' => $object([
+                'id' => ['type' => 'string'],
+                'label' => ['type' => 'string'],
+                'step' => $object(['id' => ['type' => 'string'], 'position' => ['type' => 'integer'], 'label' => ['type' => 'string']]),
+                'elements' => ['type' => 'array', 'items' => $ref('Element')],
+                'honeypot' => ['type' => ['string', 'null'], 'description' => 'Name of a field to send empty and never show. It can change with every revision.'],
+            ]),
+            'Interaction' => $object([
+                'protocolVersion' => $protocol,
+                'status' => ['const' => 'active'],
+                'state' => $state,
+                'revision' => ['type' => 'integer'],
+                'expiresAt' => ['type' => 'string', 'format' => 'date-time'],
+                'definition' => $ref('Definition'),
+                'values' => ['type' => 'object', 'additionalProperties' => $nullable('string')],
+                'fieldErrors' => ['type' => 'array', 'items' => $ref('FieldError')],
+                'formErrors' => ['type' => 'array', 'items' => $ref('FieldError')],
+                'actions' => ['type' => 'array', 'items' => $object(['action' => ['const' => 'submit'], 'label' => ['type' => 'string']])],
+            ]),
+            'Completed' => $object([
+                'protocolVersion' => $protocol,
+                'status' => ['const' => 'completed'],
+                'state' => $state,
+                'requestId' => ['type' => 'string'],
+                'completion' => $object([
+                    'message' => ['oneOf' => [$object(['format' => ['const' => 'plain'], 'text' => ['type' => 'string']]), ['type' => 'null']]],
+                    'navigation' => ['oneOf' => [$object(['url' => ['type' => 'string', 'format' => 'uri'], 'mode' => ['const' => 'replace']]), ['type' => 'null']]],
+                ]),
+            ]),
+            'Failed' => $object([
+                'protocolVersion' => $protocol,
+                'status' => ['const' => 'failed'],
+                'state' => $state,
+                'requestId' => ['type' => 'string'],
+                'code' => ['type' => 'string', 'enum' => self::FAILURE_CODES],
+                'outcome' => ['type' => 'string', 'enum' => ['none', 'partial', 'unknown'], 'description' => 'Whether finishers with effects (database, mail) ran before the failure.'],
+                'retryAllowed' => ['const' => false],
+            ]),
+            'Processing' => $object([
+                'protocolVersion' => $protocol,
+                'status' => ['const' => 'processing'],
+                'state' => $state,
+                'revision' => ['type' => 'integer'],
+                'requestId' => ['type' => 'string'],
+                'pollAfterSeconds' => ['type' => 'integer'],
+                'processingDeadline' => ['type' => 'string', 'format' => 'date-time'],
+            ]),
+            'Error' => $object([
+                'protocolVersion' => $protocol,
+                'status' => ['const' => 'error'],
+                'code' => ['type' => 'string', 'enum' => self::ERROR_CODES],
+            ]),
+            'Submission' => $object([
+                'protocolVersion' => $protocol,
+                'form' => ['type' => 'integer', 'description' => 'uid of the form content element.'],
+                'state' => $state,
+                'expectedRevision' => ['type' => 'integer'],
+                'action' => ['const' => 'submit'],
+                'requestId' => ['type' => 'string', 'pattern' => '^[A-Za-z0-9._:-]{8,128}$', 'description' => 'New for every attempt, the same for its retries.'],
+                'values' => ['type' => 'object', 'maxProperties' => 100, 'additionalProperties' => ['type' => 'string']],
+            ]),
+            'Resume' => $object([
+                'protocolVersion' => $protocol,
+                'form' => ['type' => 'integer'],
+                'state' => $state,
+                'intent' => ['const' => 'resume'],
+            ]),
+        ];
+    }
+}

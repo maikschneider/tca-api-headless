@@ -42,3 +42,13 @@ settings:
     category: TcaApiHeadless
     type: bool
     default: false
+
+  tca_api_headless.forms.enabled:
+    category: TcaApiHeadless
+    type: bool
+    default: false
+
+  tca_api_headless.forms.allowedOrigins:
+    category: TcaApiHeadless
+    type: stringlist
+    default: []

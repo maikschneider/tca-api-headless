@@ -1,0 +1,19 @@
+type: Form
+identifier: probe-no-fields
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      message: 'Done.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Fieldset
+        identifier: fieldset-1
+        label: Nothing to fill in

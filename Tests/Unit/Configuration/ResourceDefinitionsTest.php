@@ -7,15 +7,30 @@ namespace MaikSchneider\TcaApiHeadless\Tests\Unit\Configuration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Yaml\Yaml;
+use TYPO3\CMS\Core\Package\PackageManager;
+use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 /**
- * Every resource of the add-on is switched on per site by its site set, is
- * cached only on sites that turn the cache on and exposes only the columns it
- * lists.
+ * Every resource of the add-on is switched on per site by its site set (forms
+ * by their own opt-in), is cached only on sites that turn the cache on (forms
+ * never) and exposes only the columns it lists.
  */
 final class ResourceDefinitionsTest extends UnitTestCase
 {
+    private const ENABLED_SETTINGS = ['HeadlessForms' => 'tca_api_headless.forms.enabled'];
+
+    private const UNCACHED = ['HeadlessForms'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Definitions of optional resources ask whether their extension is loaded.
+        $packageManager = $this->createMock(PackageManager::class);
+        $packageManager->method('isPackageActive')->willReturn(true);
+        ExtensionManagementUtility::setPackageManager($packageManager);
+    }
+
     /**
      * @return array<string, array{string}>
      */
@@ -36,7 +51,10 @@ final class ResourceDefinitionsTest extends UnitTestCase
     #[DataProvider('definitionFiles')]
     public function theResourceIsEnabledByTheSiteSet(string $file): void
     {
-        self::assertSame('tca_api_headless.enabled', $this->definition($file)['general']['enabledSetting'] ?? null);
+        self::assertSame(
+            self::ENABLED_SETTINGS[basename($file, '.php')] ?? 'tca_api_headless.enabled',
+            $this->definition($file)['general']['enabledSetting'] ?? null,
+        );
     }
 
     #[Test]
@@ -45,6 +63,10 @@ final class ResourceDefinitionsTest extends UnitTestCase
     {
         $cache = $this->definition($file)['cache'] ?? [];
 
+        if (in_array(basename($file, '.php'), self::UNCACHED, true)) {
+            self::assertSame(['enabled' => false], $cache);
+            return;
+        }
         self::assertTrue($cache['enabled'] ?? null);
         self::assertSame('tca_api_headless.cache.enabled', $cache['enabledSetting'] ?? null);
     }
