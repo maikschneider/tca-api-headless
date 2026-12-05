@@ -82,7 +82,7 @@ final class AudienceCacheTest extends AbstractCacheTestCase
     {
         foreach (['/_api/headless_pages/400', '/_api/headless_pages?path=/access', '/_api/headless_navigation/400'] as $path) {
             foreach (array_keys(self::USERS) as $audience) {
-                $this->requestAs($path, $audience);
+                self::assertSame('MISS', $this->requestAs($path, $audience)->getHeaderLine('X-TCA-API-Cache'), $audience . ' ' . $path);
                 self::assertSame('HIT', $this->requestAs($path, $audience)->getHeaderLine('X-TCA-API-Cache'), $audience . ' ' . $path);
             }
         }

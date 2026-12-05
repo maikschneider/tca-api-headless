@@ -62,6 +62,8 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
     public function aTranslatedPageExpiresWhenATranslationOfItsContentStarts(): void
     {
         $this->update('tt_content', 211, ['starttime' => self::AT]);
+        // Only the translation starts at self::AT.
+        $this->update('tt_content', 209, ['starttime' => self::AT + 7200]);
         self::assertNotContains('Zweiter im Hauptbereich', self::headersIn($this->warm('/de/_api/headless_pages/4')));
 
         $this->moveClockTo(self::AT - 60);
