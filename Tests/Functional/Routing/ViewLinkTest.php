@@ -43,6 +43,12 @@ final class ViewLinkTest extends AbstractApiTestCase
         $this->setUpBackendUser(1700);
     }
 
+    protected function tearDown(): void
+    {
+        $this->get(Context::class)->setAspect('workspace', new WorkspaceAspect(0));
+        parent::tearDown();
+    }
+
     #[Test]
     public function aPageOpensOnTheFrontendBase(): void
     {
@@ -76,14 +82,27 @@ final class ViewLinkTest extends AbstractApiTestCase
     }
 
     #[Test]
-    public function aWorkspaceKeepsTheWorkspacePreviewOfTheBackend(): void
+    public function aWorkspaceOpensItsPagesOnTheFrontendBase(): void
     {
-        // The module shares the host of the site, so its URL lies below the site base.
-        $context = clone $this->get(Context::class);
-        $context->setAspect('workspace', new WorkspaceAspect(1));
+        $this->switchToWorkspace(1);
 
-        $uri = PreviewUriBuilder::create(1700)->buildUri(null, $context);
+        self::assertSame('https://www.example.org/app/new-in-workspace', (string)PreviewUriBuilder::create(1704)->buildUri());
+    }
 
-        self::assertStringStartsWith('http://localhost/typo3/', (string)$uri);
+    #[Test]
+    public function aSiteWithoutFrontendBaseKeepsTheWorkspacePreviewOfTheBackend(): void
+    {
+        $this->switchToWorkspace(1);
+
+        self::assertStringContainsString('/typo3/', (string)PreviewUriBuilder::create(11)->buildUri());
+    }
+
+    /**
+     * Like the backend of a user working in a workspace.
+     */
+    private function switchToWorkspace(int $workspace): void
+    {
+        $GLOBALS['BE_USER']->setWorkspace($workspace);
+        $this->get(Context::class)->setAspect('workspace', new WorkspaceAspect($workspace));
     }
 }

@@ -72,9 +72,10 @@ With :confval:`tca_api_headless.frontendBase <tca-api-headless-frontendbase>`
 set, the :guilabel:`View` button of the page and list modules opens the page on
 the frontend base. Query parameters of TYPO3's preview link, such as
 ``ADMCMD_simTime`` for a scheduled page, are kept. In a workspace,
-:guilabel:`View` opens the workspace preview module of EXT:workspaces, whose
-frames show the TYPO3 frontend; open the page in the headless frontend to
-preview it there.
+:guilabel:`View` opens the page on the frontend base as well, instead of the
+workspace preview module of EXT:workspaces, whose frames show the TYPO3
+frontend; the frontend previews the editor's workspace through the backend
+session. Sites without a frontend base keep TYPO3's links.
 
 Limitations
 ===========
