@@ -19,6 +19,7 @@ return [
             'typeColumns' => true,
         ],
         'enabledSetting' => 'tca_api_headless.enabled',
+        'preview' => true,
     ],
     'columns' => [
         'CType' => ['groups' => ['list', 'show']],

@@ -70,6 +70,10 @@ OpenAPI document describes every response.
 
         Forms of EXT:form: interactions, retries and limits.
 
+    ..  card:: :ref:`Editor preview <preview>`
+
+        Hidden, scheduled and workspace content in the frontend; backend "View".
+
 ..  Table of Contents
 
 ..  toctree::
@@ -83,3 +87,4 @@ OpenAPI document describes every response.
     Resources/Index
     Contract/Index
     Forms/Index
+    Preview/Index

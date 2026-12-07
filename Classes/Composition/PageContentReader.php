@@ -7,6 +7,7 @@ namespace MaikSchneider\TcaApiHeadless\Composition;
 use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\DataAccess\DataRepository;
 use MaikSchneider\TcaApi\Registry\ApiRegistry;
+use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
@@ -32,7 +33,7 @@ final readonly class PageContentReader
     /** Content has no endpoint of its own, so it is delivered without IRI and JSON-LD type. */
     private const LINKED_DATA_KEYS = ['@id' => true, '@type' => true];
 
-    private const FALLBACK_KEYS = ['uid' => true, 'CType' => true, 'header' => true];
+    private const FALLBACK_KEYS = ['uid' => true, 'CType' => true, 'header' => true, ResourceSerializer::PREVIEW_STATE => true];
 
     public function __construct(
         private ApiRegistry $apiRegistry,

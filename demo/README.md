@@ -20,5 +20,6 @@ TYPO3_BASE_URL=http://tca-api-headless.ddev.site bun run start
 - `src/components/blocks/index.ts`: one component per content type, typed by `CType`.
 - Every page renders per request and is never prerendered. Responses for a visitor with a session are `private, no-store`, others `public, max-age=60`, both `Vary: Cookie`.
 - The login itself is TYPO3's (e.g. felogin on the same site). For local tests, `ddev fe-session member` prints a session cookie of the fixture user "member"; set it as `fe_typo_user` for the demo's origin.
+- Preview: a visitor with a backend session cookie (`be_typo_user`, e.g. from `ddev be-session admin`) gets the preview of hidden, scheduled and workspace content; if TYPO3 answers `403`, the live page. In production, TYPO3 and the frontend need a common backend cookie domain, see the manual's "Editor preview".
 - `src/lib/form.ts`: the reference renderer of forms (`/contact`). The browser begins the interaction with TYPO3 directly, so the cached page never holds one; it renders field errors with focus and handles `202`, `409`, `410`, `422`, completion and navigation. The fixture site allows the origin `http://localhost:4321` (forms and CORS). `TYPO3_PUBLIC_URL` sets the TYPO3 URL for the browser when it differs from `TYPO3_BASE_URL`.
 - `bun test` renders the built demo against the site, with `FE_SESSION` set to the cookie value.

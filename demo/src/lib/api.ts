@@ -6,6 +6,14 @@ export const typo3Origin = new URL(process.env.TYPO3_BASE_URL ?? 'http://tca-api
 // The same site as the browser reaches it; it may differ from the server's view (e.g. inside a container network).
 export const typo3PublicOrigin = new URL(process.env.TYPO3_PUBLIC_URL ?? typo3Origin).origin;
 export const sessionCookie = process.env.TYPO3_SESSION_COOKIE ?? 'fe_typo_user';
+// An editor's backend session: with it, pages are previewed (hidden, scheduled and workspace content).
+export const backendSessionCookie = process.env.TYPO3_BACKEND_SESSION_COOKIE ?? 'be_typo_user';
+
+/** The TYPO3 sessions of a visitor, as their cookies arrive at the demo. */
+export interface Visitor {
+  session?: string;
+  backendSession?: string;
+}
 
 export const languages = {
   en: { prefix: '', label: 'English', htmlLang: 'en' },
@@ -50,11 +58,17 @@ export function fileUrl(publicUrl: string): string {
 }
 
 // The options of one API request: the language's base URL and, only if the
-// visitor has a TYPO3 session, its cookie. Nothing is shared between visitors.
-function requestOptions(language: Language, session: string | undefined) {
+// visitor has a TYPO3 session, its cookie. A preview adds the backend session
+// and the preview header. Nothing is shared between visitors.
+function requestOptions(language: Language, visitor: Visitor, preview: boolean) {
+  const cookies = [
+    visitor.session === undefined ? null : `${sessionCookie}=${visitor.session}`,
+    preview ? `${backendSessionCookie}=${visitor.backendSession}` : null,
+  ].filter((cookie) => cookie !== null);
+
   return {
     baseUrl: typo3Origin + languages[language].prefix,
-    headers: session === undefined ? {} : { Cookie: `${sessionCookie}=${session}` },
+    headers: { ...(cookies.length > 0 ? { Cookie: cookies.join('; ') } : {}), ...(preview ? { 'X-TCA-API-Preview': '1' } : {}) },
   };
 }
 
@@ -73,8 +87,23 @@ export interface Redirect {
 // EXT:redirects for the path, or the target of a shortcut page like the
 // frontend's redirect (307). Null if there is neither. Path lookup first, then
 // the composed page, whose breadcrumb trail starts at the site root.
-export async function loadPage(language: Language, path: string, session: string | undefined): Promise<LoadedPage | Redirect | null> {
-  const options = requestOptions(language, session);
+// A visitor with a backend session gets the preview, or the live page if
+// TYPO3 doesn't let that user preview (403).
+export async function loadPage(language: Language, path: string, visitor: Visitor): Promise<LoadedPage | Redirect | null> {
+  if (visitor.backendSession !== undefined) {
+    try {
+      return await load(language, path, requestOptions(language, visitor, true));
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 403)) {
+        throw error;
+      }
+    }
+  }
+
+  return load(language, path, requestOptions(language, visitor, false));
+}
+
+async function load(language: Language, path: string, options: ReturnType<typeof requestOptions>): Promise<LoadedPage | Redirect | null> {
   const found = await lookUp(path, options);
   if (found.redirect !== undefined) {
     return { url: found.redirect.url, status: found.redirect.statusCode };
