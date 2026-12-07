@@ -28,13 +28,17 @@ final class OpenApiContractTest extends AbstractApiTestCase
         $document = $this->openApiDocument('main');
         $lookup = $document['paths']['/_api/headless_pages']['get'];
 
-        self::assertSame([[
+        self::assertSame([
             'name' => 'path',
             'in' => 'query',
             'required' => true,
             'description' => 'Page path below the base of the request language, e.g. "/about".',
             'schema' => ['type' => 'string', 'minLength' => 1],
-        ]], $lookup['parameters']);
+        ], $lookup['parameters'][0]);
+        self::assertSame([['X-TCA-API-Preview', 'header']], array_map(
+            static fn (array $parameter): array => [$parameter['name'], $parameter['in']],
+            array_slice($lookup['parameters'], 1),
+        ));
         self::assertSame('The path is missing', $lookup['responses']['400']['description']);
         self::assertSame(
             ['type' => 'array', 'maxItems' => 1, 'items' => ['$ref' => '#/components/schemas/HeadlessPagesLookup']],
@@ -42,6 +46,7 @@ final class OpenApiContractTest extends AbstractApiTestCase
         );
         self::assertSame(['@type', '@id', 'uid'], $document['components']['schemas']['HeadlessPagesLookup']['required']);
         self::assertFalse($document['components']['schemas']['HeadlessPagesLookup']['additionalProperties']);
+        self::assertSame(['$ref' => '#/components/schemas/PreviewState'], $document['components']['schemas']['HeadlessPagesLookup']['properties']['previewState']);
     }
 
     #[Test]

@@ -9,6 +9,7 @@ use TYPO3\CMS\Core\Context\Context;
 /**
  * The frontend's visibility of a page row as RootlineUtility returns it,
  * which contains hidden and scheduled pages and ignores frontend user groups.
+ * A preview shows hidden and scheduled pages as the visibility aspect allows.
  */
 final readonly class PageVisibility
 {
@@ -39,10 +40,17 @@ final readonly class PageVisibility
      */
     public function isPublished(array $page): bool
     {
+        $isHidden = (bool)($page['hidden'] ?? false) && !$this->context->getPropertyFromAspect('visibility', 'includeHiddenPages', false);
+        if ($isHidden) {
+            return false;
+        }
+        if ($this->context->getPropertyFromAspect('visibility', 'includeScheduledRecords', false)) {
+            return true;
+        }
         $now = (int)$this->context->getPropertyFromAspect('date', 'timestamp');
         $starttime = (int)($page['starttime'] ?? 0);
         $endtime = (int)($page['endtime'] ?? 0);
 
-        return !($page['hidden'] ?? false) && $starttime <= $now && ($endtime === 0 || $endtime > $now);
+        return $starttime <= $now && ($endtime === 0 || $endtime > $now);
     }
 }

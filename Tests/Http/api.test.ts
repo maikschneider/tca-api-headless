@@ -7,6 +7,8 @@
 //   OPENAPI_SPEC    spec written by the CLI (default var/http/openapi.json)
 //   FE_SESSION      frontend session cookie value of the fixture user "member"
 //                   (ddev fe-session member)
+//   BE_SESSION      backend session cookie value of an administrator
+//                   (ddev be-session admin)
 import { describe, expect, test } from 'bun:test';
 import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
@@ -409,6 +411,21 @@ describe('login-protected pages', () => {
     expect(headers(await get('/de/_api/headless_pages/400', 200, member))).toEqual(['Öffentlich', 'Für Mitglieder', 'Mitgliederbild', 'Nur für Mitglieder auf Deutsch']);
     expect(titles(await get('/_api/headless_navigation/400'))).toEqual(['Hide at login', 'Translated for members']);
     expect(titles(await get('/de/_api/headless_navigation/400', 200, member))).toEqual(['Mitglieder', 'Übersetzt für Mitglieder']);
+  });
+});
+
+describe('preview', () => {
+  const editor = { Cookie: `be_typo_user=${process.env.BE_SESSION ?? ''}`, 'X-TCA-API-Preview': '1' };
+
+  test('serves a page below a hidden section with its preview state', async () => {
+    expect(process.env.BE_SESSION ?? '').not.toBe('');
+    const path = `/_api/headless_pages?path=${encodeURIComponent('/access/hidden-section/page')}`;
+
+    expect((await get(path))['hydra:member']).toEqual([]);
+    const lookup = await get(path, 200, editor);
+    expect(lookup['hydra:member'].map((page: Json) => [page.uid, page.previewState.versionState])).toEqual([[407, 'live']]);
+    expect((await get('/_api/headless_pages/406', 200, editor)).previewState.hidden).toBe(true);
+    expect((await get('/_api/headless_navigation/400', 200, editor)).children.map((child: Json) => child.uid)).toContain(406);
   });
 });
 

@@ -3,6 +3,8 @@
 //   TYPO3_BASE_URL  TYPO3 site (default http://tca-api-headless.ddev.site)
 //   FE_SESSION      value of a frontend session cookie of the fixture user
 //                   "member": ddev fe-session member
+//   BE_SESSION      value of a backend session cookie of an administrator:
+//                   ddev be-session admin
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { Subprocess } from 'bun';
 import { demoHref, jsonLd, typo3Origin, typo3PublicOrigin } from '../src/lib/api';
@@ -10,6 +12,7 @@ import { demoHref, jsonLd, typo3Origin, typo3PublicOrigin } from '../src/lib/api
 const port = 4399;
 const demo = `http://127.0.0.1:${port}`;
 const session = process.env.FE_SESSION ?? '';
+const backendSession = process.env.BE_SESSION ?? '';
 let server: Subprocess;
 
 beforeAll(async () => {
@@ -131,6 +134,25 @@ describe('login-protected pages', () => {
     expect(access.html).toContain('For members');
     expect(access.html).toContain('alt="Members image"');
     expect(access.html).toContain('<a href="/access/members">Members</a>');
+  });
+});
+
+describe('previews', () => {
+  test('render a hidden page for an editor with a backend session, privately', async () => {
+    expect((await render('/access/hidden-section/page')).status).toBe(404);
+    expect(backendSession).not.toBe('');
+
+    const response = await fetch(demo + '/access/hidden-section/page', { headers: { Cookie: `be_typo_user=${backendSession}` } });
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('<h1>Hidden section page</h1>');
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  test('fall back to the live page for a session that may not preview', async () => {
+    const headers = { Cookie: 'be_typo_user=expired' };
+
+    expect((await fetch(demo + '/about', { headers })).status).toBe(200);
+    expect((await fetch(demo + '/access/hidden-section/page', { headers })).status).toBe(404);
   });
 });
 

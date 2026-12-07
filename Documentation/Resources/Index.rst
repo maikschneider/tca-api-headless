@@ -311,7 +311,8 @@ frontend user's session cookie with the request. For everybody else the page
 answers with ``404 Not Found`` and the content element is left out.
 
 Below a hidden or scheduled page that extends to subpages, pages answer with
-``404 Not Found`` as well, like in the frontend.
+``404 Not Found`` as well, like in the frontend. A :ref:`preview <preview>`
+shows hidden and scheduled pages and content.
 
 Navigation
 ==========

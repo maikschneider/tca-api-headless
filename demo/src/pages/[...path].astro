@@ -1,18 +1,18 @@
 ---
 import { blocks } from '../components/blocks';
 import Layout from '../layouts/Layout.astro';
-import { demoHref, loadPage, route, sessionCookie } from '../lib/api';
+import { backendSessionCookie, demoHref, loadPage, route, sessionCookie } from '../lib/api';
 
 // Rendered per request, never prerendered: what the API returns depends on the
 // visitor's TYPO3 session, so a response with a session is private.
 export const prerender = false;
 
-const session = Astro.cookies.get(sessionCookie)?.value;
+const visitor = { session: Astro.cookies.get(sessionCookie)?.value, backendSession: Astro.cookies.get(backendSessionCookie)?.value };
 const { language, path } = route(Astro.url.pathname);
-const loaded = await loadPage(language, path, session);
+const loaded = await loadPage(language, path, visitor);
 
 Astro.response.headers.set('Vary', 'Cookie');
-Astro.response.headers.set('Cache-Control', session === undefined ? 'public, max-age=60' : 'private, no-store');
+Astro.response.headers.set('Cache-Control', visitor.session === undefined && visitor.backendSession === undefined ? 'public, max-age=60' : 'private, no-store');
 if (loaded === null) {
   return new Response('Not found', { status: 404, headers: Astro.response.headers });
 }

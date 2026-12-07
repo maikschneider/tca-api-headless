@@ -90,6 +90,8 @@ The site set defines these site settings. Change them in the backend module
     navigation, breadcrumbs, languages and shortcut targets,
     ``meta.canonical``, ``meta.schema.url``, ``meta.alternates``, page links in
     link columns and Portable Text, and redirect targets on the site.
+    The backend's :guilabel:`View` button opens pages there as well, see
+    :ref:`preview`.
     Root-relative links an editor entered get the scheme and host of the
     frontend base.
 

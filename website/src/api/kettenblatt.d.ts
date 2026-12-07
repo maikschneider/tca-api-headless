@@ -131,6 +131,7 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentTextmediaRead: {
             /** @example HeadlessContent */
@@ -153,6 +154,7 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentTextpicRead: {
             /** @example HeadlessContent */
@@ -175,6 +177,7 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentImageRead: {
             /** @example HeadlessContent */
@@ -196,6 +199,7 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentHeaderRead: {
             /** @example HeadlessContent */
@@ -216,6 +220,7 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentBulletsRead: {
             /** @example HeadlessContent */
@@ -238,6 +243,7 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentTableRead: {
             /** @example HeadlessContent */
@@ -261,6 +267,7 @@ export interface components {
             space_before_class?: string;
             space_after_class?: string;
             table_header_position?: number;
+            previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentUploadsRead: {
             /** @example HeadlessContent */
@@ -282,6 +289,7 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentHtmlRead: {
             /** @example HeadlessContent */
@@ -299,6 +307,7 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentShortcutRead: {
             /** @example HeadlessContent */
@@ -315,6 +324,7 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
             /** @description The referenced content elements a visitor may see, in the order of the records field. */
             records: (components["schemas"]["HeadlessContentRead"] | components["schemas"]["HeadlessContentFallbackRead"])[];
         };
@@ -358,6 +368,7 @@ export interface components {
             slug?: string | null;
             /** @enum {integer} */
             doktype?: 1 | 3 | 4;
+            previewState?: components["schemas"]["PreviewState"];
             /**
              * Format: uri
              * @description Absolute URL of the page in the request language.
@@ -410,6 +421,7 @@ export interface components {
             og_title?: string;
             og_description?: string | null;
             og_image?: components["schemas"]["FileObject"][];
+            previewState?: components["schemas"]["PreviewState"];
             /** @description The pages from the site root down to this page that the frontend shows to the visitor, including pages hidden in menus. */
             breadcrumbs: components["schemas"]["HeadlessPagesBreadcrumb"][];
             /** @description The page in every language of the site, for a language switcher. */
@@ -451,6 +463,14 @@ export interface components {
                 }[];
             };
             redirect?: components["schemas"]["HeadlessPagesRedirect"];
+        };
+        /** @description State of a record in a preview response: what makes it invisible live and whether its content comes from a workspace version. */
+        PreviewState: {
+            hidden: boolean;
+            starttime: string | null;
+            endtime: string | null;
+            /** @enum {string} */
+            versionState: "live" | "new" | "changed" | "moved";
         };
         /** @description Rich text as Portable Text, see https://www.portabletext.org/specification/ */
         PortableText: components["schemas"]["PortableTextBlock"][];
@@ -570,6 +590,7 @@ export interface components {
             "@id": string;
             /** @description uid of the page in the default language. */
             uid: number;
+            previewState?: components["schemas"]["PreviewState"];
         };
         /** @description The redirect of EXT:redirects for the path. */
         HeadlessPagesRedirect: {
@@ -587,6 +608,7 @@ export interface components {
             /** @enum {string} */
             CType: "menu_subpages";
             header: string;
+            previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessPagesShortcut: {
             /** @description uid of the target page in the default language. */
@@ -614,7 +636,10 @@ export interface operations {
                 /** @description Number of page levels below the page. Defaults to the site setting tca_api_headless.navigation.depth; values above tca_api_headless.navigation.maxDepth are capped. */
                 depth?: number;
             };
-            header?: never;
+            header?: {
+                /** @description Preview: also return hidden and scheduled records and the versions of the backend user's workspace, each with its previewState. Needs a backend user who may read the records in the backend; an API key also needs the scope "headless_navigation:preview". Anyone else gets 403. Preview responses are never cached. */
+                "X-TCA-API-Preview"?: "1" | "true";
+            };
             path: {
                 uid: number;
             };
@@ -675,7 +700,10 @@ export interface operations {
                 /** @description Page path below the base of the request language, e.g. "/about". */
                 path: string;
             };
-            header?: never;
+            header?: {
+                /** @description Preview: also return hidden and scheduled records and the versions of the backend user's workspace, each with its previewState. Needs a backend user who may read the records in the backend; an API key also needs the scope "headless_pages:preview". Anyone else gets 403. Preview responses are never cached. */
+                "X-TCA-API-Preview"?: "1" | "true";
+            };
             path?: never;
             cookie?: never;
         };
@@ -725,7 +753,10 @@ export interface operations {
                 /** @description Sparse fieldset: only return the specified columns and virtual properties (plus @type, @id, uid) */
                 fields?: string[];
             };
-            header?: never;
+            header?: {
+                /** @description Preview: also return hidden and scheduled records and the versions of the backend user's workspace, each with its previewState. Needs a backend user who may read the records in the backend; an API key also needs the scope "headless_pages:preview". Anyone else gets 403. Preview responses are never cached. */
+                "X-TCA-API-Preview"?: "1" | "true";
+            };
             path: {
                 uid: number;
             };

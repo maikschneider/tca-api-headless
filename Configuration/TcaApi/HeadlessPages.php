@@ -14,6 +14,7 @@ return [
         'operations' => ['list', 'show'],
         'recordTypes' => [1, 3, 4],
         'enabledSetting' => 'tca_api_headless.enabled',
+        'preview' => true,
     ],
     'columns' => [
         'title' => ['groups' => ['show']],

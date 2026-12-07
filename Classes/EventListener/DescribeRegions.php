@@ -6,6 +6,7 @@ namespace MaikSchneider\TcaApiHeadless\EventListener;
 
 use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
 use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
+use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
 use MaikSchneider\TcaApiHeadless\Composition\PageContentReader;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 
@@ -50,6 +51,10 @@ final class DescribeRegions
                 'required' => ['uid', 'CType', 'header'],
                 'additionalProperties' => false,
             ];
+            // Like the content types, a fallback carries its state in a preview.
+            if ($content->preview && isset($document['components']['schemas']['PreviewState'])) {
+                $document['components']['schemas'][$fallbackSchema]['properties'][ResourceSerializer::PREVIEW_STATE] = ['$ref' => self::SCHEMA_PREFIX . 'PreviewState'];
+            }
             $item = ['oneOf' => [$item, ['$ref' => self::SCHEMA_PREFIX . $fallbackSchema]]];
         }
 
