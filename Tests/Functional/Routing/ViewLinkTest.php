@@ -67,6 +67,15 @@ final class ViewLinkTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function aHostLessSiteBaseMovesItsRootRelativeUrls(): void
+    {
+        $configFile = $this->instancePath . '/typo3conf/sites/main/config.yaml';
+        file_put_contents($configFile, str_replace("base: 'http://localhost/'", "base: '/'", (string)file_get_contents($configFile)));
+
+        self::assertSame('https://www.example.org/app/hidden-page', (string)PreviewUriBuilder::create(1701)->buildUri());
+    }
+
+    #[Test]
     public function aWorkspaceKeepsTheWorkspacePreviewOfTheBackend(): void
     {
         // The module shares the host of the site, so its URL lies below the site base.
