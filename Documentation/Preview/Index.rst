@@ -24,17 +24,21 @@ Without the header, the response is the live one, also for a request with a
 backend session. With the header but without a backend user who may preview,
 the response is ``403``.
 
-A preview of ``headless_pages`` or ``headless_navigation`` contains:
+Both page resources preview: ``headless_pages`` (the page, its path lookup,
+breadcrumbs and content regions) and ``headless_navigation`` (the page tree).
+A preview contains:
 
 *   Hidden and scheduled pages, also below a hidden or scheduled page that
     extends to subpages, in the path lookup, breadcrumbs and navigation.
-*   Hidden and scheduled content elements, fallback types included.
+*   Hidden and scheduled content elements in the regions of ``headless_pages``,
+    fallback types included.
 *   In a workspace, the versions of the editor's current workspace: changed
     and new pages and content elements.
-*   ``previewState`` on the page, on every navigation entry and on every
-    content element (schema ``PreviewState``): ``hidden``, ``starttime``,
-    ``endtime`` and ``versionState`` (``live``, ``new``, ``changed`` or
-    ``moved``). Live responses never carry it.
+*   ``previewState`` on the page (also the one the path lookup finds), on
+    every navigation entry and on every content element (schema
+    ``PreviewState``): ``hidden``, ``starttime``, ``endtime`` and
+    ``versionState`` (``live``, ``new``, ``changed`` or ``moved``). Live
+    responses never carry it.
 
 Frontend user groups still apply, as in TYPO3's preview. Preview responses
 are never cached and carry ``Cache-Control: private, no-store``.

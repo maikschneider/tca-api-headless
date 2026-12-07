@@ -160,6 +160,8 @@ jobs:
           echo "Base URL: ${TYPO3_BASE_URL}, CA: ${NODE_EXTRA_CA_CERTS}"
           FE_SESSION="$(ddev fe-session member | cut -d= -f2-)"
           export FE_SESSION
+          BE_SESSION="$(ddev be-session admin | cut -d= -f2-)"
+          export BE_SESSION
           bun test
 
       - uses: actions/setup-node@v4

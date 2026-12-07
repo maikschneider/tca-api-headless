@@ -6,6 +6,7 @@ namespace MaikSchneider\TcaApiHeadless\EventListener;
 
 use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
 use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
+use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
 use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessPageHandler;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
@@ -46,6 +47,11 @@ final class DescribePathLookup
             'required' => ['@type', '@id', 'uid'],
             'additionalProperties' => false,
         ];
+        // In a preview, the page found carries its previewState like the page itself.
+        $previewState = $document['components']['schemas'][$schemaName . 'Read']['properties'][ResourceSerializer::PREVIEW_STATE] ?? null;
+        if ($previewState !== null) {
+            $document['components']['schemas'][$lookupSchema]['properties'][ResourceSerializer::PREVIEW_STATE] = $previewState;
+        }
         $document['components']['schemas'][$collectionSchema]['properties']['hydra:member'] = [
             'type' => 'array',
             'maxItems' => 1,
@@ -73,14 +79,15 @@ final class DescribePathLookup
             $operation = $document['paths'][$path]['get'];
             $operation['summary'] = 'Look up a page by its path';
             $operation['description'] = $description;
-            // The lookup has no pages to paginate or fields to select.
+            // The lookup has no pages to paginate or fields to select; headers such as the preview header stay.
+            $headers = array_values(array_filter($operation['parameters'] ?? [], static fn (array $parameter): bool => ($parameter['in'] ?? null) === 'header'));
             $operation['parameters'] = [[
                 'name' => 'path',
                 'in' => 'query',
                 'required' => true,
                 'description' => 'Page path below the base of the request language, e.g. "/about".',
                 'schema' => ['type' => 'string', 'minLength' => 1],
-            ]];
+            ], ...$headers];
             if (isset($operation['responses']['400'])) {
                 $operation['responses']['400']['description'] = 'The path is missing';
             }

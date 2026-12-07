@@ -836,6 +836,7 @@ export interface components {
             "@id": string;
             /** @description uid of the page in the default language. */
             uid: number;
+            previewState?: components["schemas"]["PreviewState"];
         };
         /** @description The redirect of EXT:redirects for the path. */
         HeadlessPagesRedirect: {
@@ -1191,7 +1192,10 @@ export interface operations {
                 /** @description Page path below the base of the request language, e.g. "/about". */
                 path: string;
             };
-            header?: never;
+            header?: {
+                /** @description Preview: also return hidden and scheduled records and the versions of the backend user's workspace, each with its previewState. Needs a backend user who may read the records in the backend; an API key also needs the scope "headless_pages:preview". Anyone else gets 403. Preview responses are never cached. */
+                "X-TCA-API-Preview"?: "1" | "true";
+            };
             path?: never;
             cookie?: never;
         };

@@ -21,6 +21,9 @@ final class ViewLinkTest extends AbstractApiTestCase
 {
     protected array $coreExtensionsToLoad = ['seo', 'form', 'workspaces'];
 
+    /** Start of the scheduled page 1702 of the fixture. */
+    private const SCHEDULED_START = 1893456000;
+
     // Copied in setUp() instead, to give "main" a frontend base.
     protected array $pathsToLinkInTestInstance = [];
 
@@ -49,8 +52,10 @@ final class ViewLinkTest extends AbstractApiTestCase
     #[Test]
     public function aScheduledPageKeepsItsSimulatedTime(): void
     {
+        $this->moveClockTo(self::SCHEDULED_START - 3600);
+
         self::assertSame(
-            'https://www.example.org/app/scheduled-section/below?ADMCMD_simTime=1893456000',
+            'https://www.example.org/app/scheduled-section/below?ADMCMD_simTime=' . self::SCHEDULED_START,
             (string)PreviewUriBuilder::create(1703)->buildUri(),
         );
     }

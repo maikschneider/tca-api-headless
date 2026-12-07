@@ -30,6 +30,8 @@ final class PreviewTest extends AbstractApiTestCase
         parent::setUp();
 
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/Preview/preview.csv');
+        // Before the starttime 2030-01-01 of the scheduled page and content.
+        $this->moveClockTo(1893456000 - 86400);
     }
 
     #[Test]
