@@ -9,10 +9,6 @@ Requires `maikschneider/tca-api` ^2.4 and TYPO3 13.4 or 14.3.
 
 ## Installation
 
-0.1.0 is being prepared; it has not been tagged or published. Until then, install the development branch with `composer require maikschneider/tca-api-headless:dev-main` (it follows ongoing development, not a pinned minor version).
-
-Once 0.1.0 is released:
-
 ```bash
 composer require "maikschneider/tca-api-headless:^0.1"
 ```
