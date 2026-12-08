@@ -2,12 +2,15 @@
 
 Headless page delivery for TYPO3 on top of [TCA API](https://github.com/maikschneider/tca-api): editor-composed pages, typed content elements, navigation, SEO meta and forms of EXT:form as JSON, described by TCA API's OpenAPI document.
 
-> **State:** in development. Requires `maikschneider/tca-api` ^2.4 and TYPO3 13.4 or 14.3.
+> [!WARNING]
+> In active development. Until 1.0.0 every minor version (0.x) may contain breaking changes to the API responses, the OpenAPI contract, site settings and PHP classes; there is no stability promise yet. Pin a minor version and read the [changelog](CHANGELOG.md) before updating.
+
+Requires `maikschneider/tca-api` ^2.4 and TYPO3 13.4 or 14.3.
 
 ## Installation
 
 ```bash
-composer require maikschneider/tca-api-headless
+composer require "maikschneider/tca-api-headless:^0.1"
 ```
 
 Add the site set `maikschneider/tca-api-headless` to every site that delivers headless pages. Sites without it don't serve the extension's resources.

@@ -16,8 +16,8 @@
                interlink-shortcode="maikschneider/tca-api-headless"
     />
     <project title="TCA API Headless"
-             release="main"
-             version="main"
+             release="0.1.0"
+             version="0.1.0"
              copyright="since 2026 by Maik Schneider &amp; Contributors"
     />
     <inventory id="t3coreapi"
