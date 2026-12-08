@@ -257,7 +257,9 @@ leads the visitor, with ``url`` and ``uid``.
 A shortcut is resolved like in the frontend, for every :guilabel:`Shortcut
 mode`: the selected page, the first subpage the frontend's menu keeps, the
 parent page, and, on TYPO3 13.4, a random subpage (TYPO3 14 removed this mode
-and takes the first subpage). A link page leads to its :guilabel:`Link`
+and takes the first subpage), picked for every uncached response: with the
+response cache, the target stays the same until the entry is flushed or expires
+(:ref:`configuration-caching`). A link page leads to its :guilabel:`Link`
 (:guilabel:`URL` on TYPO3 13.4), on TYPO3 14 also to a page and its section.
 Shortcuts and links to other shortcuts and links are followed to where the
 visitor ends up, even where a TYPO3 14 menu links a link page on the way.
