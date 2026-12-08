@@ -1,0 +1,8 @@
+config.forceAbsoluteUrls = 1
+
+page = PAGE
+page.10 = HMENU
+page.10.special = directory
+page.10.special.value = 1500
+page.10.1 = TMENU
+page.10.1.NO.wrapItemAndSub = <li>|</li>

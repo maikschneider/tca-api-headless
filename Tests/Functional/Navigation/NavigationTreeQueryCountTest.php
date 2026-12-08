@@ -8,6 +8,7 @@ use MaikSchneider\TcaApiHeadless\Tests\Functional\AbstractApiTestCase;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\QueryCounting\CountingDriverMiddleware;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\QueryCounting\QueryCounter;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Information\Typo3Version;
 
 /**
  * Counts the queries from right before the page handler runs to the response
@@ -81,6 +82,33 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
         self::assertLessThanOrEqual(14, $counts[120], json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
+    #[Test]
+    public function linkPagesAndShortcutsCostNoQueryEach(): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable('pages');
+        $connection->insert('pages', ['uid' => 1650, 'pid' => 0, 'title' => 'Language hosts', 'slug' => '/', 'is_siteroot' => 1]);
+        $connection->insert('pages', ['uid' => 1651, 'pid' => 0, 'title' => 'Sprachhosts', 'slug' => '/', 'sys_language_uid' => 1, 'l10n_parent' => 1650]);
+        $this->createLeadingTree(2000, 1);
+        $this->createLeadingTree(2100, 10);
+
+        // The targets cost a few queries per tree: the target pages, their rootlines and translations,
+        // and the pages of another site in its language.
+        foreach (['http://localhost/_api/headless_navigation/' => 16, 'http://localhost/de/_api/headless_navigation/' => 31] as $baseUrl => $budget) {
+            $counts = [];
+            foreach ([2000 => 5, 2100 => 50] as $rootUid => $entries) {
+                $response = $this->request($baseUrl . $rootUid);
+                $counts[$rootUid] = QueryCounter::stop();
+                $children = $this->json($response)['children'];
+
+                self::assertCount($entries, $children);
+                self::assertNotContains(null, array_column($children, 'target'), $baseUrl . $rootUid);
+            }
+
+            self::assertSame($counts[2000], $counts[2100], $baseUrl . ': ' . json_encode($counts, JSON_THROW_ON_ERROR));
+            self::assertLessThanOrEqual($budget, $counts[2100], $baseUrl);
+        }
+    }
+
     /**
      * @return array<int, int> query count by root uid
      */
@@ -96,6 +124,49 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
         }
 
         return $counts;
+    }
+
+    /**
+     * Below $rootUid, $count each of a shortcut to a page outside the tree, a
+     * shortcut to its first subpage, a link to an external URL and shortcuts
+     * to a page of the sites "other" and "language-hosts", every page with a
+     * German translation, whose uid is the default uid + 1000.
+     */
+    private function createLeadingTree(int $rootUid, int $count): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable('pages');
+        $insert = static function (int $uid, int $pid, int $doktype, array $fields = []) use ($connection): void {
+            foreach ([0, 1] as $language) {
+                $connection->insert('pages', [
+                    'uid' => $uid + 1000 * $language,
+                    'pid' => $pid,
+                    'title' => 'Page ' . $uid,
+                    'slug' => '/page-' . $uid,
+                    'doktype' => $doktype,
+                    'sorting' => $uid,
+                    'sys_language_uid' => $language,
+                    'l10n_parent' => $language === 0 ? 0 : $uid,
+                ] + $fields);
+            }
+        };
+        $linkField = (new Typo3Version())->getMajorVersion() < 14 ? 'url' : 'link';
+
+        $insert($rootUid, 1, 1);
+        $insert($rootUid + 99, 1, 254);
+        for ($i = 0; $i < $count; $i++) {
+            $uid = $rootUid + 1 + 9 * $i;
+            $insert($uid + 3, $rootUid + 99, 1);
+            $insert($uid, $rootUid, 4, ['shortcut' => $uid + 3]);
+            $insert($uid + 1, $rootUid, 4, ['shortcut_mode' => 1]);
+            $insert($uid + 2, $uid + 1, 1);
+            $insert($uid + 4, $rootUid, 3, [$linkField => 'https://example.org/' . $uid]);
+            // A page of the site "other", which has no German.
+            $insert($uid + 6, 10, 1);
+            $insert($uid + 5, $rootUid, 4, ['shortcut' => $uid + 6]);
+            // A page of the site "language-hosts", which has German.
+            $insert($uid + 7, 1650, 1);
+            $insert($uid + 8, $rootUid, 4, ['shortcut' => $uid + 7]);
+        }
     }
 
     /**

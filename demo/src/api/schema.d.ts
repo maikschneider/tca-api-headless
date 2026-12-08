@@ -421,6 +421,8 @@ export interface components {
              * @description Absolute URL of the page in the request language.
              */
             url: string;
+            /** @description Only on link pages and shortcuts (doktype 3, 4): where the frontend leads, or null when nothing there is delivered. */
+            target?: components["schemas"]["HeadlessNavigationTarget"] | null;
             /** @description Subpages shown in menus, in their order in the page tree. */
             children: components["schemas"]["HeadlessNavigationRead"][];
         };
@@ -474,12 +476,12 @@ export interface components {
             /** @description The page in every language of the site, for a language switcher. */
             languages: components["schemas"]["HeadlessPagesLanguage"][];
             meta: components["schemas"]["HeadlessPagesMeta"];
+            /** @description Only on link pages and shortcuts (doktype 3, 4): where the frontend leads, or null when nothing there is delivered. */
+            target?: components["schemas"]["HeadlessPagesTarget"] | null;
             /** @description Content elements by region, in their order on the page. */
             regions: {
                 [key: string]: (components["schemas"]["HeadlessContentRead"] | components["schemas"]["HeadlessContentFallbackRead"])[];
             };
-            /** @description Only on shortcut pages (doktype 4): the page the frontend redirects to, or null when this site does not deliver it. */
-            shortcut?: components["schemas"]["HeadlessPagesShortcut"] | null;
         };
         HeadlessPagesCollection: {
             "@context"?: string;
@@ -805,6 +807,15 @@ export interface components {
             /** @description Link title; null when not set. */
             title: string | null;
         };
+        HeadlessNavigationTarget: {
+            /** @description uid of the target page in the default language; null for a URL outside the site: an external link or a page of another site. */
+            uid: number | null;
+            /**
+             * Format: uri
+             * @description Absolute URL the frontend leads to, a page in the request language.
+             */
+            url: string;
+        };
         HeadlessPagesMeta: {
             /** @enum {string} */
             robots: "index,follow" | "index,nofollow" | "noindex,follow" | "noindex,nofollow";
@@ -829,6 +840,15 @@ export interface components {
                 /** Format: uri */
                 href: string;
             }[];
+        };
+        HeadlessPagesTarget: {
+            /** @description uid of the target page in the default language; null for a URL outside the site: an external link or a page of another site. */
+            uid: number | null;
+            /**
+             * Format: uri
+             * @description Absolute URL the frontend leads to, a page in the request language.
+             */
+            url: string;
         };
         /** @description The page found at the path; fetch the page itself by its uid. */
         HeadlessPagesLookup: {
@@ -855,15 +875,6 @@ export interface components {
             CType: "div" | "menu_pages" | "form_formframework";
             header: string;
             previewState?: components["schemas"]["PreviewState"];
-        };
-        HeadlessPagesShortcut: {
-            /** @description uid of the target page in the default language. */
-            uid: number;
-            /**
-             * Format: uri
-             * @description Absolute URL of the target page in the request language.
-             */
-            url: string;
         };
     };
     responses: never;
@@ -921,11 +932,12 @@ export type HeadlessFormsSubmission = components['schemas']['HeadlessFormsSubmis
 export type HeadlessFormsResume = components['schemas']['HeadlessFormsResume'];
 export type HeadlessPagesLanguage = components['schemas']['HeadlessPagesLanguage'];
 export type HeadlessLink = components['schemas']['HeadlessLink'];
+export type HeadlessNavigationTarget = components['schemas']['HeadlessNavigationTarget'];
 export type HeadlessPagesMeta = components['schemas']['HeadlessPagesMeta'];
+export type HeadlessPagesTarget = components['schemas']['HeadlessPagesTarget'];
 export type HeadlessPagesLookup = components['schemas']['HeadlessPagesLookup'];
 export type HeadlessPagesRedirect = components['schemas']['HeadlessPagesRedirect'];
 export type HeadlessContentFallbackRead = components['schemas']['HeadlessContentFallbackRead'];
-export type HeadlessPagesShortcut = components['schemas']['HeadlessPagesShortcut'];
 export type $defs = Record<string, never>;
 export interface operations {
     createHeadless_forms: {

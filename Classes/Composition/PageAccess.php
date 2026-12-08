@@ -36,6 +36,15 @@ final readonly class PageAccess
      */
     public function filter(array $pageIds, int $languageId): array
     {
+        return array_keys($this->rootlines($pageIds, $languageId));
+    }
+
+    /**
+     * @param list<int> $pageIds
+     * @return array<int, non-empty-list<int>> the uids of the rootline, from the page up, of the accessible ones of $pageIds
+     */
+    public function rootlines(array $pageIds, int $languageId): array
+    {
         $pages = $this->withAncestors($pageIds);
         $this->cacheDependencies->expireWithPages(array_keys($pages));
         $translations = $languageId > 0 && $pages !== [] ? $this->translations(array_keys($pages), $languageId) : [];
@@ -43,21 +52,23 @@ final readonly class PageAccess
         $isVisible = fn (array $page): bool => $this->pageVisibility->isVisible($page)
             && (!isset($translations[(int)$page['uid']]) || $this->pageVisibility->isVisible($translations[(int)$page['uid']]));
 
-        return array_values(array_filter($pageIds, function (int $pageId) use ($pages, $isVisible): bool {
+        $rootlines = [];
+        foreach ($pageIds as $pageId) {
             $page = $pages[$pageId] ?? null;
             if ($page === null || !$isVisible($page)) {
-                return false;
+                continue;
             }
-            $visited = [$pageId => true];
-            while (($page = $pages[(int)$page['pid']] ?? null) !== null && !isset($visited[(int)$page['uid']])) {
-                $visited[(int)$page['uid']] = true;
+            $rootline = [$pageId];
+            while (($page = $pages[(int)$page['pid']] ?? null) !== null && !\in_array((int)$page['uid'], $rootline, true)) {
+                $rootline[] = (int)$page['uid'];
                 if ($page['extendToSubpages'] && !$isVisible($page)) {
-                    return false;
+                    continue 2;
                 }
             }
+            $rootlines[$pageId] = $rootline;
+        }
 
-            return true;
-        }));
+        return $rootlines;
     }
 
     /**

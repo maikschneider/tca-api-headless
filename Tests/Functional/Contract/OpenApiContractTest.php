@@ -91,7 +91,7 @@ final class OpenApiContractTest extends AbstractApiTestCase
         self::assertSame(['/_api/headless_pages', '/_api/headless_pages/{uid}'], array_keys($document['paths']));
         self::assertSame('path', $document['paths']['/_api/headless_pages']['get']['parameters'][0]['name']);
         self::assertSame(
-            ['HeadlessLink', 'HeadlessPagesBreadcrumb', 'HeadlessPagesCollection', 'HeadlessPagesLanguage', 'HeadlessPagesLookup', 'HeadlessPagesMeta', 'HeadlessPagesRead', 'HeadlessPagesShortcut'],
+            ['HeadlessLink', 'HeadlessPagesBreadcrumb', 'HeadlessPagesCollection', 'HeadlessPagesLanguage', 'HeadlessPagesLookup', 'HeadlessPagesMeta', 'HeadlessPagesRead', 'HeadlessPagesTarget'],
             $this->addedSchemas($schemas),
         );
         self::assertArrayNotHasKey('regions', $schemas['HeadlessPagesRead']['properties']);
@@ -112,7 +112,7 @@ final class OpenApiContractTest extends AbstractApiTestCase
         $schemas = $document['components']['schemas'];
 
         self::assertSame(['/_api/headless_navigation/{uid}'], array_keys($document['paths']));
-        self::assertSame(['HeadlessNavigationCollection', 'HeadlessNavigationRead'], $this->addedSchemas($schemas));
+        self::assertSame(['HeadlessNavigationCollection', 'HeadlessNavigationRead', 'HeadlessNavigationTarget'], $this->addedSchemas($schemas));
         self::assertSame(
             ['$ref' => '#/components/schemas/HeadlessNavigationRead'],
             $schemas['HeadlessNavigationRead']['properties']['children']['items'],

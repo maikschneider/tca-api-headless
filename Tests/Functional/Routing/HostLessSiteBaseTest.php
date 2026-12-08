@@ -182,7 +182,7 @@ final class HostLessSiteBaseTest extends AbstractApiTestCase
             'canonical link' => $this->json($this->request($origin . '/_api/headless_pages/43'))['meta']['canonical'],
             'breadcrumbs' => array_column($this->json($this->request($origin . '/de/_api/headless_pages/708'))['breadcrumbs'], 'url'),
             'navigation' => [$navigation['url'], $navigation['children'][0]['url'], $navigation['children'][0]['children'][0]['url']],
-            'shortcut' => $this->json($this->request($origin . '/_api/headless_pages/1501'))['shortcut']['url'],
+            'shortcut' => $this->json($this->request($origin . '/_api/headless_pages/1501'))['target']['url'],
             'rich text links' => array_column($this->json($this->request($origin . '/_api/headless_content/1'))['bodytext'][1]['markDefs'], 'href'),
             'header link' => $this->json($this->request($origin . '/_api/headless_content/7'))['header_link']['href'],
             'redirects' => $redirects,

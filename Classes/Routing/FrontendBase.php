@@ -30,15 +30,16 @@ final readonly class FrontendBase
     }
 
     /**
-     * The absolute URL of a page in a language. The router takes a page row in
-     * that language as it is, without reading the page again. A base without
-     * host gives a root-relative URL, which gets the origin of the request.
+     * The absolute URL of a page in a language, with an optional section. The
+     * router takes a page row in that language as it is, without reading the
+     * page again. A base without host gives a root-relative URL, which gets the
+     * origin of the request.
      *
      * @param int|array<string, mixed> $page
      */
-    public function pageUrl(int|array $page, Site $site, SiteLanguage $language, ServerRequestInterface $request): string
+    public function pageUrl(int|array $page, Site $site, SiteLanguage $language, ServerRequestInterface $request, string $fragment = ''): string
     {
-        $url = $this->move((string)$site->getRouter()->generateUri($page, ['_language' => $language], '', RouterInterface::ABSOLUTE_URL), $site);
+        $url = $this->move((string)$site->getRouter()->generateUri($page, ['_language' => $language], $fragment, RouterInterface::ABSOLUTE_URL), $site);
         $normalizedParams = $request->getAttribute('normalizedParams');
         if (str_starts_with($url, '/') && !str_starts_with($url, '//') && $normalizedParams instanceof NormalizedParams) {
             return $normalizedParams->getRequestHost() . $url;

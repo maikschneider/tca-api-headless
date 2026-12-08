@@ -183,18 +183,35 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
     }
 
     #[Test]
+    public function aNavigationExpiresWhenTheTargetOfAShortcutStarts(): void
+    {
+        // Shortcut 72 leads to page 4, outside the navigation tree, which has no other transition.
+        $this->update('pages', 72, ['shortcut' => 4]);
+        $this->update('pages', 82, ['starttime' => 0]);
+        $this->update('pages', 4, ['starttime' => self::AT]);
+
+        self::assertNull($this->warm('/_api/headless_navigation/70')['children'][1]['target']);
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertNull($this->fetch('/_api/headless_navigation/70', 'HIT')['children'][1]['target']);
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertSame(4, $this->fetch('/_api/headless_navigation/70', 'MISS')['children'][1]['target']['uid']);
+    }
+
+    #[Test]
     public function aShortcutPageExpiresWhenItsTargetStarts(): void
     {
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_shortcuts.csv');
         $this->update('pages', 1510, ['starttime' => self::AT]);
 
-        self::assertNull($this->warm('/_api/headless_pages/1501')['shortcut']);
+        self::assertNull($this->warm('/_api/headless_pages/1501')['target']);
 
         $this->moveClockTo(self::AT - 60);
-        self::assertNull($this->fetch('/_api/headless_pages/1501', 'HIT')['shortcut']);
+        self::assertNull($this->fetch('/_api/headless_pages/1501', 'HIT')['target']);
 
         $this->moveClockTo(self::AT + 60);
-        self::assertSame(1510, $this->fetch('/_api/headless_pages/1501', 'MISS')['shortcut']['uid']);
+        self::assertSame(1510, $this->fetch('/_api/headless_pages/1501', 'MISS')['target']['uid']);
     }
 
     #[Test]
@@ -203,13 +220,13 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_shortcuts.csv');
         $this->update('pages', 1510, ['starttime' => self::AT]);
 
-        self::assertNull($this->warm('/_api/headless_pages/1505')['shortcut']);
+        self::assertNull($this->warm('/_api/headless_pages/1505')['target']);
 
         $this->moveClockTo(self::AT - 60);
-        self::assertNull($this->fetch('/_api/headless_pages/1505', 'HIT')['shortcut']);
+        self::assertNull($this->fetch('/_api/headless_pages/1505', 'HIT')['target']);
 
         $this->moveClockTo(self::AT + 60);
-        self::assertSame(1510, $this->fetch('/_api/headless_pages/1505', 'MISS')['shortcut']['uid']);
+        self::assertSame(1510, $this->fetch('/_api/headless_pages/1505', 'MISS')['target']['uid']);
     }
 
     #[Test]
@@ -219,13 +236,13 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
         $this->update('pages', 1522, ['doktype' => 4, 'shortcut' => 1510]);
         $this->update('pages', 1510, ['starttime' => self::AT]);
 
-        self::assertSame(1523, $this->warm('/_api/headless_pages/1502')['shortcut']['uid']);
+        self::assertSame(1523, $this->warm('/_api/headless_pages/1502')['target']['uid']);
 
         $this->moveClockTo(self::AT - 60);
-        self::assertSame(1523, $this->fetch('/_api/headless_pages/1502', 'HIT')['shortcut']['uid']);
+        self::assertSame(1523, $this->fetch('/_api/headless_pages/1502', 'HIT')['target']['uid']);
 
         $this->moveClockTo(self::AT + 60);
-        self::assertSame(1510, $this->fetch('/_api/headless_pages/1502', 'MISS')['shortcut']['uid']);
+        self::assertSame(1510, $this->fetch('/_api/headless_pages/1502', 'MISS')['target']['uid']);
     }
 
     #[Test]
@@ -241,12 +258,12 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
         $this->update('pages', 1516, ['doktype' => 3, 'link' => 't3://page?uid=1510']);
         $this->update('pages', 1522, ['doktype' => 3, 'link' => 't3://page?uid=1510']);
 
-        self::assertNull($this->warm('/_api/headless_pages/1501')['shortcut']);
-        self::assertSame(1523, $this->warm('/_api/headless_pages/1502')['shortcut']['uid']);
+        self::assertNull($this->warm('/_api/headless_pages/1501')['target']);
+        self::assertSame(1523, $this->warm('/_api/headless_pages/1502')['target']['uid']);
 
         $this->moveClockTo(self::AT + 60);
-        self::assertSame(1510, $this->fetch('/_api/headless_pages/1501', 'MISS')['shortcut']['uid']);
-        self::assertSame(1510, $this->fetch('/_api/headless_pages/1502', 'MISS')['shortcut']['uid']);
+        self::assertSame(1510, $this->fetch('/_api/headless_pages/1501', 'MISS')['target']['uid']);
+        self::assertSame(1510, $this->fetch('/_api/headless_pages/1502', 'MISS')['target']['uid']);
     }
 
     #[Test]
@@ -262,10 +279,10 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
         $pages->insert('pages', ['uid' => 1552, 'pid' => 1500, 'title' => 'Zur ersten Unterseite', 'slug' => '/verknuepfungen/zur-ersten-unterseite', 'doktype' => 4, 'shortcut_mode' => 1, 'sys_language_uid' => 1, 'l10n_parent' => 1502]);
         $pages->insert('pages', ['uid' => 1572, 'pid' => 1502, 'title' => 'Verweis', 'slug' => '/verknuepfungen/zur-ersten-unterseite/verweis', 'doktype' => 3, 'link' => 't3://page?uid=1510', 'sys_language_uid' => 1, 'l10n_parent' => 1522]);
 
-        self::assertNull($this->warm('/de/_api/headless_pages/1502')['shortcut']);
+        self::assertNull($this->warm('/de/_api/headless_pages/1502')['target']);
 
         $this->moveClockTo(self::AT + 60);
-        self::assertSame(1510, $this->fetch('/de/_api/headless_pages/1502', 'MISS')['shortcut']['uid']);
+        self::assertSame(1510, $this->fetch('/de/_api/headless_pages/1502', 'MISS')['target']['uid']);
     }
 
     #[Test]
@@ -274,13 +291,13 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_shortcuts.csv');
         $this->update('pages', 1522, ['starttime' => self::AT]);
 
-        self::assertSame(1523, $this->warm('/_api/headless_pages/1502')['shortcut']['uid']);
+        self::assertSame(1523, $this->warm('/_api/headless_pages/1502')['target']['uid']);
 
         $this->moveClockTo(self::AT - 60);
-        self::assertSame(1523, $this->fetch('/_api/headless_pages/1502', 'HIT')['shortcut']['uid']);
+        self::assertSame(1523, $this->fetch('/_api/headless_pages/1502', 'HIT')['target']['uid']);
 
         $this->moveClockTo(self::AT + 60);
-        self::assertSame(1522, $this->fetch('/_api/headless_pages/1502', 'MISS')['shortcut']['uid']);
+        self::assertSame(1522, $this->fetch('/_api/headless_pages/1502', 'MISS')['target']['uid']);
     }
 
     #[Test]

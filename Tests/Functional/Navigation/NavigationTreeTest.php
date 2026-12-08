@@ -171,14 +171,48 @@ final class NavigationTreeTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function linkPagesAndShortcutsHaveTheirTarget(): void
+    {
+        $navigation = $this->navigation('http://localhost/_api/headless_navigation/70');
+        [$products, $shortcut, $external] = $navigation['children'];
+
+        self::assertArrayNotHasKey('target', $products);
+        self::assertArrayNotHasKey('target', $navigation);
+        self::assertSame(['uid' => 71, 'url' => 'http://localhost/navigation/products'], $shortcut['target']);
+        self::assertSame('http://localhost/navigation/shortcut', $shortcut['url']);
+        // The link page has no link.
+        self::assertNull($external['target']);
+        self::assertSame(
+            ['uid' => 71, 'url' => 'http://localhost/de/navigation/produkte'],
+            $this->navigation('http://localhost/de/_api/headless_navigation/70')['children'][1]['target'],
+        );
+    }
+
+    #[Test]
+    public function theRequestedPageHasItsTarget(): void
+    {
+        $navigation = $this->navigation('http://localhost/_api/headless_navigation/72');
+
+        self::assertSame(['uid' => 71, 'url' => 'http://localhost/navigation/products'], $navigation['target']);
+        self::assertSame([], $navigation['children']);
+    }
+
+    #[Test]
     public function theNavigationIsTypedRecursively(): void
     {
-        $schema = $this->openApiDocument('main')['components']['schemas']['HeadlessNavigationRead'];
+        $schemas = $this->openApiDocument('main')['components']['schemas'];
+        $schema = $schemas['HeadlessNavigationRead'];
 
         self::assertSame(['$ref' => '#/components/schemas/HeadlessNavigationRead'], $schema['properties']['children']['items']);
         self::assertSame(['type' => 'string', 'format' => 'uri'], array_diff_key($schema['properties']['url'], ['description' => true]));
+        self::assertSame(
+            ['oneOf' => [['$ref' => '#/components/schemas/HeadlessNavigationTarget'], ['type' => 'null']]],
+            array_diff_key($schema['properties']['target'], ['description' => true]),
+        );
+        self::assertSame(['uid', 'url'], $schemas['HeadlessNavigationTarget']['required']);
         self::assertContains('children', $schema['required']);
         self::assertContains('url', $schema['required']);
+        self::assertNotContains('target', $schema['required']);
     }
 
     /**

@@ -72,8 +72,8 @@ Pages
 A page of another site, a page of another doktype (for example a folder or a
 mount point), a page that isn't available in the request language (see
 :ref:`resources-languages`) and a missing page answer with the same
-``404 Not Found``. A shortcut page also tells where it leads, see
-`Shortcut pages`_.
+``404 Not Found``. A link page or shortcut also tells where it leads, see
+`Link pages and shortcuts`_.
 
 Page by path
 ------------
@@ -238,23 +238,36 @@ language that falls back to the default language costs one query.
 
 ..  _resources-shortcut-pages:
 
-Shortcut pages
---------------
+Link pages and shortcuts
+------------------------
 
-A shortcut page (doktype 4) is delivered with its own fields and content, plus
-``shortcut`` (schema ``HeadlessPagesShortcut``): the ``uid`` and the absolute
-``url`` in the request language of the page the frontend redirects to. It is
-resolved like in the frontend, for every :guilabel:`Shortcut mode`: the
-selected page, the first visible subpage, the parent page, and, on TYPO3 13.4,
-a random subpage, picked anew per request (TYPO3 14 removed this mode and
-takes the first subpage). A shortcut to another shortcut is followed.
+A link page or shortcut (doktype 3 or 4) is delivered with its own fields and
+content, plus ``target`` (schema ``HeadlessPagesTarget``): where the frontend
+leads the visitor, with ``url`` and ``uid``.
 
-``shortcut`` is ``null`` when the frontend has no target or the requesting site
+*   A page of the requesting site: ``uid`` and the absolute ``url`` of the
+    page in the request language.
+*   A URL outside the site: ``uid`` is ``null``, ``url`` the external link
+    (``http``, ``https``, ``mailto`` or ``tel``) or the absolute URL of a page
+    of another site, on that site's :confval:`frontend base
+    <tca-api-headless-frontendbase>` and in its language for the request
+    language, like a frontend link to it. The other site's content is never
+    delivered.
+
+A shortcut is resolved like in the frontend, for every :guilabel:`Shortcut
+mode`: the selected page, the first subpage the frontend's menu keeps, the
+parent page, and, on TYPO3 13.4, a random subpage (TYPO3 14 removed this mode
+and takes the first subpage). A link page leads to its :guilabel:`Link`
+(:guilabel:`URL` on TYPO3 13.4), on TYPO3 14 also to a page and its section.
+Shortcuts and links to other shortcuts and links are followed to where the
+visitor ends up, even where a TYPO3 14 menu links a link page on the way.
+
+``target`` is ``null`` when the frontend has no target or the requesting site
 doesn't deliver it: a hidden or scheduled page, a page the visitor's groups may
-not see, a page that isn't available in the request language, a page type
-other than standard page and link (for example a folder), a page of another
-site, or shortcuts that lead to each other. Other pages have no
-``shortcut``.
+not see (also through a parent page), a page that isn't available in the
+request language, a page type other than standard page (for example a folder),
+a link without URL, or shortcuts and links that lead to each other. Other
+pages have no ``target``.
 
 ..  code-block:: json
     :caption: GET /de/_api/headless_pages/1501 (excerpt)
@@ -262,8 +275,12 @@ site, or shortcuts that lead to each other. Other pages have no
     {
         "uid": 1501,
         "title": "Zur Seite",
-        "shortcut": {"uid": 1510, "url": "https://example.org/de/verknuepfungen/ziel"}
+        "target": {"uid": 1510, "url": "https://example.org/de/verknuepfungen/ziel"}
     }
+
+A static frontend redirects from the page to ``target.url``, and answers
+``404 Not Found`` without a target. :ref:`Navigation <resources-navigation>`
+entries carry the same ``target``.
 
 Mount points (doktype 7) are not supported: they answer with
 ``404 Not Found`` like other doktypes.
@@ -320,6 +337,8 @@ Below a hidden or scheduled page that extends to subpages, pages answer with
 ``404 Not Found`` as well, like in the frontend. A :ref:`preview <preview>`
 shows hidden and scheduled pages and content.
 
+..  _resources-navigation:
+
 Navigation
 ==========
 
@@ -369,9 +388,16 @@ standard pages, links and shortcuts (doktype 1, 3, 4) that are visible now and
 not hidden in menus, in the request language (titles and URLs of the
 translation), and login-protected pages only for members of their groups. A
 left-out page hides its subpages, too. The page trees of other sites are left
-out. ``url`` is the page's own URL, also for links and shortcuts; ``doktype``
-tells them apart. The tree is read with one query per level, plus one for the
-translations in other languages than the default.
+out. ``url`` is the page's own URL, also for links and shortcuts, which carry
+their ``target`` as well, like a page (see :ref:`resources-shortcut-pages`):
+a menu links ``target.url``. Entries with a ``null`` target lead nowhere the
+site delivers; the frontend menu leaves most of them out or shows them
+without a link.
+
+The tree is read with one query per level, plus one for the translations in
+other languages than the default. The targets of all its link pages and
+shortcuts are resolved together, with a few queries per step of their chains,
+not per entry.
 
 ..  _resources-content:
 

@@ -87,7 +87,7 @@ The site set defines these site settings. Change them in the backend module
     e.g. ``https://www.example.org/``. Page URLs use it instead of the site
     base and keep their path below it, so ``https://cms.example.org/de/about``
     becomes ``https://www.example.org/de/about``. This applies to ``url`` in
-    navigation, breadcrumbs, languages and shortcut targets,
+    navigation, breadcrumbs, languages and link and shortcut targets,
     ``meta.canonical``, ``meta.schema.url``, ``meta.alternates``, page links in
     link columns and Portable Text, and redirect targets on the site.
     The backend's :guilabel:`View` button opens pages there as well, see
@@ -133,7 +133,7 @@ URLs
 ====
 
 Every page, link and redirect URL in a response is absolute: navigation,
-breadcrumbs, language versions, shortcut targets, ``meta`` (canonical,
+breadcrumbs, language versions, link and shortcut targets, ``meta`` (canonical,
 schema.org URL, hreflang alternates), links in link columns and Portable Text,
 redirect targets and form redirects. They are the URLs TYPO3 generates; whatever TYPO3 leaves
 without scheme or host gets the ones of the API request, the way a browser
