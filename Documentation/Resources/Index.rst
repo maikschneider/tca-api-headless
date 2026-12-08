@@ -206,8 +206,9 @@ language's ``fallbacks``. So an untranslated page is available in a language
 with ``fallbackType: fallback`` or with ``free`` and fallbacks, but not with
 ``strict`` or ``free`` without them; the page's setting to hide it in the
 default language or when it is not translated applies too. An unavailable
-version has no ``url`` (``null``). The API delivers the page, its path lookup
-and its forms in exactly the available languages, like the frontend.
+version has no ``url`` (``null``). The API delivers the page, its path lookup,
+its navigation and its forms in exactly the available languages, like the
+frontend.
 
 Each version costs about one query; a version that falls back to the default
 language one more for its URL.
@@ -295,8 +296,10 @@ How content follows the request language depends on the site language's
     The content elements of the request language (and of all languages) as
     they are, in their own backend order, whether translated from the default
     language or not. ``uid`` is the one of the element itself. A page without
-    a translation in the request language is only delivered when the language
-    falls back to the default language, and then has its content and title.
+    a translation in the request language is only delivered when it is
+    available through the language's fallbacks (see
+    :ref:`resources-languages`); falling back to the default language, it has
+    the default language's content and title.
 
 Navigation titles and URLs follow the page translations in every mode.
 Untranslated pages are listed only if the language isn't ``strict`` and falls
@@ -326,7 +329,7 @@ Navigation
     :confval:`tca-api-headless-navigation-depth` levels. Every entry has
     ``title``, ``nav_title``, ``slug``, ``doktype``, ``url`` and ``children``
     (empty on the last level). The same rules as for pages apply to the
-    requested page.
+    requested page, its availability in the request language included.
 
 ``GET /_api/headless_navigation/{uid}?depth=3``
     The same with the given number of levels, e.g. a deeper tree for a

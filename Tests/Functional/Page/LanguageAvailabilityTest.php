@@ -46,6 +46,7 @@ final class LanguageAvailabilityTest extends AbstractApiTestCase
             $response = $this->request('http://localhost/' . $base . '_api/headless_pages/' . $uid);
 
             self::assertSame($served, $response->getStatusCode(), 'Page ' . $uid);
+            self::assertSame($served, $this->request('http://localhost/' . $base . '_api/headless_navigation/' . $uid)->getStatusCode(), 'Navigation ' . $uid);
             if ($served === 200) {
                 $breadcrumbs = $this->json($response)['breadcrumbs'];
                 self::assertSame($uid, end($breadcrumbs)['uid'], 'Page ' . $uid);
@@ -77,6 +78,8 @@ final class LanguageAvailabilityTest extends AbstractApiTestCase
     #[DataProvider('languageBases')]
     public function theNavigationListsAPageWhereTheFrontendServesIt(string $base): void
     {
+        // The site root is untranslated in French, which has no fallback.
+        $this->getConnectionPool()->getConnectionForTable('pages')->insert('pages', ['uid' => 870, 'pid' => 0, 'title' => 'Accueil', 'slug' => '/', 'doktype' => 1, 'is_siteroot' => 1, 'sys_language_uid' => 2, 'l10n_parent' => 1]);
         $served = array_values(array_filter(
             self::PAGES,
             fn (int $uid): bool => $this->request('http://localhost/' . $base . '?id=' . $uid)->getStatusCode() === 200,

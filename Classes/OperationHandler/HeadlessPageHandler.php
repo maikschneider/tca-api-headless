@@ -70,12 +70,7 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
             return $this->hydraResponseBuilder->buildError(400, 'The query parameter "depth" must be a positive integer.', 'Bad Request');
         }
 
-        $pageUid = (int)$request->getAttribute('tca_api.uid');
-        // A navigation is a menu below the page, which needs no version of the page in the request language.
-        $isDelivered = $config->resourceName === BuildNavigationTree::RESOURCE
-            ? $this->pageDelivery->isDeliverable($pageUid, $request)
-            : $this->pageDelivery->isServedInRequestLanguage($pageUid, $request);
-        if (!$isDelivered) {
+        if (!$this->pageDelivery->isServedInRequestLanguage((int)$request->getAttribute('tca_api.uid'), $request)) {
             return $this->hydraResponseBuilder->buildError(404, 'Resource not found', 'Not Found');
         }
 
