@@ -2,12 +2,12 @@
 
 $EM_CONF[$_EXTKEY] = [
     'title' => 'TCA API Headless',
-    'description' => 'Headless page delivery on top of TCA API: composed pages, typed content elements, navigation, SEO meta and forms as JSON, described by OpenAPI.',
+    'description' => 'Headless page delivery on top of TCA API: composed pages, typed content elements, navigation, SEO meta and forms as JSON, described by OpenAPI. In active development: breaking changes are possible until 1.0.0.',
     'category' => 'fe',
     'author' => 'Maik Schneider',
     'author_email' => 'schneider.maik@me.com',
-    'state' => 'alpha',
-    'version' => '0.0.0',
+    'state' => 'beta',
+    'version' => '0.1.0',
     'constraints' => [
         'depends' => [
             'typo3' => '13.4.0-14.99.99',

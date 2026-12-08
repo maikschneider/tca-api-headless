@@ -1,6 +1,6 @@
 {
 	"name": "maikschneider/tca-api-headless",
-	"description": "Headless page delivery on top of TCA API: composed pages, typed content elements, navigation, SEO meta and forms as JSON, described by OpenAPI.",
+	"description": "Headless page delivery on top of TCA API: composed pages, typed content elements, navigation, SEO meta and forms as JSON, described by OpenAPI. In active development: breaking changes are possible until 1.0.0.",
 	"license": "GPL-2.0-or-later",
 	"type": "typo3-cms-extension",
 	"keywords": [
@@ -90,7 +90,7 @@
 				"providesPackages": {}
 			},
 			"extension-key": "tca_api_headless",
-			"version": "0.0.0",
+			"version": "0.1.0",
 			"web-dir": "public"
 		}
 	},

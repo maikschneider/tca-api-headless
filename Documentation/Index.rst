@@ -33,9 +33,12 @@ frontends. It is an add-on to `TCA API <https://github.com/maikschneider/tca-api
 pages, content elements and navigation are TCA API resources, and TCA API's
 OpenAPI document describes every response.
 
-..  note::
+..  warning::
 
-    The extension is in development. This manual describes the current state.
+    The extension is in active development. Until 1.0.0 every minor version
+    (0.x) may contain breaking changes to the API responses, the OpenAPI
+    contract, site settings and PHP classes; there is no stability promise
+    yet. Pin a minor version and read the changelog before updating.
 
 ----
 

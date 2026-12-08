@@ -15,9 +15,20 @@ Requirements
 Composer
 ========
 
+0.1.0 is being prepared; it has not been tagged or published. Until then,
+install the development branch with
+``composer require maikschneider/tca-api-headless:dev-main``. This follows
+ongoing development, not a pinned minor version.
+
+Once 0.1.0 is released:
+
 ..  code-block:: bash
 
-    composer require maikschneider/tca-api-headless
+    composer require "maikschneider/tca-api-headless:^0.1"
+
+Until 1.0.0, a new minor version may break the API responses, the OpenAPI
+contract, site settings and PHP classes, so the constraint stays on one minor
+version.
 
 Site set
 ========
