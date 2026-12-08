@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\Composition;
 
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Context\LanguageAspectFactory;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
@@ -31,7 +32,7 @@ final readonly class LanguageVersions
      * @return list<array{language: SiteLanguage, page: array<string, mixed>, url: ?string}> the page row in the
      *     language, and its absolute URL when the version is available
      */
-    public function of(int $pageUid, Site $site): array
+    public function of(int $pageUid, Site $site, ServerRequestInterface $request): array
     {
         $pageRepository = $this->pageRepository($site);
         $defaultPage = $pageRepository->getPage($pageUid);
@@ -45,7 +46,7 @@ final readonly class LanguageVersions
             $versions[] = [
                 'language' => $language,
                 'page' => $page,
-                'url' => $isAvailable ? $this->frontendBase->pageUrl($page, $site, $language) : null,
+                'url' => $isAvailable ? $this->frontendBase->pageUrl($page, $site, $language, $request) : null,
             ];
         }
 
@@ -90,10 +91,10 @@ final readonly class LanguageVersions
      *
      * @return list<array{hreflang: string, href: string}>
      */
-    public function alternates(int $pageUid, Site $site): array
+    public function alternates(int $pageUid, Site $site, ServerRequestInterface $request): array
     {
         $alternates = [];
-        foreach ($this->of($pageUid, $site) as ['language' => $language, 'page' => $page, 'url' => $url]) {
+        foreach ($this->of($pageUid, $site, $request) as ['language' => $language, 'page' => $page, 'url' => $url]) {
             if ($url !== null && ($language->getLanguageId() === 0 || isset($page['_LOCALIZED_UID'])) && empty($page['canonical_link'])) {
                 $alternates[$language->getHreflang()] = $url;
             }

@@ -34,7 +34,7 @@ final readonly class AddLanguageVersions
 
         $data = $event->getData();
         $data['languages'] = [];
-        foreach ($this->languageVersions->of((int)$data['uid'], $site) as $version) {
+        foreach ($this->languageVersions->of((int)$data['uid'], $site, $request) as $version) {
             $versionLanguage = $version['language'];
             $data['languages'][] = [
                 'languageId' => $versionLanguage->getLanguageId(),

@@ -8,6 +8,10 @@ All notable changes to this project are documented in this file. The format foll
 
 - **Breaking:** `headless_pages`, the path lookup, `headless_navigation` and forms are delivered only in languages where the frontend serves the requested page, matching `languages[].available`. An untranslated page in a `free` language without fallbacks, a page hidden when not translated, and a page hidden in the default language now answer with `404 Not Found` (the lookup with an empty collection) instead of the content of the default language.
 
+### Fixed
+
+- Page URLs of a site or language base without host (`base: /`) were root-relative paths in navigation, breadcrumbs, languages, shortcut targets and `meta` (canonical, schema.org URL, hreflang alternates). Every page, link and redirect URL is now absolute: whatever TYPO3 leaves without scheme or host gets the ones of the API request, and with `frontendBase` a URL below the site base moves to it. Responses of a site whose base has no host are no longer cached, as their URLs depend on the request host; such sites with `cache.enabled` should flush the response cache after updating.
+
 ## [0.1.0] - 2026-12-08
 
 ### Added
