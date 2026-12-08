@@ -371,7 +371,8 @@ final readonly class PageTargets
     private function pageTargets(array $reached, array $fragments, ?array $recordTypes, ServerRequestInterface $request, Site $site, SiteLanguage $language): array
     {
         $uids = array_values(array_unique(array_map(static fn (array $page): int => (int)$page['uid'], $reached)));
-        $rootlines = $uids !== [] ? $this->pageAccess->rootlines($uids, $language->getLanguageId()) : [];
+        $rootlines = $uids !== [] ? $this->pageAccess->rootlines($uids, 0) : [];
+        $local = [];
         $siteRoots = [];
         foreach ($this->siteFinder->getAllSites() as $candidate) {
             $siteRoots[$candidate->getRootPageId()] = $candidate;
@@ -399,6 +400,7 @@ final readonly class PageTargets
                     && GeneralUtility::makeInstance(PageRepository::class, $this->context)->isPageSuitableForLanguage($page, $languageAspect)
                 ) {
                     $targets[$origin] = ['uid' => $uid, 'url' => $this->frontendBase->pageUrl($page, $site, $language, $request, $fragments[$origin] ?? '')];
+                    $local[$origin] = $uid;
                 }
                 continue;
             }
@@ -409,19 +411,24 @@ final readonly class PageTargets
             }
         }
 
-        foreach ($remote as $links) {
-            // The pages were read and their rootlines checked in the request language; in another language of their site, once more.
-            $otherLanguage = reset($links)[2];
-            $pages = $accessible = null;
-            if ($otherLanguage->getLanguageId() !== $language->getLanguageId()) {
-                $uids = array_values(array_unique(array_map(static fn (array $link): int => (int)$link[0]['uid'], $links)));
-                $pages = $this->pagesIn($uids, $otherLanguage);
-                $accessible = $otherLanguage->getLanguageId() > 0 ? $this->pageAccess->rootlines($uids, $otherLanguage->getLanguageId()) : null;
+        if ($local !== [] && $language->getLanguageId() > 0) {
+            $accessible = $this->pageAccess->rootlines(array_values(array_unique($local)), $language->getLanguageId());
+            foreach ($local as $origin => $uid) {
+                if (!isset($accessible[$uid])) {
+                    $targets[$origin] = null;
+                }
             }
+        }
+        foreach ($remote as $links) {
+            $otherLanguage = reset($links)[2];
+            $uids = array_values(array_unique(array_map(static fn (array $link): int => (int)$link[0]['uid'], $links)));
+            // A language id shared by two sites may have different fallbacks.
+            $pages = $this->pagesIn($uids, $otherLanguage);
+            $accessible = $otherLanguage->getLanguageId() > 0 ? $this->pageAccess->rootlines($uids, $otherLanguage->getLanguageId()) : $rootlines;
             foreach ($links as $origin => [$page, $targetSite, $targetLanguage]) {
                 $uid = (int)$page['uid'];
-                $page = $pages === null ? $page : $pages[$uid] ?? null;
-                if ($page !== null && ($accessible === null || isset($accessible[$uid]))
+                $page = $pages[$uid] ?? null;
+                if ($page !== null && isset($accessible[$uid])
                     && GeneralUtility::makeInstance(PageRepository::class, $this->context)->isPageSuitableForLanguage($page, LanguageAspectFactory::createFromSiteLanguage($targetLanguage))
                 ) {
                     $targets[$origin] = ['uid' => null, 'url' => $this->frontendBase->pageUrl($page, $targetSite, $targetLanguage, $request, $fragments[$origin] ?? '')];

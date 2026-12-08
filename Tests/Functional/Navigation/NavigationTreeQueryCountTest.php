@@ -93,7 +93,7 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
 
         // The targets cost a few queries per tree: the target pages, their rootlines and translations,
         // and the pages of another site in its language.
-        foreach (['http://localhost/_api/headless_navigation/' => 14, 'http://localhost/de/_api/headless_navigation/' => 23] as $baseUrl => $budget) {
+        foreach (['http://localhost/_api/headless_navigation/' => 16, 'http://localhost/de/_api/headless_navigation/' => 31] as $baseUrl => $budget) {
             $counts = [];
             foreach ([2000 => 5, 2100 => 50] as $rootUid => $entries) {
                 $response = $this->request($baseUrl . $rootUid);

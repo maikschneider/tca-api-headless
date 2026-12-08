@@ -181,6 +181,7 @@ final class PageTargetTest extends AbstractApiTestCase
             [1651, 0, 'Sprachhosts', '/', 1, 1650, []],
             [1680, 1650, 'Section', '/section', 0, 0, ['extendToSubpages' => 1]],
             [1681, 0, 'Bereich', '/bereich', 1, 1680, ['extendToSubpages' => 1]],
+            [1684, 0, 'Sección', '/seccion', 3, 1680, ['hidden' => 1, 'extendToSubpages' => 1]],
             [1682, 1680, 'Target', '/section/target', 0, 0, []],
             [1683, 0, 'Ziel', '/bereich/ziel', 1, 1682, []],
             [1670, 1500, 'To another language', '/shortcuts/to-another-language', 0, 0, ['doktype' => 4, 'shortcut' => 1682]],
@@ -194,6 +195,27 @@ final class PageTargetTest extends AbstractApiTestCase
 
         $connection->update('pages', ['hidden' => 1], ['uid' => 1681]);
         self::assertNull($this->page('http://localhost/es/_api/headless_pages/1670')['target']);
+    }
+
+    #[Test]
+    public function anotherSiteUsesItsOwnFallbacksEvenWithTheSameLanguageId(): void
+    {
+        $directory = $this->instancePath . '/typo3conf/sites/';
+        $configFile = $directory . 'main/config.yaml';
+        file_put_contents($configFile, str_replace("navigationTitle: Deutsch\n    fallbackType: strict\n    fallbacks: ''", "navigationTitle: Deutsch\n    fallbackType: fallback\n    fallbacks: '2,0'", (string)file_get_contents($configFile)));
+        $configFile = $directory . 'language-hosts/config.yaml';
+        file_put_contents($configFile, str_replace("fallbackType: strict\n    fallbacks: ''", "fallbackType: fallback\n    fallbacks: '0'", (string)file_get_contents($configFile)));
+        $this->get(CacheManager::class)->getCache('core')->flush();
+        $connection = $this->getConnectionPool()->getConnectionForTable('pages');
+        foreach ([
+            [1650, 0, 'Language hosts', '/', 0, 0, []],
+            [1682, 1650, 'Target', '/target', 0, 0, []],
+            [1683, 1650, 'Cible', '/cible', 2, 1682, []],
+            [1670, 1500, 'To other fallbacks', '/shortcuts/to-other-fallbacks', 0, 0, ['doktype' => 4, 'shortcut' => 1682]],
+        ] as [$uid, $pid, $title, $slug, $languageId, $parent, $fields]) {
+            $connection->insert('pages', ['uid' => $uid, 'pid' => $pid, 'title' => $title, 'slug' => $slug, 'sys_language_uid' => $languageId, 'l10n_parent' => $parent] + $fields);
+        }
+        self::assertSame(['uid' => null, 'url' => 'http://hosts.example.de/target'], $this->page('http://localhost/de/_api/headless_pages/1670')['target']);
     }
 
     #[Test]
