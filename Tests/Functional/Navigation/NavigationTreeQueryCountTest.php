@@ -8,6 +8,7 @@ use MaikSchneider\TcaApiHeadless\Tests\Functional\AbstractApiTestCase;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\QueryCounting\CountingDriverMiddleware;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\QueryCounting\QueryCounter;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Information\Typo3Version;
 
 /**
  * Counts the queries from right before the page handler runs to the response
@@ -81,6 +82,29 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
         self::assertLessThanOrEqual(14, $counts[120], json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
+    #[Test]
+    public function linkPagesAndShortcutsCostNoQueryEach(): void
+    {
+        $this->createLeadingTree(2000, 1);
+        $this->createLeadingTree(2100, 10);
+
+        // The targets cost a few queries per tree: the target pages, their rootlines and translations.
+        foreach (['http://localhost/_api/headless_navigation/' => 14, 'http://localhost/de/_api/headless_navigation/' => 22] as $baseUrl => $budget) {
+            $counts = [];
+            foreach ([2000 => 3, 2100 => 30] as $rootUid => $entries) {
+                $response = $this->request($baseUrl . $rootUid);
+                $counts[$rootUid] = QueryCounter::stop();
+                $children = $this->json($response)['children'];
+
+                self::assertCount($entries, $children);
+                self::assertNotContains(null, array_column($children, 'target'), $baseUrl . $rootUid);
+            }
+
+            self::assertSame($counts[2000], $counts[2100], $baseUrl . ': ' . json_encode($counts, JSON_THROW_ON_ERROR));
+            self::assertLessThanOrEqual($budget, $counts[2100], $baseUrl);
+        }
+    }
+
     /**
      * @return array<int, int> query count by root uid
      */
@@ -96,6 +120,42 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
         }
 
         return $counts;
+    }
+
+    /**
+     * Below $rootUid, $count each of a shortcut to a page outside the tree, a
+     * shortcut to its first subpage and a link to an external URL, every page
+     * with a German translation, whose uid is the default uid + 1000.
+     */
+    private function createLeadingTree(int $rootUid, int $count): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable('pages');
+        $insert = static function (int $uid, int $pid, int $doktype, array $fields = []) use ($connection): void {
+            foreach ([0, 1] as $language) {
+                $connection->insert('pages', [
+                    'uid' => $uid + 1000 * $language,
+                    'pid' => $pid,
+                    'title' => 'Page ' . $uid,
+                    'slug' => '/page-' . $uid,
+                    'doktype' => $doktype,
+                    'sorting' => $uid,
+                    'sys_language_uid' => $language,
+                    'l10n_parent' => $language === 0 ? 0 : $uid,
+                ] + $fields);
+            }
+        };
+        $linkField = (new Typo3Version())->getMajorVersion() < 14 ? 'url' : 'link';
+
+        $insert($rootUid, 1, 1);
+        $insert($rootUid + 99, 1, 254);
+        for ($i = 0; $i < $count; $i++) {
+            $uid = $rootUid + 1 + 5 * $i;
+            $insert($uid + 3, $rootUid + 99, 1);
+            $insert($uid, $rootUid, 4, ['shortcut' => $uid + 3]);
+            $insert($uid + 1, $rootUid, 4, ['shortcut_mode' => 1]);
+            $insert($uid + 2, $uid + 1, 1);
+            $insert($uid + 4, $rootUid, 3, [$linkField => 'https://example.org/' . $uid]);
+        }
     }
 
     /**

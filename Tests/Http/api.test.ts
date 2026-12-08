@@ -110,11 +110,12 @@ describe('path lookup', () => {
 });
 
 describe('composed page', () => {
-  test('a shortcut page leads to its target in the request language', async () => {
-    expect((await get('/_api/headless_pages/1501')).shortcut).toEqual({ uid: 1510, url: `${base}/shortcuts/target` });
-    expect((await get('/de/_api/headless_pages/1501')).shortcut).toEqual({ uid: 1510, url: `${base}/de/verknuepfungen/ziel` });
-    expect((await get('/_api/headless_pages/1506')).shortcut).toBeNull();
-    expect(await get('/_api/headless_pages/1510')).not.toHaveProperty('shortcut');
+  test('a link page or shortcut leads to its target in the request language', async () => {
+    expect((await get('/_api/headless_pages/1501')).target).toEqual({ uid: 1510, url: `${base}/shortcuts/target` });
+    expect((await get('/de/_api/headless_pages/1501')).target).toEqual({ uid: 1510, url: `${base}/de/verknuepfungen/ziel` });
+    expect((await get('/_api/headless_pages/1509')).target).toEqual({ uid: null, url: `${base}/other/other-page` });
+    expect((await get('/_api/headless_pages/1506')).target).toBeNull();
+    expect(await get('/_api/headless_pages/1510')).not.toHaveProperty('target');
   });
 
   test('groups content into regions in both languages', async () => {

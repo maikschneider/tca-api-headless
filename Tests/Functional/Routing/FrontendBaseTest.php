@@ -120,7 +120,7 @@ final class FrontendBaseTest extends AbstractApiTestCase
     {
         self::assertSame(
             ['uid' => 1510, 'url' => 'https://www.example.org/app/shortcuts/target'],
-            $this->json($this->request('http://localhost/_api/headless_pages/1501'))['shortcut'],
+            $this->json($this->request('http://localhost/_api/headless_pages/1501'))['target'],
         );
     }
 

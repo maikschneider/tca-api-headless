@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Changed
 
 - **Breaking:** `headless_pages`, the path lookup, `headless_navigation` and forms are delivered only in languages where the frontend serves the requested page, matching `languages[].available`. An untranslated page in a `free` language without fallbacks, a page hidden when not translated, and a page hidden in the default language now answer with `404 Not Found` (the lookup with an empty collection) instead of the content of the default language.
+- **Breaking:** Shortcut pages send `target` (schema `HeadlessPagesTarget`) instead of `shortcut` (`HeadlessPagesShortcut`), and so do link pages: where the frontend leads, resolved through chains of shortcuts and links like the frontend, as `{uid, url}`, or `null`. External links, and pages of other sites (previously `null`), have `uid: null` and their absolute URL, but no content. Navigation entries of link pages and shortcuts carry the same `target` (`HeadlessNavigationTarget`), resolved for the whole tree at once; `url` stays the page's own URL.
 
 ### Fixed
 

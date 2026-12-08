@@ -187,6 +187,20 @@ final class InvalidationTest extends AbstractCacheTestCase
         self::assertSame([], self::memberUids($this->fetch('/_api/headless_pages?path=/navigation/products', 'MISS')));
     }
 
+    #[Test]
+    public function editingTheTargetOfAShortcutFlushesTheNavigationAndThePage(): void
+    {
+        // Shortcut 72 leads to page 4, outside the navigation tree.
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['shortcut' => 4], ['uid' => 72]);
+        self::assertSame('http://localhost/composed', $this->warm('/_api/headless_navigation/70')['children'][1]['target']['url']);
+        $this->warm('/_api/headless_pages/72');
+
+        $this->process(['pages' => [4 => ['slug' => '/composed-elsewhere']]]);
+
+        self::assertSame('http://localhost/composed-elsewhere', $this->fetch('/_api/headless_navigation/70', 'MISS')['children'][1]['target']['url']);
+        self::assertSame('http://localhost/composed-elsewhere', $this->fetch('/_api/headless_pages/72', 'MISS')['target']['url']);
+    }
+
     /**
      * @param array<string, array<int|string, array<string, mixed>>> $data
      * @param array<string, array<int, array<string, mixed>>> $commands

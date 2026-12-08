@@ -84,8 +84,8 @@ export interface Redirect {
 
 // The page at the path with the navigation from the site root, as the visitor
 // may see them, or where the visitor is sent instead: the redirect of
-// EXT:redirects for the path, or the target of a shortcut page like the
-// frontend's redirect (307). Null if there is neither. Path lookup first, then
+// EXT:redirects for the path, or the target of a link page or shortcut like
+// the frontend's redirect (307). Null if there is neither. Path lookup first, then
 // the composed page, whose breadcrumb trail starts at the site root.
 // A visitor with a backend session gets the preview, or the live page if
 // TYPO3 doesn't let that user preview (403).
@@ -117,8 +117,8 @@ async function load(language: Language, path: string, options: ReturnType<typeof
     if (shown.data === undefined) {
       throw new Error(`No page data for ${language}:${path}`);
     }
-    if (shown.data.shortcut !== undefined) {
-      return shown.data.shortcut === null ? null : { url: shown.data.shortcut.url, status: 307 };
+    if (shown.data.target !== undefined) {
+      return shown.data.target === null ? null : { url: shown.data.target.url, status: 307 };
     }
     const root = shown.data.breadcrumbs[0]?.uid ?? found.uid;
     const navigation = await api.GET('/_api/headless_navigation/{uid}', { ...options, params: { path: { uid: root } } });

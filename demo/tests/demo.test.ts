@@ -99,6 +99,14 @@ describe('public pages', () => {
     expect((await render('/shortcuts/to-hidden')).status).toBe(404);
   });
 
+  test('links link pages and shortcuts in the navigation where they lead', async () => {
+    const { html } = await render('/shortcuts');
+
+    expect(html).toMatch(/<a href="\/shortcuts\/target"[^>]*>To page<\/a>/);
+    expect(html).toMatch(/<a href="\/shortcuts\/target"[^>]*>Chain<\/a>/);
+    expect(html).toMatch(/<span>To hidden<\/span>/);
+  });
+
   test('renders html as entered, textpic images, subheaders and shortcut records', async () => {
     const page = await render('/content-types');
     expect(page.status).toBe(200);

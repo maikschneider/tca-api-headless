@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional\Page;
 
 use MaikSchneider\TcaApiHeadless\Tests\Functional\AbstractApiTestCase;
+use MaikSchneider\TcaApiHeadless\Tests\Functional\CreatesLinkPages;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
 
 /**
  * Shortcut pages of Fixtures/pages_shortcuts.csv below page 1500 of the site
- * "main", one per shortcut mode and per target the site doesn't deliver.
+ * "main", one per shortcut mode and per target the site doesn't deliver, and
+ * the link pages of CreatesLinkPages.
  */
-final class ShortcutTargetTest extends AbstractApiTestCase
+final class PageTargetTest extends AbstractApiTestCase
 {
+    use CreatesLinkPages;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -23,6 +28,7 @@ final class ShortcutTargetTest extends AbstractApiTestCase
         foreach (['pages_shortcuts', 'fe_groups', 'fe_users'] as $fixture) {
             $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
         }
+        $this->createLinkPages();
     }
 
     /**
@@ -44,7 +50,44 @@ final class ShortcutTargetTest extends AbstractApiTestCase
     #[DataProvider('shortcutModes')]
     public function aShortcutPageLeadsToItsResolvedTarget(int $shortcut, int $uid, string $url): void
     {
-        self::assertSame(['uid' => $uid, 'url' => $url], $this->page('http://localhost/_api/headless_pages/' . $shortcut)['shortcut']);
+        self::assertSame(['uid' => $uid, 'url' => $url], $this->page('http://localhost/_api/headless_pages/' . $shortcut)['target']);
+    }
+
+    /**
+     * @return array<string, array{int, string}>
+     */
+    public static function urlTargets(): array
+    {
+        return [
+            'external link' => [1530, 'https://typo3.org/'],
+            'email link' => [1531, 'mailto:info@example.org'],
+            'shortcut to an external link' => [1536, 'https://typo3.org/'],
+            'shortcut to a page of another site' => [1509, 'http://other.localhost/other-page'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('urlTargets')]
+    public function aTargetOutsideTheSiteIsAUrlWithoutUid(int $page, string $url): void
+    {
+        self::assertSame(['uid' => null, 'url' => $url], $this->page('http://localhost/_api/headless_pages/' . $page)['target']);
+    }
+
+    #[Test]
+    public function aLinkToAPageLeadsToThatPageOnTypo3Fourteen(): void
+    {
+        if ((new Typo3Version())->getMajorVersion() < 14) {
+            self::markTestSkipped('Link pages of TYPO3 13 link to a URL.');
+        }
+
+        self::assertSame(['uid' => 1510, 'url' => 'http://localhost/shortcuts/target'], $this->page('http://localhost/_api/headless_pages/1533')['target']);
+        self::assertSame(['uid' => 1510, 'url' => 'http://localhost/shortcuts/target'], $this->page('http://localhost/_api/headless_pages/1534')['target']);
+        self::assertSame(
+            ['uid' => 1510, 'url' => 'http://localhost/de/verknuepfungen/ziel'],
+            $this->page('http://localhost/de/_api/headless_pages/1533')['target'],
+        );
+        self::assertNull($this->page('http://localhost/_api/headless_pages/1535')['target']);
+        self::assertNull($this->page('http://localhost/_api/headless_pages/1537')['target']);
     }
 
     /**
@@ -56,30 +99,30 @@ final class ShortcutTargetTest extends AbstractApiTestCase
             'hidden page' => [1506],
             'page of a frontend user group' => [1507],
             'page below a hidden page that extends to subpages' => [1508],
-            'page of another site' => [1509],
             'shortcuts leading to each other' => [1518],
             'no subpage' => [1525],
             'folder' => [1526],
+            'link page without link' => [1532],
         ];
     }
 
     #[Test]
     #[DataProvider('targetsTheSiteDoesNotDeliver')]
-    public function aTargetTheSiteDoesNotDeliverIsNull(int $shortcut): void
+    public function aTargetTheSiteDoesNotDeliverIsNull(int $page): void
     {
-        $page = $this->page('http://localhost/_api/headless_pages/' . $shortcut);
+        $data = $this->page('http://localhost/_api/headless_pages/' . $page);
 
-        self::assertArrayHasKey('shortcut', $page);
-        self::assertNull($page['shortcut']);
+        self::assertArrayHasKey('target', $data);
+        self::assertNull($data['target']);
     }
 
     #[Test]
     public function aTargetOfAFrontendUserGroupIsOnlyDeliveredToItsMembers(): void
     {
-        self::assertNull($this->page('http://localhost/_api/headless_pages/1507', 2)['shortcut']);
+        self::assertNull($this->page('http://localhost/_api/headless_pages/1507', 2)['target']);
         self::assertSame(
             ['uid' => 1512, 'url' => 'http://localhost/shortcuts/members'],
-            $this->page('http://localhost/_api/headless_pages/1507', 1)['shortcut'],
+            $this->page('http://localhost/_api/headless_pages/1507', 1)['target'],
         );
     }
 
@@ -88,20 +131,21 @@ final class ShortcutTargetTest extends AbstractApiTestCase
     {
         self::assertSame(
             ['uid' => 1510, 'url' => 'http://localhost/de/verknuepfungen/ziel'],
-            $this->page('http://localhost/de/_api/headless_pages/1501')['shortcut'],
+            $this->page('http://localhost/de/_api/headless_pages/1501')['target'],
         );
         // Strict: the untranslated target isn't served in German.
         self::assertSame(
             ['uid' => 1515, 'url' => 'http://localhost/shortcuts/english-only'],
-            $this->page('http://localhost/_api/headless_pages/1517')['shortcut'],
+            $this->page('http://localhost/_api/headless_pages/1517')['target'],
         );
-        self::assertNull($this->page('http://localhost/de/_api/headless_pages/1517')['shortcut']);
+        self::assertNull($this->page('http://localhost/de/_api/headless_pages/1517')['target']);
+        self::assertSame(['uid' => null, 'url' => 'https://typo3.org/de/'], $this->page('http://localhost/de/_api/headless_pages/1530')['target']);
     }
 
     #[Test]
-    public function otherPagesHaveNoShortcut(): void
+    public function otherPagesHaveNoTarget(): void
     {
-        self::assertArrayNotHasKey('shortcut', $this->page('http://localhost/_api/headless_pages/1510'));
+        self::assertArrayNotHasKey('target', $this->page('http://localhost/_api/headless_pages/1510'));
     }
 
     #[Test]
@@ -126,17 +170,18 @@ final class ShortcutTargetTest extends AbstractApiTestCase
     }
 
     #[Test]
-    public function theShortcutIsTypedAsOptional(): void
+    public function theTargetIsTypedAsOptional(): void
     {
         $schemas = $this->openApiDocument('main')['components']['schemas'];
 
         self::assertSame(
-            ['oneOf' => [['$ref' => '#/components/schemas/HeadlessPagesShortcut'], ['type' => 'null']]],
-            array_diff_key($schemas['HeadlessPagesRead']['properties']['shortcut'], ['description' => true]),
+            ['oneOf' => [['$ref' => '#/components/schemas/HeadlessPagesTarget'], ['type' => 'null']]],
+            array_diff_key($schemas['HeadlessPagesRead']['properties']['target'], ['description' => true]),
         );
-        self::assertNotContains('shortcut', $schemas['HeadlessPagesRead']['required']);
-        self::assertSame(['uid', 'url'], $schemas['HeadlessPagesShortcut']['required']);
-        self::assertFalse($schemas['HeadlessPagesShortcut']['additionalProperties']);
+        self::assertNotContains('target', $schemas['HeadlessPagesRead']['required']);
+        self::assertSame(['uid', 'url'], $schemas['HeadlessPagesTarget']['required']);
+        self::assertSame(['integer', 'null'], $schemas['HeadlessPagesTarget']['properties']['uid']['type']);
+        self::assertFalse($schemas['HeadlessPagesTarget']['additionalProperties']);
     }
 
     /**

@@ -72,13 +72,14 @@ Shapes
             EXT:redirects it may carry ``redirect``
             (``HeadlessPagesRedirect``: ``url``, ``statusCode``) instead, see
             :ref:`resources-redirects`.
-    *   -   ``HeadlessPagesShortcut``
-        -   ``shortcut`` of shortcut pages: ``uid`` and absolute ``url`` of the
-            target, or ``null``. Other pages have no ``shortcut``, see
-            :ref:`resources-shortcut-pages`.
+    *   -   ``HeadlessPagesTarget``
+        -   ``target`` of link pages and shortcuts: ``uid`` (``null`` for a URL
+            outside the site) and absolute ``url``, or ``null``. Other pages
+            have no ``target``, see :ref:`resources-shortcut-pages`.
     *   -   ``HeadlessNavigationRead``
         -   A navigation entry with required ``uid``, ``url`` (absolute) and
-            ``children``, which are navigation entries themselves.
+            ``children``, which are navigation entries themselves. Link pages
+            and shortcuts have ``target`` (``HeadlessNavigationTarget``).
 
 The extension only extends what the site's document contains. If a site
 narrows ``tca_api.allowedResources``, the shapes of the missing resources are

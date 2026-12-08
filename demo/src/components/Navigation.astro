@@ -11,12 +11,18 @@ const { entries, current } = Astro.props;
   entries.length > 0 && (
     <ul>
       {entries.map((entry) => {
-        const href = demoHref(entry.url);
+        // Link pages and shortcuts link where they lead; without a target, they aren't linked.
+        const url = entry.target === undefined ? entry.url : entry.target?.url;
+        const href = url === undefined ? undefined : demoHref(url);
         return (
           <li>
-            <a href={href} aria-current={href === current ? 'page' : undefined}>
-              {entry.nav_title || entry.title}
-            </a>
+            {href === undefined ? (
+              <span>{entry.nav_title || entry.title}</span>
+            ) : (
+              <a href={href} aria-current={href === current ? 'page' : undefined}>
+                {entry.nav_title || entry.title}
+              </a>
+            )}
             <Astro.self entries={entry.children} current={current} />
           </li>
         );
