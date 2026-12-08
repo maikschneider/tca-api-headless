@@ -7,6 +7,7 @@ namespace MaikSchneider\TcaApiHeadless\EventListener;
 use MaikSchneider\TcaApi\Event\AfterOperationEvent;
 use MaikSchneider\TcaApiHeadless\Composition\PageVisibility;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Context\LanguageAspectFactory;
 use TYPO3\CMS\Core\Domain\Repository\PageRepository;
@@ -51,14 +52,14 @@ final readonly class AddBreadcrumbs
         }
 
         $data = $event->getData();
-        $data['breadcrumbs'] = $this->trail((int)$data['uid'], $site, $language);
+        $data['breadcrumbs'] = $this->trail((int)$data['uid'], $site, $language, $request);
         $event->setData($data);
     }
 
     /**
      * @return list<array{uid: int, title: string, nav_title: string, url: string, doktype: int}>
      */
-    private function trail(int $pageUid, Site $site, SiteLanguage $language): array
+    private function trail(int $pageUid, Site $site, SiteLanguage $language, ServerRequestInterface $request): array
     {
         $languageAspect = LanguageAspectFactory::createFromSiteLanguage($language);
         $trail = [];
@@ -72,7 +73,7 @@ final readonly class AddBreadcrumbs
                     'uid' => (int)$page['uid'],
                     'title' => (string)$page['title'],
                     'nav_title' => (string)($page['nav_title'] ?? ''),
-                    'url' => $this->frontendBase->pageUrl($page, $site, $language),
+                    'url' => $this->frontendBase->pageUrl($page, $site, $language, $request),
                     'doktype' => (int)$page['doktype'],
                 ];
             }

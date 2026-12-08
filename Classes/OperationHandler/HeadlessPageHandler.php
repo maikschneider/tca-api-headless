@@ -62,6 +62,12 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
 
     public function handle(ServerRequestInterface $request, ApiDefinition $config): ResponseInterface
     {
+        // A base without host is served on any host, and URLs complete with the one of the request.
+        $language = $request->getAttribute('language');
+        if ($language instanceof SiteLanguage && $language->getBase()->getHost() === '') {
+            $this->cacheDependencies->skip();
+        }
+
         if ($request->getAttribute('tca_api.operation') === 'list') {
             return $this->lookUp($request, $config);
         }

@@ -35,7 +35,7 @@ final readonly class AddPageMeta
 
         $data = $event->getData();
         $noIndex = (bool)($data['no_index'] ?? false);
-        $url = $this->frontendBase->pageUrl((int)$data['uid'], $site, $language);
+        $url = $this->frontendBase->pageUrl((int)$data['uid'], $site, $language, $request);
         // As in EXT:seo, a page that must not be indexed gets no canonical URL.
         $canonical = $noIndex ? null : $this->httpUrl($data['canonical_link']['href'] ?? null) ?? $url;
 
@@ -55,7 +55,7 @@ final readonly class AddPageMeta
             'canonical' => $canonical,
             'schema' => $schema,
             // As in EXT:seo, a page that must not be indexed gets no hreflang alternates.
-            'alternates' => $noIndex ? [] : $this->languageVersions->alternates((int)$data['uid'], $site),
+            'alternates' => $noIndex ? [] : $this->languageVersions->alternates((int)$data['uid'], $site, $request),
         ];
         $event->setData($data);
     }

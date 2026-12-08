@@ -96,7 +96,7 @@ final readonly class AddShortcutTarget
 
         return [
             'uid' => $targetUid,
-            'url' => $this->frontendBase->pageUrl($target, $site, $language),
+            'url' => $this->frontendBase->pageUrl($target, $site, $language, $request),
         ];
     }
 

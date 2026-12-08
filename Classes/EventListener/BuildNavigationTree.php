@@ -51,7 +51,7 @@ final readonly class BuildNavigationTree
 
         $data = $event->getData();
         $pageUid = (int)$data['uid'];
-        $data['url'] = $this->frontendBase->pageUrl($pageUid, $site, $language);
+        $data['url'] = $this->frontendBase->pageUrl($pageUid, $site, $language, $request);
         $data['children'] = $this->subpagesOf($pageUid, $event->getConfig(), $request, $site, $language);
         $event->setData($data);
     }
@@ -74,7 +74,7 @@ final readonly class BuildNavigationTree
                 if (!$this->isInMenu($row, $languageAspect) || isset($otherSiteRoots[(int)$row['uid']])) {
                     continue;
                 }
-                $node['url'] = $this->frontendBase->pageUrl($row, $site, $language);
+                $node['url'] = $this->frontendBase->pageUrl($row, $site, $language, $request);
                 $node['children'] = [];
                 $nodes[(int)$row['pid']][(int)$row['uid']] = $node;
             }

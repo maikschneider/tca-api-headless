@@ -102,6 +102,14 @@ final readonly class CacheDependencies
         }
     }
 
+    /**
+     * Not cache the response, for one that depends on more of the request than the cache key does.
+     */
+    public function skip(): void
+    {
+        $this->cacheTagCollector->limitLifetime(0);
+    }
+
     private function nextTransition(QueryBuilder $queryBuilder, string $table): ?int
     {
         $fields = array_filter([
