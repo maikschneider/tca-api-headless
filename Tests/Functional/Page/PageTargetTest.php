@@ -8,9 +8,11 @@ use MaikSchneider\TcaApiHeadless\Tests\Functional\AbstractApiTestCase;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\CreatesLinkPages;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
+use TYPO3\TestingFramework\Core\Testbase;
 
 /**
  * Shortcut pages of Fixtures/pages_shortcuts.csv below page 1500 of the site
@@ -21,10 +23,16 @@ final class PageTargetTest extends AbstractApiTestCase
 {
     use CreatesLinkPages;
 
+    protected array $pathsToLinkInTestInstance = [];
+
     protected function setUp(): void
     {
         parent::setUp();
 
+        // Copies, so a test can change the language fallbacks of a site; the test framework removes them after every test.
+        (new Testbase())->providePathsInTestInstance($this->instancePath, [
+            'typo3conf/ext/tca_api_headless/Tests/Functional/Fixtures/Sites' => 'typo3conf/sites',
+        ]);
         foreach (['pages_shortcuts', 'fe_groups', 'fe_users'] as $fixture) {
             $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
         }
@@ -157,6 +165,35 @@ final class PageTargetTest extends AbstractApiTestCase
 
         $connection->update('pages', ['doktype' => 254], ['uid' => 11]);
         self::assertNull($this->page('http://localhost/_api/headless_pages/1509')['target']);
+    }
+
+    #[Test]
+    public function aPageOfAnotherSiteInAnotherLanguageIsLinkedOnlyIfItsAncestorsAreAccessibleInThatLanguage(): void
+    {
+        // Spanish falls back to German, which the site "language-hosts" has.
+        $configFile = $this->instancePath . '/typo3conf/sites/main/config.yaml';
+        file_put_contents($configFile, str_replace("fallbackType: free\n    fallbacks: '0'", "fallbackType: free\n    fallbacks: '1'", (string)file_get_contents($configFile)));
+        $this->get(CacheManager::class)->getCache('core')->flush();
+
+        $connection = $this->getConnectionPool()->getConnectionForTable('pages');
+        $rows = [
+            [1650, 0, 'Language hosts', '/', 0, 0, ['is_siteroot' => 1]],
+            [1651, 0, 'Sprachhosts', '/', 1, 1650, []],
+            [1680, 1650, 'Section', '/section', 0, 0, ['extendToSubpages' => 1]],
+            [1681, 0, 'Bereich', '/bereich', 1, 1680, ['extendToSubpages' => 1]],
+            [1682, 1680, 'Target', '/section/target', 0, 0, []],
+            [1683, 0, 'Ziel', '/bereich/ziel', 1, 1682, []],
+            [1670, 1500, 'To another language', '/shortcuts/to-another-language', 0, 0, ['doktype' => 4, 'shortcut' => 1682]],
+            [1671, 1500, 'A otro idioma', '/atajos/a-otro-idioma', 3, 1670, ['doktype' => 4, 'shortcut' => 1682]],
+        ];
+        foreach ($rows as [$uid, $pid, $title, $slug, $languageId, $parent, $fields]) {
+            $connection->insert('pages', ['uid' => $uid, 'pid' => $pid, 'title' => $title, 'slug' => $slug, 'sys_language_uid' => $languageId, 'l10n_parent' => $parent] + $fields);
+        }
+
+        self::assertSame(['uid' => null, 'url' => 'http://hosts.example.de/bereich/ziel'], $this->page('http://localhost/es/_api/headless_pages/1670')['target']);
+
+        $connection->update('pages', ['hidden' => 1], ['uid' => 1681]);
+        self::assertNull($this->page('http://localhost/es/_api/headless_pages/1670')['target']);
     }
 
     #[Test]
