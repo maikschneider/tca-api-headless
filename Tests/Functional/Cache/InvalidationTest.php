@@ -121,6 +121,17 @@ final class InvalidationTest extends AbstractCacheTestCase
     }
 
     #[Test]
+    public function hidingAnUntranslatedPageInALanguageFlushesIt(): void
+    {
+        // Italian falls back to the default language.
+        $this->warm('/it/_api/headless_pages/4');
+
+        $this->process(['pages' => [4 => ['l18n_cfg' => 2]]]);
+
+        self::assertSame(404, $this->request('http://localhost/it/_api/headless_pages/4')->getStatusCode());
+    }
+
+    #[Test]
     public function editingAPageTranslationFlushesIt(): void
     {
         $this->warm('/de/_api/headless_pages/4');

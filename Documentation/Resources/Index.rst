@@ -70,8 +70,10 @@ Pages
     }
 
 A page of another site, a page of another doktype (for example a folder or a
-mount point) and a missing page answer with the same ``404 Not Found``. A
-shortcut page also tells where it leads, see `Shortcut pages`_.
+mount point), a page that isn't available in the request language (see
+:ref:`resources-languages`) and a missing page answer with the same
+``404 Not Found``. A shortcut page also tells where it leads, see
+`Shortcut pages`_.
 
 Page by path
 ------------
@@ -204,7 +206,8 @@ language's ``fallbacks``. So an untranslated page is available in a language
 with ``fallbackType: fallback`` or with ``free`` and fallbacks, but not with
 ``strict`` or ``free`` without them; the page's setting to hide it in the
 default language or when it is not translated applies too. An unavailable
-version has no ``url`` (``null``).
+version has no ``url`` (``null``). The API delivers the page, its path lookup
+and its forms in exactly the available languages, like the frontend.
 
 Each version costs about one query; a version that falls back to the default
 language one more for its URL.
@@ -292,8 +295,8 @@ How content follows the request language depends on the site language's
     The content elements of the request language (and of all languages) as
     they are, in their own backend order, whether translated from the default
     language or not. ``uid`` is the one of the element itself. A page without
-    a translation in the request language has the content of the default
-    language, like its title.
+    a translation in the request language is only delivered when the language
+    falls back to the default language, and then has its content and title.
 
 Navigation titles and URLs follow the page translations in every mode.
 Untranslated pages are listed only if the language isn't ``strict`` and falls

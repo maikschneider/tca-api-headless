@@ -33,28 +33,54 @@ final readonly class LanguageVersions
      */
     public function of(int $pageUid, Site $site): array
     {
-        $context = clone $this->context;
-        $context->setAspect('language', LanguageAspectFactory::createFromSiteLanguage($site->getDefaultLanguage()));
-        $pageRepository = GeneralUtility::makeInstance(PageRepository::class, $context);
+        $pageRepository = $this->pageRepository($site);
         $defaultPage = $pageRepository->getPage($pageUid);
         if ($defaultPage === []) {
             return [];
         }
 
         $versions = [];
-        foreach ($site->getLanguages() as $languageId => $language) {
-            $languageAspect = LanguageAspectFactory::createFromSiteLanguage($language);
-            $page = $languageId === 0 ? $defaultPage : $pageRepository->getPageOverlay($defaultPage, $languageAspect);
+        foreach ($site->getLanguages() as $language) {
+            [$page, $isAvailable] = $this->version($defaultPage, $language, $pageRepository);
             $versions[] = [
                 'language' => $language,
                 'page' => $page,
-                'url' => $pageRepository->isPageSuitableForLanguage($page, $languageAspect)
-                    ? $this->frontendBase->pageUrl($page, $site, $language)
-                    : null,
+                'url' => $isAvailable ? $this->frontendBase->pageUrl($page, $site, $language) : null,
             ];
         }
 
         return $versions;
+    }
+
+    /**
+     * Whether the frontend serves the page in the language.
+     */
+    public function isAvailable(int $pageUid, Site $site, SiteLanguage $language): bool
+    {
+        $pageRepository = $this->pageRepository($site);
+        $defaultPage = $pageRepository->getPage($pageUid);
+
+        return $defaultPage !== [] && $this->version($defaultPage, $language, $pageRepository)[1];
+    }
+
+    private function pageRepository(Site $site): PageRepository
+    {
+        $context = clone $this->context;
+        $context->setAspect('language', LanguageAspectFactory::createFromSiteLanguage($site->getDefaultLanguage()));
+
+        return GeneralUtility::makeInstance(PageRepository::class, $context);
+    }
+
+    /**
+     * @param array<string, mixed> $defaultPage
+     * @return array{array<string, mixed>, bool} the page row in the language, and whether it is available
+     */
+    private function version(array $defaultPage, SiteLanguage $language, PageRepository $pageRepository): array
+    {
+        $languageAspect = LanguageAspectFactory::createFromSiteLanguage($language);
+        $page = $language->getLanguageId() === 0 ? $defaultPage : $pageRepository->getPageOverlay($defaultPage, $languageAspect);
+
+        return [$page, $pageRepository->isPageSuitableForLanguage($page, $languageAspect)];
     }
 
     /**

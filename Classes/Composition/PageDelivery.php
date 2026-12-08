@@ -7,7 +7,9 @@ namespace MaikSchneider\TcaApiHeadless\Composition;
 use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
+use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteInterface;
+use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\RootlineUtility;
@@ -25,6 +27,7 @@ final readonly class PageDelivery
         private SiteFinder $siteFinder,
         private PageVisibility $pageVisibility,
         private CacheDependencies $cacheDependencies,
+        private LanguageVersions $languageVersions,
     ) {
     }
 
@@ -32,6 +35,21 @@ final readonly class PageDelivery
     {
         return $this->belongsToRequestSite($pageUid, $request)
             && $this->isVisibleThroughAncestors($pageUid);
+    }
+
+    /**
+     * Whether the page is deliverable and the frontend serves it in the
+     * request language, as its language versions list it.
+     */
+    public function isServedInRequestLanguage(int $pageUid, ServerRequestInterface $request): bool
+    {
+        $site = $request->getAttribute('site');
+        $language = $request->getAttribute('language');
+
+        return $site instanceof Site
+            && $language instanceof SiteLanguage
+            && $this->isDeliverable($pageUid, $request)
+            && $this->languageVersions->isAvailable($pageUid, $site, $language);
     }
 
     private function belongsToRequestSite(int $pageUid, ServerRequestInterface $request): bool

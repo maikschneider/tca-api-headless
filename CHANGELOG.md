@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `headless_pages`, the path lookup and forms are delivered only in languages where the frontend serves the page, matching `languages[].available`. An untranslated page in a `free` language without fallbacks, a page hidden when not translated, and a page hidden in the default language now answer with `404 Not Found` (the lookup with an empty collection) instead of the content of the default language. `headless_navigation` is unchanged.
+
 ## [0.1.0] - TBD
 
 ### Added
