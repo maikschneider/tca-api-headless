@@ -8,6 +8,7 @@ use MaikSchneider\TcaApiHeadless\Tests\Functional\AbstractApiTestCase;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Yaml\Yaml;
 use TYPO3\CMS\Core\Cache\CacheManager;
+use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Testbase;
 
 /**
@@ -83,14 +84,34 @@ final class HostLessSiteBaseTest extends AbstractApiTestCase
     }
 
     #[Test]
-    public function responsesOfABaseWithoutHostAreNotCachedForOtherHosts(): void
+    public function responsesOfASiteBaseWithoutHostAreNotCachedForOtherHosts(): void
     {
         $this->configureMain('/', ['cache' => ['enabled' => true]]);
 
         foreach (['https://cms.example', 'https://www.cms.example'] as $origin) {
-            $response = $this->request($origin . '/_api/headless_navigation/70');
+            $response = $this->request($origin . '/_api/headless_pages?path=/old-about');
             self::assertSame('MISS', $response->getHeaderLine('X-TCA-API-Cache'));
-            self::assertSame($origin . '/navigation', $this->json($response)['url']);
+            self::assertSame($origin . '/about', $this->json($response)['redirect']['url']);
+        }
+    }
+
+    #[Test]
+    public function aLanguageWithHostIsNotCachedEitherWhenTheSiteBaseHasNone(): void
+    {
+        $this->configureMain('/', ['cache' => ['enabled' => true]]);
+        // English on a host of its own; German keeps a base without host.
+        $configFile = $this->instancePath . '/typo3conf/sites/main/config.yaml';
+        file_put_contents($configFile, str_replace("    base: /\n", "    base: 'https://en.example/'\n", (string)file_get_contents($configFile)));
+        $this->get(CacheManager::class)->getCache('core')->flush();
+
+        foreach (['https://cms.example', 'https://www.cms.example'] as $origin) {
+            // The German base matches any host; the header asks for English.
+            $response = $this->executeFrontendSubRequest((new InternalRequest($origin . '/de/_api/headless_pages/40'))->withAddedHeader('X-Locale', '0'));
+            self::assertSame('MISS', $response->getHeaderLine('X-TCA-API-Cache'));
+            self::assertSame(
+                ['https://en.example/meta-defaults', $origin . '/de/meta-standard'],
+                \array_slice(array_column($this->json($response)['languages'], 'url'), 0, 2),
+            );
         }
     }
 

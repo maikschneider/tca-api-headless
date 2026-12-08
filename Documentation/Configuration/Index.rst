@@ -132,13 +132,15 @@ The site set defines these site settings. Change them in the backend module
 URLs
 ====
 
-Every URL in a response is absolute: navigation, breadcrumbs, language
-versions, shortcut targets, ``meta`` (canonical, schema.org URL, hreflang
-alternates), links in link columns and Portable Text, redirect targets and
-form redirects. They are the URLs TYPO3 generates; whatever TYPO3 leaves
+Every page, link and redirect URL in a response is absolute: navigation,
+breadcrumbs, language versions, shortcut targets, ``meta`` (canonical,
+schema.org URL, hreflang alternates), links in link columns and Portable Text,
+redirect targets and form redirects. They are the URLs TYPO3 generates; whatever TYPO3 leaves
 without scheme or host gets the ones of the API request, the way a browser
 resolves it on the frontend. With :confval:`tca-api-headless-frontendbase`, a
-URL below the site base then moves to the frontend base.
+URL below the site base then moves to the frontend base. File and image URLs
+(``publicUrl``) come from TCA API's processors as configured (``og_image`` is
+absolute) and are not covered by this rule.
 
 *   Base with scheme and host (``https://cms.example.org/``): URLs on it as
     they are.
@@ -181,7 +183,8 @@ response cache stores its composed pages, path lookups and navigation trees
 *   Changes outside records, such as site configuration, backend layouts
     defined in records or file metadata, need a cache flush.
 *   Only successful responses are stored. Forms (:ref:`forms`) are never
-    cached, nor are responses in a language whose base has no host: their
-    URLs depend on the host of the request (:ref:`configuration-urls`).
+    cached, nor are the responses of a site whose base has no host: their
+    URLs depend on the host of the request (:ref:`configuration-urls`). After
+    updating from 0.1.0, flush the response cache of such sites.
 *   On TYPO3 13.4, a shortcut page to a random subpage keeps the target of the
     cached response until the entry is flushed or expires.

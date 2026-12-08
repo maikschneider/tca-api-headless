@@ -10,7 +10,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
-- Page URLs of a site or language base without host (`base: /`) were root-relative paths in navigation, breadcrumbs, languages, shortcut targets and `meta` (canonical, schema.org URL, hreflang alternates). Every URL is now absolute: whatever TYPO3 leaves without scheme or host gets the ones of the API request, and with `frontendBase` a URL below the site base moves to it. Responses in a language whose base has no host are no longer cached, as their URLs depend on the request host.
+- Page URLs of a site or language base without host (`base: /`) were root-relative paths in navigation, breadcrumbs, languages, shortcut targets and `meta` (canonical, schema.org URL, hreflang alternates). Every page, link and redirect URL is now absolute: whatever TYPO3 leaves without scheme or host gets the ones of the API request, and with `frontendBase` a URL below the site base moves to it. Responses of a site whose base has no host are no longer cached, as their URLs depend on the request host; such sites with `cache.enabled` should flush the response cache after updating.
 
 ## [0.1.0] - 2026-12-08
 
