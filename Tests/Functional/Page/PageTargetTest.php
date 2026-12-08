@@ -146,6 +146,18 @@ final class PageTargetTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function aPageOfAnotherSiteIsLinkedWhateverItsPageTypeUnlessItHasNoUrl(): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable('pages');
+
+        $connection->update('pages', ['doktype' => 116], ['uid' => 11]);
+        self::assertSame(['uid' => null, 'url' => 'http://other.localhost/other-page'], $this->page('http://localhost/_api/headless_pages/1509')['target']);
+
+        $connection->update('pages', ['doktype' => 254], ['uid' => 11]);
+        self::assertNull($this->page('http://localhost/_api/headless_pages/1509')['target']);
+    }
+
+    #[Test]
     public function otherPagesHaveNoTarget(): void
     {
         self::assertArrayNotHasKey('target', $this->page('http://localhost/_api/headless_pages/1510'));

@@ -107,6 +107,30 @@ final class NavigationTargetParityTest extends AbstractApiTestCase
     }
 
     /**
+     * Like the frontend, a chain of shortcuts ends after 20 hops: with 20
+     * shortcuts after the first one it leads to its target, with 21 nowhere.
+     */
+    #[Test]
+    public function aChainEndsWhereTheFrontendStopsFollowingIt(): void
+    {
+        $connection = $this->getConnectionPool()->getConnectionForTable('pages');
+        $connection->insert('pages', ['uid' => 1600, 'pid' => 1500, 'title' => 'Chains', 'slug' => '/chains', 'doktype' => 254]);
+        foreach ([1610 => 20, 1640 => 21] as $first => $following) {
+            for ($uid = $first; $uid <= $first + $following; $uid++) {
+                $connection->insert('pages', [
+                    'uid' => $uid, 'pid' => 1600, 'title' => 'Chain ' . $uid, 'slug' => '/chains/' . $uid,
+                    'doktype' => 4, 'shortcut' => $uid < $first + $following ? $uid + 1 : 1510,
+                ]);
+            }
+        }
+
+        foreach ([1610 => 'http://localhost/shortcuts/target', 1640 => null] as $first => $url) {
+            self::assertSame($url, $this->frontendRedirect('http://localhost/chains/' . $first)[1], 'frontend ' . $first);
+            self::assertSame($url, $this->json($this->request('http://localhost/_api/headless_pages/' . $first))['target']['url'] ?? null, 'API ' . $first);
+        }
+    }
+
+    /**
      * Follows the redirects of the frontend on this host.
      *
      * @return array{bool, ?string} whether it redirected, and the URL it ends on, null for an error

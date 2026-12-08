@@ -77,6 +77,7 @@ export interface LoadedPage {
   navigation: HeadlessNavigationRead;
 }
 
+/** Where the demo redirects to: its own path for a page of the site, another URL as it is. */
 export interface Redirect {
   url: string;
   status: number;
@@ -106,7 +107,7 @@ export async function loadPage(language: Language, path: string, visitor: Visito
 async function load(language: Language, path: string, options: ReturnType<typeof requestOptions>): Promise<LoadedPage | Redirect | null> {
   const found = await lookUp(path, options);
   if (found.redirect !== undefined) {
-    return { url: found.redirect.url, status: found.redirect.statusCode };
+    return { url: demoHref(found.redirect.url), status: found.redirect.statusCode };
   }
   if (found.uid === null) {
     return null;
@@ -118,7 +119,8 @@ async function load(language: Language, path: string, options: ReturnType<typeof
       throw new Error(`No page data for ${language}:${path}`);
     }
     if (shown.data.target !== undefined) {
-      return shown.data.target === null ? null : { url: shown.data.target.url, status: 307 };
+      const { target } = shown.data;
+      return target === null ? null : { url: target.uid === null ? target.url : demoHref(target.url), status: 307 };
     }
     const root = shown.data.breadcrumbs[0]?.uid ?? found.uid;
     const navigation = await api.GET('/_api/headless_navigation/{uid}', { ...options, params: { path: { uid: root } } });

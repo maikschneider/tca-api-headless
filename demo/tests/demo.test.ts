@@ -96,6 +96,8 @@ describe('public pages', () => {
     expect(await redirect('/legacy/42')).toEqual([302, 'https://example.org/items/42']);
     expect(await redirect('/shortcuts/to-page')).toEqual([307, '/shortcuts/target']);
     expect(await redirect('/de/verknuepfungen/zur-seite')).toEqual([307, '/de/verknuepfungen/ziel']);
+    // A page of another site is on the TYPO3 host here, but not a page of the demo.
+    expect(await redirect('/shortcuts/to-other-site')).toEqual([307, `${typo3PublicOrigin}/other/other-page`]);
     expect((await render('/shortcuts/to-hidden')).status).toBe(404);
   });
 
@@ -104,6 +106,7 @@ describe('public pages', () => {
 
     expect(html).toMatch(/<a href="\/shortcuts\/target"[^>]*>To page<\/a>/);
     expect(html).toMatch(/<a href="\/shortcuts\/target"[^>]*>Chain<\/a>/);
+    expect(html).toContain(`<a href="${typo3PublicOrigin}/other/other-page"`);
     expect(html).toMatch(/<span>To hidden<\/span>/);
   });
 

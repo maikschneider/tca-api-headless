@@ -88,10 +88,11 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
         $this->createLeadingTree(2000, 1);
         $this->createLeadingTree(2100, 10);
 
-        // The targets cost a few queries per tree: the target pages, their rootlines and translations.
-        foreach (['http://localhost/_api/headless_navigation/' => 14, 'http://localhost/de/_api/headless_navigation/' => 22] as $baseUrl => $budget) {
+        // The targets cost a few queries per tree: the target pages, their rootlines and translations,
+        // and the pages of another site in its language.
+        foreach (['http://localhost/_api/headless_navigation/' => 14, 'http://localhost/de/_api/headless_navigation/' => 23] as $baseUrl => $budget) {
             $counts = [];
-            foreach ([2000 => 3, 2100 => 30] as $rootUid => $entries) {
+            foreach ([2000 => 4, 2100 => 40] as $rootUid => $entries) {
                 $response = $this->request($baseUrl . $rootUid);
                 $counts[$rootUid] = QueryCounter::stop();
                 $children = $this->json($response)['children'];
@@ -124,8 +125,9 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
 
     /**
      * Below $rootUid, $count each of a shortcut to a page outside the tree, a
-     * shortcut to its first subpage and a link to an external URL, every page
-     * with a German translation, whose uid is the default uid + 1000.
+     * shortcut to its first subpage, a link to an external URL and a shortcut
+     * to a page of the site "other", every page with a German translation,
+     * whose uid is the default uid + 1000.
      */
     private function createLeadingTree(int $rootUid, int $count): void
     {
@@ -149,12 +151,15 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
         $insert($rootUid, 1, 1);
         $insert($rootUid + 99, 1, 254);
         for ($i = 0; $i < $count; $i++) {
-            $uid = $rootUid + 1 + 5 * $i;
+            $uid = $rootUid + 1 + 7 * $i;
             $insert($uid + 3, $rootUid + 99, 1);
             $insert($uid, $rootUid, 4, ['shortcut' => $uid + 3]);
             $insert($uid + 1, $rootUid, 4, ['shortcut_mode' => 1]);
             $insert($uid + 2, $uid + 1, 1);
             $insert($uid + 4, $rootUid, 3, [$linkField => 'https://example.org/' . $uid]);
+            // A page of the site "other", which has no German.
+            $insert($uid + 6, 10, 1);
+            $insert($uid + 5, $rootUid, 4, ['shortcut' => $uid + 6]);
         }
     }
 

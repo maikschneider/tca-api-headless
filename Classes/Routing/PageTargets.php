@@ -36,7 +36,7 @@ use TYPO3\CMS\Core\Utility\MathUtility;
  */
 final readonly class PageTargets
 {
-    /** Like core, a chain ends after 20 hops. */
+    /** Like core, a chain ends after 20 hops: the 21st page it reaches must not lead on. */
     private const MAX_HOPS = 20;
 
     /** TYPO3 13 only; 14 dropped the mode. */
@@ -86,8 +86,8 @@ final readonly class PageTargets
         // The section of the last link to a page on the way.
         $fragments = [];
 
-        // A hop to a subpage may take two reads: the subpages, then what core's menu checks of them.
-        for ($read = 0; $read <= 2 * self::MAX_HOPS; $read++) {
+        // A hop may take up to three reads: a parent or the subpages, then what core's menu checks of them.
+        for ($read = 0; $read < 3 * (self::MAX_HOPS + 1); $read++) {
             foreach ($pending as $origin => $page) {
                 if ($page === null || isset($visited[$origin][(int)$page['uid']])) {
                     $targets[$origin] = null;
@@ -95,7 +95,9 @@ final readonly class PageTargets
                 }
                 $visited[$origin][(int)$page['uid']] = true;
                 $step = $this->step($page, $request);
-                if ($step === null) {
+                if ($step !== null && \count($visited[$origin]) > self::MAX_HOPS + 1) {
+                    $targets[$origin] = null;
+                } elseif ($step === null) {
                     $reached[$origin] = $page;
                 } elseif (\is_string($step)) {
                     $targets[$origin] = ['uid' => null, 'url' => $step];
@@ -377,6 +379,7 @@ final readonly class PageTargets
         $languageAspect = LanguageAspectFactory::createFromSiteLanguage($language);
 
         $targets = [];
+        $remote = [];
         foreach ($reached as $origin => $page) {
             $uid = (int)$page['uid'];
             $targetSite = null;
@@ -387,23 +390,52 @@ final readonly class PageTargets
                 }
             }
             $targets[$origin] = null;
-            if ($targetSite === null || ($recordTypes !== null && !\in_array((string)$page['doktype'], $recordTypes, true))) {
+            if ($targetSite === null) {
                 continue;
             }
 
             if ($targetSite->getIdentifier() === $site->getIdentifier()) {
-                if (GeneralUtility::makeInstance(PageRepository::class, $this->context)->isPageSuitableForLanguage($page, $languageAspect)) {
+                if (($recordTypes === null || \in_array((string)$page['doktype'], $recordTypes, true))
+                    && GeneralUtility::makeInstance(PageRepository::class, $this->context)->isPageSuitableForLanguage($page, $languageAspect)
+                ) {
                     $targets[$origin] = ['uid' => $uid, 'url' => $this->frontendBase->pageUrl($page, $site, $language, $request, $fragments[$origin] ?? '')];
                 }
                 continue;
             }
+            // Another site's page is only linked, like the frontend links it: any page type but spacers, folders and backend user sections.
             $targetLanguage = $this->linkLanguageResolver->resolve($targetSite, $request);
-            if ($targetLanguage !== null && $this->linkLanguageResolver->isPageAvailable($uid, $targetLanguage, $request)) {
-                $targets[$origin] = ['uid' => null, 'url' => $this->frontendBase->pageUrl($uid, $targetSite, $targetLanguage, $request, $fragments[$origin] ?? '')];
+            if ($targetLanguage !== null && !\in_array((int)$page['doktype'], self::EXCLUDED_SUBPAGE_DOKTYPES, true)) {
+                $remote[$targetSite->getIdentifier() . ':' . $targetLanguage->getLanguageId()][$origin] = [$page, $targetSite, $targetLanguage];
+            }
+        }
+
+        foreach ($remote as $links) {
+            // The pages were read in the request language; in another language of their site, all of them once more.
+            $otherLanguage = reset($links)[2];
+            $pages = $otherLanguage->getLanguageId() === $language->getLanguageId() ? null : $this->pagesIn(array_map(static fn (array $link): int => (int)$link[0]['uid'], $links), $otherLanguage);
+            foreach ($links as $origin => [$page, $targetSite, $targetLanguage]) {
+                $page = $pages === null ? $page : $pages[(int)$page['uid']] ?? null;
+                if ($page !== null && GeneralUtility::makeInstance(PageRepository::class, $this->context)->isPageSuitableForLanguage($page, LanguageAspectFactory::createFromSiteLanguage($targetLanguage))) {
+                    $targets[$origin] = ['uid' => null, 'url' => $this->frontendBase->pageUrl($page, $targetSite, $targetLanguage, $request, $fragments[$origin] ?? '')];
+                }
             }
         }
 
         return $targets;
+    }
+
+    /**
+     * Pages in a language, by uid.
+     *
+     * @param array<int> $uids
+     * @return array<int, array<string, mixed>>
+     */
+    private function pagesIn(array $uids, SiteLanguage $language): array
+    {
+        $context = clone $this->context;
+        $context->setAspect('language', LanguageAspectFactory::createFromSiteLanguage($language));
+
+        return GeneralUtility::makeInstance(PageRepository::class, $context)->getMenuForPages(array_values(array_unique($uids)), '*', 'sorting', '', false);
     }
 
     /**
