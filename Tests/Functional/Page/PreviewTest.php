@@ -130,6 +130,20 @@ final class PreviewTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function aPreviewServesAPageInTheLanguageOfAHiddenOrWorkspaceTranslation(): void
+    {
+        // French has no fallback, German is strict.
+        $pages = $this->getConnectionPool()->getConnectionForTable('pages');
+        $pages->insert('pages', ['uid' => 1720, 'pid' => 1, 'title' => 'Aperçu', 'slug' => '/apercu', 'doktype' => 1, 'sys_language_uid' => 2, 'l10n_parent' => 1700, 'hidden' => 1]);
+        $pages->insert('pages', ['uid' => 1721, 'pid' => 1, 'title' => 'Vorschau', 'slug' => '/vorschau', 'doktype' => 1, 'sys_language_uid' => 1, 'l10n_parent' => 1700, 't3ver_wsid' => self::WORKSPACE, 't3ver_state' => 1]);
+
+        self::assertSame(404, $this->request('http://localhost/fr/_api/headless_pages/1700')->getStatusCode());
+        self::assertSame('Aperçu', $this->json($this->preview('http://localhost/fr/_api/headless_pages/1700'))['title']);
+        self::assertSame(404, $this->preview('http://localhost/de/_api/headless_pages/1700')->getStatusCode());
+        self::assertSame('Vorschau', $this->json($this->preview('http://localhost/de/_api/headless_pages/1700', self::WORKSPACE))['title']);
+    }
+
+    #[Test]
     public function aPreviewOutsideAWorkspaceLeavesItsVersionsOut(): void
     {
         $page = $this->json($this->preview('http://localhost/_api/headless_pages/1700'));

@@ -27,7 +27,8 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 
 /**
  * Serves the page resources of the add-on: a page is only delivered as
- * PageDelivery allows; otherwise it answers like a missing record.
+ * PageDelivery allows, and only in a language the frontend serves it in;
+ * otherwise it answers like a missing record.
  *
  * The page collection is no listing but the lookup of one page by its path,
  * resolved by the site router like a frontend request in the request language.
@@ -69,7 +70,7 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
             return $this->hydraResponseBuilder->buildError(400, 'The query parameter "depth" must be a positive integer.', 'Bad Request');
         }
 
-        if (!$this->pageDelivery->isDeliverable((int)$request->getAttribute('tca_api.uid'), $request)) {
+        if (!$this->pageDelivery->isServedInRequestLanguage((int)$request->getAttribute('tca_api.uid'), $request)) {
             return $this->hydraResponseBuilder->buildError(404, 'Resource not found', 'Not Found');
         }
 
@@ -99,7 +100,7 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         $redirect = $uri !== null ? $this->pathRedirect->find($uri, $request) : null;
         $pageUid = $uri !== null && $redirect === null ? $this->resolvePath($uri, $tail, $request) : null;
         $members = [];
-        if ($pageUid !== null && $this->pageDelivery->isDeliverable($pageUid, $request)) {
+        if ($pageUid !== null && $this->pageDelivery->isServedInRequestLanguage($pageUid, $request)) {
             $language = $request->getAttribute('tca_api.language');
             $this->cacheDependencies->expireWithRecords($config->table, [], $config, $language, $pageUid);
             $row = $this->dataRepository->findById($config->table, $pageUid, $config, $language);

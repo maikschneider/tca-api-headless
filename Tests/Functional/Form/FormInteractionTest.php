@@ -308,6 +308,18 @@ final class FormInteractionTest extends AbstractFormTestCase
     }
 
     #[Test]
+    public function aFormIsNotFoundInALanguageThatDoesNotServeItsPage(): void
+    {
+        // Italian falls back to the untranslated page, unless it is hidden if not translated.
+        self::assertSame(200, $this->request('http://localhost/it/_api/headless_forms/1600')->getStatusCode());
+
+        $this->connection('pages')->update('pages', ['l18n_cfg' => 2], ['uid' => 1600]);
+
+        self::assertSame(404, $this->request('http://localhost/it/_api/headless_forms/1600')->getStatusCode());
+        self::assertSame(1, $this->rows(InteractionStore::INTERACTIONS));
+    }
+
+    #[Test]
     public function membersGetTheFormsForMembers(): void
     {
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/fe_groups.csv');

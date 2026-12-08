@@ -74,6 +74,23 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
     }
 
     #[Test]
+    public function aPageExpiresWhenItsTranslationEndsInALanguageWithoutFallback(): void
+    {
+        // French (free mode) has no fallback: without the translation, the frontend serves no page.
+        $this->getConnectionPool()->getConnectionForTable('pages')->insert('pages', [
+            'uid' => 490, 'pid' => 1, 'title' => 'Composé', 'slug' => '/compose', 'doktype' => 1,
+            'sys_language_uid' => 2, 'l10n_parent' => 4, 'endtime' => self::AT,
+        ]);
+        self::assertSame('Composé', $this->warm('/fr/_api/headless_pages/4')['title']);
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertSame('Composé', $this->fetch('/fr/_api/headless_pages/4', 'HIT')['title']);
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertSame(404, $this->request('http://localhost/fr/_api/headless_pages/4')->getStatusCode());
+    }
+
+    #[Test]
     public function aNavigationExpiresWhenASubpageStarts(): void
     {
         self::assertNotContains('Scheduled', self::childTitles($this->warm('/_api/headless_navigation/70')));

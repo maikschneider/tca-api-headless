@@ -140,7 +140,7 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
         $language = $request->getAttribute('language');
         $languageId = $language instanceof SiteLanguage ? $language->getLanguageId() : 0;
 
-        return $this->pageDelivery->isDeliverable($pageUid, $request) && $this->pageAccess->filter([$pageUid], $languageId) !== [] ? $row : null;
+        return $this->pageDelivery->isServedInRequestLanguage($pageUid, $request) && $this->pageAccess->filter([$pageUid], $languageId) !== [] ? $row : null;
     }
 
     /**

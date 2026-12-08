@@ -67,7 +67,7 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
 
         self::assertSame($counts[120], $counts[150], json_encode($counts, JSON_THROW_ON_ERROR));
         self::assertSame($counts[120], $counts[300], json_encode($counts, JSON_THROW_ON_ERROR));
-        self::assertLessThanOrEqual(8, $counts[120], json_encode($counts, JSON_THROW_ON_ERROR));
+        self::assertLessThanOrEqual(9, $counts[120], json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
     #[Test]
@@ -78,7 +78,7 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
         self::assertSame($counts[100] + 2, $counts[110], json_encode($counts, JSON_THROW_ON_ERROR));
         self::assertSame($counts[120], $counts[150], json_encode($counts, JSON_THROW_ON_ERROR));
         self::assertSame($counts[120], $counts[300], json_encode($counts, JSON_THROW_ON_ERROR));
-        self::assertLessThanOrEqual(13, $counts[120], json_encode($counts, JSON_THROW_ON_ERROR));
+        self::assertLessThanOrEqual(14, $counts[120], json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
     /**
