@@ -20,6 +20,7 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\MathUtility;
 
 /**
  * Where link pages and shortcuts lead, as the frontend resolves them before it
@@ -82,6 +83,8 @@ final readonly class PageTargets
         $parentOf = [];
         $subpagesOf = [];
         $choosing = [];
+        // The section of the last link to a page on the way.
+        $fragments = [];
 
         // A hop to a subpage may take two reads: the subpages, then what core's menu checks of them.
         for ($read = 0; $read <= 2 * self::MAX_HOPS; $read++) {
@@ -104,6 +107,9 @@ final readonly class PageTargets
                     $parentOf[$origin] = $step['uid'];
                 } else {
                     $byUid[$origin] = $step['uid'];
+                    if (isset($step['fragment'])) {
+                        $fragments[$origin] = $step['fragment'];
+                    }
                 }
             }
             $pending = [];
@@ -167,7 +173,7 @@ final readonly class PageTargets
 
         $this->expireWith($readUids, $readParents);
 
-        return $this->pageTargets($reached, $recordTypes, $request, $site, $language) + $targets;
+        return $this->pageTargets($reached, $fragments, $recordTypes, $request, $site, $language) + $targets;
     }
 
     /**
@@ -219,7 +225,7 @@ final readonly class PageTargets
      * or null for a page that leads nowhere else, the target.
      *
      * @param array<string, mixed> $page
-     * @return array{uid: int, parent?: true}|array{subpagesOf: int, random?: bool}|string|array{}|null
+     * @return array{uid: int, parent?: true, fragment?: string}|array{subpagesOf: int, random?: bool}|string|array{}|null
      */
     private function step(array $page, ServerRequestInterface $request): array|string|null
     {
@@ -321,30 +327,34 @@ final readonly class PageTargets
     }
 
     /**
-     * TYPO3 14 follows a link to a page; any other link is a URL.
+     * TYPO3 14 follows a link to a page, keeping its section; any other link is a URL.
      *
      * @param array<string, mixed> $page a link page
-     * @return array{uid: int}|string|array{}
+     * @return array{uid: int, fragment: string}|string|array{}
      */
     private function link(array $page, bool $isV13, ServerRequestInterface $request): array|string
     {
-        $link = trim((string)($isV13 ? ($page['url'] ?? '') : ($page['link'] ?? '')));
-        if ($link === '') {
+        $url = $this->typoLinkCodec->decode(trim((string)($isV13 ? ($page['url'] ?? '') : ($page['link'] ?? ''))))['url'];
+        if ($url === '') {
             return [];
         }
         if (!$isV13) {
             try {
-                $details = $this->linkService->resolve($this->typoLinkCodec->decode($link)['url']);
+                $details = $this->linkService->resolve($url);
             } catch (\Exception) {
                 return [];
             }
             if (($details['type'] ?? '') === LinkService::TYPE_PAGE) {
                 $pageUid = $details['pageuid'] ?? 0;
-                return $pageUid !== 'current' && (int)$pageUid > 0 ? ['uid' => (int)$pageUid] : [];
+                // Like a page link of the frontend, a content element uid as section becomes its anchor.
+                $fragment = (string)($details['fragment'] ?? '');
+                $fragment = MathUtility::canBeInterpretedAsInteger($fragment) ? 'c' . $fragment : $fragment;
+
+                return $pageUid !== 'current' && (int)$pageUid > 0 ? ['uid' => (int)$pageUid, 'fragment' => $fragment] : [];
             }
         }
 
-        return $this->linkProcessor->url($link, new ColumnDefinition(null), ['request' => $request]) ?? [];
+        return $this->linkProcessor->url($url, new ColumnDefinition(null), ['request' => $request]) ?? [];
     }
 
     /**
@@ -352,10 +362,11 @@ final readonly class PageTargets
      * request language, or as a URL by another site, like a link to it.
      *
      * @param array<int, array<string, mixed>> $reached by uid of the page that leads there
+     * @param array<int, string> $fragments the sections of the URLs, by uid of the page that leads there
      * @param list<string>|null $recordTypes
      * @return array<int, array{uid: ?int, url: string}|null>
      */
-    private function pageTargets(array $reached, ?array $recordTypes, ServerRequestInterface $request, Site $site, SiteLanguage $language): array
+    private function pageTargets(array $reached, array $fragments, ?array $recordTypes, ServerRequestInterface $request, Site $site, SiteLanguage $language): array
     {
         $uids = array_values(array_unique(array_map(static fn (array $page): int => (int)$page['uid'], $reached)));
         $rootlines = $uids !== [] ? $this->pageAccess->rootlines($uids, $language->getLanguageId()) : [];
@@ -382,13 +393,13 @@ final readonly class PageTargets
 
             if ($targetSite->getIdentifier() === $site->getIdentifier()) {
                 if (GeneralUtility::makeInstance(PageRepository::class, $this->context)->isPageSuitableForLanguage($page, $languageAspect)) {
-                    $targets[$origin] = ['uid' => $uid, 'url' => $this->frontendBase->pageUrl($page, $site, $language, $request)];
+                    $targets[$origin] = ['uid' => $uid, 'url' => $this->frontendBase->pageUrl($page, $site, $language, $request, $fragments[$origin] ?? '')];
                 }
                 continue;
             }
             $targetLanguage = $this->linkLanguageResolver->resolve($targetSite, $request);
             if ($targetLanguage !== null && $this->linkLanguageResolver->isPageAvailable($uid, $targetLanguage, $request)) {
-                $targets[$origin] = ['uid' => null, 'url' => $this->frontendBase->pageUrl($uid, $targetSite, $targetLanguage, $request)];
+                $targets[$origin] = ['uid' => null, 'url' => $this->frontendBase->pageUrl($uid, $targetSite, $targetLanguage, $request, $fragments[$origin] ?? '')];
             }
         }
 

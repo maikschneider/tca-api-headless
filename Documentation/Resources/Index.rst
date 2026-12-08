@@ -258,9 +258,9 @@ A shortcut is resolved like in the frontend, for every :guilabel:`Shortcut
 mode`: the selected page, the first subpage the frontend's menu keeps, the
 parent page, and, on TYPO3 13.4, a random subpage (TYPO3 14 removed this mode
 and takes the first subpage). A link page leads to its :guilabel:`Link`
-(:guilabel:`URL` on TYPO3 13.4), on TYPO3 14 also to a page. Shortcuts and
-links to other shortcuts and links are followed to where the visitor ends up,
-even where a TYPO3 14 menu links a link page on the way.
+(:guilabel:`URL` on TYPO3 13.4), on TYPO3 14 also to a page and its section.
+Shortcuts and links to other shortcuts and links are followed to where the
+visitor ends up, even where a TYPO3 14 menu links a link page on the way.
 
 ``target`` is ``null`` when the frontend has no target or the requesting site
 doesn't deliver it: a hidden or scheduled page, a page the visitor's groups may

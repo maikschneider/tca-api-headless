@@ -88,6 +88,9 @@ final class PageTargetTest extends AbstractApiTestCase
         );
         self::assertNull($this->page('http://localhost/_api/headless_pages/1535')['target']);
         self::assertNull($this->page('http://localhost/_api/headless_pages/1537')['target']);
+        // A section of the page, and a link with target and title.
+        self::assertSame(['uid' => 1510, 'url' => 'http://localhost/shortcuts/target#c12'], $this->page('http://localhost/_api/headless_pages/1539')['target']);
+        self::assertSame(['uid' => null, 'url' => 'https://typo3.org/'], $this->page('http://localhost/_api/headless_pages/1541')['target']);
     }
 
     /**

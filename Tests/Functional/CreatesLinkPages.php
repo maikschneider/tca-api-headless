@@ -45,5 +45,8 @@ trait CreatesLinkPages
         $link(1535, 'To a hidden page', 't3://page?uid=1511');
         $link(1537, 'To a looping shortcut', 't3://page?uid=1538');
         $insert(1538, 4, 'To a looping link', ['shortcut' => 1537]);
+        $link(1539, 'To a section', 't3://page?uid=1510#12');
+        $link(1540, 'With parameters', 't3://page?uid=1510&tx_example[id]=7');
+        $link(1541, 'In a new window', 'https://typo3.org/ _blank - "TYPO3"');
     }
 }
