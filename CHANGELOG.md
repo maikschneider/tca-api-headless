@@ -11,6 +11,11 @@ All notable changes to this project are documented in this file. The format foll
 ### Changed
 
 - **Breaking:** A page delivers the content types of `tca_api_headless.contentTypes` (default: the ten built-in types) instead of every type of the `headless_content` catalog. Content types added to the catalog by an override are left out, and their schemas missing from the OpenAPI document, until a site lists them.
+
+## [0.2.0] - 2026-12-09
+
+### Changed
+
 - **Breaking:** `headless_pages`, the path lookup, `headless_navigation` and forms are delivered only in languages where the frontend serves the requested page, matching `languages[].available`. An untranslated page in a `free` language without fallbacks, a page hidden when not translated, and a page hidden in the default language now answer with `404 Not Found` (the lookup with an empty collection) instead of the content of the default language.
 - **Breaking:** Shortcut pages send `target` (schema `HeadlessPagesTarget`) instead of `shortcut` (`HeadlessPagesShortcut`), and so do link pages: where the frontend leads, resolved through chains of shortcuts and links like the frontend, as `{uid, url}`, or `null`. External links, and pages of other sites (previously `null`), have `uid: null` and their absolute URL, but no content. Navigation entries of link pages and shortcuts carry the same `target` (`HeadlessNavigationTarget`), resolved for the whole tree at once; `url` stays the page's own URL.
 
@@ -49,5 +54,6 @@ All notable changes to this project are documented in this file. The format foll
 - Publishing options for the website (GitHub Pages, custom domain, other static hosts) in `website/HOSTING.md`.
 - The website is published on GitHub Pages at https://maikschneider.github.io/tca-api-headless/ on every push to `main`.
 
-[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.2.0...HEAD
+[0.2.0]: https://github.com/maikschneider/tca-api-headless/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/maikschneider/tca-api-headless/releases/tag/0.1.0
