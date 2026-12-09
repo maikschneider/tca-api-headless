@@ -1,0 +1,5 @@
+"tx_contentcatalog_item"
+,"uid","pid","parentid","sorting","title","bodytext","hidden","sys_language_uid","l10n_parent"
+,1800,1800,1802,256,"First question","First answer",0,0,0
+,1801,1800,1802,512,"Second question","Second answer",0,0,0
+,1802,1800,1802,768,"Hidden question","Hidden answer",1,0,0

@@ -18,8 +18,8 @@ second schema.
     vendor/bin/typo3 tca-api:openapi <site identifier> --output openapi.json
 
 The document belongs to the site: a site without the site set has none of the
-extension's paths and schemas, and the allowed fallback content types of the
-site are part of it. Regenerate client types when site settings or the
+extension's paths and schemas, and the content types and fallback content types
+of the site are part of it. Regenerate client types when site settings or the
 extension change. The extension's version is the contract version; OpenAPI's
 ``info.version`` stays a setting of TCA API.
 
@@ -51,8 +51,10 @@ Shapes
             ``HeadlessContentRead``, or ``HeadlessContentFallbackRead`` when the
             site allows fallback types.
     *   -   ``HeadlessContentRead``
-        -   One schema per content type (``HeadlessContentTextRead`` …),
-            discriminated by ``CType``.
+        -   One schema per content type of the site's
+            :confval:`tca-api-headless-contenttypes` (``HeadlessContentTextRead``
+            …), discriminated by ``CType``. Schemas of other types are left out;
+            without any type, ``HeadlessContentRead`` matches nothing.
     *   -   ``HeadlessContentFallbackRead``
         -   ``uid``, ``CType`` and ``header``. ``CType`` is an enum of the
             site's :confval:`tca-api-headless-fallbackctypes`; without any, the

@@ -294,9 +294,9 @@ Regions
 the language of the request, in their backend order. Region names come from the
 page's backend layout or the site setting :confval:`tca-api-headless-regions`;
 ``colPos`` is not sent. A page without content has an empty object.
-Content elements of the :ref:`content types <resources-content>` carry the
-columns of their type; types allowed by
-:confval:`tca-api-headless-fallbackctypes` carry ``uid``, ``CType`` and
+Content elements of the site's :confval:`content types
+<tca-api-headless-contenttypes>` carry the columns of their type; types allowed
+by :confval:`tca-api-headless-fallbackctypes` carry ``uid``, ``CType`` and
 ``header`` only, all other types are left out.
 
 Translations
@@ -406,12 +406,14 @@ not per entry.
 Content
 =======
 
-``headless_content`` describes the content elements of a page: text, text &
+``headless_content`` is the catalog of content types: text, text &
 media, text & images, images, header, bullet list, table, file links, HTML and
 shortcuts (``text``, ``textmedia``, ``textpic``, ``image``, ``header``,
-``bullets``, ``table``, ``uploads``, ``html``, ``shortcut``). Each type has its
-own schema in the OpenAPI document, discriminated by ``CType``, with the fields
-its backend form shows:
+``bullets``, ``table``, ``uploads``, ``html``, ``shortcut``), plus the types a
+project adds. A site delivers the types of its
+:confval:`tca-api-headless-contenttypes`, by default the built-in ones. Each
+type has its own schema in the site's OpenAPI document, discriminated by
+``CType``, with the fields its backend form shows:
 
 *   ``header`` on every type; ``header_layout``, ``header_position``,
     ``header_link`` (a :ref:`link <resources-links>`) and ``subheader`` on all
@@ -426,6 +428,64 @@ The resource has no endpoint of its own; requests to it answer with
 ``405 Method Not Allowed``. Content elements are delivered inside a page's
 ``regions``, without ``@id`` and ``@type``.
 
+..  _resources-content-project-types:
+
+Project content types
+---------------------
+
+A project adds its own content types to the catalog with a TCA API
+:ref:`override <tca-api:configuration-overrides>` in its site package: the
+``CType`` in ``recordTypes.include`` and every column it may send in
+``columns``. Columns stay explicit: a column the type's form shows but the
+catalog doesn't declare is not sent. The columns work as everywhere in TCA API:
+:ref:`processors <tca-api:column-processors>`, :ref:`embedded relations
+<tca-api:relations>` (also inline child records, typically with
+``embed.columns``), files and links.
+
+..  code-block:: php
+    :caption: EXT:site_package/Configuration/TcaApi/Overrides/HeadlessContent.php
+
+    use Vendor\SitePackage\Api\TagListProcessor;
+
+    $GLOBALS['TCA_API']['headless_content']['general']['recordTypes']['include'][] = 'site_teaser';
+    $GLOBALS['TCA_API']['headless_content']['general']['recordTypes']['include'][] = 'site_accordion';
+    $GLOBALS['TCA_API']['headless_content']['columns'] += [
+        'tx_site_tags' => ['groups' => ['list', 'show'], 'processor' => TagListProcessor::class],
+        'tx_site_topics' => ['groups' => ['list', 'show'], 'embed' => ['columns' => ['title']]],
+        'tx_site_items' => ['groups' => ['list', 'show'], 'embed' => ['columns' => ['title', 'bodytext']]],
+    ];
+
+The catalog is shared by every site; each site delivers the types it lists, so
+two sites can publish different types and columns from one catalog:
+
+..  code-block:: yaml
+    :caption: config/sites/<identifier>/settings.yaml
+
+    tca_api_headless:
+      contentTypes:
+        - text
+        - site_teaser
+        - site_accordion
+        - shortcut
+
+The OpenAPI document of the site gets a schema per listed type
+(``HeadlessContentSiteTeaserRead`` …) in the ``CType`` discriminator, so
+generated clients narrow on the project's types too. TCA API types a
+processor's output only for its own processors: describe the output of a
+project processor in a ``ModifyOpenApiDocumentEvent`` listener, by changing the
+column in the type schemas that ``HeadlessContentRead``'s discriminator mapping
+points to. ``bodytext`` gets the extension's ``BodytextProcessor`` and is
+Portable Text on a project type. Hidden, scheduled and login-protected
+elements, translations, preview and the response cache treat project types like
+built-in ones; editing an embedded record flushes the cached pages that show
+it.
+
+..  note::
+
+    Inline child records are embedded in the order TCA API reads them, which
+    doesn't follow ``foreign_sortby`` yet
+    (`tca-api#360 <https://github.com/maikschneider/tca-api/issues/360>`__).
+
 ..  _resources-shortcut:
 
 Shortcuts
@@ -437,7 +497,7 @@ with the same schemas as the content of a region. They are read like region
 content: in the request language, visible now, granted to the frontend user's
 groups, on a page the visitor may access in the request language (also through
 parent pages that extend their restrictions to subpages), and of a content
-type of the catalog or of :confval:`tca-api-headless-fallbackctypes`; other
+type of the site or of :confval:`tca-api-headless-fallbackctypes`; other
 references are left out. In a ``free`` language the referenced elements are
 sent as they are, whatever their language.
 

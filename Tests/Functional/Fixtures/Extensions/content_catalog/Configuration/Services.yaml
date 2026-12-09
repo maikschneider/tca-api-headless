@@ -1,0 +1,14 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  MaikSchneider\TcaApiHeadless\Tests\Functional\Content\Fixture\TagListProcessor:
+    public: true
+
+  MaikSchneider\TcaApiHeadless\Tests\Functional\Content\Fixture\DescribeTagList:
+    tags:
+      - name: event.listener
+        identifier: 'content-catalog/describe-tag-list'
+        event: MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent

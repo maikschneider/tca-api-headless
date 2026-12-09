@@ -20,6 +20,17 @@ The site set defines these site settings. Change them in the backend module
       navigation:
         depth: 2
         maxDepth: 5
+      contentTypes:
+        - text
+        - textmedia
+        - textpic
+        - image
+        - header
+        - bullets
+        - table
+        - uploads
+        - html
+        - shortcut
       fallbackCTypes: []
       cache:
         enabled: false
@@ -67,16 +78,29 @@ The site set defines these site settings. Change them in the backend module
     Highest number of page levels a client can request with the ``depth``
     parameter of a navigation request. A higher ``depth`` is capped to it.
 
+..  confval:: tca_api_headless.contentTypes
+    :name: tca-api-headless-contenttypes
+    :type: stringlist
+    :default: ['text', 'textmedia', 'textpic', 'image', 'header', 'bullets', 'table', 'uploads', 'html', 'shortcut']
+
+    Content types of the :ref:`catalog <resources-content>` that a page of
+    this site delivers with their columns. The OpenAPI document of the site
+    describes these types only. Content types a project adds to the catalog
+    are delivered on the sites that list them, see
+    :ref:`resources-content-project-types`. A type outside the catalog makes
+    page requests and the OpenAPI document fail.
+
 ..  confval:: tca_api_headless.fallbackCTypes
     :name: tca-api-headless-fallbackctypes
     :type: stringlist
     :default: []
 
-    Content types outside the built-in catalog that a page delivers with
-    ``uid``, ``CType`` and ``header`` only (schema
-    ``HeadlessContentFallbackRead``, its ``CType`` an enum of this list).
-    Content elements of other types are left out. Every entry must be a
-    ``CType`` defined in TCA.
+    Other content types that a page delivers with ``uid``, ``CType`` and
+    ``header`` only (schema ``HeadlessContentFallbackRead``, its ``CType`` an
+    enum of this list), also catalog types the site doesn't list in
+    :confval:`tca-api-headless-contenttypes`. Entries listed there are
+    ignored. Content elements of other types are left out. Every entry must be
+    a ``CType`` defined in TCA.
 
 ..  confval:: tca_api_headless.frontendBase
     :name: tca-api-headless-frontendbase

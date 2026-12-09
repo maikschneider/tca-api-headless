@@ -140,10 +140,11 @@ jobs:
           ddev init-typo3
           ddev restart
 
-      - name: Write the OpenAPI document with the CLI
+      - name: Write the OpenAPI documents with the CLI
         run: |
           mkdir -p var/http
           ddev exec vendor/bin/typo3 tca-api:openapi main --output var/http/openapi.json
+          ddev exec vendor/bin/typo3 tca-api:openapi catalog --output var/http/openapi-catalog.json
 
       - uses: oven-sh/setup-bun@v2
 

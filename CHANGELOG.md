@@ -4,8 +4,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Site-specific content catalog: the new site setting `tca_api_headless.contentTypes` lists the content types of `headless_content` a site delivers with their columns; the site's OpenAPI document describes only these (`HeadlessContentRead` and its `CType` discriminator), so two sites can publish different types from one catalog. Projects add their own content types with a TCA API override of `headless_content` (`recordTypes.include` and explicit `columns` with processors, embedded relations and inline child records). A listed type outside the catalog makes page requests and the OpenAPI document fail. `fallbackCTypes` may now also list catalog types the site doesn't deliver with their columns.
+
 ### Changed
 
+- **Breaking:** A page delivers the content types of `tca_api_headless.contentTypes` (default: the ten built-in types) instead of every type of the `headless_content` catalog. Content types added to the catalog by an override are left out, and their schemas missing from the OpenAPI document, until a site lists them.
 - **Breaking:** `headless_pages`, the path lookup, `headless_navigation` and forms are delivered only in languages where the frontend serves the requested page, matching `languages[].available`. An untranslated page in a `free` language without fallbacks, a page hidden when not translated, and a page hidden in the default language now answer with `404 Not Found` (the lookup with an empty collection) instead of the content of the default language.
 - **Breaking:** Shortcut pages send `target` (schema `HeadlessPagesTarget`) instead of `shortcut` (`HeadlessPagesShortcut`), and so do link pages: where the frontend leads, resolved through chains of shortcuts and links like the frontend, as `{uid, url}`, or `null`. External links, and pages of other sites (previously `null`), have `uid: null` and their absolute URL, but no content. Navigation entries of link pages and shortcuts carry the same `target` (`HeadlessNavigationTarget`), resolved for the whole tree at once; `url` stays the page's own URL.
 
