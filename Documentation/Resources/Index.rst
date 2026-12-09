@@ -413,7 +413,8 @@ shortcuts (``text``, ``textmedia``, ``textpic``, ``image``, ``header``,
 project adds. A site delivers the types of its
 :confval:`tca-api-headless-contenttypes`, by default the built-in ones. Each
 type has its own schema in the site's OpenAPI document, discriminated by
-``CType``, with the fields its backend form shows:
+``CType``, with the catalog's columns that its backend form shows. For the
+built-in types these are:
 
 *   ``header`` on every type; ``header_layout``, ``header_position``,
     ``header_link`` (a :ref:`link <resources-links>`) and ``subheader`` on all

@@ -87,9 +87,6 @@ final readonly class RecordReader
      */
     private function read(ApiDefinition $config, array $constraints, ServerRequestInterface $request, bool $overlay, ?array $recordTypes): array
     {
-        if ($recordTypes !== null && $config->recordTypeField !== null) {
-            $constraints[] = [ExactFilter::class, new FilterContext($recordTypes, $config->table, 't.' . $config->recordTypeField, ['type' => 'string'], $request, $config)];
-        }
         $language = $request->getAttribute('tca_api.language');
         $constraints[] = [FrontendGroupFilter::class, new FilterContext(null, $config->table, 't.fe_group', [], $request, $config)];
         $overlayLanguage = $overlay ? $language : null;
@@ -98,6 +95,10 @@ final readonly class RecordReader
         $rows = $this->dataRepository->findCollection($config->table, $constraints, 0, 0, ['sorting' => 'asc'], $config, $overlayLanguage);
         // The query checks the groups of the default language; a translation may restrict itself further.
         $rows = array_values(array_filter($rows, fn (array $row): bool => $this->frontendGroups->grant($row['fe_group'] ?? '')));
+        // Filtered after the query, which a preview overlays with workspace versions that may change the type.
+        if ($recordTypes !== null && $config->recordTypeField !== null) {
+            $rows = array_values(array_filter($rows, static fn (array $row): bool => \in_array((string)($row[$config->recordTypeField] ?? ''), $recordTypes, true)));
+        }
         if ($rows === []) {
             return [];
         }

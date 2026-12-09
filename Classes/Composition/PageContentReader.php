@@ -99,9 +99,6 @@ final readonly class PageContentReader
         $languageId = $this->freeModeLanguageId($pageUid, $request);
         $entries = [];
         foreach ($passes as [$definition, $isFallback, $types]) {
-            if ($types === []) {
-                continue;
-            }
             foreach ($this->recordReader->readByPid($definition, [$pageUid], $request, $languageId, $types) as [$row, $content]) {
                 $entries[] = [$row, self::project($content, $isFallback), []];
             }
@@ -133,8 +130,10 @@ final readonly class PageContentReader
     private function withShortcutRecords(array $entries, int $depth, array $passes, int $pageUid, ServerRequestInterface $request, bool $overlay): array
     {
         $references = [];
+        // A shortcut of a fallback type is delivered without its columns, so without its records too.
+        $delivered = \in_array('shortcut', $passes[0][2] ?? [], true);
         foreach ($entries as $index => [$row, , $ancestors]) {
-            if (($row['CType'] ?? null) !== 'shortcut') {
+            if (!$delivered || ($row['CType'] ?? null) !== 'shortcut') {
                 continue;
             }
             $entries[$index][1]['records'] = [];
@@ -178,9 +177,6 @@ final readonly class PageContentReader
     {
         $records = [];
         foreach ($passes as [$definition, $isFallback, $types]) {
-            if ($types === []) {
-                continue;
-            }
             foreach ($this->recordReader->readByUid($definition, $uids, $request, $overlay, $types) as [$row, $content]) {
                 $records[(int)$row['uid']] = [$row, self::project($content, $isFallback)];
             }

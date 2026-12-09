@@ -20,6 +20,8 @@ use TYPO3\TestingFramework\Core\Testbase;
  */
 final class ContentCatalogTest extends AbstractApiTestCase
 {
+    protected array $coreExtensionsToLoad = ['seo', 'form', 'workspaces'];
+
     protected array $testExtensionsToLoad = [
         'maikschneider/tca-api',
         'maikschneider/tca-api-headless',
@@ -175,17 +177,52 @@ final class ContentCatalogTest extends AbstractApiTestCase
     #[Test]
     public function aPreviewShowsHiddenContentOfAProjectType(): void
     {
-        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Cache/be_users.csv');
-        $response = $this->executeFrontendSubRequest(
-            (new InternalRequest('http://catalog.localhost/_api/headless_pages/1800'))->withAddedHeader('X-TCA-API-Preview', '1'),
-            (new InternalRequestContext())->withBackendUserId(2),
-        );
-        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
-        $contents = $this->json($response)['regions']['main'];
+        $contents = $this->preview(0);
 
         self::assertSame([1800, 1801, 1802, 1803, 1805, 1806], array_column($contents, 'uid'));
         self::assertSame(['draft'], $contents[4]['tx_contentcatalog_tags']);
         self::assertTrue($contents[4]['previewState']['hidden']);
+    }
+
+    #[Test]
+    public function aPreviewInAWorkspaceDeliversTheTypesOfTheVersions(): void
+    {
+        // In the workspace, text 1800 became bullets, which the site doesn't list, and bullets 1804 became text.
+        $contents = $this->preview(2);
+
+        self::assertSame(
+            [[1801, 'catalog_teaser'], [1802, 'catalog_accordion'], [1803, 'table'], [1804, 'text'], [1805, 'catalog_teaser'], [1806, 'shortcut']],
+            array_map(static fn (array $content): array => [$content['uid'], $content['CType']], $contents),
+        );
+        self::assertSame('Bullets became text', $contents[3]['header']);
+    }
+
+    #[Test]
+    public function aShortcutOfAFallbackTypeHasNoRecords(): void
+    {
+        $this->writeCatalogSettings("tca_api_headless:\n  contentTypes:\n    - text\n  fallbackCTypes:\n    - shortcut\n");
+
+        self::assertSame(
+            ['uid' => 1806, 'CType' => 'shortcut', 'header' => 'Shared'],
+            $this->page('http://catalog.localhost/_api/headless_pages/1800')['regions']['main'][1],
+        );
+    }
+
+    /**
+     * The content of page 1800 in a preview of an administrator, live or in a workspace.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function preview(int $workspace): array
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Preview/catalog.csv');
+        $response = $this->executeFrontendSubRequest(
+            (new InternalRequest('http://catalog.localhost/_api/headless_pages/1800'))->withAddedHeader('X-TCA-API-Preview', '1'),
+            (new InternalRequestContext())->withBackendUserId(1800)->withWorkspaceId($workspace),
+        );
+        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+
+        return $this->json($response)['regions']['main'];
     }
 
     /**
