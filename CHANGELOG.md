@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Changed
 
 - **Breaking:** `headless_pages`, the path lookup, `headless_navigation` and forms are delivered only in languages where the frontend serves the requested page, matching `languages[].available`. An untranslated page in a `free` language without fallbacks, a page hidden when not translated, and a page hidden in the default language now answer with `404 Not Found` (the lookup with an empty collection) instead of the content of the default language.
@@ -44,5 +46,6 @@ All notable changes to this project are documented in this file. The format foll
 - Publishing options for the website (GitHub Pages, custom domain, other static hosts) in `website/HOSTING.md`.
 - The website is published on GitHub Pages at https://maikschneider.github.io/tca-api-headless/ on every push to `main`.
 
-[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.2.0...HEAD
+[0.2.0]: https://github.com/maikschneider/tca-api-headless/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/maikschneider/tca-api-headless/releases/tag/0.1.0
