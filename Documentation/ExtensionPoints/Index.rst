@@ -92,8 +92,9 @@ joins the headless sites with three settings of its definition:
 TCA API reads the records like every resource: hidden, scheduled and
 login-protected records are left out for visitors who may not see them,
 responses are tagged with the table and records they contain, so a backend
-edit or a new record flushes them, and expire when one of the records starts
-or ends. To limit a site to its own records, use :ref:`site storage pages
+edit or a new record flushes them, and expire when one of the resource's own
+records starts or ends (not yet when a record they embed does). To limit a site
+to its own records, use :ref:`site storage pages
 <tca-api:site-storage-pages>`.
 
 A content type of the catalog embeds the records with ``'embed' => true`` on
@@ -109,7 +110,8 @@ its relation column, with the columns and processors of the resource:
 
 Embedded records follow the same access rules as the resource. Editing one
 flushes the cached pages that show it; a cached page expires when any record of
-an embedded table starts or ends, also one the page doesn't show.
+an embedded table starts or ends, also within embedded records down to the
+embed depth, and also one the page doesn't show.
 
 ..  _extension-points-processors:
 
@@ -118,7 +120,9 @@ Column processors
 
 The processors of the extension work on the columns of every resource, and
 their output is typed in the resource's schema and wherever its records are
-embedded:
+embedded. An embedded record's schema names only its resource type: give two
+resources of a table their own ``resourceType`` when only one of them processes
+a column, or embedded records type it as stored.
 
 ..  list-table::
     :header-rows: 1

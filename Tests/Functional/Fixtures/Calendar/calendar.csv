@@ -6,8 +6,12 @@
 ,"uid","pid","sorting","colPos","CType","header","tx_headlesscalendar_events","sys_language_uid","l18n_parent"
 ,1900,1900,256,0,"calendar_events","Upcoming","1900,1901,1902,1903",0,0
 "tx_headlesscalendar_event"
-,"uid","pid","title","starts_at","description","link","hidden","starttime","endtime","fe_group","sys_language_uid","l10n_parent"
-,1900,1901,"Concert",1924992000,"<p>Tickets at the <a href=""t3://page?uid=1900"">box office</a>.</p>","https://example.org/concert _blank - ""Tickets""",0,0,0,"",0,0
-,1901,1901,"Members' evening",1925078400,"","",0,0,0,"1",0,0
-,1902,1901,"Rehearsal",1925164800,"","",1,0,0,"",0,0
-,1903,1901,"Festival",1925251200,"","",0,1893456000,0,"",0,0
+,"uid","pid","title","starts_at","description","link","location","hidden","starttime","endtime","fe_group","sys_language_uid","l10n_parent"
+,1900,1901,"Concert",1924992000,"<p>Tickets at the <a href=""t3://page?uid=1900"">box office</a>.</p>","https://example.org/concert _blank - ""Tickets""","1900",0,0,0,"",0,0
+,1901,1901,"Members' evening",1925078400,"","","1901",0,0,0,"1",0,0
+,1902,1901,"Rehearsal",1925164800,"","","",1,0,0,"",0,0
+,1903,1901,"Festival",1925251200,"","","",0,1893456000,0,"",0,0
+"tx_headlesscalendar_location"
+,"uid","pid","title","starttime"
+,1900,1901,"Park",1893456000
+,1901,1901,"Hall",0

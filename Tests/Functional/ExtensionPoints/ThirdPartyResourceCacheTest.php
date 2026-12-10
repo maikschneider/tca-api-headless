@@ -85,6 +85,21 @@ final class ThirdPartyResourceCacheTest extends AbstractCacheTestCase
         self::assertSame(['Concert', 'Festival'], array_column($this->fetchCalendar(self::PAGE, 'MISS')['regions']['main'][0]['tx_headlesscalendar_events'], 'title'));
     }
 
+    #[Test]
+    public function aPageExpiresWhenARecordEmbeddedInAnEmbeddedRecordStarts(): void
+    {
+        // Only the location of the concert starts at self::AT.
+        $this->getConnectionPool()->getConnectionForTable('tx_headlesscalendar_event')
+            ->update('tx_headlesscalendar_event', ['starttime' => self::AT + 7200], ['uid' => 1903]);
+        $this->warmCalendar(self::PAGE);
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertSame([], $this->fetchCalendar(self::PAGE, 'HIT')['regions']['main'][0]['tx_headlesscalendar_events'][0]['location']);
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertSame(['Park'], array_column($this->fetchCalendar(self::PAGE, 'MISS')['regions']['main'][0]['tx_headlesscalendar_events'][0]['location'], 'title'));
+    }
+
     private function warmCalendar(string $url): void
     {
         self::assertSame($this->fetchCalendar($url, 'MISS'), $this->fetchCalendar($url, 'HIT'), $url);

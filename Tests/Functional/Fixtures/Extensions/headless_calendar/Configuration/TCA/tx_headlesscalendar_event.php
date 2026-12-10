@@ -39,8 +39,12 @@ return [
             'label' => 'Link',
             'config' => ['type' => 'link'],
         ],
+        'location' => [
+            'label' => 'Location',
+            'config' => ['type' => 'group', 'allowed' => 'tx_headlesscalendar_location'],
+        ],
     ],
     'types' => [
-        '0' => ['showitem' => 'title, starts_at, description, link, --div--;core.form.tabs:access, hidden, starttime, endtime, fe_group'],
+        '0' => ['showitem' => 'title, starts_at, description, link, location, --div--;core.form.tabs:access, hidden, starttime, endtime, fe_group'],
     ],
 ];

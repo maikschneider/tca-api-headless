@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional;
 
+use JsonSchema\Constraints\Constraint;
+use JsonSchema\Validator;
 use MaikSchneider\TcaApi\Command\OpenApiSpecCommand;
 use MaikSchneider\TcaApi\Loader\ApiDefinitionLoader;
 use MaikSchneider\TcaApi\Registry\ApiRegistry;
@@ -100,5 +102,21 @@ abstract class AbstractApiTestCase extends FunctionalTestCase
         self::assertIsArray($document);
 
         return $document;
+    }
+
+    /**
+     * Asserts a 200 response whose body is valid against a schema of an OpenAPI document.
+     *
+     * @param array<string, mixed> $document
+     */
+    protected static function assertMatchesSchema(array $document, string $schema, ResponseInterface $response): void
+    {
+        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        $root = json_decode((string)json_encode(['$ref' => '#/components/schemas/' . $schema, 'components' => $document['components']]));
+        $body = json_decode((string)$response->getBody());
+
+        $validator = new Validator();
+        $validator->validate($body, $root, Constraint::CHECK_MODE_NORMAL);
+        self::assertTrue($validator->isValid(), $schema . ': ' . json_encode($validator->getErrors()));
     }
 }

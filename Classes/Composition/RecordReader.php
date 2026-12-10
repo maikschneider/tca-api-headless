@@ -9,6 +9,7 @@ use MaikSchneider\TcaApi\DataAccess\DataRepository;
 use MaikSchneider\TcaApi\DataAccess\EmbedPreloader;
 use MaikSchneider\TcaApi\Filter\ExactFilter;
 use MaikSchneider\TcaApi\Filter\FilterContext;
+use MaikSchneider\TcaApi\Registry\ApiRegistry;
 use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
 use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use Psr\Http\Message\ServerRequestInterface;
@@ -32,6 +33,7 @@ final readonly class RecordReader
         private FrontendGroups $frontendGroups,
         private TcaSchemaFactory $schemaFactory,
         private CacheDependencies $cacheDependencies,
+        private ApiRegistry $apiRegistry,
     ) {
     }
 
@@ -105,17 +107,13 @@ final readonly class RecordReader
         if ($rows === []) {
             return [];
         }
-        $this->expireWithEmbeddedRecords($config);
 
         $allowedResources = $request->getAttribute('tca_api.allowed_resources');
-        $preloaded = $this->embedPreloader->preload(
-            $rows,
-            $config,
-            $language,
-            [],
-            'show',
-            \is_array($allowedResources) ? array_values(array_filter($allowedResources, \is_string(...))) : [],
-        ) + ['__request' => $request];
+        $allowedResources = \is_array($allowedResources) ? array_values(array_filter($allowedResources, \is_string(...))) : [];
+        foreach (array_keys($this->embeddedTables($config, $allowedResources)) as $table) {
+            $this->cacheDependencies->expireWithTable($table);
+        }
+        $preloaded = $this->embedPreloader->preload($rows, $config, $language, [], 'show', $allowedResources) + ['__request' => $request];
         $apiPrefix = (string)$request->getAttribute('tca_api.api_prefix', '/_api');
         $serialized = $this->serializer->serializeCollection($rows, $config, $apiPrefix . '/' . $config->resourceName, [], $preloaded, 'show');
 
@@ -123,24 +121,39 @@ final readonly class RecordReader
     }
 
     /**
-     * Embedded records are read without their start and end times: expire with
-     * the next start or end of any record of the tables they come from.
+     * The tables records of $config embed, also within embedded records down to
+     * the embed depth. Embedded records are read without their start and end
+     * times, so a response expires with the next start or end of any record of
+     * these tables.
+     *
+     * @param list<string> $allowedResources
+     * @param int|null $depth the embed depth left, null for the columns' own
+     * @return array<string, true>
      */
-    private function expireWithEmbeddedRecords(ApiDefinition $config): void
+    private function embeddedTables(ApiDefinition $config, array $allowedResources, ?int $depth = null): array
     {
+        $tables = [];
         foreach ($config->columns as $name => $column) {
-            if ($column->embed === null || $column->embed === false) {
+            $columnDepth = $depth ?? $column->embedDepth();
+            if (!$column->embed || $columnDepth < 1) {
                 continue;
             }
             $fieldConfig = $GLOBALS['TCA'][$config->table]['columns'][$column->column ?? $name]['config'] ?? [];
-            $tables = ($fieldConfig['type'] ?? '') === 'group'
+            $related = ($fieldConfig['type'] ?? '') === 'group'
                 ? GeneralUtility::trimExplode(',', (string)($fieldConfig['allowed'] ?? ''), true)
                 : [(string)($fieldConfig['foreign_table'] ?? '')];
-            foreach ($tables as $table) {
-                if (isset($GLOBALS['TCA'][$table])) {
-                    $this->cacheDependencies->expireWithTable($table);
+            foreach ($related as $table) {
+                if (!isset($GLOBALS['TCA'][$table])) {
+                    continue;
+                }
+                $tables[$table] = true;
+                $relatedConfig = $this->apiRegistry->getRelated($table, $config, $column->resourceName, $allowedResources);
+                if ($relatedConfig !== null && $columnDepth > 1) {
+                    $tables += $this->embeddedTables($relatedConfig, $allowedResources, $columnDepth - 1);
                 }
             }
         }
+
+        return $tables;
     }
 }

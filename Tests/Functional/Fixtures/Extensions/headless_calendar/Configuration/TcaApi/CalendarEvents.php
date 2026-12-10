@@ -21,6 +21,7 @@ return [
         'starts_at' => ['groups' => ['list', 'show']],
         'description' => ['groups' => ['list', 'show'], 'processor' => RichTextProcessor::class],
         'link' => ['groups' => ['list', 'show'], 'processor' => LinkProcessor::class],
+        'location' => ['groups' => ['list', 'show'], 'embed' => ['columns' => ['title']]],
     ],
     'cache' => [
         'enabled' => true,

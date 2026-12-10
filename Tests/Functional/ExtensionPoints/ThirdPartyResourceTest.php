@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional\ExtensionPoints;
 
-use JsonSchema\Constraints\Constraint;
-use JsonSchema\Validator;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\AbstractApiTestCase;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
@@ -104,20 +102,6 @@ final class ThirdPartyResourceTest extends AbstractApiTestCase
         self::assertMatchesSchema($document, 'CalendarEventCollection', $this->fetch(self::EVENTS, 1));
         self::assertMatchesSchema($document, 'CalendarEventRead', $this->fetch(self::EVENTS . '/1900'));
         self::assertMatchesSchema($document, 'HeadlessPagesRead', $this->fetch(self::PAGE, 1));
-    }
-
-    /**
-     * @param array<string, mixed> $document
-     */
-    private static function assertMatchesSchema(array $document, string $schema, ResponseInterface $response): void
-    {
-        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
-        $root = json_decode((string)json_encode(['$ref' => '#/components/schemas/' . $schema, 'components' => $document['components']]));
-        $body = json_decode((string)$response->getBody());
-
-        $validator = new Validator();
-        $validator->validate($body, $root, Constraint::CHECK_MODE_NORMAL);
-        self::assertTrue($validator->isValid(), $schema . ': ' . json_encode($validator->getErrors()));
     }
 
     private function fetch(string $url, ?int $frontendUserId = null): ResponseInterface

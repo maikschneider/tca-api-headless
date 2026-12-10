@@ -1,0 +1,18 @@
+{
+	"name": "maikschneider/tca-api-headless-calendar-feed-fixture",
+	"description": "Functional test fixture: a second resource of the calendar events with the same resource type and unprocessed columns",
+	"license": "GPL-2.0-or-later",
+	"type": "typo3-cms-extension",
+	"require": {
+		"maikschneider/tca-api-headless-calendar-fixture": "*"
+	},
+	"extra": {
+		"typo3/cms": {
+			"Package": {
+				"providesPackages": {}
+			},
+			"extension-key": "headless_calendar_feed",
+			"version": "1.0.0"
+		}
+	}
+}
