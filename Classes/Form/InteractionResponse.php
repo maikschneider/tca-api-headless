@@ -7,6 +7,8 @@ namespace MaikSchneider\TcaApiHeadless\Form;
 /**
  * The HTTP answer to a form interaction request: status, JSON body and, for
  * a run in progress, the seconds to wait before asking again.
+ *
+ * @internal
  */
 final readonly class InteractionResponse
 {

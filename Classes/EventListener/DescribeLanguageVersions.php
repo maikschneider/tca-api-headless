@@ -10,6 +10,8 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
  * Types the language versions that AddLanguageVersions adds to a page.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/describe-language-versions')]
 final class DescribeLanguageVersions

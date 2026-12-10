@@ -18,6 +18,8 @@ use TYPO3\CMS\Core\Site\SiteFinder;
  * The backend's "View" of a page opens it on the frontend base of its site,
  * query parameters included, also in a workspace. Sites without a frontend
  * base keep the URL.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/move-view-links-to-frontend-base')]
 final readonly class MoveViewLinksToFrontendBase

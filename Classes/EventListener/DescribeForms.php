@@ -14,6 +14,8 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
  * Replaces the generic record schemas of the forms resource with the
  * interaction protocol: closed unions of the elements and of the responses,
  * each with a constant type or status.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/describe-forms')]
 final class DescribeForms

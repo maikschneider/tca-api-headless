@@ -20,6 +20,8 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
  * of the page and of the ancestors that extend to subpages, and not below a
  * hidden or scheduled ancestor that extends to subpages. The page's own
  * visibility is left to the read of the page.
+ *
+ * @internal
  */
 final readonly class PageDelivery
 {

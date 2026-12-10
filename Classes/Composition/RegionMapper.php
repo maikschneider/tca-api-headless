@@ -14,6 +14,8 @@ use TYPO3\CMS\Core\Utility\MathUtility;
  * or inherited through backend_layout_next_level, uses the identifiers of the
  * layout's columns; a page without one, and a layout column without an
  * identifier, uses the site setting tca_api_headless.regions ("colPos:name").
+ *
+ * @internal
  */
 final readonly class RegionMapper
 {

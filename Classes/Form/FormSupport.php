@@ -13,6 +13,8 @@ use TYPO3\CMS\Form\Domain\Finishers\SaveToDatabaseFinisher;
  * What the API serves of EXT:form: single-page forms of the listed element
  * types with a static list of the listed finishers. A form definition is
  * checked before anything is bound or run; anything else is unsupported.
+ *
+ * @internal
  */
 final readonly class FormSupport
 {

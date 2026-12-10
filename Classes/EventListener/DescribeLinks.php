@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\EventListener;
 
-use MaikSchneider\TcaApi\Configuration\ColumnDefinition;
 use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
-use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
+use MaikSchneider\TcaApiHeadless\OpenApi\ProcessedColumns;
 use MaikSchneider\TcaApiHeadless\Processing\LinkProcessor;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
  * Types the link columns that LinkProcessor sends as HeadlessLink or null.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/describe-links')]
 final class DescribeLinks
@@ -25,42 +26,16 @@ final class DescribeLinks
         'title' => ['type' => ['string', 'null'], 'description' => 'Link title; null when not set.'],
     ];
 
-    private const SCHEMA_PREFIX = '#/components/schemas/';
-
     public function __invoke(ModifyOpenApiDocumentEvent $event): void
     {
-        $resources = $event->getResources();
         $document = $event->getDocument();
-        $schemas = $document['components']['schemas'] ?? [];
-        $schemaNames = new OpenApiSchemaNames($resources);
-        $link = ['oneOf' => [['$ref' => self::SCHEMA_PREFIX . 'HeadlessLink'], ['type' => 'null']]];
-
-        $described = false;
-        foreach ($resources as $resource) {
-            $columns = array_keys(array_filter(
-                $resource->columns,
-                static fn (ColumnDefinition $column): bool => $column->processor === LinkProcessor::class,
-            ));
-            if ($columns === []) {
-                continue;
-            }
-
-            $readSchema = $schemaNames->of($resource) . 'Read';
-            $typeSchemas = array_map(
-                static fn (string $reference): string => substr($reference, \strlen(self::SCHEMA_PREFIX)),
-                (array)($schemas[$readSchema]['discriminator']['mapping'] ?? []),
-            );
-            foreach ([$readSchema, ...array_values($typeSchemas)] as $name) {
-                foreach ($columns as $column) {
-                    if (isset($schemas[$name]['properties'][$column])) {
-                        $schemas[$name]['properties'][$column] = $link;
-                        $described = true;
-                    }
-                }
-            }
-        }
-
-        if (!$described) {
+        $schemas = ProcessedColumns::describe(
+            $event->getResources(),
+            $document['components']['schemas'] ?? [],
+            LinkProcessor::class,
+            ['oneOf' => [['$ref' => '#/components/schemas/HeadlessLink'], ['type' => 'null']]],
+        );
+        if ($schemas === null) {
             return;
         }
 

@@ -23,6 +23,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  * A shortcut gets the content elements it references as "records", read the
  * same way, a level of nested shortcuts at a time.
+ *
+ * @internal
  */
 final readonly class PageContentReader
 {

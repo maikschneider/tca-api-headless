@@ -25,6 +25,8 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
  * and leaves out hidden, scheduled and access-restricted pages, pages
  * unavailable in the request language, folders, spacers and backend user
  * sections. The rootline is the one the page handler has read already.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/add-breadcrumbs')]
 final readonly class AddBreadcrumbs

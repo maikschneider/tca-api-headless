@@ -11,6 +11,8 @@ use TYPO3\CMS\Core\Site\Entity\Site;
  * The number of page levels below the requested page in a navigation
  * response: the depth query parameter capped at the site's maximum, or the
  * site's default without it.
+ *
+ * @internal
  */
 final class NavigationDepth
 {

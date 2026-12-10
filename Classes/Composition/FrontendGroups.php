@@ -11,6 +11,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * The group check of the frontend: a record without fe_group is public,
  * otherwise one of the user's groups (incl. -1 "hide at login", -2 "any
  * login") must match.
+ *
+ * @internal
  */
 final readonly class FrontendGroups
 {

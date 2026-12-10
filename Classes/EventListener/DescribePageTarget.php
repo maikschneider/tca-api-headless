@@ -11,6 +11,8 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
  * Types the target that AddPageTarget adds to link pages and shortcuts.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/describe-page-target')]
 final class DescribePageTarget

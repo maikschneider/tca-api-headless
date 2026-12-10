@@ -10,6 +10,8 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
  * Types the meta object that AddPageMeta adds to a page.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/describe-page-meta')]
 final class DescribePageMeta

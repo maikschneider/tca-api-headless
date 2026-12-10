@@ -48,6 +48,8 @@ use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
  * TYPO3 13 keeps the names of honeypot fields in the frontend session, which
  * API clients don't have: there the native honeypot is replaced by one whose
  * name the interaction store keeps. TYPO3 14 keeps it in the form state.
+ *
+ * @internal
  */
 final readonly class FormRuntimeFactory
 {

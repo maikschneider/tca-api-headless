@@ -14,6 +14,8 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
  * Types the bodytext that BodytextProcessor sends per content type: list items
  * for bullets, rows for table, an HTML string for html, Portable Text for every
  * other type.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/describe-bodytext')]
 final class DescribeBodytext
@@ -93,9 +95,9 @@ final class DescribeBodytext
     }
 
     /**
-     * @return array<string, array<string, mixed>>
+     * @return array<string, array<string, mixed>> PortableText and the schemas it refers to
      */
-    private static function portableTextSchemas(): array
+    public static function portableTextSchemas(): array
     {
         $string = ['type' => 'string'];
 

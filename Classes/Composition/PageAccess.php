@@ -19,6 +19,8 @@ use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
  * translation of a page restricts it further. Reads one query per tree level
  * for all pages together, plus one for their translations. A cached response
  * expires when one of these pages or translations starts or ends.
+ *
+ * @internal
  */
 final readonly class PageAccess
 {

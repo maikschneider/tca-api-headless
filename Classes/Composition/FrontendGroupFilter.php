@@ -12,6 +12,8 @@ use TYPO3\CMS\Core\Database\Query\Restriction\FrontendGroupRestriction;
 /**
  * Limits a read to the records that the frontend user groups of the current
  * request may see (fe_group), like the frontend rendering does.
+ *
+ * @internal
  */
 final class FrontendGroupFilter implements FilterInterface
 {

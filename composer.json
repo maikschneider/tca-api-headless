@@ -36,6 +36,7 @@
 		"armin/editorconfig-cli": "^2.1",
 		"ergebnis/composer-normalize": "^2.45",
 		"friendsofphp/php-cs-fixer": "^3.64",
+		"justinrainbow/json-schema": "^6.0",
 		"maikschneider/tca-api-headless-content-catalog-fixture": "@dev",
 		"maikschneider/tca-api-headless-forms-fixture": "@dev",
 		"move-elevator/composer-translation-validator": "^1.3",

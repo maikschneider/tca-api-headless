@@ -19,6 +19,8 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
  * served from another host than TYPO3. The path below the site base is kept,
  * so language bases and route enhancers apply as before. Without a frontend
  * base, URLs are the ones the site router generates.
+ *
+ * @internal
  */
 final readonly class FrontendBase
 {

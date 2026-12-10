@@ -18,6 +18,8 @@ namespace MaikSchneider\TcaApiHeadless\RichText;
  * Keys are deterministic per call.
  *
  * @see https://www.portabletext.org/specification/
+ *
+ * @internal
  */
 final class HtmlToPortableText
 {

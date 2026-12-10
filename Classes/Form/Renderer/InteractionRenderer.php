@@ -23,6 +23,8 @@ use TYPO3\CMS\Form\Service\TranslationService;
  * the native FormRuntime::render(). Like the Fluid renderer and its
  * RenderRenderableViewHelper, it triggers the beforeRendering lifecycle of
  * the TYPO3 version for the form and every rendered renderable first.
+ *
+ * @internal
  */
 final class InteractionRenderer implements RendererInterface
 {

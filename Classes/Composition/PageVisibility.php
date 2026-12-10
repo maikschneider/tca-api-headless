@@ -10,6 +10,8 @@ use TYPO3\CMS\Core\Context\Context;
  * The frontend's visibility of a page row as RootlineUtility returns it,
  * which contains hidden and scheduled pages and ignores frontend user groups.
  * A preview shows hidden and scheduled pages as the visibility aspect allows.
+ *
+ * @internal
  */
 final readonly class PageVisibility
 {

@@ -19,6 +19,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * A version is available where the frontend serves the page in that
  * language: translated, or falling back along the language's fallback chain
  * as its fallback type and the page's translation settings allow.
+ *
+ * @internal
  */
 final readonly class LanguageVersions
 {

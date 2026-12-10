@@ -33,6 +33,8 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
  * The page collection is no listing but the lookup of one page by its path,
  * resolved by the site router like a frontend request in the request language.
  * As in the frontend, a redirect of EXT:redirects for the path comes first.
+ *
+ * @internal
  */
 final readonly class HeadlessPageHandler implements OperationHandlerInterface
 {

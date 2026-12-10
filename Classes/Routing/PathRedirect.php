@@ -24,6 +24,8 @@ use TYPO3\CMS\Redirects\Http\Middleware\RedirectHandler;
  * decides, so source host and path, regular expressions, schedule, target
  * resolution and hit counting are the frontend's. A target below the site
  * base is moved to the frontend base. Without EXT:redirects there is none.
+ *
+ * @internal
  */
 final readonly class PathRedirect
 {

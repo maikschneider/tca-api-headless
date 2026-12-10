@@ -22,6 +22,8 @@ use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
  * and runs the native finishers once. Every response is stored: retries of a
  * known attempt get it again, a submission while finishers run gets
  * "processing", and nothing ever runs twice.
+ *
+ * @internal
  */
 final readonly class ExtFormInteractionAdapter
 {

@@ -14,6 +14,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Ends abandoned form runs and deletes expired form interactions. Meant to
  * run every few minutes, e.g. as a scheduler task.
+ *
+ * @internal
  */
 #[AsCommand(
     name: 'tca-api-headless:forms:clean-up',

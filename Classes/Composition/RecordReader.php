@@ -14,11 +14,14 @@ use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Reads records through TCA API's read pipeline in a single query: language
  * overlay (or the records as they are), enable fields, the frontend user
  * groups of the request, embeds and column processors of the definition.
+ *
+ * @internal
  */
 final readonly class RecordReader
 {
@@ -104,17 +107,56 @@ final readonly class RecordReader
         }
 
         $allowedResources = $request->getAttribute('tca_api.allowed_resources');
-        $preloaded = $this->embedPreloader->preload(
-            $rows,
-            $config,
-            $language,
-            [],
-            'show',
-            \is_array($allowedResources) ? array_values(array_filter($allowedResources, \is_string(...))) : [],
-        ) + ['__request' => $request];
+        $allowedResources = \is_array($allowedResources) ? array_values(array_filter($allowedResources, \is_string(...))) : [];
+        // Embedded records are read without their start and end times.
+        $embeddedTables = [];
+        foreach ($config->columns as $name => $column) {
+            $embeddedTables = [...$embeddedTables, ...self::relatedTables($config->table, $column->column ?? $name, $column->embedDepth())];
+        }
+        foreach (array_unique($embeddedTables) as $table) {
+            $this->cacheDependencies->expireWithTable($table);
+        }
+        $preloaded = $this->embedPreloader->preload($rows, $config, $language, [], 'show', $allowedResources) + ['__request' => $request];
         $apiPrefix = (string)$request->getAttribute('tca_api.api_prefix', '/_api');
         $serialized = $this->serializer->serializeCollection($rows, $config, $apiPrefix . '/' . $config->resourceName, [], $preloaded, 'show');
 
         return array_map(null, $rows, $serialized);
+    }
+
+    /**
+     * The tables a relation column may embed records of, and down to $depth
+     * levels the tables of any relation of these: more than TCA API embeds,
+     * never less.
+     *
+     * @return list<string>
+     */
+    private static function relatedTables(string $table, string $column, int $depth): array
+    {
+        if ($depth < 1) {
+            return [];
+        }
+
+        $fieldConfig = $GLOBALS['TCA'][$table]['columns'][$column]['config'] ?? [];
+        $related = match ($fieldConfig['type'] ?? '') {
+            'group' => ($fieldConfig['allowed'] ?? '') === '*'
+                ? array_keys($fieldConfig['MM_oppositeUsage'] ?? [])
+                : GeneralUtility::trimExplode(',', (string)($fieldConfig['allowed'] ?? ''), true),
+            'select', 'inline', 'category', 'file' => [(string)($fieldConfig['foreign_table'] ?? '')],
+            default => [],
+        };
+
+        $tables = [];
+        foreach ($related as $relatedTable) {
+            $relatedTable = (string)$relatedTable;
+            if (!isset($GLOBALS['TCA'][$relatedTable])) {
+                continue;
+            }
+            $tables[] = $relatedTable;
+            foreach (array_keys($GLOBALS['TCA'][$relatedTable]['columns'] ?? []) as $relatedColumn) {
+                $tables = [...$tables, ...self::relatedTables($relatedTable, (string)$relatedColumn, $depth - 1)];
+            }
+        }
+
+        return $tables;
     }
 }
