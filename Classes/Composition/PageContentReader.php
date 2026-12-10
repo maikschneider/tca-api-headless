@@ -27,7 +27,7 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * is resolved a level at a time for all elements of the level together.
  *
  * @phpstan-type Entry array{row: array<string, mixed>, content: array<string, mixed>, ancestors: list<int>, shortcuts: int, containers: int, language: int|null}
- * @phpstan-type Pools array<string, list<array{array<string, mixed>, array<string, mixed>}>>
+ * @phpstan-type Pools array<string, array{pids: list<int>, contents: list<array{array<string, mixed>, array<string, mixed>}>}>
  *
  * @internal
  */
@@ -109,9 +109,10 @@ final readonly class PageContentReader
         }
 
         $languageId = $this->freeModeLanguageId($pageUid, $request);
-        $pools = $this->readPages($passes, [$pageUid], $request, $languageId);
+        $contents = $this->readPages($passes, [$pageUid], $request, $languageId);
+        $pools = [self::languageKey($languageId) => ['pids' => [$pageUid], 'contents' => $contents]];
         $entries = [];
-        foreach ($pools[self::poolKey($pageUid, $languageId)] as [$row, $content]) {
+        foreach ($contents as [$row, $content]) {
             // The content of a container is delivered in its regions only.
             if ((int)($row[self::CONTAINER_PARENT] ?? 0) <= 0) {
                 $entries[] = ['row' => $row, 'content' => $content, 'ancestors' => [], 'shortcuts' => 0, 'containers' => 0, 'language' => $languageId];
@@ -137,7 +138,7 @@ final readonly class PageContentReader
      * itself or an element it is nested in.
      *
      * @param list<Entry> $entries
-     * @param Pools $pools The content read so far, see readPages()
+     * @param Pools $pools The content read so far and the pages it is of, by language
      * @param list<array{ApiDefinition, bool, list<string>|null}> $passes
      * @param int|null $languageId The language of free mode, null when content is overlaid
      * @return list<array<string, mixed>> the contents of $entries
@@ -168,16 +169,21 @@ final readonly class PageContentReader
             $entries[$index]['content']['regions'] = array_fill_keys(array_unique($regions), []);
             if ($entry['containers'] < self::MAX_CONTAINER_DEPTH) {
                 $containers[$index] = $regions;
+                $key = self::languageKey($entry['language']);
                 $pid = (int)$entry['row']['pid'];
-                if (!isset($pools[self::poolKey($pid, $entry['language'])])) {
-                    $unread[$entry['language'] ?? ''][$pid] = $pid;
+                if (!\in_array($pid, $pools[$key]['pids'] ?? [], true)) {
+                    $unread[$key]['language'] = $entry['language'];
+                    $unread[$key]['pids'][$pid] = $pid;
                 }
             }
         }
 
         // Children are stored on the page of their container, so the content of the page holds them.
-        foreach ($unread as $language => $pids) {
-            $pools += $this->readPages($passes, array_values($pids), $request, $language === '' ? null : $language);
+        foreach ($unread as $key => ['language' => $language, 'pids' => $pids]) {
+            $pools[$key] = [
+                'pids' => [...$pools[$key]['pids'] ?? [], ...array_values($pids)],
+                'contents' => [...$pools[$key]['contents'] ?? [], ...$this->readPages($passes, array_values($pids), $request, $language)],
+            ];
         }
 
         $nested = [];
@@ -210,7 +216,7 @@ final readonly class PageContentReader
             // Children point at the default-language container, in free mode also at its translation.
             $identities = array_filter([(int)$entry['row']['uid'], (int)($entry['row']['_LOCALIZED_UID'] ?? 0), (int)($entry['row']['l18n_parent'] ?? 0)]);
             $ancestors = [...$entry['ancestors'], (int)$entry['row']['uid']];
-            foreach ($pools[self::poolKey((int)$entry['row']['pid'], $entry['language'])] ?? [] as [$row, $content]) {
+            foreach ($pools[self::languageKey($entry['language'])]['contents'] ?? [] as [$row, $content]) {
                 $region = $regions[(int)($row['colPos'] ?? 0)] ?? null;
                 if ($region === null || !\in_array((int)($row[self::CONTAINER_PARENT] ?? 0), $identities, true) || \in_array((int)$row['uid'], $ancestors, true)) {
                     continue;
@@ -253,33 +259,24 @@ final readonly class PageContentReader
      * @param list<array{ApiDefinition, bool, list<string>|null}> $passes
      * @param list<int> $pids
      * @param int|null $languageId The language of free mode, null to overlay default-language content
-     * @return Pools by poolKey()
+     * @return list<array{array<string, mixed>, array<string, mixed>}> raw row and content
      */
     private function readPages(array $passes, array $pids, ServerRequestInterface $request, ?int $languageId): array
     {
-        $pools = [];
-        foreach ($pids as $pid) {
-            $pools[self::poolKey($pid, $languageId)] = [];
-        }
+        $contents = [];
         foreach ($passes as [$definition, $isFallback, $types]) {
             foreach ($this->recordReader->readByPid($definition, $pids, $request, $languageId, $types) as [$row, $content]) {
-                $key = self::poolKey((int)$row['pid'], $languageId);
-                if (isset($pools[$key])) {
-                    $pools[$key][] = [$row, self::project($content, $isFallback)];
-                }
+                $contents[] = [$row, self::project($content, $isFallback)];
             }
         }
-        foreach ($pools as $key => $pool) {
-            usort($pool, static fn (array $a, array $b): int => [(int)$a[0]['sorting'], (int)$a[0]['uid']] <=> [(int)$b[0]['sorting'], (int)$b[0]['uid']]);
-            $pools[$key] = $pool;
-        }
+        usort($contents, static fn (array $a, array $b): int => [(int)$a[0]['sorting'], (int)$a[0]['uid']] <=> [(int)$b[0]['sorting'], (int)$b[0]['uid']]);
 
-        return $pools;
+        return $contents;
     }
 
-    private static function poolKey(int $pid, ?int $languageId): string
+    private static function languageKey(?int $languageId): string
     {
-        return $pid . '/' . ($languageId ?? 'overlay');
+        return $languageId === null ? 'overlay' : (string)$languageId;
     }
 
     /**
