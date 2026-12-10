@@ -120,9 +120,10 @@ Column processors
 
 The processors of the extension work on the columns of every resource, and
 their output is typed in the resource's schema and wherever its records are
-embedded. An embedded record's schema names only its resource type: give two
-resources of a table their own ``resourceType`` when only one of them processes
-a column, or embedded records type it as stored.
+embedded. An embedded record's schema names only its resource type: where only
+some resources of that type process a column, embedded records type it as
+either output (``anyOf``). Give such resources their own ``resourceType`` to
+keep it exact.
 
 ..  list-table::
     :header-rows: 1

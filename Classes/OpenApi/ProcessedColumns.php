@@ -12,8 +12,8 @@ use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
  * Types the columns of a column processor wherever their records appear in the
  * OpenAPI document: in the read schema of their resource, in the schemas of its
  * record types and where another resource embeds them. An embedded record's
- * schema names only its resource type, in the example of its "@type", so there
- * a column is typed when every resource of that type processes it.
+ * schema names only its resource type, in the example of its "@type": where
+ * only some resources of that type process a column, it may be either.
  *
  * @internal
  */
@@ -58,28 +58,34 @@ final class ProcessedColumns
             }
         }
 
-        $embeddedColumns = array_filter(array_map(
-            static fn (array $lists): array => array_values(array_intersect(...$lists)),
-            $columnsByType,
-        ));
-        $walk = static function (array $node) use (&$walk, &$described, $embeddedColumns, $columnSchema): array {
+        // Per resource type, the columns any of its resources process: true where all of them do.
+        $embeddedColumns = [];
+        foreach ($columnsByType as $type => $lists) {
+            foreach (array_unique(array_merge(...$lists)) as $column) {
+                $embeddedColumns[$type][$column] = array_filter($lists, static fn (array $columns): bool => !\in_array($column, $columns, true)) === [];
+            }
+        }
+        // Embedded records are below the components' own schemas, which are typed above.
+        $walk = static function (array $node, bool $embedded) use (&$walk, &$described, $embeddedColumns, $columnSchema): array {
             $type = $node['properties']['@type']['example'] ?? null;
-            foreach (\is_string($type) ? $embeddedColumns[$type] ?? [] : [] as $column) {
+            foreach ($embedded && \is_string($type) ? $embeddedColumns[$type] ?? [] : [] as $column => $processedByAll) {
                 if (isset($node['properties'][$column])) {
-                    $node['properties'][$column] = $columnSchema;
+                    $node['properties'][$column] = $processedByAll ? $columnSchema : ['anyOf' => [$columnSchema, $node['properties'][$column]]];
                     $described = true;
                 }
             }
             foreach ($node as $key => $value) {
                 if (\is_array($value)) {
-                    $node[$key] = $walk($value);
+                    $node[$key] = $walk($value, true);
                 }
             }
 
             return $node;
         };
-        if ($embeddedColumns !== []) {
-            $schemas = $walk($schemas);
+        foreach ($embeddedColumns === [] ? [] : $schemas as $name => $schema) {
+            if (\is_array($schema)) {
+                $schemas[$name] = $walk($schema, false);
+            }
         }
 
         return $described ? $schemas : null;
