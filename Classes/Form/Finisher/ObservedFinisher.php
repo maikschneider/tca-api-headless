@@ -14,6 +14,8 @@ use TYPO3\CMS\Form\Domain\Finishers\FinisherInterface;
  * Runs one native finisher instance and records what happened to the shared
  * FinisherContext. The native loop of FormRuntime, the instance's options,
  * variables and execute() stay untouched.
+ *
+ * @internal
  */
 final readonly class ObservedFinisher implements FinisherInterface
 {

@@ -10,6 +10,8 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
  * Types the breadcrumb trail that AddBreadcrumbs adds to a page.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/describe-breadcrumbs')]
 final class DescribeBreadcrumbs

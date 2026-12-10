@@ -33,6 +33,8 @@ use TYPO3\CMS\Core\Utility\MathUtility;
  * hop by hop until a page that is neither, as the visitor is redirected.
  * All pages go together, one hop at a time: the queries depend on the length
  * of the chains, not on the number of pages.
+ *
+ * @internal
  */
 final readonly class PageTargets
 {

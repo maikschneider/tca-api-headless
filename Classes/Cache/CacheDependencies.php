@@ -21,6 +21,8 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
  * the records TCA API tags itself: cache tags, and the next time one of the
  * records it is built from starts or ends, including records not visible yet.
  * A no-op without a cache miss to collect for.
+ *
+ * @internal
  */
 final readonly class CacheDependencies
 {

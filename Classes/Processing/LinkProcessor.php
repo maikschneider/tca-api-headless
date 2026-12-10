@@ -65,6 +65,7 @@ final readonly class LinkProcessor implements ColumnProcessorInterface
      * the request site or, without one, the request host.
      *
      * @param array<string, mixed> $context
+     * @internal
      */
     public function url(string $link, ColumnDefinition $config, array $context): ?string
     {

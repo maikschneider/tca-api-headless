@@ -16,6 +16,8 @@ use TYPO3\CMS\Form\Domain\Finishers\Exception\FinisherException;
  * Every cancellation of the chain is a failure: no supported finisher cancels
  * on purpose. On TYPO3 14 a finisher's FinisherException is caught and turned
  * into a cancellation; the exception it logs tells the two apart.
+ *
+ * @internal
  */
 final class FinisherObservation
 {

@@ -476,10 +476,13 @@ processor's output only for its own processors: describe the output of a
 project processor in a ``ModifyOpenApiDocumentEvent`` listener, by changing the
 column in the type schemas that ``HeadlessContentRead``'s discriminator mapping
 points to. ``bodytext`` gets the extension's ``BodytextProcessor`` and is
-Portable Text on a project type. Hidden, scheduled and login-protected
-elements, translations, preview and the response cache treat project types like
-built-in ones; editing an embedded record flushes the cached pages that show
-it.
+Portable Text on a project type; other rich text columns get it with
+``RichTextProcessor``, see :ref:`extension-points-processors`. Hidden,
+scheduled and login-protected elements, translations, preview and the response
+cache treat project types like built-in ones; editing an embedded record
+flushes the cached pages that show it, and a cached page expires when a record
+of an embedded table starts or ends. Content types and resources of other
+extensions use the same :ref:`extension points <extension-points>`.
 
 ..  note::
 

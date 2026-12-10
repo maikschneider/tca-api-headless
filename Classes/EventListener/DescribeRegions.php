@@ -14,6 +14,8 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
  * Types the regions that ComposePageRegions adds to a page: content of the
  * headless_content types the site delivers, and the fallback types it allows
  * as HeadlessContentFallbackRead. The records of a shortcut are typed the same way.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/describe-regions')]
 final class DescribeRegions

@@ -12,6 +12,8 @@ use TYPO3\CMS\Form\Domain\Finishers\Exception\FinisherException;
  * Forwards to the finisher's logger and keeps the FinisherException a v14
  * finisher logs: AbstractFinisher::execute() catches it there and cancels the
  * chain instead of throwing it.
+ *
+ * @internal
  */
 final class CapturingLogger implements LoggerInterface
 {

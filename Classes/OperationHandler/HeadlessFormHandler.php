@@ -29,6 +29,8 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
  * request language, to the user's groups and on a page the visitor may see.
  * Submissions are JSON only and come from the site's own origin, its frontend
  * base or an allowed origin. No response is ever cached.
+ *
+ * @internal
  */
 final readonly class HeadlessFormHandler implements OperationHandlerInterface
 {

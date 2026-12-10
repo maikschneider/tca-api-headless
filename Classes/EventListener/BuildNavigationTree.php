@@ -31,6 +31,8 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
  * link pages and shortcuts all together. Like a frontend menu, it leaves out
  * pages hidden in menus, pages unavailable in the request language and the
  * page trees of other sites, with their subpages.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/build-navigation-tree')]
 final readonly class BuildNavigationTree

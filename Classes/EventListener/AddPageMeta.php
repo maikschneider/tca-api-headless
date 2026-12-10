@@ -14,6 +14,8 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 /**
  * Adds robots, canonical URL, a schema.org WebPage and the hreflang
  * alternates to a headless_pages show response.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/add-page-meta')]
 final readonly class AddPageMeta

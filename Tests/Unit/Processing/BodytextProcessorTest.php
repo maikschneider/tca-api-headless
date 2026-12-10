@@ -9,6 +9,7 @@ use MaikSchneider\TcaApi\Serializer\Processing\LinkLanguageResolver;
 use MaikSchneider\TcaApi\Serializer\Processing\TypoLinkProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\BodytextProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\LinkProcessor;
+use MaikSchneider\TcaApiHeadless\Processing\RichTextProcessor;
 use MaikSchneider\TcaApiHeadless\RichText\HtmlToPortableText;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -42,7 +43,7 @@ final class BodytextProcessorTest extends UnitTestCase
         parent::setUp();
 
         $linkService = $this->createMock(LinkService::class);
-        $this->subject = new BodytextProcessor(
+        $this->subject = new BodytextProcessor(new RichTextProcessor(
             new HtmlToPortableText(),
             new LinkProcessor(
                 new TypoLinkCodecService(new NoopEventDispatcher()),
@@ -51,7 +52,7 @@ final class BodytextProcessorTest extends UnitTestCase
                 $this->createMock(SiteFinder::class),
                 new FrontendBase(new NullLogger()),
             ),
-        );
+        ));
     }
 
     /**

@@ -7,6 +7,8 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 
 - Site-specific content catalog: the new site setting `tca_api_headless.contentTypes` lists the content types of `headless_content` a site delivers with their columns; the site's OpenAPI document describes only these (`HeadlessContentRead` and its `CType` discriminator), so two sites can publish different types from one catalog. Projects add their own content types with a TCA API override of `headless_content` (`recordTypes.include` and explicit `columns` with processors, embedded relations and inline child records). A listed type outside the catalog makes page requests and the OpenAPI document fail. `fallbackCTypes` may now also list catalog types the site doesn't deliver with their columns.
+- Documentation chapter "Extension points": the public extension points for other extensions (content catalog, own TCA API resources on headless sites, the column processors, OpenAPI typing), the stability promise from 1.0.0 on and the deprecation policy. All other PHP classes are marked `@internal`. Records of an own resource embedded in a catalog type are typed like the resource's own schema, including processed columns, and a cached page expires when a record of an embedded table starts or ends.
+- Column processor `RichTextProcessor`: any rich text column as Portable Text, typed as `PortableText` (also where its records are embedded), with links resolved like `LinkProcessor`.
 
 ### Changed
 

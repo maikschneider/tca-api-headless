@@ -12,6 +12,8 @@ use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
  * The redirect finisher of TYPO3 13 for forms of the API: the native one
  * builds its URL from $GLOBALS['TSFE'], which an API request doesn't have.
  * Builds it from the request's content object like TYPO3 14 does.
+ *
+ * @internal
  */
 final class ApiRedirectFinisher extends RedirectFinisher
 {

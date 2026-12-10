@@ -14,6 +14,8 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
  * Types the URL, the target and the subpages that BuildNavigationTree adds to a
  * navigation entry; a subpage is a navigation entry itself. Documents the
  * depth parameter of the show operation.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/describe-navigation')]
 final class DescribeNavigation

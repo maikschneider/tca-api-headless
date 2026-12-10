@@ -15,6 +15,8 @@ use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
  * Types the page collection as what HeadlessPageHandler makes of it: the lookup
  * of one page by its mandatory path, answered with at most one page reference,
  * or with the redirect for the path when EXT:redirects is installed.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/describe-path-lookup')]
 final class DescribePathLookup

@@ -14,6 +14,8 @@ use TYPO3\CMS\Core\Site\Entity\Site;
  * Adds the page's content to a headless_pages show response, grouped by
  * region: {regions: {main: [content…], …}}. Content in a column without a
  * region is left out.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/compose-page-regions')]
 final readonly class ComposePageRegions

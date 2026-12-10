@@ -37,8 +37,9 @@ OpenAPI document describes every response.
 
     The extension is in active development. Until 1.0.0 every minor version
     (0.x) may contain breaking changes to the API responses, the OpenAPI
-    contract, site settings and PHP classes; there is no stability promise
-    yet. Pin a minor version and read the changelog before updating.
+    contract, site settings and PHP classes; the stability promise for the
+    :ref:`extension points <extension-points>` starts with 1.0.0. Pin a minor
+    version and read the changelog before updating.
 
 ----
 
@@ -77,6 +78,10 @@ OpenAPI document describes every response.
 
         Hidden, scheduled and workspace content in the frontend; backend "View".
 
+    ..  card:: :ref:`Extension points <extension-points>`
+
+        Content types and resources of other extensions; stability policy.
+
 ..  Table of Contents
 
 ..  toctree::
@@ -91,3 +96,4 @@ OpenAPI document describes every response.
     Contract/Index
     Forms/Index
     Preview/Index
+    ExtensionPoints/Index

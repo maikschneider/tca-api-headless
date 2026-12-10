@@ -14,11 +14,14 @@ use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Schema\Capability\TcaSchemaCapability;
 use TYPO3\CMS\Core\Schema\TcaSchemaFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Reads records through TCA API's read pipeline in a single query: language
  * overlay (or the records as they are), enable fields, the frontend user
  * groups of the request, embeds and column processors of the definition.
+ *
+ * @internal
  */
 final readonly class RecordReader
 {
@@ -102,6 +105,7 @@ final readonly class RecordReader
         if ($rows === []) {
             return [];
         }
+        $this->expireWithEmbeddedRecords($config);
 
         $allowedResources = $request->getAttribute('tca_api.allowed_resources');
         $preloaded = $this->embedPreloader->preload(
@@ -116,5 +120,27 @@ final readonly class RecordReader
         $serialized = $this->serializer->serializeCollection($rows, $config, $apiPrefix . '/' . $config->resourceName, [], $preloaded, 'show');
 
         return array_map(null, $rows, $serialized);
+    }
+
+    /**
+     * Embedded records are read without their start and end times: expire with
+     * the next start or end of any record of the tables they come from.
+     */
+    private function expireWithEmbeddedRecords(ApiDefinition $config): void
+    {
+        foreach ($config->columns as $name => $column) {
+            if ($column->embed === null || $column->embed === false) {
+                continue;
+            }
+            $fieldConfig = $GLOBALS['TCA'][$config->table]['columns'][$column->column ?? $name]['config'] ?? [];
+            $tables = ($fieldConfig['type'] ?? '') === 'group'
+                ? GeneralUtility::trimExplode(',', (string)($fieldConfig['allowed'] ?? ''), true)
+                : [(string)($fieldConfig['foreign_table'] ?? '')];
+            foreach ($tables as $table) {
+                if (isset($GLOBALS['TCA'][$table])) {
+                    $this->cacheDependencies->expireWithTable($table);
+                }
+            }
+        }
     }
 }

@@ -15,6 +15,8 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
 /**
  * Adds where a link page or shortcut leads to a headless_pages show response:
  * target {uid, url} or null, see PageTargets. Other pages get no target.
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/add-page-target')]
 final readonly class AddPageTarget

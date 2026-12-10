@@ -14,6 +14,8 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
  * Adds the versions of a headless_pages show response in the site languages
  * for a language switcher: [{languageId, locale, hreflang, title, url,
  * available, active}].
+ *
+ * @internal
  */
 #[AsEventListener('tca-api-headless/add-language-versions')]
 final readonly class AddLanguageVersions

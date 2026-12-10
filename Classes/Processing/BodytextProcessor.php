@@ -6,21 +6,19 @@ namespace MaikSchneider\TcaApiHeadless\Processing;
 
 use MaikSchneider\TcaApi\Configuration\ColumnDefinition;
 use MaikSchneider\TcaApi\Serializer\Processing\ColumnProcessorInterface;
-use MaikSchneider\TcaApiHeadless\RichText\HtmlToPortableText;
 use TYPO3\CMS\Core\Utility\CsvUtility;
 
 /**
  * Structures tt_content.bodytext by the record's CType, the way fluid_styled_content
  * reads it: bullets as a list of items, a table as rows, html as entered (neither
- * escaped nor sanitized), everything else as rich text converted to Portable Text.
- * Links in rich text resolve like link columns (see LinkProcessor); links that
- * don't resolve keep their text without annotation.
+ * escaped nor sanitized), everything else as Portable Text (see RichTextProcessor).
+ *
+ * @internal
  */
 final readonly class BodytextProcessor implements ColumnProcessorInterface
 {
     public function __construct(
-        private HtmlToPortableText $htmlToPortableText,
-        private LinkProcessor $linkProcessor,
+        private RichTextProcessor $richTextProcessor,
     ) {
     }
 
@@ -36,10 +34,7 @@ final readonly class BodytextProcessor implements ColumnProcessorInterface
             'bullets' => (int)($row['bullets_type'] ?? 0) === 2 ? $this->definitionList($bodytext) : $this->bulletList($bodytext),
             'table' => $this->table($bodytext, $row),
             'html' => $bodytext,
-            default => $this->htmlToPortableText->convert(
-                $bodytext,
-                fn (string $href): ?string => $this->linkProcessor->url($href, $config, $context),
-            ),
+            default => $this->richTextProcessor->process($bodytext, $config, $context),
         };
     }
 

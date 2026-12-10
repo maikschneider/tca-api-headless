@@ -16,6 +16,8 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * "failed" afterwards. Every change is a compare-and-swap on revision or
  * owner, so concurrent requests never both proceed. The stored responses are
  * replayed to retries; nothing is ever run a second time.
+ *
+ * @internal
  */
 final readonly class InteractionStore
 {
