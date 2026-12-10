@@ -1,0 +1,19 @@
+{
+	"name": "maikschneider/tca-api-headless-grid-fixture",
+	"description": "Functional test fixture: b13/container grids in the headless_content catalog",
+	"license": "GPL-2.0-or-later",
+	"type": "typo3-cms-extension",
+	"require": {
+		"b13/container": "*",
+		"maikschneider/tca-api-headless": "*"
+	},
+	"extra": {
+		"typo3/cms": {
+			"Package": {
+				"providesPackages": {}
+			},
+			"extension-key": "headless_grid",
+			"version": "1.0.0"
+		}
+	}
+}

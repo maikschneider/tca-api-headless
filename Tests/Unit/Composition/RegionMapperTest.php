@@ -49,6 +49,24 @@ final class RegionMapperTest extends UnitTestCase
         $this->subject()->regionsOf(1, $this->site(['0:main', 'sidebar']));
     }
 
+    #[Test]
+    public function aContainerNamesItsRegionsByIdentifierOrColPos(): void
+    {
+        $GLOBALS['TCA']['tt_content']['containerConfiguration']['grid'] = ['grid' => [
+            [['name' => 'Left', 'colPos' => 201, 'identifier' => ' left '], ['name' => 'Right', 'colPos' => '202']],
+            [['name' => 'Footer', 'colPos' => 203, 'identifier' => ''], ['name' => 'Broken', 'colPos' => 'x']],
+        ]];
+
+        self::assertSame([201 => 'left', 202 => '202', 203 => '203'], RegionMapper::containerRegionsOf('grid'));
+        self::assertNull(RegionMapper::containerRegionsOf('text'));
+    }
+
+    protected function tearDown(): void
+    {
+        unset($GLOBALS['TCA']['tt_content']['containerConfiguration']);
+        parent::tearDown();
+    }
+
     private function subject(): RegionMapper
     {
         $backendLayoutView = $this->createMock(BackendLayoutView::class);

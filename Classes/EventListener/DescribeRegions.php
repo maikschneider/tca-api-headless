@@ -8,12 +8,14 @@ use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
 use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
 use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
 use MaikSchneider\TcaApiHeadless\Composition\PageContentReader;
+use MaikSchneider\TcaApiHeadless\Composition\RegionMapper;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
  * Types the regions that ComposePageRegions adds to a page: content of the
  * headless_content types the site delivers, and the fallback types it allows
- * as HeadlessContentFallbackRead. The records of a shortcut are typed the same way.
+ * as HeadlessContentFallbackRead. The records of a shortcut and the regions of
+ * a b13/container element are typed the same way.
  *
  * @internal
  */
@@ -84,6 +86,25 @@ final class DescribeRegions
             ];
             $shortcut['required'] = array_values(array_unique([...$shortcut['required'] ?? [], 'records']));
             unset($shortcut);
+        }
+
+        foreach ($typeSchemas as $type => $reference) {
+            $regions = RegionMapper::containerRegionsOf((string)$type);
+            $schema = substr((string)$reference, \strlen(self::SCHEMA_PREFIX));
+            if ($regions === null || !isset($document['components']['schemas'][$schema]['properties'])) {
+                continue;
+            }
+            $names = array_values(array_unique($regions));
+            $container = &$document['components']['schemas'][$schema];
+            $container['properties']['regions'] = [
+                'type' => 'object',
+                'description' => 'Content elements by region of the container, in their order.',
+                'properties' => (object)array_fill_keys($names, ['type' => 'array', 'items' => $item]),
+                'required' => $names,
+                'additionalProperties' => false,
+            ];
+            $container['required'] = array_values(array_unique([...$container['required'] ?? [], 'regions']));
+            unset($container);
         }
 
         $event->setDocument($document);

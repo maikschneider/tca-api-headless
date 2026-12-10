@@ -22,7 +22,12 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * content types are left out.
  *
  * A shortcut gets the content elements it references as "records", read the
- * same way, a level of nested shortcuts at a time.
+ * same way. A b13/container element gets the content of its grid columns as
+ * "regions", from the content of its page, which is read once. Nested content
+ * is resolved a level at a time for all elements of the level together.
+ *
+ * @phpstan-type Entry array{row: array<string, mixed>, content: array<string, mixed>, ancestors: list<int>, shortcuts: int, containers: int, language: int|null}
+ * @phpstan-type Pools array<string, list<array{array<string, mixed>, array<string, mixed>}>>
  *
  * @internal
  */
@@ -32,6 +37,11 @@ final readonly class PageContentReader
 
     /** Shortcuts nested deeper than this get no records. */
     public const MAX_SHORTCUT_DEPTH = 3;
+
+    /** Containers nested deeper than this get empty regions. */
+    public const MAX_CONTAINER_DEPTH = 10;
+
+    private const CONTAINER_PARENT = 'tx_container_parent';
 
     /** Content has no endpoint of its own, so it is delivered without IRI and JSON-LD type. */
     private const LINKED_DATA_KEYS = ['@id' => true, '@type' => true];
@@ -99,70 +109,177 @@ final readonly class PageContentReader
         }
 
         $languageId = $this->freeModeLanguageId($pageUid, $request);
+        $pools = $this->readPages($passes, [$pageUid], $request, $languageId);
         $entries = [];
-        foreach ($passes as [$definition, $isFallback, $types]) {
-            foreach ($this->recordReader->readByPid($definition, [$pageUid], $request, $languageId, $types) as [$row, $content]) {
-                $entries[] = [$row, self::project($content, $isFallback), []];
+        foreach ($pools[self::poolKey($pageUid, $languageId)] as [$row, $content]) {
+            // The content of a container is delivered in its regions only.
+            if ((int)($row[self::CONTAINER_PARENT] ?? 0) <= 0) {
+                $entries[] = ['row' => $row, 'content' => $content, 'ancestors' => [], 'shortcuts' => 0, 'containers' => 0, 'language' => $languageId];
             }
         }
-        usort($entries, static fn (array $a, array $b): int => [(int)$a[0]['sorting'], (int)$a[0]['uid']] <=> [(int)$b[0]['sorting'], (int)$b[0]['uid']]);
 
-        // References point at records of the default language, unless free mode shows records as they are.
-        $contents = $this->withShortcutRecords($entries, 1, $passes, $pageUid, $request, $languageId === null);
+        $contents = $this->withNestedContent($entries, $pools, $passes, $pageUid, $request, $languageId);
 
         return array_map(
-            static fn (array $entry, array $content): array => ['colPos' => (int)$entry[0]['colPos'], 'content' => $content],
+            static fn (array $entry, array $content): array => ['colPos' => (int)$entry['row']['colPos'], 'content' => $content],
             $entries,
             $contents,
         );
     }
 
     /**
-     * Adds the referenced content elements to the shortcuts among $entries,
-     * in the order of their records field. All shortcuts of a nesting level
-     * are resolved together. A shortcut never contains itself or a shortcut
-     * it is nested in.
+     * Adds the nested content to the entries of a nesting level: to a
+     * shortcut the content elements it references, in the order of its
+     * records field; to a container the content of its grid columns by
+     * region, in the order of the sorting field. The level is resolved with
+     * one read per pass for all references and one for the pages of the
+     * containers whose content was not read yet. An element never contains
+     * itself or an element it is nested in.
      *
-     * @param list<array{array<string, mixed>, array<string, mixed>, list<int>}> $entries raw row, content
-     *        and the uids of the shortcuts it is nested in
+     * @param list<Entry> $entries
+     * @param Pools $pools The content read so far, see readPages()
      * @param list<array{ApiDefinition, bool, list<string>|null}> $passes
-     * @param bool $overlay Whether references point at default-language records to overlay
+     * @param int|null $languageId The language of free mode, null when content is overlaid
      * @return list<array<string, mixed>> the contents of $entries
      */
-    private function withShortcutRecords(array $entries, int $depth, array $passes, int $pageUid, ServerRequestInterface $request, bool $overlay): array
+    private function withNestedContent(array $entries, array $pools, array $passes, int $pageUid, ServerRequestInterface $request, ?int $languageId): array
     {
+        // A fallback type is delivered without its columns, so without nested content too.
+        $delivered = $passes[0][2] ?? [];
         $references = [];
-        // A shortcut of a fallback type is delivered without its columns, so without its records too.
-        $delivered = \in_array('shortcut', $passes[0][2] ?? [], true);
-        foreach ($entries as $index => [$row, , $ancestors]) {
-            if (!$delivered || ($row['CType'] ?? null) !== 'shortcut') {
+        $containers = [];
+        $unread = [];
+        foreach ($entries as $index => $entry) {
+            $type = (string)($entry['row']['CType'] ?? '');
+            if (!\in_array($type, $delivered, true)) {
                 continue;
             }
-            $entries[$index][1]['records'] = [];
-            if ($depth <= self::MAX_SHORTCUT_DEPTH) {
-                $references[$index] = array_values(array_diff(self::referencedUids($passes[0][0]->table, $row), [...$ancestors, (int)$row['uid']]));
+            if ($type === 'shortcut') {
+                $entries[$index]['content']['records'] = [];
+                if ($entry['shortcuts'] < self::MAX_SHORTCUT_DEPTH) {
+                    $references[$index] = array_values(array_diff(self::referencedUids($passes[0][0]->table, $entry['row']), [...$entry['ancestors'], (int)$entry['row']['uid']]));
+                }
+                continue;
             }
-        }
-
-        $uids = array_values(array_unique(array_merge(...array_values($references))));
-        if ($uids !== []) {
-            $records = $this->readReferenced($passes, $uids, $pageUid, $request, $overlay);
-            $nested = [];
-            $shortcuts = [];
-            foreach ($references as $index => $referencedUids) {
-                foreach ($referencedUids as $uid) {
-                    if (isset($records[$uid])) {
-                        $nested[] = [...$records[$uid], [...$entries[$index][2], (int)$entries[$index][0]['uid']]];
-                        $shortcuts[] = $index;
-                    }
+            $regions = RegionMapper::containerRegionsOf($type);
+            if ($regions === null) {
+                continue;
+            }
+            $entries[$index]['content']['regions'] = array_fill_keys(array_unique($regions), []);
+            if ($entry['containers'] < self::MAX_CONTAINER_DEPTH) {
+                $containers[$index] = $regions;
+                $pid = (int)$entry['row']['pid'];
+                if (!isset($pools[self::poolKey($pid, $entry['language'])])) {
+                    $unread[$entry['language'] ?? ''][$pid] = $pid;
                 }
             }
-            foreach ($this->withShortcutRecords($nested, $depth + 1, $passes, $pageUid, $request, $overlay) as $position => $content) {
-                $entries[$shortcuts[$position]][1]['records'][] = $content;
+        }
+
+        // Children are stored on the page of their container, so the content of the page holds them.
+        foreach ($unread as $language => $pids) {
+            $pools += $this->readPages($passes, array_values($pids), $request, $language === '' ? null : $language);
+        }
+
+        $nested = [];
+        $parents = [];
+        $uids = array_values(array_unique(array_merge(...array_values($references))));
+        if ($uids !== []) {
+            // References point at records of the default language, unless free mode shows records as they are.
+            $records = $this->readReferenced($passes, $uids, $pageUid, $request, $languageId === null);
+            foreach ($references as $index => $referencedUids) {
+                foreach ($referencedUids as $uid) {
+                    if (!isset($records[$uid])) {
+                        continue;
+                    }
+                    [$row, $content] = $records[$uid];
+                    $nested[] = [
+                        'row' => $row,
+                        'content' => $content,
+                        'ancestors' => [...$entries[$index]['ancestors'], (int)$entries[$index]['row']['uid']],
+                        'shortcuts' => $entries[$index]['shortcuts'] + 1,
+                        'containers' => $entries[$index]['containers'],
+                        // In free mode a container's children are of its own language.
+                        'language' => $languageId === null || (int)($row['sys_language_uid'] ?? 0) < 0 ? $languageId : (int)$row['sys_language_uid'],
+                    ];
+                    $parents[] = [$index, null];
+                }
+            }
+        }
+        foreach ($containers as $index => $regions) {
+            $entry = $entries[$index];
+            // Children point at the default-language container, in free mode also at its translation.
+            $identities = array_filter([(int)$entry['row']['uid'], (int)($entry['row']['_LOCALIZED_UID'] ?? 0), (int)($entry['row']['l18n_parent'] ?? 0)]);
+            $ancestors = [...$entry['ancestors'], (int)$entry['row']['uid']];
+            foreach ($pools[self::poolKey((int)$entry['row']['pid'], $entry['language'])] ?? [] as [$row, $content]) {
+                $region = $regions[(int)($row['colPos'] ?? 0)] ?? null;
+                if ($region === null || !\in_array((int)($row[self::CONTAINER_PARENT] ?? 0), $identities, true) || \in_array((int)$row['uid'], $ancestors, true)) {
+                    continue;
+                }
+                $nested[] = [
+                    'row' => $row,
+                    'content' => $content,
+                    'ancestors' => $ancestors,
+                    'shortcuts' => $entry['shortcuts'],
+                    'containers' => $entry['containers'] + 1,
+                    'language' => $entry['language'],
+                ];
+                $parents[] = [$index, $region];
             }
         }
 
-        return array_column($entries, 1);
+        if ($nested !== []) {
+            foreach ($this->withNestedContent($nested, $pools, $passes, $pageUid, $request, $languageId) as $position => $content) {
+                [$index, $region] = $parents[$position];
+                if ($region === null) {
+                    $entries[$index]['content']['records'][] = $content;
+                } else {
+                    $entries[$index]['content']['regions'][$region][] = $content;
+                }
+            }
+        }
+
+        return array_map(static function (array $entry): array {
+            if (isset($entry['content']['regions'])) {
+                $entry['content']['regions'] = (object)$entry['content']['regions'];
+            }
+
+            return $entry['content'];
+        }, $entries);
+    }
+
+    /**
+     * The content of some pages in a language, in the order of the sorting field.
+     *
+     * @param list<array{ApiDefinition, bool, list<string>|null}> $passes
+     * @param list<int> $pids
+     * @param int|null $languageId The language of free mode, null to overlay default-language content
+     * @return Pools by poolKey()
+     */
+    private function readPages(array $passes, array $pids, ServerRequestInterface $request, ?int $languageId): array
+    {
+        $pools = [];
+        foreach ($pids as $pid) {
+            $pools[self::poolKey($pid, $languageId)] = [];
+        }
+        foreach ($passes as [$definition, $isFallback, $types]) {
+            foreach ($this->recordReader->readByPid($definition, $pids, $request, $languageId, $types) as [$row, $content]) {
+                $key = self::poolKey((int)$row['pid'], $languageId);
+                if (isset($pools[$key])) {
+                    $pools[$key][] = [$row, self::project($content, $isFallback)];
+                }
+            }
+        }
+        foreach ($pools as $key => $pool) {
+            usort($pool, static fn (array $a, array $b): int => [(int)$a[0]['sorting'], (int)$a[0]['uid']] <=> [(int)$b[0]['sorting'], (int)$b[0]['uid']]);
+            $pools[$key] = $pool;
+        }
+
+        return $pools;
+    }
+
+    private static function poolKey(int $pid, ?int $languageId): string
+    {
+        return $pid . '/' . ($languageId ?? 'overlay');
     }
 
     /**

@@ -1,0 +1,8 @@
+tca_api_headless:
+  contentTypes:
+    - text
+    - shortcut
+    - grid_columns
+    - grid_section
+  fallbackCTypes:
+    - div

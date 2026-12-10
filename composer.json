@@ -34,6 +34,7 @@
 	},
 	"require-dev": {
 		"armin/editorconfig-cli": "^2.1",
+		"b13/container": "^4.1",
 		"ergebnis/composer-normalize": "^2.45",
 		"friendsofphp/php-cs-fixer": "^3.64",
 		"justinrainbow/json-schema": "^6.0",
@@ -55,6 +56,7 @@
 		"typo3/testing-framework": "^9.5"
 	},
 	"suggest": {
+		"b13/container": "Nests the content of container elements in their regions.",
 		"typo3/cms-form": "Serves forms of EXT:form through the API.",
 		"typo3/cms-redirects": "Answers the path lookup with the redirect EXT:redirects would send."
 	},

@@ -14,6 +14,8 @@ use TYPO3\CMS\Core\Utility\MathUtility;
  * or inherited through backend_layout_next_level, uses the identifiers of the
  * layout's columns; a page without one, and a layout column without an
  * identifier, uses the site setting tca_api_headless.regions ("colPos:name").
+ * The columns of a b13/container grid are named on their own, see
+ * containerRegionsOf().
  *
  * @internal
  */
@@ -35,6 +37,33 @@ final readonly class RegionMapper
             $this->backendLayoutView->getBackendLayoutForPage($pageUid),
             $this->siteRegions($site),
         );
+    }
+
+    /**
+     * The regions of a b13/container content type: the identifier of each
+     * grid column, or its colPos where it has none. Null for other types.
+     *
+     * @return array<int, string>|null region name by colPos, in the order of the grid
+     */
+    public static function containerRegionsOf(string $cType): ?array
+    {
+        $grid = $GLOBALS['TCA']['tt_content']['containerConfiguration'][$cType]['grid'] ?? null;
+        if (!\is_array($grid)) {
+            return null;
+        }
+
+        $regions = [];
+        foreach ($grid as $row) {
+            foreach (\is_array($row) ? $row : [] as $column) {
+                if (!\is_array($column) || !MathUtility::canBeInterpretedAsInteger($column['colPos'] ?? null)) {
+                    continue;
+                }
+                $name = trim((string)($column['identifier'] ?? ''));
+                $regions[(int)$column['colPos']] = $name !== '' ? $name : (string)(int)$column['colPos'];
+            }
+        }
+
+        return $regions;
     }
 
     /**
