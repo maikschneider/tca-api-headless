@@ -544,6 +544,10 @@ has none:
 ..  code-block:: php
     :caption: EXT:site_package/Configuration/TCA/Overrides/tt_content.php
 
+    use B13\Container\Tca\ContainerConfiguration;
+    use B13\Container\Tca\Registry;
+    use TYPO3\CMS\Core\Utility\GeneralUtility;
+
     GeneralUtility::makeInstance(Registry::class)->configureContainer(new ContainerConfiguration(
         'site_columns',
         'Two columns',
