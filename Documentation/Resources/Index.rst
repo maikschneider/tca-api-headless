@@ -526,6 +526,74 @@ costs a constant number of queries per nesting level.
         ]
     }
 
+..  _resources-containers:
+
+Containers
+----------
+
+With `b13/container <https://extensions.typo3.org/extension/container>`__
+installed, a container element sends the content of its grid columns as
+``regions``, like a page: by region, each in the order of the sorting field.
+A container type joins the catalog like a
+:ref:`project content type <resources-content-project-types>`, and a site lists
+it in :confval:`tca-api-headless-contenttypes`; a container of a fallback type
+is sent without its content. A region is named by the ``identifier`` of the
+grid column, a key b13/container passes through, or by its ``colPos`` when it
+has none:
+
+..  code-block:: php
+    :caption: EXT:site_package/Configuration/TCA/Overrides/tt_content.php
+
+    use B13\Container\Tca\ContainerConfiguration;
+    use B13\Container\Tca\Registry;
+    use TYPO3\CMS\Core\Utility\GeneralUtility;
+
+    GeneralUtility::makeInstance(Registry::class)->configureContainer(new ContainerConfiguration(
+        'site_columns',
+        'Two columns',
+        '',
+        [[
+            ['name' => 'Left', 'colPos' => 201, 'identifier' => 'left'],
+            ['name' => 'Right', 'colPos' => 202, 'identifier' => 'right'],
+        ]],
+    ));
+
+..  code-block:: json
+    :caption: A two-column container with a nested container
+
+    {
+        "uid": 2001,
+        "CType": "site_columns",
+        "header": "Columns",
+        "regions": {
+            "left": [
+                {"uid": 2002, "CType": "text", "header": "Left", "bodytext": []},
+                {"uid": 2003, "CType": "site_section", "header": "Nested", "regions": {"210": []}}
+            ],
+            "right": []
+        }
+    }
+
+The content of a container is read like the content of its page: in the
+request language, visible now, granted to the frontend user's groups, and in a
+preview with its workspace versions. A translated container holds the
+translations of the default-language container's content; in a ``free``
+language it holds the content of its own language that belongs to it or to the
+container it translates. Content of a container is sent only in its regions,
+never in the regions of the page; content in a column the grid doesn't define is
+left out.
+
+Containers nest ten levels deep (a container below has empty regions) and
+never contain an element they are part of. The content of all containers comes
+from the content of their page, which is read once, so containers and nesting
+cost no queries. A container that a shortcut references on another page costs
+one read of that page's content per nesting level, for all such containers
+together. Editing the content of a container flushes the cached pages that
+show it.
+
+In the OpenAPI document, the schema of a container type has ``regions`` with a
+property per region, each with the same items as the regions of a page.
+
 ..  _resources-bodytext:
 
 Body text

@@ -174,6 +174,15 @@ final class AccessTest extends AbstractApiTestCase
         self::assertSame(0, $this->getConnectionPool()->getConnectionForTable('cache_tca_api')->count('*', 'cache_tca_api', []));
     }
 
+    #[Test]
+    public function aTranslationIsComposedWithItsOriginalWhereverItIsStored(): void
+    {
+        // Content 421 translates content 420 of page 401, but is stored on the uid of the page translation.
+        $response = $this->requestAs('http://localhost/de/_api/headless_pages/401', self::MEMBER);
+
+        self::assertSame(['Inhalt der Mitgliederseite'], array_column($this->json($response)['regions']['main'], 'header'));
+    }
+
     private function requestAs(string $url, string $audience): ResponseInterface
     {
         $context = new InternalRequestContext();
