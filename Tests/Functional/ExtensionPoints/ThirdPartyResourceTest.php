@@ -92,6 +92,11 @@ final class ThirdPartyResourceTest extends AbstractApiTestCase
         self::assertSame($portableText, $schemas['CalendarEventRead']['properties']['description']);
         self::assertSame($link, $embedded['properties']['link']);
         self::assertSame($portableText, $embedded['properties']['description']);
+        // A virtual property with the processor is typed too, unless a callback decides its value.
+        self::assertSame($portableText, $schemas['CalendarEventRead']['properties']['summary']);
+        self::assertSame($portableText, $embedded['properties']['summary']);
+        self::assertNotSame($link, $schemas['CalendarEventRead']['properties']['bookingUrl']);
+        self::assertNotSame($link, $embedded['properties']['bookingUrl']);
     }
 
     #[Test]

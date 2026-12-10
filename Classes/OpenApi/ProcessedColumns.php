@@ -34,9 +34,10 @@ final class ProcessedColumns
         $described = false;
         $columnsByType = [];
         foreach ($resources as $resource) {
+            // A callback runs after the processor and decides the value itself.
             $columns = array_map(\strval(...), array_keys(array_filter(
-                $resource->columns,
-                static fn (ColumnDefinition $column): bool => $column->processor === $processor,
+                [...$resource->columns, ...$resource->virtualProperties],
+                static fn (ColumnDefinition $column): bool => $column->processor === $processor && $column->callback === null,
             )));
             $columnsByType[$resource->resourceType][] = $columns;
             if ($columns === []) {

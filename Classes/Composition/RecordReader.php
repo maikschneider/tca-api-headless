@@ -9,7 +9,6 @@ use MaikSchneider\TcaApi\DataAccess\DataRepository;
 use MaikSchneider\TcaApi\DataAccess\EmbedPreloader;
 use MaikSchneider\TcaApi\Filter\ExactFilter;
 use MaikSchneider\TcaApi\Filter\FilterContext;
-use MaikSchneider\TcaApi\Registry\ApiRegistry;
 use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
 use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use Psr\Http\Message\ServerRequestInterface;
@@ -33,7 +32,6 @@ final readonly class RecordReader
         private FrontendGroups $frontendGroups,
         private TcaSchemaFactory $schemaFactory,
         private CacheDependencies $cacheDependencies,
-        private ApiRegistry $apiRegistry,
     ) {
     }
 
@@ -110,7 +108,12 @@ final readonly class RecordReader
 
         $allowedResources = $request->getAttribute('tca_api.allowed_resources');
         $allowedResources = \is_array($allowedResources) ? array_values(array_filter($allowedResources, \is_string(...))) : [];
-        foreach (array_keys($this->embeddedTables($config, $allowedResources)) as $table) {
+        // Embedded records are read without their start and end times.
+        $embeddedTables = [];
+        foreach ($config->columns as $name => $column) {
+            $embeddedTables = [...$embeddedTables, ...self::relatedTables($config->table, $column->column ?? $name, $column->embedDepth())];
+        }
+        foreach (array_unique($embeddedTables) as $table) {
             $this->cacheDependencies->expireWithTable($table);
         }
         $preloaded = $this->embedPreloader->preload($rows, $config, $language, [], 'show', $allowedResources) + ['__request' => $request];
@@ -121,36 +124,36 @@ final readonly class RecordReader
     }
 
     /**
-     * The tables records of $config embed, also within embedded records down to
-     * the embed depth. Embedded records are read without their start and end
-     * times, so a response expires with the next start or end of any record of
-     * these tables.
+     * The tables a relation column may embed records of, and down to $depth
+     * levels the tables of any relation of these: more than TCA API embeds,
+     * never less.
      *
-     * @param list<string> $allowedResources
-     * @param int|null $depth the embed depth left, null for the columns' own
-     * @return array<string, true>
+     * @return list<string>
      */
-    private function embeddedTables(ApiDefinition $config, array $allowedResources, ?int $depth = null): array
+    private static function relatedTables(string $table, string $column, int $depth): array
     {
+        if ($depth < 1) {
+            return [];
+        }
+
+        $fieldConfig = $GLOBALS['TCA'][$table]['columns'][$column]['config'] ?? [];
+        $related = match ($fieldConfig['type'] ?? '') {
+            'group' => ($fieldConfig['allowed'] ?? '') === '*'
+                ? array_keys($fieldConfig['MM_oppositeUsage'] ?? [])
+                : GeneralUtility::trimExplode(',', (string)($fieldConfig['allowed'] ?? ''), true),
+            'select', 'inline', 'category', 'file' => [(string)($fieldConfig['foreign_table'] ?? '')],
+            default => [],
+        };
+
         $tables = [];
-        foreach ($config->columns as $name => $column) {
-            $columnDepth = $depth ?? $column->embedDepth();
-            if (!$column->embed || $columnDepth < 1) {
+        foreach ($related as $relatedTable) {
+            $relatedTable = (string)$relatedTable;
+            if (!isset($GLOBALS['TCA'][$relatedTable])) {
                 continue;
             }
-            $fieldConfig = $GLOBALS['TCA'][$config->table]['columns'][$column->column ?? $name]['config'] ?? [];
-            $related = ($fieldConfig['type'] ?? '') === 'group'
-                ? GeneralUtility::trimExplode(',', (string)($fieldConfig['allowed'] ?? ''), true)
-                : [(string)($fieldConfig['foreign_table'] ?? '')];
-            foreach ($related as $table) {
-                if (!isset($GLOBALS['TCA'][$table])) {
-                    continue;
-                }
-                $tables[$table] = true;
-                $relatedConfig = $this->apiRegistry->getRelated($table, $config, $column->resourceName, $allowedResources);
-                if ($relatedConfig !== null && $columnDepth > 1) {
-                    $tables += $this->embeddedTables($relatedConfig, $allowedResources, $columnDepth - 1);
-                }
+            $tables[] = $relatedTable;
+            foreach (array_keys($GLOBALS['TCA'][$relatedTable]['columns'] ?? []) as $relatedColumn) {
+                $tables = [...$tables, ...self::relatedTables($relatedTable, (string)$relatedColumn, $depth - 1)];
             }
         }
 

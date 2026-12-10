@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use MaikSchneider\TcaApiHeadless\Processing\LinkProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\RichTextProcessor;
+use MaikSchneider\TcaApiHeadless\Tests\Functional\ExtensionPoints\Fixture\EventCallbacks;
 
 // An own resource that joins the headless sites: served where tca_api_headless.enabled
 // is on, cached where tca_api_headless.cache.enabled is on, previewed like pages.
@@ -22,6 +23,17 @@ return [
         'description' => ['groups' => ['list', 'show'], 'processor' => RichTextProcessor::class],
         'link' => ['groups' => ['list', 'show'], 'processor' => LinkProcessor::class],
         'location' => ['groups' => ['list', 'show'], 'embed' => ['columns' => ['title']]],
+    ],
+    'virtualProperties' => [
+        'summary' => ['column' => 'description', 'processor' => RichTextProcessor::class, 'groups' => ['list', 'show']],
+        // The callback replaces the processed link with its URL.
+        'bookingUrl' => [
+            'column' => 'link',
+            'processor' => LinkProcessor::class,
+            'callback' => [EventCallbacks::class, 'bookingUrl'],
+            'type' => 'string',
+            'groups' => ['list', 'show'],
+        ],
     ],
     'cache' => [
         'enabled' => true,
