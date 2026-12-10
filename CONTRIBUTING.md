@@ -33,6 +33,7 @@ The HTTP tests in `Tests/Http` send real requests to the DDEV site set up by `dd
 ```bash
 ddev exec mkdir -p var/http
 ddev exec vendor/bin/typo3 tca-api:openapi main --output var/http/openapi.json
+ddev exec vendor/bin/typo3 tca-api:openapi catalog --output var/http/openapi-catalog.json
 cd Tests/Http && bun install && bun test
 ```
 

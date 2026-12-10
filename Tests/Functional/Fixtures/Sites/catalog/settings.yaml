@@ -1,0 +1,8 @@
+tca_api_headless:
+  contentTypes:
+    - text
+    - catalog_teaser
+    - catalog_accordion
+    - shortcut
+  fallbackCTypes:
+    - table

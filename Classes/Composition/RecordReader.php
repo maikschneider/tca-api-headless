@@ -38,9 +38,10 @@ final readonly class RecordReader
      * @param list<int> $pids
      * @param int|null $languageId Read the records of this language (and of all languages) as they
      *                             are, instead of the default-language records with their overlay
+     * @param list<string>|null $recordTypes Only records of these of the definition's record types
      * @return list<array{array<string, mixed>, array<string, mixed>}> raw row and serialized record, by sorting
      */
-    public function readByPid(ApiDefinition $config, array $pids, ServerRequestInterface $request, ?int $languageId = null): array
+    public function readByPid(ApiDefinition $config, array $pids, ServerRequestInterface $request, ?int $languageId = null, ?array $recordTypes = null): array
     {
         $constraints = [[ExactFilter::class, new FilterContext($pids, $config->table, 't.pid', ['type' => 'int'], $request, $config)]];
         $overlay = true;
@@ -56,7 +57,7 @@ final readonly class RecordReader
             $this->cacheDependencies->addTag('pageId_' . $pid);
         }
 
-        return $this->read($config, $constraints, $request, $overlay);
+        return $this->read($config, $constraints, $request, $overlay, $recordTypes);
     }
 
     /**
@@ -64,9 +65,10 @@ final readonly class RecordReader
      * $overlay false the records as they are, whatever their language.
      *
      * @param list<int> $uids
+     * @param list<string>|null $recordTypes Only records of these of the definition's record types
      * @return list<array{array<string, mixed>, array<string, mixed>}> raw row and serialized record
      */
-    public function readByUid(ApiDefinition $config, array $uids, ServerRequestInterface $request, bool $overlay): array
+    public function readByUid(ApiDefinition $config, array $uids, ServerRequestInterface $request, bool $overlay, ?array $recordTypes = null): array
     {
         if ($uids === []) {
             return [];
@@ -75,14 +77,15 @@ final readonly class RecordReader
         // Records left out (hidden, untranslated, on another page) only reappear by an edit of the table.
         $this->cacheDependencies->addTag($config->table);
 
-        return $this->read($config, $constraints, $request, $overlay);
+        return $this->read($config, $constraints, $request, $overlay, $recordTypes);
     }
 
     /**
      * @param list<array{class-string, FilterContext}> $constraints
+     * @param list<string>|null $recordTypes
      * @return list<array{array<string, mixed>, array<string, mixed>}>
      */
-    private function read(ApiDefinition $config, array $constraints, ServerRequestInterface $request, bool $overlay): array
+    private function read(ApiDefinition $config, array $constraints, ServerRequestInterface $request, bool $overlay, ?array $recordTypes): array
     {
         $language = $request->getAttribute('tca_api.language');
         $constraints[] = [FrontendGroupFilter::class, new FilterContext(null, $config->table, 't.fe_group', [], $request, $config)];
@@ -92,6 +95,10 @@ final readonly class RecordReader
         $rows = $this->dataRepository->findCollection($config->table, $constraints, 0, 0, ['sorting' => 'asc'], $config, $overlayLanguage);
         // The query checks the groups of the default language; a translation may restrict itself further.
         $rows = array_values(array_filter($rows, fn (array $row): bool => $this->frontendGroups->grant($row['fe_group'] ?? '')));
+        // Filtered after the query, which a preview overlays with workspace versions that may change the type.
+        if ($recordTypes !== null && $config->recordTypeField !== null) {
+            $rows = array_values(array_filter($rows, static fn (array $row): bool => \in_array((string)($row[$config->recordTypeField] ?? ''), $recordTypes, true)));
+        }
         if ($rows === []) {
             return [];
         }

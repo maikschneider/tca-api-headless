@@ -36,6 +36,7 @@
 		"armin/editorconfig-cli": "^2.1",
 		"ergebnis/composer-normalize": "^2.45",
 		"friendsofphp/php-cs-fixer": "^3.64",
+		"maikschneider/tca-api-headless-content-catalog-fixture": "@dev",
 		"maikschneider/tca-api-headless-forms-fixture": "@dev",
 		"move-elevator/composer-translation-validator": "^1.3",
 		"phpstan/extension-installer": "^1.3",
@@ -57,6 +58,10 @@
 		"typo3/cms-redirects": "Answers the path lookup with the redirect EXT:redirects would send."
 	},
 	"repositories": [
+		{
+			"type": "path",
+			"url": "Tests/Functional/Fixtures/Extensions/content_catalog"
+		},
 		{
 			"type": "path",
 			"url": "Tests/Functional/Fixtures/Extensions/forms_fixture"

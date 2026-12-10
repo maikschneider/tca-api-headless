@@ -12,8 +12,8 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
  * Types the regions that ComposePageRegions adds to a page: content of the
- * headless_content types, and the fallback types the site allows as
- * HeadlessContentFallbackRead. The records of a shortcut are typed the same way.
+ * headless_content types the site delivers, and the fallback types it allows
+ * as HeadlessContentFallbackRead. The records of a shortcut are typed the same way.
  */
 #[AsEventListener('tca-api-headless/describe-regions')]
 final class DescribeRegions
@@ -35,6 +35,9 @@ final class DescribeRegions
         if (!isset($document['components']['schemas'][$pageSchema]['properties'], $document['components']['schemas'][$contentSchema])) {
             return;
         }
+
+        $contentTypes = PageContentReader::contentTypes($content, $event->getContext()->settings);
+        $document['components']['schemas'] = self::withContentTypes($document['components']['schemas'], $contentSchema, $contentTypes);
 
         $item = ['$ref' => self::SCHEMA_PREFIX . $contentSchema];
         $fallbackTypes = PageContentReader::fallbackTypes($content, $event->getContext()->settings);
@@ -82,5 +85,39 @@ final class DescribeRegions
         }
 
         $event->setDocument($document);
+    }
+
+    /**
+     * Narrows the content schema to the types the site delivers and drops the
+     * schemas of the other types.
+     *
+     * @param array<string, mixed> $schemas
+     * @param list<string> $contentTypes
+     * @return array<string, mixed>
+     */
+    private static function withContentTypes(array $schemas, string $contentSchema, array $contentTypes): array
+    {
+        $never = ['description' => 'The site delivers no content type with its columns.', 'not' => new \stdClass()];
+        // A catalog of a single type has no discriminator: its schema is the type's schema.
+        if (!isset($schemas[$contentSchema]['discriminator'])) {
+            if ($contentTypes === []) {
+                $schemas[$contentSchema] = $never;
+            }
+
+            return $schemas;
+        }
+
+        $mapping = (array)$schemas[$contentSchema]['discriminator']['mapping'];
+        $delivered = array_intersect_key($mapping, array_flip($contentTypes));
+        foreach (array_diff_key($mapping, $delivered) as $reference) {
+            unset($schemas[substr((string)$reference, \strlen(self::SCHEMA_PREFIX))]);
+        }
+
+        $schemas[$contentSchema] = $delivered === [] ? $never : [
+            'oneOf' => array_map(static fn (string $reference): array => ['$ref' => $reference], array_values($delivered)),
+            'discriminator' => ['propertyName' => $schemas[$contentSchema]['discriminator']['propertyName'], 'mapping' => (object)$delivered],
+        ];
+
+        return $schemas;
     }
 }

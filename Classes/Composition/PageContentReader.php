@@ -16,9 +16,10 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Reads the content elements of a page through TCA API's read pipeline, in two
- * passes: the content types of headless_content with their columns, and the
- * fallback types a site allows (tca_api_headless.fallbackCTypes) as
- * {uid, CType, header}. Other content types are left out.
+ * passes: the content types of headless_content a site delivers
+ * (tca_api_headless.contentTypes) with their columns, and the fallback types
+ * it allows (tca_api_headless.fallbackCTypes) as {uid, CType, header}. Other
+ * content types are left out.
  *
  * A shortcut gets the content elements it references as "records", read the
  * same way, a level of nested shortcuts at a time.
@@ -44,7 +45,28 @@ final readonly class PageContentReader
     }
 
     /**
-     * The fallback types a site allows beyond the content types of $catalog.
+     * The content types of $catalog a site delivers with their columns.
+     *
+     * @return list<string>
+     * @throws \UnexpectedValueException for a type outside the catalog
+     */
+    public static function contentTypes(ApiDefinition $catalog, SiteSettings $settings): array
+    {
+        $types = array_values(array_unique(array_map(strval(...), (array)$settings->get('tca_api_headless.contentTypes', []))));
+        $unknown = array_diff($types, $catalog->recordTypes ?? []);
+        if ($unknown !== []) {
+            throw new \UnexpectedValueException(sprintf(
+                'tca_api_headless.contentTypes lists "%s", which the %s catalog does not describe. Add the type to its recordTypes or list it in tca_api_headless.fallbackCTypes.',
+                implode('", "', $unknown),
+                $catalog->resourceName,
+            ), 1796841600);
+        }
+
+        return $types;
+    }
+
+    /**
+     * The fallback types a site allows beyond the content types it delivers with their columns.
      *
      * @return list<string>
      */
@@ -52,7 +74,7 @@ final readonly class PageContentReader
     {
         return array_values(array_diff(
             array_map(strval(...), (array)$settings->get('tca_api_headless.fallbackCTypes', [])),
-            $catalog->recordTypes ?? [],
+            self::contentTypes($catalog, $settings),
         ));
     }
 
@@ -67,17 +89,17 @@ final readonly class PageContentReader
             return [];
         }
 
-        // Each pass: definition and whether its content is projected to the fallback keys.
-        $passes = [[$catalog, false]];
+        // Each pass: definition, whether its content is projected to the fallback keys, and the types it reads.
+        $passes = [[$catalog, false, self::contentTypes($catalog, $site->getSettings())]];
         $fallbackTypes = self::fallbackTypes($catalog, $site->getSettings());
         if ($fallbackTypes !== []) {
-            $passes[] = [$this->fallbackDefinition($catalog, $fallbackTypes), true];
+            $passes[] = [$this->fallbackDefinition($catalog, $fallbackTypes), true, null];
         }
 
         $languageId = $this->freeModeLanguageId($pageUid, $request);
         $entries = [];
-        foreach ($passes as [$definition, $isFallback]) {
-            foreach ($this->recordReader->readByPid($definition, [$pageUid], $request, $languageId) as [$row, $content]) {
+        foreach ($passes as [$definition, $isFallback, $types]) {
+            foreach ($this->recordReader->readByPid($definition, [$pageUid], $request, $languageId, $types) as [$row, $content]) {
                 $entries[] = [$row, self::project($content, $isFallback), []];
             }
         }
@@ -101,15 +123,17 @@ final readonly class PageContentReader
      *
      * @param list<array{array<string, mixed>, array<string, mixed>, list<int>}> $entries raw row, content
      *        and the uids of the shortcuts it is nested in
-     * @param list<array{ApiDefinition, bool}> $passes
+     * @param list<array{ApiDefinition, bool, list<string>|null}> $passes
      * @param bool $overlay Whether references point at default-language records to overlay
      * @return list<array<string, mixed>> the contents of $entries
      */
     private function withShortcutRecords(array $entries, int $depth, array $passes, int $pageUid, ServerRequestInterface $request, bool $overlay): array
     {
         $references = [];
+        // A shortcut of a fallback type is delivered without its columns, so without its records too.
+        $delivered = \in_array('shortcut', $passes[0][2] ?? [], true);
         foreach ($entries as $index => [$row, , $ancestors]) {
-            if (($row['CType'] ?? null) !== 'shortcut') {
+            if (!$delivered || ($row['CType'] ?? null) !== 'shortcut') {
                 continue;
             }
             $entries[$index][1]['records'] = [];
@@ -145,15 +169,15 @@ final readonly class PageContentReader
      * groups and stored on a page the visitor may access, also through the
      * restrictions its ancestors extend to subpages.
      *
-     * @param list<array{ApiDefinition, bool}> $passes
+     * @param list<array{ApiDefinition, bool, list<string>|null}> $passes
      * @param list<int> $uids
      * @return array<int, array{array<string, mixed>, array<string, mixed>}> raw row and content by uid
      */
     private function readReferenced(array $passes, array $uids, int $pageUid, ServerRequestInterface $request, bool $overlay): array
     {
         $records = [];
-        foreach ($passes as [$definition, $isFallback]) {
-            foreach ($this->recordReader->readByUid($definition, $uids, $request, $overlay) as [$row, $content]) {
+        foreach ($passes as [$definition, $isFallback, $types]) {
+            foreach ($this->recordReader->readByUid($definition, $uids, $request, $overlay, $types) as [$row, $content]) {
                 $records[(int)$row['uid']] = [$row, self::project($content, $isFallback)];
             }
         }

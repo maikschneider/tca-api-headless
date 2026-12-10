@@ -7,6 +7,7 @@ the OpenAPI document of the site. Not part of the extension package.
 # TYPO3 with the fixture sites
 ddev init-typo3 && ddev restart
 ddev exec vendor/bin/typo3 tca-api:openapi main --output var/http/openapi.json
+ddev exec vendor/bin/typo3 tca-api:openapi catalog --output var/http/openapi-catalog.json
 
 cd demo
 bun install
@@ -18,6 +19,7 @@ TYPO3_BASE_URL=http://tca-api-headless.ddev.site bun run start
 
 - `src/lib/api.ts`: one client; every request gets the language's base URL and, only for a visitor with a TYPO3 session, the session cookie. A page is a path lookup plus the composed page.
 - `src/components/blocks/index.ts`: one component per content type, typed by `CType`.
+- `src/lib/catalog.ts`: a client of the fixture site "catalog" (`/catalog/`), typed by its own OpenAPI document (`src/api/catalog.d.ts`), narrowing the project content types of the `content_catalog` fixture; `tests/catalog.test.ts` runs it against the site.
 - Every page renders per request and is never prerendered. Responses for a visitor with a session are `private, no-store`, others `public, max-age=60`, both `Vary: Cookie`.
 - The login itself is TYPO3's (e.g. felogin on the same site). For local tests, `ddev fe-session member` prints a session cookie of the fixture user "member"; set it as `fe_typo_user` for the demo's origin.
 - Preview: a visitor with a backend session cookie (`be_typo_user`, e.g. from `ddev be-session admin`) gets the preview of hidden, scheduled and workspace content; if TYPO3 answers `403`, the live page. In production, TYPO3 and the frontend need a common backend cookie domain, see the manual's "Editor preview".

@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "types": "tca-api-client generate ../var/http/openapi.json src/api/schema.d.ts",
-    "types:compare": "tca-api-client compare ../var/http/openapi.json src/api/schema.d.ts",
+    "types": "tca-api-client generate ../var/http/openapi.json src/api/schema.d.ts && tca-api-client generate ../var/http/openapi-catalog.json src/api/catalog.d.ts",
+    "types:compare": "tca-api-client compare ../var/http/openapi.json src/api/schema.d.ts && tca-api-client compare ../var/http/openapi-catalog.json src/api/catalog.d.ts",
     "check": "astro check",
     "build": "astro build",
     "start": "node dist/server/entry.mjs",

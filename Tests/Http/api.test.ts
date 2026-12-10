@@ -4,7 +4,10 @@
 // must also equal the one served over HTTP.
 //
 //   TYPO3_BASE_URL  site base (default http://tca-api-headless.ddev.site)
-//   OPENAPI_SPEC    spec written by the CLI (default var/http/openapi.json)
+//   OPENAPI_SPEC    spec of the site "main" written by the CLI (default
+//                   var/http/openapi.json)
+//   OPENAPI_SPEC_CATALOG  spec of the site "catalog" (default
+//                   var/http/openapi-catalog.json)
 //   FE_SESSION      frontend session cookie value of the fixture user "member"
 //                   (ddev fe-session member)
 //   BE_SESSION      backend session cookie value of an administrator
@@ -16,15 +19,31 @@ import addFormats from 'ajv-formats';
 const base = (process.env.TYPO3_BASE_URL ?? 'http://tca-api-headless.ddev.site').replace(/\/$/, '');
 const specFile = process.env.OPENAPI_SPEC ?? `${import.meta.dir}/../../var/http/openapi.json`;
 const spec = await Bun.file(specFile).json();
-
-const ajv = new Ajv2020({ strict: false, allErrors: true });
-addFormats(ajv);
-ajv.addSchema(spec, 'openapi');
+const catalogSpecFile = process.env.OPENAPI_SPEC_CATALOG ?? `${import.meta.dir}/../../var/http/openapi-catalog.json`;
+const catalogSpec = await Bun.file(catalogSpecFile).json();
 
 type Json = Record<string, any>;
 
+/** The OpenAPI document of a site with the validator of its schemas. */
+interface Contract {
+  spec: Json;
+  ajv: Ajv2020;
+}
+
+function contract(document: Json): Contract {
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  addFormats(ajv);
+  ajv.addSchema(document, 'openapi');
+
+  return { spec: document, ajv };
+}
+
+// The site "main" and the site "catalog" with its own content types.
+const main = contract(spec);
+const catalog = contract(catalogSpec);
+
 /** The validator for the response the spec documents for a GET of the API path. */
-function validatorFor(apiPath: string, status: number): ValidateFunction {
+function validatorFor(apiPath: string, status: number, { spec, ajv }: Contract = main): ValidateFunction {
   const template = Object.keys(spec.paths).find((candidate) =>
     new RegExp(`^${candidate.replace(/\{[^}]+\}/g, '[^/]+')}$`).test(apiPath),
   );
@@ -39,8 +58,8 @@ function validatorFor(apiPath: string, status: number): ValidateFunction {
   return ajv.getSchema(`openapi${ref}`) ?? ajv.compile({ $ref: `openapi${ref}` });
 }
 
-/** GET a URL path, assert the status and that the body matches the spec. */
-async function get(path: string, status = 200, headers: Record<string, string> = {}): Promise<Json> {
+/** GET a URL path, assert the status and that the body matches the spec of the site. */
+async function get(path: string, status = 200, headers: Record<string, string> = {}, site: Contract = main): Promise<Json> {
   const response = await fetch(base + path, { headers });
   const text = await response.text();
   expect(response.status, `${path}: ${text.slice(0, 300)}`).toBe(status);
@@ -49,8 +68,8 @@ async function get(path: string, status = 200, headers: Record<string, string> =
 
   const body = JSON.parse(text);
   const url = new URL(base + path);
-  const validate = validatorFor(url.pathname.replace(/^\/(de|fr|es|second)(?=\/)/, ''), status);
-  expect(validate(body), `${path}: ${ajv.errorsText(validate.errors)}`).toBe(true);
+  const validate = validatorFor(url.pathname.replace(/^\/(de|fr|es|second|catalog)(?=\/)/, ''), status, site);
+  expect(validate(body), `${path}: ${site.ajv.errorsText(validate.errors)}`).toBe(true);
 
   return body;
 }
@@ -176,6 +195,48 @@ describe('content types', () => {
     expect(headers(await content('', 903))).toEqual(['Listed fallback type', 'Shared text', 'Translated for members']);
     expect(headers(await content('/de', 903))).toEqual(['Geteilter Text']);
     expect(headers((await content('', 904)).records[0])).toEqual(['Inside the inner shortcut']);
+  });
+});
+
+describe('site-specific content catalog', () => {
+  // "catalog" delivers text, the two content types of the content_catalog
+  // fixture and shortcut, and table as fallback type; "main" the built-in types.
+  const types = (page: Json): [number, string][] => page.regions.main.map((content: Json) => [content.uid, content.CType]);
+
+  test('each site delivers the content types it lists', async () => {
+    expect(types(await get('/catalog/_api/headless_pages/1800', 200, {}, catalog))).toEqual([
+      [1800, 'text'],
+      [1801, 'catalog_teaser'],
+      [1802, 'catalog_accordion'],
+      [1803, 'table'],
+      [1806, 'shortcut'],
+    ]);
+    expect(types(await get('/_api/headless_pages/1810'))).toEqual([
+      [1810, 'text'],
+      [1812, 'table'],
+    ]);
+  });
+
+  test('project types carry their processed, related and nested columns', async () => {
+    const [, teaser, accordion] = (await get('/catalog/_api/headless_pages/1800', 200, {}, catalog)).regions.main;
+
+    expect(teaser.tx_contentcatalog_tags).toEqual(['news', 'events']);
+    expect(teaser.tx_contentcatalog_categories.map((category: Json) => category.title)).toEqual(['News', 'Events']);
+    expect(teaser).not.toHaveProperty('tx_contentcatalog_internal');
+    expect(accordion.tx_contentcatalog_items.map((item: Json) => item.title)).toEqual(['First question', 'Second question']);
+  });
+
+  test('the spec served over HTTP equals the CLI spec', async () => {
+    expect(await (await fetch(`${base}/catalog/_api/openapi.json`)).json()).toEqual(catalogSpec);
+  });
+
+  test('the contract of the site rejects other content types and untyped columns', async () => {
+    const page = await get('/catalog/_api/headless_pages/1800', 200, {}, catalog);
+    const withContent = (change: (contents: Json[]) => Json[]): Json => ({ ...page, regions: { main: change(page.regions.main) } });
+    const validate = validatorFor('/_api/headless_pages/1800', 200, catalog);
+
+    expect(validate(withContent((contents) => [...contents, { uid: 1, CType: 'bullets', header: 'Unlisted' }]))).toBe(false);
+    expect(validate(withContent((contents) => contents.map((content) => (content.CType === 'catalog_teaser' ? { ...content, tx_contentcatalog_tags: 'news' } : content))))).toBe(false);
   });
 });
 
@@ -446,8 +507,8 @@ describe('forms', () => {
     const body = JSON.parse(text);
     const schema = content[type].schema;
     const refs: string[] = schema.$ref !== undefined ? [schema.$ref] : schema.oneOf.map((member: Json) => member.$ref);
-    const validate = ajv.compile({ oneOf: refs.map((ref) => ({ $ref: `openapi${ref}` })) });
-    expect(validate(body), `${path}: ${ajv.errorsText(validate.errors)}`).toBe(true);
+    const validate = main.ajv.compile({ oneOf: refs.map((ref) => ({ $ref: `openapi${ref}` })) });
+    expect(validate(body), `${path}: ${main.ajv.errorsText(validate.errors)}`).toBe(true);
 
     return body;
   }

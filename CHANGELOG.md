@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Site-specific content catalog: the new site setting `tca_api_headless.contentTypes` lists the content types of `headless_content` a site delivers with their columns; the site's OpenAPI document describes only these (`HeadlessContentRead` and its `CType` discriminator), so two sites can publish different types from one catalog. Projects add their own content types with a TCA API override of `headless_content` (`recordTypes.include` and explicit `columns` with processors, embedded relations and inline child records). A listed type outside the catalog makes page requests and the OpenAPI document fail. `fallbackCTypes` may now also list catalog types the site doesn't deliver with their columns.
+
+### Changed
+
+- **Breaking:** A page delivers the content types of `tca_api_headless.contentTypes` (default: the ten built-in types) instead of every type of the `headless_content` catalog. Content types added to the catalog by an override are left out, and their schemas missing from the OpenAPI document, until a site lists them.
+
 ## [0.2.0] - 2026-12-09
 
 ### Changed

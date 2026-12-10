@@ -43,13 +43,21 @@
 				<source>Highest number of page levels a client can request with the depth parameter; a higher value is capped.</source>
 				<target>Höchste Anzahl an Seitenebenen, die ein Client mit dem depth-Parameter anfragen kann; ein höherer Wert wird begrenzt.</target>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.contentTypes" resname="settings.tca_api_headless.contentTypes">
+				<source>Content types</source>
+				<target>Inhaltstypen</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.contentTypes" resname="settings.description.tca_api_headless.contentTypes">
+				<source>Content types of the headless_content catalog that are delivered with their columns.</source>
+				<target>Inhaltstypen des Katalogs headless_content, die mit ihren Feldern ausgeliefert werden.</target>
+			</trans-unit>
 			<trans-unit id="settings.tca_api_headless.fallbackCTypes" resname="settings.tca_api_headless.fallbackCTypes">
 				<source>Fallback content types</source>
 				<target>Ersatz-Inhaltstypen</target>
 			</trans-unit>
 			<trans-unit id="settings.description.tca_api_headless.fallbackCTypes" resname="settings.description.tca_api_headless.fallbackCTypes">
-				<source>Content types outside the built-in catalog that are delivered with uid, CType and header only. Content of other types is left out.</source>
-				<target>Inhaltstypen außerhalb des eingebauten Katalogs, die nur mit uid, CType und header ausgeliefert werden. Inhalte anderer Typen werden weggelassen.</target>
+				<source>Other content types that are delivered with uid, CType and header only. Content of other types is left out.</source>
+				<target>Andere Inhaltstypen, die nur mit uid, CType und header ausgeliefert werden. Inhalte anderer Typen werden weggelassen.</target>
 			</trans-unit>
 			<trans-unit id="settings.tca_api_headless.frontendBase" resname="settings.tca_api_headless.frontendBase">
 				<source>Frontend base URL</source>

@@ -28,6 +28,21 @@ settings:
     type: int
     default: 5
 
+  tca_api_headless.contentTypes:
+    category: TcaApiHeadless
+    type: stringlist
+    default:
+      - text
+      - textmedia
+      - textpic
+      - image
+      - header
+      - bullets
+      - table
+      - uploads
+      - html
+      - shortcut
+
   tca_api_headless.fallbackCTypes:
     category: TcaApiHeadless
     type: stringlist

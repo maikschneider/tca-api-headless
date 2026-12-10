@@ -1,0 +1,14 @@
+"tt_content"
+,"uid","pid","sorting","colPos","CType","header","bodytext","records","hidden","tx_contentcatalog_tags","tx_contentcatalog_internal","tx_contentcatalog_categories","tx_contentcatalog_items","sys_language_uid","l18n_parent"
+,1800,1800,256,0,"text","Intro","<p>Welcome</p>","",0,"","",0,0,0,0
+,1801,1800,512,0,"catalog_teaser","Teaser","<p>Teaser text</p>","",0,"news, events","not for the API",2,0,0,0
+,1802,1800,768,0,"catalog_accordion","Questions","","",0,"","",0,3,0,0
+,1803,1800,1024,0,"table","Prices","a|b
+c|d","",0,"","",0,0,0,0
+,1804,1800,1280,0,"bullets","Unlisted","one
+two","",0,"","",0,0,0,0
+,1805,1800,1536,0,"catalog_teaser","Draft teaser","<p>Draft</p>","",1,"draft","",0,0,0,0
+,1806,1800,1792,0,"shortcut","Shared","","tt_content_1801,tt_content_1804,tt_content_1803",0,"","",0,0,0,0
+,1810,1810,256,0,"text","Main text","<p>Main</p>","",0,"","",0,0,0,0
+,1811,1810,512,0,"catalog_teaser","Teaser on main","<p>Not listed here</p>","",0,"main","",0,0,0,0
+,1812,1810,768,0,"table","Table on main","x|y","",0,"","",0,0,0,0

@@ -6,6 +6,7 @@ namespace MaikSchneider\TcaApiHeadless\EventListener;
 
 use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
 use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
+use MaikSchneider\TcaApiHeadless\Composition\PageContentReader;
 use MaikSchneider\TcaApiHeadless\Processing\BodytextProcessor;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 
@@ -30,7 +31,11 @@ final class DescribeBodytext
         $document = $event->getDocument();
         $schemas = $document['components']['schemas'] ?? [];
         $readSchema = (new OpenApiSchemaNames($resources))->of($content) . 'Read';
-        $typeSchemas = $schemas[$readSchema]['discriminator']['mapping'] ?? [];
+        // Types the site does not deliver lose their schemas in DescribeRegions.
+        $typeSchemas = array_intersect_key(
+            (array)($schemas[$readSchema]['discriminator']['mapping'] ?? []),
+            array_flip(PageContentReader::contentTypes($content, $event->getContext()->settings)),
+        );
 
         $used = [];
         foreach ($typeSchemas as $cType => $reference) {

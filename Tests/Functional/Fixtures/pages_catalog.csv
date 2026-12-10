@@ -1,0 +1,4 @@
+"pages"
+,"uid","pid","title","slug","doktype","is_siteroot","sorting","sys_language_uid","l10n_parent"
+,1800,0,"Catalog home","/",1,1,4096,0,0
+,1810,1,"Catalog types","/catalog-types",1,0,4096,0,0

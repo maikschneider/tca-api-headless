@@ -105,3 +105,7 @@ indent_size = unset
 [demo/src/api/schema.d.ts]
 indent_style = unset
 indent_size = unset
+
+[demo/src/api/catalog.d.ts]
+indent_style = unset
+indent_size = unset
