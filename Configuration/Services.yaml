@@ -20,6 +20,9 @@ services:
   MaikSchneider\TcaApiHeadless\Processing\BodytextProcessor:
     public: true
 
+  MaikSchneider\TcaApiHeadless\Processing\FlexFormProcessor:
+    public: true
+
   MaikSchneider\TcaApiHeadless\Processing\LinkProcessor:
     public: true
 

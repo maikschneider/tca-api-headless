@@ -1,0 +1,18 @@
+{
+	"name": "maikschneider/tca-api-headless-flexform-fixture",
+	"description": "Functional test fixture: content types whose FlexForm values a FlexFormMapping sends",
+	"license": "GPL-2.0-or-later",
+	"type": "typo3-cms-extension",
+	"require": {
+		"maikschneider/tca-api-headless": "*"
+	},
+	"extra": {
+		"typo3/cms": {
+			"Package": {
+				"providesPackages": {}
+			},
+			"extension-key": "headless_flexform",
+			"version": "1.0.0"
+		}
+	}
+}

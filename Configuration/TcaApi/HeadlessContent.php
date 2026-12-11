@@ -5,6 +5,7 @@ declare(strict_types=1);
 use MaikSchneider\TcaApi\Serializer\FileProcessing\FileProcessor;
 use MaikSchneider\TcaApi\Serializer\FileProcessing\ImageProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\BodytextProcessor;
+use MaikSchneider\TcaApiHeadless\Processing\FlexFormProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\LinkProcessor;
 
 // Content is only read as part of a composed page, so it has no endpoint of its own.
@@ -44,6 +45,8 @@ return [
         'assets' => ['groups' => ['list', 'show'], 'processor' => FileProcessor::class],
         'media' => ['groups' => ['list', 'show'], 'processor' => FileProcessor::class],
         'categories' => ['groups' => ['list', 'show'], 'embed' => ['depth' => 3]],
+        // Only the values a FlexFormMapping of the content type names.
+        'pi_flexform' => ['groups' => ['list', 'show'], 'processor' => FlexFormProcessor::class],
     ],
     'cache' => [
         'enabled' => true,

@@ -1,0 +1,5 @@
+tca_api_headless:
+  contentTypes:
+    - text
+    - flexform_teaser
+    - flexform_plain

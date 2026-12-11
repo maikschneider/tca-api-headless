@@ -16,7 +16,10 @@ return RectorConfig::configure()
         Typo3LevelSetList::UP_TO_TYPO3_13,
     ])
     ->withSkip([
-        // Calls the TYPO3 14 signature of a core method in a version branch.
-        RemoveExtraParametersRector::class => [__DIR__ . '/Classes/Form/FormRuntimeFactory.php'],
+        // Call the TYPO3 14 signature of a core method in a version branch.
+        RemoveExtraParametersRector::class => [
+            __DIR__ . '/Classes/FlexForm/FlexFormMappings.php',
+            __DIR__ . '/Classes/Form/FormRuntimeFactory.php',
+        ],
     ])
     ->withImportNames(importShortClasses: false, removeUnusedImports: true);
