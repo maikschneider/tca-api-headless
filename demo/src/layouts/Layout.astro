@@ -7,7 +7,8 @@ export type Props = { language: Language; page: HeadlessPagesRead; navigation: H
 
 const { language, page, navigation } = Astro.props;
 const { meta } = page;
-const home = demoHref(navigation.url);
+// A spacer, the only entry without URL, is never a navigation root.
+const home = navigation.url === null ? undefined : demoHref(navigation.url);
 ---
 
 <!doctype html>

@@ -58,7 +58,18 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
         $counts = $this->queryCounts('http://localhost/_api/headless_navigation/');
 
         self::assertSame($counts[100] + 1, $counts[110], json_encode($counts, JSON_THROW_ON_ERROR));
-        self::assertSame($counts[110], $counts[120], json_encode($counts, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * The tree of page 110 ends above the last level, the others reach it.
+     */
+    #[Test]
+    public function theSubpagesOfTheLastLevelCostOneQueryForAllOfThem(): void
+    {
+        $counts = $this->queryCounts('http://localhost/_api/headless_navigation/');
+
+        self::assertSame($counts[110] + 1, $counts[120], json_encode($counts, JSON_THROW_ON_ERROR));
+        self::assertSame($counts[120], $counts[300], json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
     #[Test]
@@ -68,18 +79,23 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
 
         self::assertSame($counts[120], $counts[150], json_encode($counts, JSON_THROW_ON_ERROR));
         self::assertSame($counts[120], $counts[300], json_encode($counts, JSON_THROW_ON_ERROR));
-        self::assertLessThanOrEqual(9, $counts[120], json_encode($counts, JSON_THROW_ON_ERROR));
+        self::assertLessThanOrEqual(10, $counts[120], json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
+    /**
+     * Every read that finds pages costs one more query for their translations;
+     * in tree 300, the read of the last level's subpages does.
+     */
     #[Test]
     public function aTranslationCostsOneMoreQueryPerLevel(): void
     {
         $counts = $this->queryCounts('http://localhost/de/_api/headless_navigation/');
 
         self::assertSame($counts[100] + 2, $counts[110], json_encode($counts, JSON_THROW_ON_ERROR));
+        self::assertSame($counts[110] + 2, $counts[120], json_encode($counts, JSON_THROW_ON_ERROR));
         self::assertSame($counts[120], $counts[150], json_encode($counts, JSON_THROW_ON_ERROR));
-        self::assertSame($counts[120], $counts[300], json_encode($counts, JSON_THROW_ON_ERROR));
-        self::assertLessThanOrEqual(14, $counts[120], json_encode($counts, JSON_THROW_ON_ERROR));
+        self::assertSame($counts[120] + 1, $counts[300], json_encode($counts, JSON_THROW_ON_ERROR));
+        self::assertLessThanOrEqual(16, $counts[300], json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
     /**
@@ -114,7 +130,7 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
 
         // The targets cost a few queries per tree: the target pages, their rootlines and translations,
         // and the pages of another site in its language.
-        foreach (['http://localhost/_api/headless_navigation/' => 16, 'http://localhost/de/_api/headless_navigation/' => 31] as $baseUrl => $budget) {
+        foreach (['http://localhost/_api/headless_navigation/' => 17, 'http://localhost/de/_api/headless_navigation/' => 33] as $baseUrl => $budget) {
             $counts = [];
             foreach ([2000 => 5, 2100 => 50] as $rootUid => $entries) {
                 $response = $this->request($baseUrl . $rootUid);

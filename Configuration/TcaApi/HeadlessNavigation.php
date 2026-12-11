@@ -8,7 +8,7 @@ return [
         'resourceName' => 'headless_navigation',
         'resourceType' => 'HeadlessNavigation',
         'operations' => ['show'],
-        'recordTypes' => [1, 3, 4],
+        'recordTypes' => [1, 3, 4, 199],
         'enabledSetting' => 'tca_api_headless.enabled',
         'preview' => true,
     ],

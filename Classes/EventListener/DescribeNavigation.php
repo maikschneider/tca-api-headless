@@ -34,7 +34,11 @@ final class DescribeNavigation
         }
 
         $entry = $document['components']['schemas'][$schema];
-        $entry['properties']['url'] = ['type' => 'string', 'format' => 'uri', 'description' => 'Absolute URL of the page in the request language.'];
+        $entry['properties']['url'] = [
+            'type' => ['string', 'null'],
+            'format' => 'uri',
+            'description' => 'Absolute URL of the page in the request language; null for a spacer (doktype 199), which is no page to link.',
+        ];
         $targetSchema = (new OpenApiSchemaNames($resources))->of($navigation) . 'Target';
         $document['components']['schemas'][$targetSchema] = PageTargets::schema();
         $entry['properties']['target'] = PageTargets::property($targetSchema);
@@ -46,12 +50,16 @@ final class DescribeNavigation
             'type' => 'boolean',
             'description' => 'Whether this is the current page or one of its ancestors, or a shortcut leading to one of them. Always false without a current page.',
         ];
+        $entry['properties']['hasSubpages'] = [
+            'type' => 'boolean',
+            'description' => 'Whether the page has subpages shown in menus, whatever the depth: on the last level, children is empty although hasSubpages may be true.',
+        ];
         $entry['properties']['children'] = [
             'type' => 'array',
             'description' => 'Subpages shown in menus, in their order in the page tree.',
             'items' => ['$ref' => '#/components/schemas/' . $schema],
         ];
-        $entry['required'] = array_values(array_unique(array_merge($entry['required'] ?? [], ['uid', 'url', 'current', 'active', 'children'])));
+        $entry['required'] = array_values(array_unique(array_merge($entry['required'] ?? [], ['uid', 'url', 'current', 'active', 'hasSubpages', 'children'])));
         $document['components']['schemas'][$schema] = $entry;
 
         $path = $event->getContext()->prefix . '/' . BuildNavigationTree::RESOURCE . '/{uid}';

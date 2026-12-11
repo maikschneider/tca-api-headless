@@ -237,19 +237,21 @@ export interface components {
             nav_title?: string;
             slug?: string | null;
             /** @enum {integer} */
-            doktype?: 1 | 3 | 4;
+            doktype?: 1 | 3 | 4 | 199;
             previewState?: components["schemas"]["PreviewState"];
             /**
              * Format: uri
-             * @description Absolute URL of the page in the request language.
+             * @description Absolute URL of the page in the request language; null for a spacer (doktype 199), which is no page to link.
              */
-            url: string;
+            url: string | null;
             /** @description Only on link pages and shortcuts (doktype 3, 4): where the frontend leads, or null when nothing there is delivered. */
             target?: components["schemas"]["HeadlessNavigationTarget"] | null;
             /** @description Whether this is the page given as "current", or a shortcut leading to it. Always false without a current page. */
             current: boolean;
             /** @description Whether this is the current page or one of its ancestors, or a shortcut leading to one of them. Always false without a current page. */
             active: boolean;
+            /** @description Whether the page has subpages shown in menus, whatever the depth: on the last level, children is empty although hasSubpages may be true. */
+            hasSubpages: boolean;
             /** @description Subpages shown in menus, in their order in the page tree. */
             children: components["schemas"]["HeadlessNavigationRead"][];
         };

@@ -1,0 +1,32 @@
+"pages"
+,"uid","pid","title","nav_title","slug","doktype","is_siteroot","sorting","sys_language_uid","l10n_parent","nav_hide","hidden","starttime","endtime","fe_group","extendToSubpages","l18n_cfg","shortcut"
+,7000,1,"Presentation","","/presentation",1,0,8192,0,0,0,0,0,0,"",0,0,0
+,7001,7000,"With subpages","","/presentation/with-subpages",1,0,256,0,0,0,0,0,0,"",0,0,0
+,7010,7001,"Child","","/presentation/with-subpages/child",1,0,256,0,0,0,0,0,0,"",0,0,0
+,7020,7010,"Grandchild","","/presentation/with-subpages/child/grandchild",1,0,256,0,0,0,0,0,0,"",0,0,0
+,7002,7000,"Only left-out subpages","","/presentation/only-left-out-subpages",1,0,512,0,0,0,0,0,0,"",0,0,0
+,7011,7002,"Hidden","","/presentation/only-left-out-subpages/hidden",1,0,256,0,0,0,1,0,0,"",0,0,0
+,7012,7002,"Not in menu","","/presentation/only-left-out-subpages/not-in-menu",1,0,512,0,0,1,0,0,0,"",0,0,0
+,7013,7002,"Members","","/presentation/only-left-out-subpages/members",1,0,768,0,0,0,0,0,0,"1",0,0,0
+,7014,7002,"Folder","","/presentation/only-left-out-subpages/folder",254,0,1024,0,0,0,0,0,0,"",0,0,0
+,7015,7002,"Scheduled","","/presentation/only-left-out-subpages/scheduled",1,0,1280,0,0,0,0,4102444800,0,"",0,0,0
+,7003,7000,"Spacer","","/presentation/spacer",199,0,768,0,0,0,0,0,0,"",0,0,0
+,7016,7003,"Below spacer","","/presentation/spacer/below",1,0,256,0,0,0,0,0,0,"",0,0,0
+,7004,7000,"Only a spacer below","","/presentation/only-a-spacer-below",1,0,1024,0,0,0,0,0,0,"",0,0,0
+,7017,7004,"Lone spacer","","/presentation/only-a-spacer-below/spacer",199,0,256,0,0,0,0,0,0,"",0,0,0
+,7005,7000,"Untranslated subpage","","/presentation/untranslated-subpage",1,0,1280,0,0,0,0,0,0,"",0,0,0
+,7018,7005,"English only","","/presentation/untranslated-subpage/english-only",1,0,256,0,0,0,0,0,0,"",0,0,0
+,7006,7000,"Leaf","","/presentation/leaf",1,0,1536,0,0,0,0,0,0,"",0,0,0
+,7007,7000,"To the spacer","","/presentation/to-the-spacer",4,0,1792,0,0,0,0,0,0,"",0,0,7003
+,7050,1,"Darstellung","","/darstellung",1,0,8192,1,7000,0,0,0,0,"",0,0,0
+,7051,7000,"Mit Unterseiten","","/darstellung/mit-unterseiten",1,0,256,1,7001,0,0,0,0,"",0,0,0
+,7060,7001,"Kind","","/darstellung/mit-unterseiten/kind",1,0,256,1,7010,0,0,0,0,"",0,0,0
+,7070,7010,"Enkel","","/darstellung/mit-unterseiten/kind/enkel",1,0,256,1,7020,0,0,0,0,"",0,0,0
+,7052,7000,"Nur ausgelassene Unterseiten","","/darstellung/nur-ausgelassene-unterseiten",1,0,512,1,7002,0,0,0,0,"",0,0,0
+,7053,7000,"Abstandhalter","","/darstellung/abstandhalter",199,0,768,1,7003,0,0,0,0,"",0,0,0
+,7066,7003,"Unter dem Abstandhalter","","/darstellung/abstandhalter/unten",1,0,256,1,7016,0,0,0,0,"",0,0,0
+,7054,7000,"Nur ein Abstandhalter darunter","","/darstellung/nur-ein-abstandhalter-darunter",1,0,1024,1,7004,0,0,0,0,"",0,0,0
+,7067,7004,"Einzelner Abstandhalter","","/darstellung/nur-ein-abstandhalter-darunter/abstandhalter",199,0,256,1,7017,0,0,0,0,"",0,0,0
+,7055,7000,"Unübersetzte Unterseite","","/darstellung/unuebersetzte-unterseite",1,0,1280,1,7005,0,0,0,0,"",0,0,0
+,7056,7000,"Blatt","","/darstellung/blatt",1,0,1536,1,7006,0,0,0,0,"",0,0,0
+,7057,7000,"Zum Abstandhalter","","/darstellung/zum-abstandhalter",4,0,1792,1,7007,0,0,0,0,"",0,0,7003

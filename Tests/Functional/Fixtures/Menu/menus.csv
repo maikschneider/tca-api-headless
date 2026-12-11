@@ -11,6 +11,8 @@
 ,6008,6000,"Untranslated","","/menus/untranslated",1,2048,0,0,0,0,"","","",0,1893445200,0,0,1
 ,6009,6000,"Not searchable","","/menus/not-searchable",1,2304,0,0,0,0,"","bike","",1,1893454200,0,0,0
 ,6010,6000,"Old","","/menus/old",1,2560,0,0,0,0,"","wheel","",0,1890864000,0,0,0
+,6012,6000,"Spacer","","/menus/spacer",199,2816,0,0,0,0,"","bike, wheel","",0,0,0,0,0
+,6013,6012,"Below spacer","","/menus/spacer/below",1,256,0,0,0,0,"","","",0,0,0,0,0
 ,6011,6001,"Alpha child","","/menus/alpha/child",1,256,0,0,0,0,"","","",0,1893438000,0,0,0
 ,6014,6004,"Below hidden","","/menus/hidden/below-hidden",1,256,0,0,0,0,"","","",0,0,0,0,0
 ,6016,6006,"In folder","","/menus/folder/in-folder",1,256,0,0,0,0,"","bike","",0,1893441600,0,0,0
@@ -30,7 +32,7 @@
 ,6091,6011,"Nipote alfa","","/menus/alpha/child/nipote",1,256,4,6021,1,0,"","","",0,0,0,0,0
 "tt_content"
 ,"uid","pid","sorting","sys_language_uid","l18n_parent","CType","header","colPos","pages","selected_categories","category_field","sectionIndex","categories","hidden","records"
-,6100,6000,100,-1,0,"menu_pages","Pages",0,"6002,6001,6003,6004,6005,6007,6008,6006","","",1,0,0,""
+,6100,6000,100,-1,0,"menu_pages","Pages",0,"6002,6001,6003,6004,6005,6007,6008,6006,6012","","",1,0,0,""
 ,6101,6000,200,-1,0,"menu_subpages","Subpages",0,"","","",0,0,0,""
 ,6102,6000,300,-1,0,"menu_abstract","Abstracts",0,"6000","","",0,0,0,""
 ,6103,6000,400,-1,0,"menu_sitemap","Sitemap",0,"","","",0,0,0,""
