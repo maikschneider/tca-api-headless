@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use MaikSchneider\TcaApi\Filter\MmFilter;
+use MaikSchneider\TcaApi\Filter\RangeFilter;
 use MaikSchneider\TcaApiHeadless\Processing\LinkProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\RichTextProcessor;
+use MaikSchneider\TcaApiHeadless\Processing\RouteProcessor;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\ExtensionPoints\Fixture\EventCallbacks;
 
 // An own resource that joins the headless sites: served where tca_api_headless.enabled
@@ -36,6 +39,23 @@ return [
             'type' => 'string',
             'groups' => ['list', 'show'],
         ],
+        // The URL of the event on the detail page the site names, through its route enhancer.
+        'url' => [
+            'processor' => RouteProcessor::class,
+            'route' => [
+                'pid' => '{$headless_calendar.detailPage}',
+                'extension' => 'HeadlessCalendar',
+                'plugin' => 'EventDetail',
+                'controller' => 'Event',
+                'action' => 'show',
+                'arguments' => ['event' => '{uid}'],
+            ],
+            'groups' => ['list', 'show'],
+        ],
+    ],
+    'filters' => [
+        'starts_at' => RangeFilter::class,
+        'categories' => MmFilter::class,
     ],
     'cache' => [
         'enabled' => true,

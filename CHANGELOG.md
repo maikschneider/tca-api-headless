@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Column processor `RouteProcessor`: the URL a route enhancer generates for a record (the `route` options of TCA API's `RouteEnhancerProcessor`, in the request language), always absolute and on the site's frontend base, typed as a URL or `null`. Cached responses are flushed by an edit of the target page or its translations and expire when one of them starts or ends.
+- Documentation chapter "Custom Extbase records": a recipe for the records of an Extbase extension as a resource of the headless sites, with allowlisted columns and filters, record URLs, placement by content types and domain plugins, access and languages, proven end to end with the calendar fixture.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
