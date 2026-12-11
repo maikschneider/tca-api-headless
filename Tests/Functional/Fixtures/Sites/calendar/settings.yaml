@@ -4,3 +4,5 @@ tca_api_headless:
     - calendar_events
     - headlesscalendar_events
     - headlesscalendar_eventdetail
+headless_calendar:
+  detailPage: 1903

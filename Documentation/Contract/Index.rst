@@ -103,6 +103,10 @@ narrows ``tca_api.allowedResources``, the shapes of the missing resources are
 left out, and pages of a site without ``headless_content`` have no
 ``regions``, neither in the document nor in the response.
 
+Resources of other extensions on a headless site, like the records of
+:ref:`extbase-records`, are part of the same document, including the columns
+this extension's processors send and the ``plugins`` of their domain plugins.
+
 Generated types
 ===============
 

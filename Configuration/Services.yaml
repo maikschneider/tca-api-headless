@@ -28,3 +28,6 @@ services:
 
   MaikSchneider\TcaApiHeadless\Processing\RichTextProcessor:
     public: true
+
+  MaikSchneider\TcaApiHeadless\Processing\RouteProcessor:
+    public: true

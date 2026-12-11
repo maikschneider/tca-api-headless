@@ -10,7 +10,7 @@ headless contract through the extension points below. A complete example is the
 functional test fixture
 `headless_calendar <https://github.com/maikschneider/tca-api-headless/tree/main/Tests/Functional/Fixtures/Extensions/headless_calendar>`__:
 an own resource and a content type that embeds its records, without a line in
-this extension.
+this extension. :ref:`extbase-records` walks through it as a recipe.
 
 ..  _extension-points-list:
 
@@ -42,8 +42,9 @@ Public extension points
         -   A TCA API resource with the settings of this extension joins the
             headless sites, see :ref:`extension-points-resources`.
     *   -   Column processors
-        -   ``MaikSchneider\TcaApiHeadless\Processing\LinkProcessor`` and
-            ``MaikSchneider\TcaApiHeadless\Processing\RichTextProcessor`` as
+        -   ``MaikSchneider\TcaApiHeadless\Processing\LinkProcessor``,
+            ``MaikSchneider\TcaApiHeadless\Processing\RichTextProcessor`` and
+            ``MaikSchneider\TcaApiHeadless\Processing\RouteProcessor`` as
             ``processor`` of a column of any resource, see
             :ref:`extension-points-processors`.
     *   -   OpenAPI typing
@@ -253,6 +254,9 @@ keep it exact.
     *   -   ``RichTextProcessor``
         -   Rich text as Portable Text, typed as ``PortableText``, with links
             resolved like ``LinkProcessor``, see :ref:`resources-bodytext`.
+    *   -   ``RouteProcessor``
+        -   The URL a route enhancer generates for the record, absolute and on
+            the frontend base, or ``null``, see :ref:`extbase-records-resource`.
 
 ..  _extension-points-openapi:
 

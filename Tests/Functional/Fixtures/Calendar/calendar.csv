@@ -5,6 +5,8 @@
 ,1902,1900,"Calendar","/calendar",1,0,512,0,0
 ,1903,1900,"Event","/event",1,0,768,0,0
 ,1904,1900,"Event by id","/event-by-id",1,0,1024,0,0
+,1910,0,"Kalender","/",1,1,4096,1,1900
+,1913,1900,"Veranstaltung","/veranstaltung",1,0,768,1,1903
 "tt_content"
 ,"uid","pid","sorting","colPos","CType","header","tx_headlesscalendar_events","pi_flexform","sys_language_uid","l18n_parent"
 ,1900,1900,256,0,"calendar_events","Upcoming","1900,1901,1902,1903","",0,0
@@ -17,6 +19,7 @@
 ,1901,1901,"Members' evening","members-evening",1925078400,"","","1901",0,0,0,"1",0,0
 ,1902,1901,"Rehearsal","rehearsal",1925164800,"","","",1,0,0,"",0,0
 ,1903,1901,"Festival","festival",1925251200,"","","",0,1893456000,0,"",0,0
+,1910,1901,"Konzert","konzert",1924992000,"<p>Karten an der <a href=""t3://page?uid=1900"">Kasse</a>.</p>","https://example.org/concert _blank - ""Karten""","1900",0,0,0,"",1,1900
 "tx_headlesscalendar_location"
 ,"uid","pid","title","starttime"
 ,1900,1901,"Park",1893456000

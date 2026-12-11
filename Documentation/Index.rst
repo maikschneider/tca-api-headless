@@ -82,6 +82,10 @@ OpenAPI document describes every response.
 
         Content types and resources of other extensions; stability policy.
 
+    ..  card:: :ref:`Custom Extbase records <extbase-records>`
+
+        The records of an Extbase extension as a resource: list, detail, filters, languages.
+
 ..  Table of Contents
 
 ..  toctree::
@@ -97,3 +101,4 @@ OpenAPI document describes every response.
     Forms/Index
     Preview/Index
     ExtensionPoints/Index
+    ExtbaseRecords/Index
