@@ -11,6 +11,7 @@ use MaikSchneider\TcaApi\OperationHandler\OperationHandlerInterface;
 use MaikSchneider\TcaApi\Serializer\HydraResponseBuilder;
 use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
 use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
+use MaikSchneider\TcaApiHeadless\Composition\ErrorPage;
 use MaikSchneider\TcaApiHeadless\Composition\PageDelivery;
 use MaikSchneider\TcaApiHeadless\EventListener\BuildNavigationTree;
 use MaikSchneider\TcaApiHeadless\Navigation\NavigationQuery;
@@ -37,6 +38,10 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
  * resolved by the site router like a frontend request in the request language.
  * As in the frontend, a redirect of EXT:redirects for the path comes first.
  *
+ * A page that is not found, by its uid or its path, comes with the error page
+ * the site configures for a 404, see ErrorPage. The status stays: 404 for the
+ * page, 200 with an empty collection for the path.
+ *
  * @internal
  */
 final readonly class HeadlessPageHandler implements OperationHandlerInterface
@@ -53,6 +58,7 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         private PageDelivery $pageDelivery,
         private PathRedirect $pathRedirect,
         private CacheDependencies $cacheDependencies,
+        private ErrorPage $errorPage,
     ) {
     }
 
@@ -83,13 +89,21 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         }
 
         $pageUid = (int)$request->getAttribute('tca_api.uid');
-        if (!$this->pageDelivery->isServedInRequestLanguage($pageUid, $request)
+        $response = !$this->pageDelivery->isServedInRequestLanguage($pageUid, $request)
             || ($config->resourceName === BuildNavigationTree::RESOURCE && self::isSpacer($pageUid))
-        ) {
-            return $this->hydraResponseBuilder->buildError(404, 'Resource not found', 'Not Found');
+            ? $this->hydraResponseBuilder->buildError(404, 'Resource not found', 'Not Found')
+            : $this->getItemHandler->handle($request, $config);
+        if ($response->getStatusCode() !== 404 || $config->resourceName !== self::LOOKUP_RESOURCE) {
+            return $response;
         }
 
-        return $this->getItemHandler->handle($request, $config);
+        $errorPage = $this->errorPage->compose($request, $config);
+        if ($errorPage === null) {
+            return $response;
+        }
+        $error = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+
+        return $this->hydraResponseBuilder->buildItem([...$error, ErrorPage::PROPERTY => $errorPage])->withStatus(404);
     }
 
     /**
@@ -136,12 +150,19 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         }
 
         $response = $this->hydraResponseBuilder->buildCollection($members, \count($members), $baseUrl, 1, 1, ['path' => $path]);
-        if ($redirect === null) {
+        $extra = [];
+        if ($redirect !== null) {
+            $extra['redirect'] = $redirect;
+        } elseif ($members === []) {
+            $extra[ErrorPage::PROPERTY] = $this->errorPage->compose($request, $config);
+        }
+        $extra = array_filter($extra, static fn (mixed $value): bool => $value !== null);
+        if ($extra === []) {
             return $response;
         }
         $collection = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
 
-        return $this->hydraResponseBuilder->buildItem([...$collection, 'redirect' => $redirect]);
+        return $this->hydraResponseBuilder->buildItem([...$collection, ...$extra]);
     }
 
     /**

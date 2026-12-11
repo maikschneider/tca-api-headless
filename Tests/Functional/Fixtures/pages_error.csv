@@ -1,0 +1,5 @@
+"pages"
+,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent","nav_hide"
+,2000,1,"Page not found","/page-not-found",1,8192,0,0,1
+,2001,1,"Seite nicht gefunden","/seite-nicht-gefunden",1,8192,1,2000,1
+,2002,1,"Page introuvable","/page-introuvable",1,8192,2,2000,1

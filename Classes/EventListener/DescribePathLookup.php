@@ -59,7 +59,7 @@ final class DescribePathLookup
             'maxItems' => 1,
             'items' => ['$ref' => self::SCHEMA_PREFIX . $lookupSchema],
         ];
-        $description = 'Resolves the path like the frontend in the request language. An unknown path answers an empty collection.';
+        $description = 'Resolves the path like the frontend in the request language. An unknown path answers an empty collection, with the error page of the site when it configures one.';
         if (ExtensionManagementUtility::isLoaded('redirects')) {
             $redirectSchema = $schemaName . 'Redirect';
             $document['components']['schemas'][$redirectSchema] = [

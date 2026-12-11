@@ -218,7 +218,9 @@ response cache stores its composed pages, path lookups and navigation trees
 *   Editing a record in the backend flushes every response it is part of:
     content elements created on, moved to or from, changed on or deleted from
     a page, edits of pages and their translations, new, moved or hidden
-    pages, and edits of redirects.
+    pages, and edits of redirects. A lookup without a page also holds the
+    :ref:`error page <resources-error-pages>`, and is flushed and expires
+    with it.
 *   A response expires when one of its records starts or ends, also a record
     that is not visible yet: content of the page and the content its
     shortcuts reference, the page, its translations and its rootline, the

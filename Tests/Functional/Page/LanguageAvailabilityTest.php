@@ -24,6 +24,8 @@ final class LanguageAvailabilityTest extends AbstractApiTestCase
         parent::setUp();
 
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_languages.csv');
+        // The frontend answers a page it doesn't serve with the error page of the site.
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_error.csv');
         $this->setUpFrontendRootPage(1, ['EXT:tca_api_headless/Tests/Functional/Fixtures/TypoScript/page.typoscript']);
     }
 

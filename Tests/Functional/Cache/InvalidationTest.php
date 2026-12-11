@@ -214,6 +214,35 @@ final class InvalidationTest extends AbstractCacheTestCase
         self::assertSame('http://localhost/composed-elsewhere', $this->fetch('/_api/headless_pages/72', 'MISS')['target']['url']);
     }
 
+    #[Test]
+    public function editingTheErrorPageFlushesUnknownPaths(): void
+    {
+        $this->importErrorPage();
+        self::assertSame(['Page not found'], self::headersIn($this->warm('/_api/headless_pages?path=/missing')['errorPage']));
+
+        $this->process(['tt_content' => [2000 => ['header' => 'Edited error']]]);
+
+        self::assertSame(['Edited error'], self::headersIn($this->fetch('/_api/headless_pages?path=/missing', 'MISS')['errorPage']));
+    }
+
+    #[Test]
+    public function hidingTheErrorPageFlushesUnknownPaths(): void
+    {
+        $this->importErrorPage();
+        self::assertArrayHasKey('errorPage', $this->warm('/_api/headless_pages?path=/missing'));
+
+        $this->process(['pages' => [2000 => ['hidden' => 1]]]);
+
+        self::assertArrayNotHasKey('errorPage', $this->fetch('/_api/headless_pages?path=/missing', 'MISS'));
+    }
+
+    private function importErrorPage(): void
+    {
+        foreach (['pages_error', 'tt_content_error'] as $fixture) {
+            $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
+        }
+    }
+
     /**
      * @param array<string, array<int|string, array<string, mixed>>> $data
      * @param array<string, array<int, array<string, mixed>>> $commands

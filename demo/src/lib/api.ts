@@ -75,6 +75,8 @@ function requestOptions(language: Language, visitor: Visitor, preview: boolean) 
 export interface LoadedPage {
   page: HeadlessPagesRead;
   navigation: HeadlessNavigationRead;
+  // 404 for the site's error page, shown for a path without a page.
+  status: 200 | 404;
 }
 
 /** Where the demo redirects to: its own path for a page of the site, another URL as it is. */
@@ -88,7 +90,8 @@ export interface Redirect {
 // instead: the redirect of
 // EXT:redirects for the path, or the target of a link page or shortcut like
 // the frontend's redirect (307). Null if there is neither. Path lookup first, then
-// the composed page, whose breadcrumb trail starts at the site root.
+// the composed page, whose breadcrumb trail starts at the site root. A path
+// without a page shows the site's error page with 404, if TYPO3 sends one.
 // A visitor with a backend session gets the preview, or the live page if
 // TYPO3 doesn't let that user preview (403).
 export async function loadPage(language: Language, path: string, visitor: Visitor): Promise<LoadedPage | Redirect | null> {
@@ -110,11 +113,10 @@ async function load(language: Language, path: string, options: ReturnType<typeof
   if (found.redirect !== undefined) {
     return { url: demoHref(found.redirect.url), status: found.redirect.statusCode };
   }
-  if (found.uid === null) {
-    return null;
-  }
-
   try {
+    if (found.uid === null) {
+      return found.errorPage === undefined ? null : await withNavigation(found.errorPage, 404, language, options);
+    }
     const shown = await api.GET('/_api/headless_pages/{uid}', { ...options, params: { path: { uid: found.uid } } });
     if (shown.data === undefined) {
       throw new Error(`No page data for ${language}:${path}`);
@@ -123,13 +125,8 @@ async function load(language: Language, path: string, options: ReturnType<typeof
       const { target } = shown.data;
       return target === null ? null : { url: target.uid === null ? target.url : demoHref(target.url), status: 307 };
     }
-    const root = shown.data.breadcrumbs[0]?.uid ?? found.uid;
-    const navigation = await api.GET('/_api/headless_navigation/{uid}', { ...options, params: { path: { uid: root }, query: { current: found.uid } } });
-    if (navigation.data === undefined) {
-      throw new Error(`No navigation data for ${language}:${path}`);
-    }
 
-    return { page: shown.data, navigation: navigation.data };
+    return await withNavigation(shown.data, 200, language, options);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       return null;
@@ -138,8 +135,19 @@ async function load(language: Language, path: string, options: ReturnType<typeof
   }
 }
 
-async function lookUp(path: string, options: ReturnType<typeof requestOptions>): Promise<{ uid: number | null; redirect?: HeadlessPagesRedirect }> {
+// The navigation from the site root, in which the page is current.
+async function withNavigation(page: HeadlessPagesRead, status: LoadedPage['status'], language: Language, options: ReturnType<typeof requestOptions>): Promise<LoadedPage> {
+  const root = page.breadcrumbs[0]?.uid ?? page.uid;
+  const navigation = await api.GET('/_api/headless_navigation/{uid}', { ...options, params: { path: { uid: root }, query: { current: page.uid } } });
+  if (navigation.data === undefined) {
+    throw new Error(`No navigation data for ${language}:${page.uid}`);
+  }
+
+  return { page, navigation: navigation.data, status };
+}
+
+async function lookUp(path: string, options: ReturnType<typeof requestOptions>): Promise<{ uid: number | null; redirect?: HeadlessPagesRedirect; errorPage?: HeadlessPagesRead }> {
   const { data } = await api.GET('/_api/headless_pages', { ...options, params: { query: { path } } });
 
-  return { uid: hydraItems(data)[0]?.uid ?? null, redirect: data?.redirect };
+  return { uid: hydraItems(data)[0]?.uid ?? null, redirect: data?.redirect, errorPage: data?.errorPage };
 }

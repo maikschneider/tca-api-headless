@@ -22,6 +22,8 @@ final class LanguageVersionsTest extends AbstractApiTestCase
         parent::setUp();
 
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_languages.csv');
+        // The frontend answers a page it doesn't serve with the error page of the site.
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_error.csv');
     }
 
     #[Test]
