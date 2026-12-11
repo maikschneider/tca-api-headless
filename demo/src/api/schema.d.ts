@@ -375,7 +375,260 @@ export interface components {
             /** @description The referenced content elements a visitor may see, in the order of the records field. */
             records: (components["schemas"]["HeadlessContentRead"] | components["schemas"]["HeadlessContentFallbackRead"])[];
         };
-        HeadlessContentRead: components["schemas"]["HeadlessContentTextRead"] | components["schemas"]["HeadlessContentTextmediaRead"] | components["schemas"]["HeadlessContentTextpicRead"] | components["schemas"]["HeadlessContentImageRead"] | components["schemas"]["HeadlessContentHeaderRead"] | components["schemas"]["HeadlessContentBulletsRead"] | components["schemas"]["HeadlessContentTableRead"] | components["schemas"]["HeadlessContentUploadsRead"] | components["schemas"]["HeadlessContentHtmlRead"] | components["schemas"]["HeadlessContentShortcutRead"];
+        HeadlessContentMenuAbstractRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "menu_abstract";
+            header?: string;
+            header_layout?: number;
+            header_position?: string;
+            header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
+            /** @description The items of the menu, in their order. */
+            menu: components["schemas"]["HeadlessMenuAbstractPage"][];
+        };
+        HeadlessContentMenuCategorizedContentRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "menu_categorized_content";
+            header?: string;
+            header_layout?: number;
+            header_position?: string;
+            header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
+            /** @description The items of the menu, in their order. */
+            menu: components["schemas"]["HeadlessMenuContent"][];
+        };
+        HeadlessContentMenuCategorizedPagesRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "menu_categorized_pages";
+            header?: string;
+            header_layout?: number;
+            header_position?: string;
+            header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
+            /** @description The items of the menu, in their order. */
+            menu: components["schemas"]["HeadlessMenuPage"][];
+        };
+        HeadlessContentMenuPagesRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "menu_pages";
+            header?: string;
+            header_layout?: number;
+            header_position?: string;
+            header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
+            /** @description The items of the menu, in their order. */
+            menu: components["schemas"]["HeadlessMenuPage"][];
+        };
+        HeadlessContentMenuRecentlyUpdatedRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "menu_recently_updated";
+            header?: string;
+            header_layout?: number;
+            header_position?: string;
+            header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
+            /** @description The items of the menu, in their order. */
+            menu: components["schemas"]["HeadlessMenuPage"][];
+        };
+        HeadlessContentMenuRelatedPagesRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "menu_related_pages";
+            header?: string;
+            header_layout?: number;
+            header_position?: string;
+            header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
+            /** @description The items of the menu, in their order. */
+            menu: components["schemas"]["HeadlessMenuPage"][];
+        };
+        HeadlessContentMenuSectionRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "menu_section";
+            header?: string;
+            header_layout?: number;
+            header_position?: string;
+            header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
+            /** @description The items of the menu, in their order. */
+            menu: components["schemas"]["HeadlessMenuSectionPage"][];
+        };
+        HeadlessContentMenuSectionPagesRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "menu_section_pages";
+            header?: string;
+            header_layout?: number;
+            header_position?: string;
+            header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
+            /** @description The items of the menu, in their order. */
+            menu: components["schemas"]["HeadlessMenuSectionPage"][];
+        };
+        HeadlessContentMenuSitemapRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "menu_sitemap";
+            header?: string;
+            header_layout?: number;
+            header_position?: string;
+            header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
+            /** @description The items of the menu, in their order. */
+            menu: components["schemas"]["HeadlessMenuSitemapPage"][];
+        };
+        HeadlessContentMenuSitemapPagesRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "menu_sitemap_pages";
+            header?: string;
+            header_layout?: number;
+            header_position?: string;
+            header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
+            /** @description The items of the menu, in their order. */
+            menu: components["schemas"]["HeadlessMenuSitemapPage"][];
+        };
+        HeadlessContentMenuSubpagesRead: {
+            /** @example HeadlessContent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            CType: "menu_subpages";
+            header?: string;
+            header_layout?: number;
+            header_position?: string;
+            header_link?: components["schemas"]["HeadlessLink"] | null;
+            subheader?: string;
+            layout?: number;
+            frame_class?: string;
+            space_before_class?: string;
+            space_after_class?: string;
+            previewState?: components["schemas"]["PreviewState"];
+            /** @description The items of the menu, in their order. */
+            menu: components["schemas"]["HeadlessMenuPage"][];
+        };
+        HeadlessContentRead: components["schemas"]["HeadlessContentTextRead"] | components["schemas"]["HeadlessContentTextmediaRead"] | components["schemas"]["HeadlessContentTextpicRead"] | components["schemas"]["HeadlessContentImageRead"] | components["schemas"]["HeadlessContentHeaderRead"] | components["schemas"]["HeadlessContentBulletsRead"] | components["schemas"]["HeadlessContentTableRead"] | components["schemas"]["HeadlessContentUploadsRead"] | components["schemas"]["HeadlessContentHtmlRead"] | components["schemas"]["HeadlessContentShortcutRead"] | components["schemas"]["HeadlessContentMenuAbstractRead"] | components["schemas"]["HeadlessContentMenuCategorizedContentRead"] | components["schemas"]["HeadlessContentMenuCategorizedPagesRead"] | components["schemas"]["HeadlessContentMenuPagesRead"] | components["schemas"]["HeadlessContentMenuRecentlyUpdatedRead"] | components["schemas"]["HeadlessContentMenuRelatedPagesRead"] | components["schemas"]["HeadlessContentMenuSectionRead"] | components["schemas"]["HeadlessContentMenuSectionPagesRead"] | components["schemas"]["HeadlessContentMenuSitemapRead"] | components["schemas"]["HeadlessContentMenuSitemapPagesRead"] | components["schemas"]["HeadlessContentMenuSubpagesRead"];
         HeadlessContentCollection: {
             "@context"?: string;
             /** @example hydra:Collection */
@@ -872,9 +1125,100 @@ export interface components {
         HeadlessContentFallbackRead: {
             uid: number;
             /** @enum {string} */
-            CType: "div" | "menu_pages" | "form_formframework";
+            CType: "div" | "form_formframework";
             header: string;
             previewState?: components["schemas"]["PreviewState"];
+        };
+        /** @description A page of a menu with its abstract. */
+        HeadlessMenuAbstractPage: {
+            uid: number;
+            title: string;
+            /** @description Title in menus, the title when empty. */
+            nav_title: string;
+            doktype: number;
+            /**
+             * Format: uri
+             * @description Absolute URL of the page in the request language.
+             */
+            url: string;
+            /** @description Only on link pages and shortcuts (doktype 3, 4): where the frontend leads, or null when nothing there is delivered. */
+            target?: components["schemas"]["HeadlessMenuTarget"] | null;
+            abstract: string;
+        };
+        HeadlessMenuTarget: {
+            /** @description uid of the target page in the default language; null for a URL outside the site: an external link or a page of another site. */
+            uid: number | null;
+            /**
+             * Format: uri
+             * @description Absolute URL the frontend leads to, a page in the request language.
+             */
+            url: string;
+        };
+        /** @description A content element of a categorized content menu. */
+        HeadlessMenuContent: {
+            uid: number;
+            CType: string;
+            header: string;
+            /**
+             * Format: uri
+             * @description Absolute URL of the page the content element is on.
+             */
+            url: string;
+        };
+        /** @description A page of a menu. */
+        HeadlessMenuPage: {
+            uid: number;
+            title: string;
+            /** @description Title in menus, the title when empty. */
+            nav_title: string;
+            doktype: number;
+            /**
+             * Format: uri
+             * @description Absolute URL of the page in the request language.
+             */
+            url: string;
+            /** @description Only on link pages and shortcuts (doktype 3, 4): where the frontend leads, or null when nothing there is delivered. */
+            target?: components["schemas"]["HeadlessMenuTarget"] | null;
+        };
+        /** @description A page of a section menu with its sections. */
+        HeadlessMenuSectionPage: {
+            uid: number;
+            title: string;
+            /** @description Title in menus, the title when empty. */
+            nav_title: string;
+            doktype: number;
+            /**
+             * Format: uri
+             * @description Absolute URL of the page in the request language.
+             */
+            url: string;
+            /** @description Only on link pages and shortcuts (doktype 3, 4): where the frontend leads, or null when nothing there is delivered. */
+            target?: components["schemas"]["HeadlessMenuTarget"] | null;
+            /** @description Content elements of the page marked for section menus, in their order. */
+            sections: components["schemas"]["HeadlessMenuSection"][];
+        };
+        /** @description A content element of a section menu: link it as #c<uid> on its page. */
+        HeadlessMenuSection: {
+            uid: number;
+            CType: string;
+            header: string;
+        };
+        /** @description A page of a sitemap with its subpages. */
+        HeadlessMenuSitemapPage: {
+            uid: number;
+            title: string;
+            /** @description Title in menus, the title when empty. */
+            nav_title: string;
+            doktype: number;
+            /**
+             * Format: uri
+             * @description Absolute URL of the page in the request language.
+             */
+            url: string;
+            /** @description Only on link pages and shortcuts (doktype 3, 4): where the frontend leads, or null when nothing there is delivered. */
+            target?: components["schemas"]["HeadlessMenuTarget"] | null;
+            /** @description Subpages shown in menus, in their order in the page tree. */
+            children: components["schemas"]["HeadlessMenuSitemapPage"][];
         };
     };
     responses: never;
@@ -897,6 +1241,17 @@ export type HeadlessContentTableRead = components['schemas']['HeadlessContentTab
 export type HeadlessContentUploadsRead = components['schemas']['HeadlessContentUploadsRead'];
 export type HeadlessContentHtmlRead = components['schemas']['HeadlessContentHtmlRead'];
 export type HeadlessContentShortcutRead = components['schemas']['HeadlessContentShortcutRead'];
+export type HeadlessContentMenuAbstractRead = components['schemas']['HeadlessContentMenuAbstractRead'];
+export type HeadlessContentMenuCategorizedContentRead = components['schemas']['HeadlessContentMenuCategorizedContentRead'];
+export type HeadlessContentMenuCategorizedPagesRead = components['schemas']['HeadlessContentMenuCategorizedPagesRead'];
+export type HeadlessContentMenuPagesRead = components['schemas']['HeadlessContentMenuPagesRead'];
+export type HeadlessContentMenuRecentlyUpdatedRead = components['schemas']['HeadlessContentMenuRecentlyUpdatedRead'];
+export type HeadlessContentMenuRelatedPagesRead = components['schemas']['HeadlessContentMenuRelatedPagesRead'];
+export type HeadlessContentMenuSectionRead = components['schemas']['HeadlessContentMenuSectionRead'];
+export type HeadlessContentMenuSectionPagesRead = components['schemas']['HeadlessContentMenuSectionPagesRead'];
+export type HeadlessContentMenuSitemapRead = components['schemas']['HeadlessContentMenuSitemapRead'];
+export type HeadlessContentMenuSitemapPagesRead = components['schemas']['HeadlessContentMenuSitemapPagesRead'];
+export type HeadlessContentMenuSubpagesRead = components['schemas']['HeadlessContentMenuSubpagesRead'];
 export type HeadlessContentRead = components['schemas']['HeadlessContentRead'];
 export type HeadlessContentCollection = components['schemas']['HeadlessContentCollection'];
 export type HeadlessNavigationRead = components['schemas']['HeadlessNavigationRead'];
@@ -938,6 +1293,13 @@ export type HeadlessPagesTarget = components['schemas']['HeadlessPagesTarget'];
 export type HeadlessPagesLookup = components['schemas']['HeadlessPagesLookup'];
 export type HeadlessPagesRedirect = components['schemas']['HeadlessPagesRedirect'];
 export type HeadlessContentFallbackRead = components['schemas']['HeadlessContentFallbackRead'];
+export type HeadlessMenuAbstractPage = components['schemas']['HeadlessMenuAbstractPage'];
+export type HeadlessMenuTarget = components['schemas']['HeadlessMenuTarget'];
+export type HeadlessMenuContent = components['schemas']['HeadlessMenuContent'];
+export type HeadlessMenuPage = components['schemas']['HeadlessMenuPage'];
+export type HeadlessMenuSectionPage = components['schemas']['HeadlessMenuSectionPage'];
+export type HeadlessMenuSection = components['schemas']['HeadlessMenuSection'];
+export type HeadlessMenuSitemapPage = components['schemas']['HeadlessMenuSitemapPage'];
 export type $defs = Record<string, never>;
 export interface operations {
     createHeadless_forms: {

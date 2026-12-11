@@ -15,7 +15,11 @@ return [
         'resourceType' => 'HeadlessContent',
         'operations' => [],
         'recordTypes' => [
-            'include' => ['text', 'textmedia', 'textpic', 'image', 'header', 'bullets', 'table', 'uploads', 'html', 'shortcut'],
+            'include' => [
+                'text', 'textmedia', 'textpic', 'image', 'header', 'bullets', 'table', 'uploads', 'html', 'shortcut',
+                'menu_abstract', 'menu_categorized_content', 'menu_categorized_pages', 'menu_pages', 'menu_recently_updated', 'menu_related_pages',
+                'menu_section', 'menu_section_pages', 'menu_sitemap', 'menu_sitemap_pages', 'menu_subpages',
+            ],
             'typeColumns' => true,
         ],
         'enabledSetting' => 'tca_api_headless.enabled',

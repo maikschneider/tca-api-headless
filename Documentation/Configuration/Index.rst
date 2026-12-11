@@ -31,6 +31,17 @@ The site set defines these site settings. Change them in the backend module
         - uploads
         - html
         - shortcut
+        - menu_abstract
+        - menu_categorized_content
+        - menu_categorized_pages
+        - menu_pages
+        - menu_recently_updated
+        - menu_related_pages
+        - menu_section
+        - menu_section_pages
+        - menu_sitemap
+        - menu_sitemap_pages
+        - menu_subpages
       fallbackCTypes: []
       cache:
         enabled: false
@@ -81,7 +92,7 @@ The site set defines these site settings. Change them in the backend module
 ..  confval:: tca_api_headless.contentTypes
     :name: tca-api-headless-contenttypes
     :type: stringlist
-    :default: ['text', 'textmedia', 'textpic', 'image', 'header', 'bullets', 'table', 'uploads', 'html', 'shortcut']
+    :default: ['text', 'textmedia', 'textpic', 'image', 'header', 'bullets', 'table', 'uploads', 'html', 'shortcut', 'menu_abstract', 'menu_categorized_content', 'menu_categorized_pages', 'menu_pages', 'menu_recently_updated', 'menu_related_pages', 'menu_section', 'menu_section_pages', 'menu_sitemap', 'menu_sitemap_pages', 'menu_subpages']
 
     Content types of the :ref:`catalog <resources-content>` that a page of
     this site delivers with their columns. The OpenAPI document of the site
@@ -203,7 +214,10 @@ response cache stores its composed pages, path lookups and navigation trees
     shortcuts reference, the page, its translations and its rootline, the
     target and subpages of a shortcut page (on TYPO3 14 also the page a link
     page in its chain leads to), the pages of a navigation tree, and
-    redirects.
+    redirects. A page with a :ref:`menu <resources-menus>` that searches the
+    site (recently updated, related pages or categorized content) expires
+    when any page starts or ends, and a recently updated menu when one of its
+    pages gets older than seven days.
 *   Changes outside records, such as site configuration, backend layouts
     defined in records or file metadata, need a cache flush.
 *   Only successful responses are stored. Forms (:ref:`forms`) are never

@@ -11,7 +11,7 @@
 ,912,902,256,0,"header","On a hidden page","",0,"","",0,"default","","","",0,"",0,0,"",0,0
 ,913,903,256,0,"header","On a members page","",0,"","",0,"default","","","",0,"",0,0,"",0,0
 ,914,901,768,0,"header","Shared with members","",0,"","",0,"default","","","",0,"",0,0,"1",0,0
-,915,901,1024,0,"menu_sitemap","Unlisted type","",0,"","",0,"default","","","",0,"",0,0,"",0,0
+,915,901,1024,0,"menu_custom","Unlisted type","",0,"","",0,"default","","","",0,"",0,0,"",0,0
 ,916,901,1280,0,"div","Listed fallback type","",0,"","",0,"default","","","",0,"",0,0,"",0,0
 ,917,901,1536,0,"header","Scheduled shared","",0,"","",0,"default","","","",0,"",0,4102444800,"",0,0
 ,920,901,1792,0,"shortcut","Inner shortcut","",0,"","",0,"default","","","",0,"tt_content_921,920,904",0,0,"",0,0

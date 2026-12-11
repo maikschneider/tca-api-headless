@@ -3,3 +3,15 @@ tca_api_headless:
     depth: 2
     maxDepth: 4
   fallbackCTypes: []
+  # The content types the website has components for; menus are not shown yet.
+  contentTypes:
+    - text
+    - textmedia
+    - textpic
+    - image
+    - header
+    - bullets
+    - table
+    - uploads
+    - html
+    - shortcut

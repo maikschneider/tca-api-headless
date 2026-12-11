@@ -5,6 +5,7 @@ import Form from './Form.astro';
 import Header from './Header.astro';
 import Html from './Html.astro';
 import Image from './Image.astro';
+import Menu from './Menu.astro';
 import Shortcut from './Shortcut.astro';
 import Table from './Table.astro';
 import Text from './Text.astro';
@@ -26,7 +27,17 @@ export const blocks: { [T in Content['CType']]: (props: Props<T>) => unknown } =
   uploads: Uploads,
   html: Html,
   shortcut: Shortcut,
+  menu_abstract: Menu,
+  menu_categorized_content: Menu,
+  menu_categorized_pages: Menu,
+  menu_pages: Menu,
+  menu_recently_updated: Menu,
+  menu_related_pages: Menu,
+  menu_section: Menu,
+  menu_section_pages: Menu,
+  menu_sitemap: Menu,
+  menu_sitemap_pages: Menu,
+  menu_subpages: Menu,
   div: Fallback,
-  menu_pages: Fallback,
   form_formframework: Form,
 };

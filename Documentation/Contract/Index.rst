@@ -67,6 +67,12 @@ Shapes
         -   ``canonical_link`` and ``header_link``: ``href``, ``target`` and
             ``title``, or ``null``. Link annotations (``PortableTextLink``)
             carry the same properties, see :ref:`resources-links`.
+    *   -   ``menu``
+        -   The items of a menu content element: ``HeadlessMenuPage``,
+            ``HeadlessMenuAbstractPage``, ``HeadlessMenuSitemapPage``,
+            ``HeadlessMenuSectionPage`` (with ``HeadlessMenuSection``) or
+            ``HeadlessMenuContent`` by ``CType``; link pages and shortcuts have
+            ``target`` (``HeadlessMenuTarget``), see :ref:`resources-menus`.
     *   -   ``HeadlessPagesCollection``
         -   The path lookup (``GET /_api/headless_pages?path=``): ``path`` is a
             required query parameter, ``hydra:member`` holds at most one

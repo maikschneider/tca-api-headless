@@ -110,6 +110,16 @@ describe('public pages', () => {
     expect(html).toMatch(/<span>To hidden<\/span>/);
   });
 
+  test('renders menu content elements, leading where the navigation leads', async () => {
+    const { html } = await render('/shortcuts');
+    const menu = html.match(/<nav class="block menu" data-ctype="menu_subpages"[^>]*>.*?<\/nav>/s)?.[0] ?? '';
+
+    expect(menu).toContain('<h2>Shortcut menu</h2>');
+    expect(menu).toMatch(/<a href="\/shortcuts\/target"[^>]*>To page<\/a>/);
+    expect(menu).toContain(`<a href="${typo3PublicOrigin}/other/other-page"`);
+    expect(html).toContain('<div id="c1530">');
+  });
+
   test('renders html as entered, textpic images, subheaders and shortcut records', async () => {
     const page = await render('/content-types');
     expect(page.status).toBe(200);

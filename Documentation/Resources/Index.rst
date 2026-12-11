@@ -407,9 +407,10 @@ Content
 =======
 
 ``headless_content`` is the catalog of content types: text, text &
-media, text & images, images, header, bullet list, table, file links, HTML and
-shortcuts (``text``, ``textmedia``, ``textpic``, ``image``, ``header``,
-``bullets``, ``table``, ``uploads``, ``html``, ``shortcut``), plus the types a
+media, text & images, images, header, bullet list, table, file links, HTML,
+shortcuts and the core menus (``text``, ``textmedia``, ``textpic``, ``image``,
+``header``, ``bullets``, ``table``, ``uploads``, ``html``, ``shortcut``, the
+``menu_*`` types of :ref:`resources-menus`), plus the types a
 project adds. A site delivers the types of its
 :confval:`tca-api-headless-contenttypes`, by default the built-in ones. Each
 type has its own schema in the site's OpenAPI document, discriminated by
@@ -593,6 +594,92 @@ show it.
 
 In the OpenAPI document, the schema of a container type has ``regions`` with a
 property per region, each with the same items as the regions of a page.
+
+..  _resources-menus:
+
+Menus
+-----
+
+The menu content elements of the TYPO3 core send their items as ``menu``,
+selected like fluid_styled_content's data processors select them, without
+TypoScript. Without selected pages, the menus of pages start at the page they
+are shown on, ``menu_sitemap`` at the site root; categorized menus select by
+category.
+
+..  list-table::
+    :header-rows: 1
+
+    *   -   ``CType``
+        -   ``menu`` (item schema)
+    *   -   ``menu_pages``
+        -   The selected pages, in their order (``HeadlessMenuPage``).
+    *   -   ``menu_subpages``
+        -   The subpages of the selected pages (``HeadlessMenuPage``).
+    *   -   ``menu_abstract``
+        -   The subpages with their ``abstract`` (``HeadlessMenuAbstractPage``).
+    *   -   ``menu_sitemap``
+        -   The site's pages, seven levels deep, as ``children``
+            (``HeadlessMenuSitemapPage``).
+    *   -   ``menu_sitemap_pages``
+        -   The subpages of the selected pages, seven levels deep
+            (``HeadlessMenuSitemapPage``).
+    *   -   ``menu_section``
+        -   The selected pages, else the page itself (or the page it shows the
+            content of, even when hidden in menus), with ``sections``
+            (``HeadlessMenuSectionPage``).
+    *   -   ``menu_section_pages``
+        -   The subpages with ``sections`` (``HeadlessMenuSectionPage``).
+    *   -   ``menu_recently_updated``
+        -   Up to ten of the selected pages and their subpages changed in the
+            last seven days, the latest first, without pages excluded from
+            search (``HeadlessMenuPage``).
+    *   -   ``menu_related_pages``
+        -   Up to ten pages of the site with a keyword of the selected page in
+            their keywords (also within a word, like the frontend), by title,
+            without pages excluded from search (``HeadlessMenuPage``).
+    *   -   ``menu_categorized_pages``
+        -   The pages in the selected categories by the selected category
+            field, by title (``HeadlessMenuPage``).
+    *   -   ``menu_categorized_content``
+        -   The content elements of the site in the selected categories, by
+            their sorting, with the ``url`` of their page
+            (``HeadlessMenuContent``).
+
+A page item has ``uid``, ``title``, ``nav_title``, ``doktype`` and ``url``, and
+link pages and shortcuts their ``target`` like a navigation entry (see
+:ref:`resources-shortcut-pages`). The ``sections`` of a page are its content
+elements marked for section menus (:guilabel:`Show in section menus`), of any
+type, as ``uid``, ``CType`` and ``header``: link them as ``#c<uid>``.
+
+..  code-block:: json
+    :caption: A menu of subpages with a shortcut
+
+    {
+        "uid": 6101,
+        "CType": "menu_subpages",
+        "header": "Subpages",
+        "menu": [
+            {"uid": 6001, "title": "Alpha", "nav_title": "", "doktype": 1, "url": "https://example.org/menus/alpha"},
+            {"uid": 6007, "title": "To alpha", "nav_title": "", "doktype": 4, "url": "https://example.org/menus/to-alpha",
+                "target": {"uid": 6001, "url": "https://example.org/menus/alpha"}}
+        ]
+    }
+
+Pages are read like the :ref:`navigation <resources-navigation>`: in the
+request language, without pages hidden in menus (except the page of
+``menu_section`` and the pages of categorized content) or unavailable in the
+request language, of the navigation's page types, and only pages a visitor can
+open: visible, granted to the frontend user's groups, also through parent pages
+that extend their restrictions to subpages, and of the requesting site. Sections
+and categorized content elements are read like the content of the page the
+menu is on. The frontend's menus are the reference: they select the same pages
+and content elements in the same order for every language mode and frontend
+user; a page the frontend lists without a link, because the visitor cannot open
+it, is left out.
+
+Other content types named ``menu_*`` are not part of the catalog; an extension
+adds them like any :ref:`project content type <resources-content-project-types>`
+and describes their output with the :ref:`extension points <extension-points>`.
 
 ..  _resources-bodytext:
 

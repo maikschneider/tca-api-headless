@@ -1,7 +1,6 @@
 tca_api_headless:
   fallbackCTypes:
     - div
-    - menu_pages
     - form_formframework
   navigation:
     maxDepth: 3

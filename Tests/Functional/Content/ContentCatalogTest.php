@@ -125,9 +125,14 @@ final class ContentCatalogTest extends AbstractApiTestCase
         self::assertSame(['@type', 'uid', 'title'], array_keys($catalog['HeadlessContentCatalogTeaserRead']['properties']['tx_contentcatalog_categories']['items']['properties']));
         self::assertSame(['@type', 'uid', 'title', 'bodytext'], array_keys($catalog['HeadlessContentCatalogAccordionRead']['properties']['tx_contentcatalog_items']['items']['properties']));
         self::assertArrayNotHasKey('tx_contentcatalog_internal', $catalog['HeadlessContentCatalogTeaserRead']['properties']);
+        self::assertSame([], preg_grep('/Menu/', array_keys($catalog)));
 
         self::assertSame(
-            ['text', 'textmedia', 'textpic', 'image', 'header', 'bullets', 'table', 'uploads', 'html', 'shortcut'],
+            [
+                'text', 'textmedia', 'textpic', 'image', 'header', 'bullets', 'table', 'uploads', 'html', 'shortcut',
+                'menu_abstract', 'menu_categorized_content', 'menu_categorized_pages', 'menu_pages', 'menu_recently_updated', 'menu_related_pages',
+                'menu_section', 'menu_section_pages', 'menu_sitemap', 'menu_sitemap_pages', 'menu_subpages',
+            ],
             array_keys($main['HeadlessContentRead']['discriminator']['mapping']),
         );
         self::assertSame([], preg_grep('/Catalog/', array_keys($main)));

@@ -12,7 +12,7 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
 /**
  * Pages of Fixtures/pages_composition.csv with the content of
  * Fixtures/tt_content_composition.csv. The site "main" allows the fallback
- * types div and menu_pages, the site "second" none.
+ * types div and form_formframework, the site "second" none.
  */
 final class ComposePageTest extends AbstractApiTestCase
 {
@@ -169,7 +169,7 @@ final class ComposePageTest extends AbstractApiTestCase
                 ['$ref' => '#/components/schemas/HeadlessContentFallbackRead'],
             ]],
         ], $schemas['HeadlessPagesRead']['properties']['regions']['additionalProperties']);
-        self::assertSame(['div', 'menu_pages', 'form_formframework'], $schemas['HeadlessContentFallbackRead']['properties']['CType']['enum']);
+        self::assertSame(['div', 'form_formframework'], $schemas['HeadlessContentFallbackRead']['properties']['CType']['enum']);
     }
 
     #[Test]
