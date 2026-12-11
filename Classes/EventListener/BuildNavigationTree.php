@@ -23,10 +23,11 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
 /**
  * Adds the absolute URL and the subpages to a headless_navigation show
  * response, down to the NavigationQuery depth below the requested page:
- * {url, current, active, children: [{…, url, current, active, children: […]}]},
- * read like a frontend menu (see PageTree). Link pages and shortcuts also get
- * their target, see PageTargets; the targets of the whole tree are resolved
- * together.
+ * {url, current, active, hasSubpages, children: [{…, url, current, active,
+ * hasSubpages, children: […]}]}, read like a frontend menu (see PageTree).
+ * Link pages and shortcuts also get their target, see PageTargets; the targets
+ * of the whole tree are resolved together. hasSubpages doesn't depend on the
+ * depth: on the last level, it is whether a deeper tree would list children.
  *
  * Given the page the visitor is on, entries are current and active like the
  * CUR and ACT states of a frontend menu: the page itself is current, it and
@@ -66,7 +67,13 @@ final readonly class BuildNavigationTree
         $rootline = GeneralUtility::makeInstance(RootlineUtility::class, $pageUid)->get();
         $page = reset($rootline) ?: ['uid' => $pageUid];
         $isLeading = PageTargets::leadsElsewhere($page);
-        $levels = $this->pageTree->levels($event->getConfig(), [$pageUid], NavigationQuery::depth($request, $site), $request, $site, $language);
+        $config = $event->getConfig();
+        $depth = NavigationQuery::depth($request, $site);
+        $spacers = NavigationQuery::spacers($site);
+        $levels = $this->pageTree->levels($config, [$pageUid], $depth, $request, $site, $language, $spacers);
+        // Whether the pages of the last level have subpages takes one more read, for all of them.
+        $lastLevel = \count($levels) === $depth ? array_keys(array_replace([], ...array_values($levels[$depth - 1]))) : [];
+        $withSubpages = $lastLevel !== [] ? $this->pageTree->withSubpages($config, $lastLevel, $request, $site, $language, $spacers) : [];
 
         $leading = $isLeading ? [$page] : [];
         foreach ($levels as $nodes) {
@@ -76,15 +83,16 @@ final readonly class BuildNavigationTree
                 }
             }
         }
-        $targets = $leading !== [] ? $this->pageTargets->resolve($leading, $event->getConfig()->recordTypes, $request, $site, $language) : [];
-        $activeUids = $this->activeUids($event->getConfig(), $request);
+        $targets = $leading !== [] ? $this->pageTargets->resolve($leading, PageTree::linkableTypes($config), $request, $site, $language) : [];
+        $activeUids = $this->activeUids($config, $request);
 
         $data['url'] = $this->frontendBase->pageUrl($pageUid, $site, $language, $request);
         if ($isLeading) {
             $data['target'] = $targets[$pageUid] ?? null;
         }
         $data = self::withState($data, $page, $targets[$pageUid] ?? null, $activeUids);
-        $data['children'] = $this->children($levels, 0, $pageUid, $targets, $activeUids);
+        $data['hasSubpages'] = ($levels[0][$pageUid] ?? []) !== [];
+        $data['children'] = $this->children($levels, 0, $pageUid, $targets, $activeUids, $withSubpages);
         $event->setData($data);
     }
 
@@ -92,9 +100,10 @@ final readonly class BuildNavigationTree
      * @param Levels $levels
      * @param array<int, array{uid: ?int, url: string}|null> $targets
      * @param list<int> $activeUids
+     * @param array<int, true> $withSubpages the pages of the last level that have subpages
      * @return list<array<string, mixed>>
      */
-    private function children(array $levels, int $level, int $parentUid, array $targets, array $activeUids): array
+    private function children(array $levels, int $level, int $parentUid, array $targets, array $activeUids, array $withSubpages): array
     {
         $children = [];
         foreach ($levels[$level][$parentUid] ?? [] as $uid => [$row, $node]) {
@@ -102,7 +111,8 @@ final readonly class BuildNavigationTree
                 $node['target'] = $targets[$uid] ?? null;
             }
             $node = self::withState($node, $row, $targets[$uid] ?? null, $activeUids);
-            $node['children'] = $this->children($levels, $level + 1, $uid, $targets, $activeUids);
+            $node['hasSubpages'] = isset($levels[$level + 1]) ? ($levels[$level + 1][$uid] ?? []) !== [] : isset($withSubpages[$uid]);
+            $node['children'] = $this->children($levels, $level + 1, $uid, $targets, $activeUids, $withSubpages);
             $children[] = $node;
         }
 
@@ -120,7 +130,7 @@ final readonly class BuildNavigationTree
         $currentUid = NavigationQuery::currentPage($request);
         if ($currentUid === null
             || !$this->pageDelivery->isServedInRequestLanguage($currentUid, $request)
-            || $this->recordReader->readByUid($config, [$currentUid], $request, true) === []
+            || $this->recordReader->readByUid($config, [$currentUid], $request, true, PageTree::linkableTypes($config)) === []
         ) {
             return [];
         }

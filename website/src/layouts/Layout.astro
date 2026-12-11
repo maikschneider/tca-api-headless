@@ -21,7 +21,8 @@ const s = t(language);
 const image = page.og_image?.[0]?.publicUrl;
 const social = image && imageFormat(image) ? await getImage({ src: imageSource(image), width: 1200, format: 'jpg' }) : undefined;
 const socialUrl = social?.src ?? image;
-const home = new URL(navigation.url).pathname;
+// A spacer, the only entry without URL, is never a navigation root.
+const home = new URL(navigation.url ?? '/', 'https://static.example').pathname;
 const file = (name: string) => output(`contracts/${name}`).replace(/\/$/, '');
 ---
 

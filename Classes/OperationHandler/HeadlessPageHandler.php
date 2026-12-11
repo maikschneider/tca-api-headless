@@ -14,6 +14,7 @@ use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use MaikSchneider\TcaApiHeadless\Composition\PageDelivery;
 use MaikSchneider\TcaApiHeadless\EventListener\BuildNavigationTree;
 use MaikSchneider\TcaApiHeadless\Navigation\NavigationQuery;
+use MaikSchneider\TcaApiHeadless\Navigation\PageTree;
 use MaikSchneider\TcaApiHeadless\Routing\PathRedirect;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -24,6 +25,8 @@ use TYPO3\CMS\Core\Routing\RouteNotFoundException;
 use TYPO3\CMS\Core\Routing\SiteRouteResult;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Core\Utility\RootlineUtility;
 
 /**
  * Serves the page resources of the add-on: a page is only delivered as
@@ -79,11 +82,25 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
             return $this->hydraResponseBuilder->buildError(400, \sprintf('The query parameter "%s" must be a positive integer.', $invalidParameter), 'Bad Request');
         }
 
-        if (!$this->pageDelivery->isServedInRequestLanguage((int)$request->getAttribute('tca_api.uid'), $request)) {
+        $pageUid = (int)$request->getAttribute('tca_api.uid');
+        if (!$this->pageDelivery->isServedInRequestLanguage($pageUid, $request)
+            || ($config->resourceName === BuildNavigationTree::RESOURCE && self::isSpacer($pageUid))
+        ) {
             return $this->hydraResponseBuilder->buildError(404, 'Resource not found', 'Not Found');
         }
 
         return $this->getItemHandler->handle($request, $config);
+    }
+
+    /**
+     * A spacer is listed in navigation trees, but no page to start one from.
+     * The rootline was read by PageDelivery already.
+     */
+    private static function isSpacer(int $pageUid): bool
+    {
+        $rootline = GeneralUtility::makeInstance(RootlineUtility::class, $pageUid)->get();
+
+        return PageTree::isSpacer(reset($rootline) ?: []);
     }
 
     public function getPriority(): int

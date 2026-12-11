@@ -11,8 +11,8 @@ const { entries } = Astro.props;
   entries.length > 0 && (
     <ul>
       {entries.map((entry) => {
-        // Link pages and shortcuts link where they lead, URLs outside the site as they are; without a target, they aren't linked.
-        const href = entry.target === undefined ? demoHref(entry.url) : entry.target === null ? undefined : entry.target.uid === null ? entry.target.url : demoHref(entry.target.url);
+        // Link pages and shortcuts link where they lead, URLs outside the site as they are; without a target, they aren't linked, nor are spacers.
+        const href = entry.url === null ? undefined : entry.target === undefined ? demoHref(entry.url) : entry.target === null ? undefined : entry.target.uid === null ? entry.target.url : demoHref(entry.target.url);
         return (
           <li>
             {href === undefined ? (

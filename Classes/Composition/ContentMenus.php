@@ -275,7 +275,7 @@ final readonly class ContentMenus
     private function listed(array $uids, MenuScope $scope): array
     {
         $rows = [];
-        foreach ($this->recordReader->readByUid($scope->navigation, $uids, $scope->request, true) as [$row]) {
+        foreach ($this->recordReader->readByUid($scope->navigation, $uids, $scope->request, true, PageTree::linkableTypes($scope->navigation)) as [$row]) {
             $rows[(int)$row['uid']] = $row;
         }
         $ordered = [];
@@ -469,7 +469,7 @@ final readonly class ContentMenus
                 }
             }
         }
-        $targets = $leading !== [] ? $this->pageTargets->resolve($leading, $scope->navigation->recordTypes, $scope->request, $scope->site, $scope->language) : [];
+        $targets = $leading !== [] ? $this->pageTargets->resolve($leading, PageTree::linkableTypes($scope->navigation), $scope->request, $scope->site, $scope->language) : [];
         $sections = $kind === self::SECTION_PAGES ? $this->sections($rows, $scope) : [];
 
         return array_map(fn (array $row): array => $this->pageItem($kind, $row, $levels, 1, $targets, $sections, $scope), $rows);

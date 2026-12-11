@@ -88,6 +88,7 @@ final class EnabledSiteTest extends AbstractApiTestCase
             'url' => 'http://localhost/about',
             'current' => false,
             'active' => false,
+            'hasSubpages' => false,
             'children' => [],
         ], $this->json($response));
     }

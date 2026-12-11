@@ -120,9 +120,11 @@ final class NavigationTreeTest extends AbstractApiTestCase
             'url' => 'http://localhost/navigation/products',
             'current' => false,
             'active' => false,
+            'hasSubpages' => true,
         ], array_diff_key($products, ['children' => true]));
         self::assertSame('http://localhost/navigation/products/a', $products['children'][0]['url']);
         self::assertSame([], $products['children'][0]['children']);
+        self::assertTrue($products['children'][0]['hasSubpages']);
         self::assertSame([4, 3], array_column(\array_slice($navigation['children'], 1, 2), 'doktype'));
     }
 
@@ -207,7 +209,7 @@ final class NavigationTreeTest extends AbstractApiTestCase
         $schema = $schemas['HeadlessNavigationRead'];
 
         self::assertSame(['$ref' => '#/components/schemas/HeadlessNavigationRead'], $schema['properties']['children']['items']);
-        self::assertSame(['type' => 'string', 'format' => 'uri'], array_diff_key($schema['properties']['url'], ['description' => true]));
+        self::assertSame(['type' => ['string', 'null'], 'format' => 'uri'], array_diff_key($schema['properties']['url'], ['description' => true]));
         self::assertSame(
             ['oneOf' => [['$ref' => '#/components/schemas/HeadlessNavigationTarget'], ['type' => 'null']]],
             array_diff_key($schema['properties']['target'], ['description' => true]),

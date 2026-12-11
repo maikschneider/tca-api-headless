@@ -20,6 +20,7 @@ The site set defines these site settings. Change them in the backend module
       navigation:
         depth: 2
         maxDepth: 5
+        spacers: false
       contentTypes:
         - text
         - textmedia
@@ -88,6 +89,15 @@ The site set defines these site settings. Change them in the backend module
 
     Highest number of page levels a client can request with the ``depth``
     parameter of a navigation request. A higher ``depth`` is capped to it.
+
+..  confval:: tca_api_headless.navigation.spacers
+    :name: tca-api-headless-navigation-spacers
+    :type: bool
+    :default: false
+
+    Lists menu separators (doktype 199) in navigation responses, as entries
+    with ``url: null``, see :ref:`resources-navigation`. Without it, spacers
+    and their subpages are left out like in a frontend menu without ``SPC``.
 
 ..  confval:: tca_api_headless.contentTypes
     :name: tca-api-headless-contenttypes

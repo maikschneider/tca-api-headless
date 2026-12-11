@@ -45,6 +45,11 @@ final class NavigationQuery
         return min($requested, (int)$settings->get('tca_api_headless.navigation.maxDepth', 5));
     }
 
+    public static function spacers(Site $site): bool
+    {
+        return (bool)$site->getSettings()->get('tca_api_headless.navigation.spacers', false);
+    }
+
     public static function currentPage(ServerRequestInterface $request): ?int
     {
         return self::positiveInteger($request, self::CURRENT);

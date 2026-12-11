@@ -43,6 +43,14 @@
 				<source>Highest number of page levels a client can request with the depth parameter; a higher value is capped.</source>
 				<target>Höchste Anzahl an Seitenebenen, die ein Client mit dem depth-Parameter anfragen kann; ein höherer Wert wird begrenzt.</target>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.navigation.spacers" resname="settings.tca_api_headless.navigation.spacers">
+				<source>Spacers in the navigation</source>
+				<target>Abstandhalter in der Navigation</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.navigation.spacers" resname="settings.description.tca_api_headless.navigation.spacers">
+				<source>List menu separators (doktype 199) in navigation responses, as entries without URL.</source>
+				<target>Menütrenner (Seitentyp 199) in Navigationsantworten als Einträge ohne URL aufführen.</target>
+			</trans-unit>
 			<trans-unit id="settings.tca_api_headless.contentTypes" resname="settings.tca_api_headless.contentTypes">
 				<source>Content types</source>
 				<target>Inhaltstypen</target>

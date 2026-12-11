@@ -349,9 +349,9 @@ Navigation
     language and its subpages as ``children``, down to
     :confval:`tca-api-headless-navigation-depth` levels. Every entry has
     ``title``, ``nav_title``, ``slug``, ``doktype``, ``url``, ``current``,
-    ``active`` and ``children`` (empty on the last level). The same rules as
-    for pages apply to the requested page, its availability in the request
-    language included.
+    ``active``, ``hasSubpages`` and ``children`` (empty on the last level).
+    The same rules as for pages apply to the requested page, its availability
+    in the request language included.
 
 ``GET /_api/headless_navigation/{uid}?depth=3``
     The same with the given number of levels, e.g. a deeper tree for a
@@ -385,6 +385,7 @@ Navigation
         "url": "https://example.org/de/navigation",
         "current": false,
         "active": true,
+        "hasSubpages": true,
         "children": [
             {
                 "@type": "HeadlessNavigation",
@@ -397,6 +398,7 @@ Navigation
                 "url": "https://example.org/de/navigation/produkte",
                 "current": true,
                 "active": true,
+                "hasSubpages": true,
                 "children": []
             }
         ]
@@ -411,13 +413,30 @@ out. ``url`` is the page's own URL, also for links and shortcuts, which carry
 their ``target`` as well, like a page (see :ref:`resources-shortcut-pages`):
 a menu links ``target.url``. Entries with a ``null`` target lead nowhere the
 site delivers; the frontend menu leaves most of them out or shows them
-without a link.
+without a link. ``target`` is where an entry leads, not the HTML ``target``
+attribute of its link: the page field :guilabel:`Link target` is not sent.
+
+``hasSubpages`` tells whether the page has subpages listed by these rules,
+whatever the depth: above the last level it equals ``children`` not being
+empty, on the last level ``children`` is empty while ``hasSubpages`` may be
+true, e.g. to show an expand control that requests the page's own navigation.
+A page with only hidden, scheduled, login-protected, untranslated or
+not-in-menu subpages has ``false``.
+
+Spacers (doktype 199) are left out with their subpages, unless the site
+setting :confval:`tca-api-headless-navigation-spacers` lists them. A spacer
+entry has ``url: null`` and no ``target``, is never ``current`` (a spacer as
+``current`` is ignored) and can't be requested as a navigation root
+(``404 Not Found``); its subpages are listed like any others, and it is
+``active`` when the current page is below it. Menu content elements never
+list spacers.
 
 The tree is read with one query per level, plus one for the translations in
-other languages than the default. The targets of all its link pages and
-shortcuts are resolved together, with a few queries per step of their chains,
-not per entry. A current page costs a few more queries, whatever the size of
-the tree.
+other languages than the default. When the tree reaches the last level, the
+subpages of all its pages are read with one more query for ``hasSubpages``.
+The targets of all its link pages and shortcuts are resolved together, with a
+few queries per step of their chains, not per entry. A current page costs a
+few more queries, whatever the size of the tree.
 
 ..  _resources-content:
 

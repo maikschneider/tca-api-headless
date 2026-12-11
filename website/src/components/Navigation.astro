@@ -12,6 +12,9 @@ const { entries, current, flat = false } = Astro.props;
   entries.length > 0 && (
     <ul>
       {entries.map((entry, index) => {
+        if (entry.url === null) {
+          return null;
+        }
         const href = new URL(demoHref(entry.url), 'https://static.example').pathname;
         return (
           <li data-ink={inkAt(index)}>

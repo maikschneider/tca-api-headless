@@ -28,6 +28,11 @@ settings:
     type: int
     default: 5
 
+  tca_api_headless.navigation.spacers:
+    category: TcaApiHeadless
+    type: bool
+    default: false
+
   tca_api_headless.contentTypes:
     category: TcaApiHeadless
     type: stringlist
