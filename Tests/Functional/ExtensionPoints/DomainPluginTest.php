@@ -35,6 +35,9 @@ final class DomainPluginTest extends AbstractApiTestCase
 
     private const LOOKUP = 'http://calendar.localhost/_api/headless_pages?path=';
 
+    /** An hour before event 1903 starts (2030-01-01) */
+    private const NOW = 1893456000 - 3600;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -42,6 +45,7 @@ final class DomainPluginTest extends AbstractApiTestCase
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/fe_groups.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/fe_users.csv');
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/Calendar/calendar.csv');
+        $this->moveClockTo(self::NOW);
     }
 
     #[Test]
