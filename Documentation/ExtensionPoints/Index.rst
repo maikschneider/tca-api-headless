@@ -99,8 +99,9 @@ TCA API reads the records like every resource: hidden, scheduled and
 login-protected records are left out for visitors who may not see them,
 responses are tagged with the table and records they contain, so a backend
 edit or a new record flushes them, and expire when one of the resource's own
-records starts or ends (not yet when a record they embed does). To limit a site
-to its own records, use :ref:`site storage pages
+records starts or ends. Like pages, they also expire when any record of an
+embedded table starts or ends, and an edit of a category flushes them. To limit
+a site to its own records, use :ref:`site storage pages
 <tca-api:site-storage-pages>`.
 
 A content type of the catalog embeds the records with ``'embed' => true`` on

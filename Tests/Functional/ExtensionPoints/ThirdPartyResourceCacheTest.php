@@ -100,6 +100,33 @@ final class ThirdPartyResourceCacheTest extends AbstractCacheTestCase
         self::assertSame(['Park'], array_column($this->fetchCalendar(self::PAGE, 'MISS')['regions']['main'][0]['tx_headlesscalendar_events'][0]['location'], 'title'));
     }
 
+    #[Test]
+    public function theResourceExpiresWhenARecordItEmbedsStarts(): void
+    {
+        // Only the location of the concert starts at self::AT.
+        $this->getConnectionPool()->getConnectionForTable('tx_headlesscalendar_event')
+            ->update('tx_headlesscalendar_event', ['starttime' => self::AT + 7200], ['uid' => 1903]);
+        $this->warmCalendar(self::EVENTS . '/1900');
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertSame([], $this->fetchCalendar(self::EVENTS . '/1900', 'HIT')['location']);
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertSame(['Park'], array_column($this->fetchCalendar(self::EVENTS . '/1900', 'MISS')['location'], 'title'));
+    }
+
+    #[Test]
+    public function showingAHiddenCategoryFlushesTheResource(): void
+    {
+        $this->warmCalendar(self::EVENTS);
+        $this->warmCalendar(self::EVENTS . '/1900');
+
+        $this->process(['sys_category' => [1902 => ['hidden' => 0]]]);
+
+        self::assertSame(['Music', 'Jazz'], array_column($this->fetchCalendar(self::EVENTS, 'MISS')['hydra:member'][0]['categories'], 'title'));
+        self::assertSame(['Music', 'Jazz'], array_column($this->fetchCalendar(self::EVENTS . '/1900', 'MISS')['categories'], 'title'));
+    }
+
     private function warmCalendar(string $url): void
     {
         self::assertSame($this->fetchCalendar($url, 'MISS'), $this->fetchCalendar($url, 'HIT'), $url);

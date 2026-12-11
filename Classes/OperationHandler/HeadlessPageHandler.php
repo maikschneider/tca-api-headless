@@ -78,8 +78,6 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         if ($site instanceof Site && $site->getBase()->getHost() === '') {
             $this->cacheDependencies->skip();
         }
-        // The page, the page found by a lookup and an error page embed the same columns.
-        $this->cacheDependencies->dependOnEmbeds($config);
 
         if ($request->getAttribute('tca_api.operation') === 'list') {
             return $this->lookUp($request, $config);
