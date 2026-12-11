@@ -150,6 +150,7 @@ final class NavigationStateTest extends AbstractApiTestCase
         yield 'empty' => ['current='];
         yield 'text' => ['current=home'];
         yield 'list' => ['current[]=71'];
+        yield 'final newline' => ['current=71%0A'];
     }
 
     #[Test]

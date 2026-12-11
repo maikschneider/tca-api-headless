@@ -18,6 +18,10 @@ All notable changes to this project are documented in this file. The format foll
 - **Breaking:** A page delivers the content types of `tca_api_headless.contentTypes` (default: the built-in types) instead of every type of the `headless_content` catalog. Content types added to the catalog by an override are left out, and their schemas missing from the OpenAPI document, until a site lists them.
 - **Breaking:** `tca_api_headless.contentTypes` delivers the eleven core menu types by default. Sites using the default now send menu content elements with their columns and `menu`; a menu type listed in `fallbackCTypes` is no longer sent as a fallback. List the content types explicitly to keep the previous output.
 
+### Fixed
+
+- A navigation `depth` with a final newline (`depth=2%0A`) was accepted; it now answers with 400 like any other value that isn't a positive integer.
+
 ## [0.2.0] - 2026-12-09
 
 ### Changed

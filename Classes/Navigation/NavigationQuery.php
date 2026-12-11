@@ -53,7 +53,7 @@ final class NavigationQuery
     private static function positiveInteger(ServerRequestInterface $request, string $name): ?int
     {
         $value = $request->getQueryParams()[$name] ?? null;
-        if (!\is_string($value) || preg_match('/^\d+$/', $value) !== 1 || (int)$value < 1) {
+        if (!\is_string($value) || preg_match('/^\d+\z/', $value) !== 1 || (int)$value < 1) {
             return null;
         }
 

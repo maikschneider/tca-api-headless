@@ -77,6 +77,7 @@ final class NavigationTreeTest extends AbstractApiTestCase
         yield 'fraction' => ['depth=1.5'];
         yield 'text' => ['depth=all'];
         yield 'list' => ['depth[]=1'];
+        yield 'final newline' => ['depth=2%0A'];
     }
 
     #[Test]
