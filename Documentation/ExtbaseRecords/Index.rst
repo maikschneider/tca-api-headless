@@ -86,12 +86,12 @@ generates for the record, like TCA API's :ref:`RouteEnhancerProcessor
 language. Unlike that processor, the URL is always absolute, whatever
 ``absolute`` says, and on the site's :confval:`frontend base
 <tca-api-headless-frontendbase>`, like every page URL of this extension; it is
-``null`` where the frontend has no page, for example a detail page not served in
-the request language. A cached response is flushed by an edit of the target
-page or its translations and expires when one of them starts or ends. The
-OpenAPI document types the URL as ``uri`` or ``null``. The detail page comes
-from a setting of the extension's site set, so every site that includes the set
-names its own:
+``null`` where the frontend has no page: a detail page that is hidden, ended or
+not served in the request language. A cached response is flushed by an edit of
+the target page or its translations and expires when one of them starts or
+ends. The OpenAPI document types the URL as ``uri`` or ``null``. The detail
+page comes from a setting of the extension's site set, so every site that
+includes the set names its own:
 
 ..  code-block:: yaml
     :caption: EXT:my_calendar/Configuration/Sets/MyCalendar/settings.definitions.yaml

@@ -12,16 +12,20 @@ use MaikSchneider\TcaApi\Serializer\Processing\PlaceholderResolver;
 use MaikSchneider\TcaApi\Serializer\Processing\RouteEnhancerProcessor;
 use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Exception\SiteNotFoundException;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\SiteFinder;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Sends the URL of the column's route like TCA API's RouteEnhancerProcessor
  * (the route enhancers of the target page apply, in the request language), but
  * always absolute and on the frontend base of the target page's site; null when
- * the route has no URL. A cached response depends on the target page.
+ * the target page is not visible or the route has no URL. A cached response
+ * depends on the target page.
  */
 final readonly class RouteProcessor implements ColumnProcessorInterface
 {
@@ -31,6 +35,7 @@ final readonly class RouteProcessor implements ColumnProcessorInterface
         private SiteFinder $siteFinder,
         private FrontendBase $frontendBase,
         private CacheDependencies $cacheDependencies,
+        private Context $typo3Context,
     ) {
     }
 
@@ -46,8 +51,13 @@ final readonly class RouteProcessor implements ColumnProcessorInterface
 
         $request = LinkLanguageResolver::contextRequest($context);
         $pageId = $this->targetPage($route, $context);
-        if ($pageId !== null) {
-            $this->cacheDependencies->dependOnPage($pageId);
+        if ($pageId === null) {
+            return null;
+        }
+        $this->cacheDependencies->dependOnPage($pageId);
+        // The router generates a URL for a page it doesn't find, too.
+        if (GeneralUtility::makeInstance(PageRepository::class, $this->typo3Context)->getPage($pageId, true) === []) {
+            return null;
         }
 
         // Only an absolute URL below a site base with host can be moved onto the frontend base.
@@ -57,7 +67,7 @@ final readonly class RouteProcessor implements ColumnProcessorInterface
             return null;
         }
 
-        $site = $pageId !== null ? $this->site($pageId) : null;
+        $site = $this->site($pageId);
         if ($site !== null) {
             $url = $this->frontendBase->move($url, $site, $request?->getUri());
         }

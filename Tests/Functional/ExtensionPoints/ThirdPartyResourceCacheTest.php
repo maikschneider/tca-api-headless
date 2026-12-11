@@ -178,10 +178,12 @@ final class ThirdPartyResourceCacheTest extends AbstractCacheTestCase
         $germanConcert = 'http://calendar.localhost/de/_api/calendar_events/1900';
         // Half an hour before anything else on the calendar starts.
         $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['endtime' => self::AT - 1800], ['uid' => 1903]);
+        $this->warmCalendar(self::EVENTS . '/1900');
         $this->warmCalendar($germanConcert);
 
         $this->moveClockTo(self::AT - 1740);
 
+        self::assertNull($this->fetchCalendar(self::EVENTS . '/1900', 'MISS')['url']);
         self::assertNull($this->fetchCalendar($germanConcert, 'MISS')['url']);
     }
 
