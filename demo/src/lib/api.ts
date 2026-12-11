@@ -113,11 +113,10 @@ async function load(language: Language, path: string, options: ReturnType<typeof
   if (found.redirect !== undefined) {
     return { url: demoHref(found.redirect.url), status: found.redirect.statusCode };
   }
-  if (found.uid === null) {
-    return found.errorPage === undefined ? null : withNavigation(found.errorPage, 404, language, options);
-  }
-
   try {
+    if (found.uid === null) {
+      return found.errorPage === undefined ? null : await withNavigation(found.errorPage, 404, language, options);
+    }
     const shown = await api.GET('/_api/headless_pages/{uid}', { ...options, params: { path: { uid: found.uid } } });
     if (shown.data === undefined) {
       throw new Error(`No page data for ${language}:${path}`);

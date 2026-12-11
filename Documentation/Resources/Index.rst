@@ -187,8 +187,8 @@ when the page is missing, of another site, not visible to the visitor (hidden,
 scheduled, login-protected, a doktype the API doesn't deliver) or not served in
 the request language (see :ref:`resources-languages`). A page not found never
 leads to a second error page, so an error page that is not found itself
-answers with a plain ``404``. The frontend renders the error page with the
-status of the response, for example ``404`` for an empty lookup.
+answers with a plain ``404``. The frontend renders the error page with
+``404``, also for an empty lookup, whose response is ``200``.
 
 ..  code-block:: json
     :caption: GET /de/_api/headless_pages/999 (shortened)
