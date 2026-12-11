@@ -72,11 +72,28 @@ final class ResponseCacheTest extends AbstractCacheTestCase
     }
 
     #[Test]
+    public function eachCurrentPageIsCachedOnItsOwn(): void
+    {
+        $withoutCurrent = $this->warm('/_api/headless_navigation/70');
+
+        $products = $this->fetch('/_api/headless_navigation/70?current=71', 'MISS');
+        $productA = $this->fetch('/_api/headless_navigation/70?current=74', 'MISS');
+
+        self::assertFalse($withoutCurrent['children'][0]['active']);
+        self::assertTrue($products['children'][0]['current']);
+        self::assertFalse($productA['children'][0]['current']);
+        self::assertTrue($productA['children'][0]['children'][0]['current']);
+        self::assertSame($products, $this->fetch('/_api/headless_navigation/70?current=71', 'HIT'));
+        self::assertSame($productA, $this->fetch('/_api/headless_navigation/70?current=74', 'HIT'));
+        self::assertSame($withoutCurrent, $this->fetch('/_api/headless_navigation/70', 'HIT'));
+    }
+
+    #[Test]
     public function errorsAreNotCached(): void
     {
         $this->warm('/_api/headless_pages/4');
 
-        foreach (['/_api/headless_pages/99999' => 404, '/_api/headless_navigation/1?depth=0' => 400, '/_api/headless_pages' => 400] as $path => $status) {
+        foreach (['/_api/headless_pages/99999' => 404, '/_api/headless_navigation/1?depth=0' => 400, '/_api/headless_navigation/70?current=0' => 400, '/_api/headless_pages' => 400] as $path => $status) {
             foreach ([1, 2] as $request) {
                 $response = $this->request('http://localhost' . $path);
                 self::assertSame($status, $response->getStatusCode(), $path);

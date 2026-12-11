@@ -376,6 +376,10 @@ export interface components {
             url: string;
             /** @description Only on link pages and shortcuts (doktype 3, 4): where the frontend leads, or null when nothing there is delivered. */
             target?: components["schemas"]["HeadlessNavigationTarget"] | null;
+            /** @description Whether this is the page given as "current", or a shortcut leading to it. Always false without a current page. */
+            current: boolean;
+            /** @description Whether this is the current page or one of its ancestors, or a shortcut leading to one of them. Always false without a current page. */
+            active: boolean;
             /** @description Subpages shown in menus, in their order in the page tree. */
             children: components["schemas"]["HeadlessNavigationRead"][];
         };
@@ -646,6 +650,8 @@ export interface operations {
                 fields?: string[];
                 /** @description Number of page levels below the page. Defaults to the site setting tca_api_headless.navigation.depth; values above tca_api_headless.navigation.maxDepth are capped. */
                 depth?: number;
+                /** @description uid of the page the visitor is on: sets "current" and "active" of the entries. A page this endpoint does not deliver (another site, not visible, not available in the request language) is ignored. */
+                current?: number;
             };
             header?: {
                 /** @description Preview: also return hidden and scheduled records and the versions of the backend user's workspace, each with its previewState. Needs a backend user who may read the records in the backend; an API key also needs the scope "headless_navigation:preview". Anyone else gets 403. Preview responses are never cached. */
@@ -667,7 +673,7 @@ export interface operations {
                     "application/ld+json": components["schemas"]["HeadlessNavigationRead"];
                 };
             };
-            /** @description The depth is not a positive integer */
+            /** @description The depth or the current page is not a positive integer */
             400: {
                 headers: {
                     [name: string]: unknown;

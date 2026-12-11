@@ -2,9 +2,9 @@
 import type { HeadlessNavigationRead } from '../api/schema';
 import { demoHref } from '../lib/api';
 
-export type Props = { entries: HeadlessNavigationRead[]; current: string };
+export type Props = { entries: HeadlessNavigationRead[] };
 
-const { entries, current } = Astro.props;
+const { entries } = Astro.props;
 ---
 
 {
@@ -18,11 +18,11 @@ const { entries, current } = Astro.props;
             {href === undefined ? (
               <span>{entry.nav_title || entry.title}</span>
             ) : (
-              <a href={href} aria-current={href === current ? 'page' : undefined}>
+              <a href={href} aria-current={entry.current ? 'page' : entry.active ? 'true' : undefined}>
                 {entry.nav_title || entry.title}
               </a>
             )}
-            <Astro.self entries={entry.children} current={current} />
+            <Astro.self entries={entry.children} />
           </li>
         );
       })}

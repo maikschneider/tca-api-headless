@@ -13,7 +13,7 @@ use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
 use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use MaikSchneider\TcaApiHeadless\Composition\PageDelivery;
 use MaikSchneider\TcaApiHeadless\EventListener\BuildNavigationTree;
-use MaikSchneider\TcaApiHeadless\Navigation\NavigationDepth;
+use MaikSchneider\TcaApiHeadless\Navigation\NavigationQuery;
 use MaikSchneider\TcaApiHeadless\Routing\PathRedirect;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -74,8 +74,9 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
             return $this->lookUp($request, $config);
         }
 
-        if ($config->resourceName === BuildNavigationTree::RESOURCE && !NavigationDepth::isValid($request)) {
-            return $this->hydraResponseBuilder->buildError(400, 'The query parameter "depth" must be a positive integer.', 'Bad Request');
+        $invalidParameter = $config->resourceName === BuildNavigationTree::RESOURCE ? NavigationQuery::invalidParameter($request) : null;
+        if ($invalidParameter !== null) {
+            return $this->hydraResponseBuilder->buildError(400, \sprintf('The query parameter "%s" must be a positive integer.', $invalidParameter), 'Bad Request');
         }
 
         if (!$this->pageDelivery->isServedInRequestLanguage((int)$request->getAttribute('tca_api.uid'), $request)) {

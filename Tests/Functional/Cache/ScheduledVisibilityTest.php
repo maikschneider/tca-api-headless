@@ -118,6 +118,21 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
     }
 
     #[Test]
+    public function aNavigationExpiresWhenItsCurrentPageStarts(): void
+    {
+        // Page 78 is below the navigation of page 71, but not in it: its parent is hidden in menus.
+        $this->update('pages', 78, ['starttime' => self::AT]);
+        $path = '/_api/headless_navigation/71?current=78';
+        self::assertFalse($this->warm($path)['active']);
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertFalse($this->fetch($path, 'HIT')['active']);
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertTrue($this->fetch($path, 'MISS')['active']);
+    }
+
+    #[Test]
     public function aLookupExpiresWhenThePageStarts(): void
     {
         self::assertSame([], self::memberUids($this->warm('/_api/headless_pages?path=/navigation/scheduled')));

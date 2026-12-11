@@ -83,8 +83,9 @@ export interface Redirect {
   status: number;
 }
 
-// The page at the path with the navigation from the site root, as the visitor
-// may see them, or where the visitor is sent instead: the redirect of
+// The page at the path with the navigation from the site root, in which the
+// page is current, as the visitor may see them, or where the visitor is sent
+// instead: the redirect of
 // EXT:redirects for the path, or the target of a link page or shortcut like
 // the frontend's redirect (307). Null if there is neither. Path lookup first, then
 // the composed page, whose breadcrumb trail starts at the site root.
@@ -123,7 +124,7 @@ async function load(language: Language, path: string, options: ReturnType<typeof
       return target === null ? null : { url: target.uid === null ? target.url : demoHref(target.url), status: 307 };
     }
     const root = shown.data.breadcrumbs[0]?.uid ?? found.uid;
-    const navigation = await api.GET('/_api/headless_navigation/{uid}', { ...options, params: { path: { uid: root } } });
+    const navigation = await api.GET('/_api/headless_navigation/{uid}', { ...options, params: { path: { uid: root }, query: { current: found.uid } } });
     if (navigation.data === undefined) {
       throw new Error(`No navigation data for ${language}:${path}`);
     }

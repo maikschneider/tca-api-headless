@@ -32,7 +32,7 @@ const home = demoHref(navigation.url);
     </header>
     <div class="layout">
       <nav aria-label="Main">
-        <Navigation entries={navigation.children} current={Astro.url.pathname} />
+        <Navigation entries={navigation.children} />
       </nav>
       <main>
         <h1>{page.title}</h1>

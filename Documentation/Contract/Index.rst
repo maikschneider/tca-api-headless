@@ -85,9 +85,10 @@ Shapes
             outside the site) and absolute ``url``, or ``null``. Other pages
             have no ``target``, see :ref:`resources-shortcut-pages`.
     *   -   ``HeadlessNavigationRead``
-        -   A navigation entry with required ``uid``, ``url`` (absolute) and
-            ``children``, which are navigation entries themselves. Link pages
-            and shortcuts have ``target`` (``HeadlessNavigationTarget``).
+        -   A navigation entry with required ``uid``, ``url`` (absolute),
+            ``current``, ``active`` (booleans, see the ``current`` parameter)
+            and ``children``, which are navigation entries themselves. Link
+            pages and shortcuts have ``target`` (``HeadlessNavigationTarget``).
 
 The extension only extends what the site's document contains. If a site
 narrows ``tca_api.allowedResources``, the shapes of the missing resources are

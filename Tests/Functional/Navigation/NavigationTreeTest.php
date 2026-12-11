@@ -117,6 +117,8 @@ final class NavigationTreeTest extends AbstractApiTestCase
             'slug' => '/navigation/products',
             'doktype' => 1,
             'url' => 'http://localhost/navigation/products',
+            'current' => false,
+            'active' => false,
         ], array_diff_key($products, ['children' => true]));
         self::assertSame('http://localhost/navigation/products/a', $products['children'][0]['url']);
         self::assertSame([], $products['children'][0]['children']);
