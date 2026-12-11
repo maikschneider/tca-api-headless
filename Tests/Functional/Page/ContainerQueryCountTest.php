@@ -64,7 +64,7 @@ final class ContainerQueryCountTest extends AbstractApiTestCase
         $this->createContent($flat, 'text', 0, 0);
 
         self::assertCount(1, array_unique([...$counts, $this->queryCount($flat, 1)]), json_encode($counts, JSON_THROW_ON_ERROR));
-        self::assertLessThanOrEqual(15, max($counts));
+        self::assertLessThanOrEqual(17, max($counts));
     }
 
     #[Test]
@@ -98,14 +98,14 @@ final class ContainerQueryCountTest extends AbstractApiTestCase
         }
 
         self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
-        // Three more than shortcuts to text: the content of the containers' pages, one read per pass, and its file references.
+        // Four more than shortcuts to text: the content of the containers' pages, one read per pass, and its file references and categories.
         $plain = $this->createPage(++$this->uid, 5000, 'Shortcuts to text');
         for ($i = 0; $i < 10; $i++) {
             $storage = $this->createPage(++$this->uid, 5000, 'Storage ' . $this->uid, 254);
             $text = $this->createContent($storage, 'text', 0, 0);
             $this->createContent($plain, 'shortcut', 0, 0, ['records' => 'tt_content_' . $text]);
         }
-        self::assertSame($this->queryCount($plain, 10) + 3, $counts[10]);
+        self::assertSame($this->queryCount($plain, 10) + 4, $counts[10]);
         foreach ($this->json($this->request('http://grid.localhost/_api/headless_pages/' . $page))['regions']['main'] as $shortcut) {
             self::assertSame([2, 1], [\count($shortcut['records'][0]['regions']['left']), \count($shortcut['records'][0]['regions']['right'])]);
         }

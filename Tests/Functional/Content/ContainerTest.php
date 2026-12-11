@@ -65,7 +65,7 @@ final class ContainerTest extends AbstractApiTestCase
         $columns = $this->page(self::PAGE)['regions']['main'][1];
         $section = $columns['regions']['left'][1];
 
-        self::assertSame(['uid', 'CType', 'header', 'layout', 'frame_class', 'space_before_class', 'space_after_class', 'regions'], array_keys($columns));
+        self::assertSame(['uid', 'CType', 'header', 'layout', 'frame_class', 'space_before_class', 'space_after_class', 'categories', 'regions'], array_keys($columns));
         self::assertSame(5002, $columns['regions']['left'][0]['uid']);
         self::assertSame('text', $columns['regions']['left'][0]['CType']);
         self::assertSame(['uid' => 5005, 'CType' => 'div', 'header' => 'Deep divider'], $section['regions'][210][0]);

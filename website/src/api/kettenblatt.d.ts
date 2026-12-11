@@ -111,6 +111,44 @@ export interface components {
                 code?: string;
             }[];
         };
+        HeadlessCategoryRead: {
+            /** @example HeadlessCategory */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            title?: string;
+            parent?: number | null;
+            previewState?: components["schemas"]["PreviewState"];
+        };
+        HeadlessCategoryCollection: {
+            "@context"?: string;
+            /** @example hydra:Collection */
+            "@type"?: string;
+            "@id"?: string;
+            "hydra:totalItems"?: number;
+            "hydra:member"?: components["schemas"]["HeadlessCategoryRead"][];
+            "hydra:view"?: {
+                "@type"?: string;
+                "hydra:first"?: string;
+                "hydra:last"?: string;
+                "hydra:previous"?: string | null;
+                "hydra:next"?: string | null;
+            };
+            "hydra:search"?: {
+                /** @example hydra:IriTemplate */
+                "@type"?: string;
+                "hydra:template"?: string;
+                /** @example BasicRepresentation */
+                "hydra:variableRepresentation"?: string;
+                "hydra:mapping"?: {
+                    /** @example IriTemplateMapping */
+                    "@type"?: string;
+                    variable?: string;
+                    property?: string;
+                    required?: boolean;
+                }[];
+            };
+        };
         HeadlessContentTextRead: {
             /** @example HeadlessContent */
             "@type"?: string;
@@ -131,6 +169,25 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentTextmediaRead: {
@@ -154,6 +211,25 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentTextpicRead: {
@@ -177,6 +253,25 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentImageRead: {
@@ -199,6 +294,25 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentHeaderRead: {
@@ -220,6 +334,25 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentBulletsRead: {
@@ -243,6 +376,25 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentTableRead: {
@@ -267,6 +419,25 @@ export interface components {
             space_before_class?: string;
             space_after_class?: string;
             table_header_position?: number;
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentUploadsRead: {
@@ -289,6 +460,25 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentHtmlRead: {
@@ -307,6 +497,25 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentShortcutRead: {
@@ -324,6 +533,25 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
             /** @description The referenced content elements a visitor may see, in the order of the records field. */
             records: (components["schemas"]["HeadlessContentRead"] | components["schemas"]["HeadlessContentFallbackRead"])[];
@@ -429,6 +657,25 @@ export interface components {
             og_title?: string;
             og_description?: string | null;
             og_image?: components["schemas"]["FileObject"][];
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
             /** @description The pages from the site root down to this page that the frontend shows to the visitor, including pages hidden in menus. */
             breadcrumbs: components["schemas"]["HeadlessPagesBreadcrumb"][];

@@ -42,6 +42,10 @@ Public extension points
             ``HeadlessContentRead`` (with its ``CType`` discriminator mapping),
             ``HeadlessLink`` and ``PortableText``, see
             :ref:`extension-points-openapi`.
+    *   -   Categories
+        -   A category column of any resource with ``embed`` sends its
+            categories like pages and content do (``@type``
+            ``HeadlessCategory``), see :ref:`resources-categories`.
 
 The responses and the OpenAPI document are a contract of their own, see
 :ref:`contract`; the site settings in :ref:`configuration` are public as well.
@@ -81,6 +85,8 @@ joins the headless sites with three settings of its definition:
             'starts_at' => ['groups' => ['list', 'show']],
             'description' => ['groups' => ['list', 'show'], 'processor' => RichTextProcessor::class],
             'link' => ['groups' => ['list', 'show'], 'processor' => LinkProcessor::class],
+            // Categories with two levels of parents, as on pages and content
+            'categories' => ['groups' => ['list', 'show'], 'embed' => ['depth' => 3]],
         ],
         'cache' => [
             'enabled' => true,

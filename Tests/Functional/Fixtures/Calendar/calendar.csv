@@ -15,3 +15,10 @@
 ,"uid","pid","title","starttime"
 ,1900,1901,"Park",1893456000
 ,1901,1901,"Hall",0
+"sys_category"
+,"uid","pid","title","parent"
+,1900,0,"Culture",0
+,1901,0,"Music",1900
+"sys_category_record_mm"
+,"uid_local","uid_foreign","tablenames","fieldname","sorting","sorting_foreign"
+,1901,1900,"tx_headlesscalendar_event","categories",1,1

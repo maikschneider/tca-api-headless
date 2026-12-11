@@ -32,6 +32,7 @@ return [
             'processor' => ImageProcessor::class,
             'image' => ['cropVariant' => 'social', 'maxWidth' => 2000, 'absolute' => true],
         ],
+        'categories' => ['groups' => ['show'], 'embed' => ['depth' => 3]],
     ],
     'cache' => [
         'enabled' => true,

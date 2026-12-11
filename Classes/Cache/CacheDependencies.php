@@ -15,6 +15,7 @@ use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Records what the cached response of the current request depends on beyond
@@ -88,6 +89,27 @@ final readonly class CacheDependencies
     }
 
     /**
+     * Expire with the next start or end of any record the columns of $config may
+     * embed, which TCA API reads without their start and end times. Categories are
+     * stored apart from the records they are assigned to, so a category that
+     * becomes visible later (shown or translated) reappears by an edit of its table.
+     */
+    public function dependOnEmbeds(ApiDefinition $config): void
+    {
+        $tables = [];
+        foreach ($config->columns as $name => $column) {
+            $fieldConfig = $GLOBALS['TCA'][$config->table]['columns'][$column->column ?? $name]['config'] ?? [];
+            if (($fieldConfig['type'] ?? '') === 'category' && $column->embedDepth() > 0) {
+                $this->addTag((string)$fieldConfig['foreign_table']);
+            }
+            $tables = [...$tables, ...self::relatedTables($config->table, $column->column ?? $name, $column->embedDepth())];
+        }
+        foreach (array_unique($tables) as $table) {
+            $this->expireWithTable($table);
+        }
+    }
+
+    /**
      * Expire with the next start or end of any record of $table.
      */
     public function expireWithTable(string $table): void
@@ -134,6 +156,45 @@ final readonly class CacheDependencies
         $transitions = array_filter((array)$queryBuilder->executeQuery()->fetchAssociative(), static fn (mixed $value): bool => $value !== null);
 
         return $transitions === [] ? null : min(array_map(intval(...), $transitions));
+    }
+
+    /**
+     * The tables a relation column may embed records of, and down to $depth
+     * levels the tables of any relation of these: more than TCA API embeds,
+     * never less. Below the column itself, the reverse side of a polymorphic
+     * relation (like sys_category.items, which lists every categorized record) is
+     * left out: TCA API embeds it only where a resource names it.
+     *
+     * @return list<string>
+     */
+    private static function relatedTables(string $table, string $column, int $depth, bool $reverse = true): array
+    {
+        if ($depth < 1) {
+            return [];
+        }
+
+        $fieldConfig = $GLOBALS['TCA'][$table]['columns'][$column]['config'] ?? [];
+        $related = match ($fieldConfig['type'] ?? '') {
+            'group' => ($fieldConfig['allowed'] ?? '') === '*'
+                ? ($reverse ? array_keys($fieldConfig['MM_oppositeUsage'] ?? []) : [])
+                : GeneralUtility::trimExplode(',', (string)($fieldConfig['allowed'] ?? ''), true),
+            'select', 'inline', 'category', 'file' => [(string)($fieldConfig['foreign_table'] ?? '')],
+            default => [],
+        };
+
+        $tables = [];
+        foreach ($related as $relatedTable) {
+            $relatedTable = (string)$relatedTable;
+            if (!isset($GLOBALS['TCA'][$relatedTable])) {
+                continue;
+            }
+            $tables[] = $relatedTable;
+            foreach (array_keys($GLOBALS['TCA'][$relatedTable]['columns'] ?? []) as $relatedColumn) {
+                $tables = [...$tables, ...self::relatedTables($relatedTable, (string)$relatedColumn, $depth - 1, false)];
+            }
+        }
+
+        return $tables;
     }
 
     private function queryBuilder(string $table): QueryBuilder

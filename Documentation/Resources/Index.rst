@@ -33,6 +33,7 @@ Pages
         "og_title": "",
         "og_description": null,
         "og_image": [],
+        "categories": [],
         "breadcrumbs": [
             {"uid": 1, "title": "Home", "nav_title": "", "url": "https://example.org/", "doktype": 1},
             {"uid": 4, "title": "Composed", "nav_title": "", "url": "https://example.org/composed", "doktype": 1}
@@ -517,6 +518,7 @@ built-in types these are:
     database.
 *   Files in ``assets`` (``textmedia``), ``image`` (``textpic``, ``image``) and
     ``media`` (``uploads``).
+*   ``categories`` on every type, see :ref:`resources-categories`.
 
 The resource has no endpoint of its own; requests to it answer with
 ``405 Method Not Allowed``. Content elements are delivered inside a page's
@@ -862,3 +864,56 @@ language, an anchor, a record link) is ``null``.
         "target": "_blank",
         "title": "About us"
     }
+
+..  _resources-categories:
+
+Categories
+==========
+
+Pages and content elements send their system categories in ``categories``,
+in the order the editor gave them, each with its parent categories up to two
+levels (``@type`` ``HeadlessCategory``):
+
+..  code-block:: json
+    :caption: categories of a content element in the category "Jazz" below "Music" below "Topics"
+
+    [
+        {
+            "@type": "HeadlessCategory",
+            "uid": 3,
+            "title": "Jazz",
+            "parent": {
+                "@type": "HeadlessCategory",
+                "uid": 2,
+                "title": "Music",
+                "parent": {"@type": "HeadlessCategory", "uid": 1, "title": "Topics", "parent": 4}
+            }
+        }
+    ]
+
+*   Only ``title`` and ``parent`` leave the backend, the notes in
+    ``description`` and the categorized records of ``items`` don't. Categories
+    have no endpoint of their own: ``headless_categories`` answers with
+    ``405 Method Not Allowed``, so a client can't list the categories of the
+    installation.
+*   ``parent`` is ``null`` for a top-level category. Beyond the embed depth it
+    is the ``uid`` of the parent, as in the example's ``4``.
+*   Hidden and scheduled categories are left out, and so is a parent that the
+    visitor may not see: its child then ends the hierarchy with
+    ``"parent": null``.
+*   Titles are in the request language. A translated record carries the
+    categories of its default-language record, like Extbase reads it; a
+    record of a language in free mode (``fallbackType: free``) carries its
+    own. A category without translation is left out in a language without
+    fallback.
+*   Only the columns the resources list are sent: ``categories`` of
+    ``headless_pages`` and of the content types (not of the fallback types).
+    Other category columns, for example ``selected_categories`` of the
+    categorized menus, are not sent.
+
+A cached page expires when a category it may show starts or ends, and any edit
+of a category flushes it, including a new translation.
+
+A category column of a project content type or of an :ref:`own resource
+<extension-points-resources>` embeds its categories the same way with
+``'embed' => ['depth' => 3]``, or with fewer columns through ``embed.columns``.

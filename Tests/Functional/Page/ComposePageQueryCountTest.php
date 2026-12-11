@@ -52,10 +52,10 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
         $counts = $this->queryCounts();
 
         self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
-        // Nine of them are the page's own: its og_image, its URL for the canonical,
-        // and its version in each site language with the URLs of the two that
-        // fall back to the default language.
-        self::assertLessThanOrEqual(19, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        // Ten of them are the page's own: its og_image, its categories, its URL for
+        // the canonical, and its version in each site language with the URLs of
+        // the two that fall back to the default language.
+        self::assertLessThanOrEqual(21, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
     #[Test]
@@ -66,9 +66,9 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
         $first = $this->queryCount(array_key_first(self::CONTENT_COUNTS));
         $counts = $this->queryCounts();
 
-        self::assertLessThanOrEqual(22, $first);
+        self::assertLessThanOrEqual(24, $first);
         self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
-        self::assertLessThanOrEqual(22, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        self::assertLessThanOrEqual(24, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
     #[Test]
@@ -79,10 +79,10 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
         $counts = $this->queryCounts();
 
         self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
-        // Five more than text-only content: the referenced records of both passes,
-        // the file references of the catalog pass, and their pages and the root
-        // page for the access check, one query per tree level.
-        self::assertLessThanOrEqual(24, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        // Six more than text-only content: the referenced records of both passes,
+        // the file references and categories of the catalog pass, and their pages
+        // and the root page for the access check, one query per tree level.
+        self::assertLessThanOrEqual(27, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
         foreach ($this->json($this->request('http://localhost/_api/headless_pages/62'))['regions']['main'] as $shortcut) {
             self::assertCount(2, $shortcut['records']);
         }
