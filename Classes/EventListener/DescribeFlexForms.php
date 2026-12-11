@@ -31,7 +31,9 @@ final readonly class DescribeFlexForms
     {
         $resources = $event->getResources();
         $content = $resources[PageContentReader::RESOURCE] ?? null;
-        if ($content === null || ($content->columns['pi_flexform']->processor ?? null) !== FlexFormProcessor::class) {
+        $column = $content?->columns['pi_flexform'] ?? null;
+        // A callback runs after the processor and decides the value itself.
+        if ($content === null || $column?->processor !== FlexFormProcessor::class || $column->callback !== null) {
             return;
         }
 

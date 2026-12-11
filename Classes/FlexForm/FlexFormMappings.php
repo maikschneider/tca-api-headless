@@ -62,11 +62,14 @@ final class FlexFormMappings
     }
 
     /**
-     * @param array<string, array{sheet: string, config: array<string, mixed>}> $dataStructure
+     * @param array<string, array{sheet: ?string, config: array<string, mixed>}> $dataStructure
      * @return array<string, array{path: string, type: string, values: list<string|int>|null, sheet: string, fileField: string}>
      */
     private function check(FlexFormMapping $mapping, array $dataStructure): array
     {
+        if ($mapping->fields() === []) {
+            throw new \InvalidArgumentException(sprintf('FlexForm mapping %s maps no field.', $mapping::class), 1796990003);
+        }
         $fields = [];
         foreach ($mapping->fields() as $name => $field) {
             $fail = static fn (string $problem): \InvalidArgumentException => new \InvalidArgumentException(
@@ -84,6 +87,9 @@ final class FlexFormMappings
             $definition = \is_string($path) ? $dataStructure[$path] ?? null : null;
             if ($definition === null) {
                 throw $fail(sprintf('the data structure of content type "%s" has no field "%s".', $mapping->contentType(), \is_string($path) ? $path : ''));
+            }
+            if ($definition['sheet'] === null) {
+                throw $fail(sprintf('the data structure of content type "%s" has the field "%s" on more than one sheet.', $mapping->contentType(), $path));
             }
             $type = $field['type'] ?? null;
             if (!\in_array($type, self::TYPES, true)) {
@@ -110,9 +116,10 @@ final class FlexFormMappings
     }
 
     /**
-     * The fields of the content type's data structure, resolved like FormEngine does.
+     * The fields of the content type's data structure, resolved like FormEngine
+     * does; the sheet is null for a field defined on more than one sheet.
      *
-     * @return array<string, array{sheet: string, config: array<string, mixed>}>
+     * @return array<string, array{sheet: ?string, config: array<string, mixed>}>
      */
     private function dataStructureFields(string $contentType): array
     {
@@ -133,7 +140,10 @@ final class FlexFormMappings
         $fields = [];
         foreach ($dataStructure['sheets'] ?? [] as $sheet => $sheetStructure) {
             foreach ($sheetStructure['ROOT']['el'] ?? [] as $path => $definition) {
-                $fields[(string)$path] = ['sheet' => (string)$sheet, 'config' => (array)($definition['config'] ?? [])];
+                $fields[(string)$path] = [
+                    'sheet' => isset($fields[(string)$path]) ? null : (string)$sheet,
+                    'config' => (array)($definition['config'] ?? []),
+                ];
             }
         }
 

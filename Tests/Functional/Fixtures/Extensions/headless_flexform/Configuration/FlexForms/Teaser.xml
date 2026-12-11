@@ -66,6 +66,12 @@
                             <type>input</type>
                         </config>
                     </settings.internalNote>
+                    <settings.caption>
+                        <label>Caption</label>
+                        <config>
+                            <type>input</type>
+                        </config>
+                    </settings.caption>
                 </el>
             </ROOT>
         </sDEF>
@@ -81,6 +87,12 @@
                             <allowed>common-image-types</allowed>
                         </config>
                     </settings.image>
+                    <settings.caption>
+                        <label>Image caption</label>
+                        <config>
+                            <type>input</type>
+                        </config>
+                    </settings.caption>
                 </el>
             </ROOT>
         </media>

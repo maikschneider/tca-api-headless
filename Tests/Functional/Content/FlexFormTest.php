@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional\Content;
 
+use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\Configuration\ColumnDefinition;
+use MaikSchneider\TcaApi\Registry\ApiRegistry;
 use MaikSchneider\TcaApiHeadless\FlexForm\FlexFormMapping;
 use MaikSchneider\TcaApiHeadless\FlexForm\FlexFormMappings;
 use MaikSchneider\TcaApiHeadless\Processing\FlexFormProcessor;
@@ -108,11 +110,13 @@ final class FlexFormTest extends AbstractApiTestCase
      */
     public static function mismatchingFlexForms(): iterable
     {
-        $flexForm = static fn (string $field, string $value): string => '<T3FlexForms><data><sheet index="sDEF"><language index="lDEF"><field index="' . $field . '"><value index="vDEF">' . $value . '</value></field></language></sheet></data></T3FlexForms>';
+        $flexForm = static fn (string $field, string $value, string $sheet = 'sDEF'): string => '<T3FlexForms><data><sheet index="' . $sheet . '"><language index="lDEF"><field index="' . $field . '"><value index="vDEF">' . $value . '</value></field></language></sheet></data></T3FlexForms>';
 
         yield 'malformed XML' => ['<T3FlexForms><data>', 'The FlexForm of content type "flexform_teaser" is no valid XML'];
         yield 'no integer' => [$flexForm('settings.limit', 'many'), 'FlexForm field "settings.limit" of content type "flexform_teaser" is not an integer.'];
         yield 'no number' => [$flexForm('settings.ratio', 'wide'), 'FlexForm field "settings.ratio" of content type "flexform_teaser" is not a number.'];
+        yield 'no finite number' => [$flexForm('settings.ratio', '1e309'), 'FlexForm field "settings.ratio" of content type "flexform_teaser" is not a number.'];
+        yield 'no number of files' => [$flexForm('settings.image', 'bogus', 'media'), 'FlexForm field "settings.image" of content type "flexform_teaser" is not a number of files.'];
         yield 'no boolean' => [$flexForm('settings.showDate', 'yes'), 'FlexForm field "settings.showDate" of content type "flexform_teaser" is not a boolean.'];
         yield 'no mapped value' => [$flexForm('settings.layout', 'grid'), 'FlexForm field "settings.layout" of content type "flexform_teaser" is not one of the mapped values.'];
         yield 'no single value' => [
@@ -144,6 +148,8 @@ final class FlexFormTest extends AbstractApiTestCase
         yield 'string values of an integer' => [['limit' => ['path' => 'settings.limit', 'type' => 'integer', 'values' => ['3']]], 'values must be a non-empty list of strings for type string or of integers for type integer.'];
         yield 'unknown option' => [['title' => ['path' => 'settings.title', 'type' => 'string', 'default' => 'x']], 'unknown option(s) "default".'];
         yield 'invalid output name' => [['the title' => ['path' => 'settings.title', 'type' => 'string']], 'the output name must start with a letter'];
+        yield 'field on two sheets' => [['caption' => ['path' => 'settings.caption', 'type' => 'string']], 'has the field "settings.caption" on more than one sheet.'];
+        yield 'no field' => [[], 'maps no field.'];
     }
 
     /**
@@ -209,6 +215,24 @@ final class FlexFormTest extends AbstractApiTestCase
     public function sitesWithoutFlexFormTypesKeepTheirContract(): void
     {
         self::assertStringNotContainsString('pi_flexform', (string)json_encode($this->openApiDocument('main')));
+    }
+
+    #[Test]
+    public function aCallbackOfTheColumnKeepsItsOwnSchema(): void
+    {
+        $raw = require __DIR__ . '/../../../Configuration/TcaApi/HeadlessContent.php';
+        $raw['general']['recordTypes']['include'] = ['text', 'flexform_teaser', 'flexform_plain'];
+        $raw['columns']['pi_flexform'] += ['callback' => [self::class, 'flexFormCallback'], 'type' => 'string'];
+        $this->get(ApiRegistry::class)->register('headless_content', ApiDefinition::fromArray($raw));
+
+        $schemas = $this->openApiDocument('flexform')['components']['schemas'];
+
+        self::assertSame('string', $schemas['HeadlessContentFlexformTeaserRead']['properties']['pi_flexform']['type']);
+    }
+
+    public static function flexFormCallback(): string
+    {
+        return '';
     }
 
     /**

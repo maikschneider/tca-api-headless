@@ -71,7 +71,7 @@ final readonly class FlexFormProcessor implements ColumnProcessorInterface
             $values[$name] = match ($field['type']) {
                 'link' => $this->linkProcessor->process($stored, $config, $context),
                 'richText' => $this->richTextProcessor->process((string)$stored, $config, $context),
-                'files' => (int)$stored > 0 ? $this->files($field['fileField'], $row, $config) : [],
+                'files' => $this->files($stored === null ? '' : (string)$stored, $contentType, $field, $row, $config),
                 default => $this->scalar($stored === null ? null : (string)$stored, $contentType, $field),
             };
         }
@@ -90,7 +90,7 @@ final readonly class FlexFormProcessor implements ColumnProcessorInterface
 
         $value = match ($field['type']) {
             'integer' => MathUtility::canBeInterpretedAsInteger($stored) ? (int)$stored : throw $this->mismatch($contentType, $field, 'an integer'),
-            'number' => is_numeric($stored) ? (float)$stored : throw $this->mismatch($contentType, $field, 'a number'),
+            'number' => is_numeric($stored) && is_finite((float)$stored) ? (float)$stored : throw $this->mismatch($contentType, $field, 'a number'),
             'boolean' => \in_array($stored, ['0', '1'], true) ? $stored === '1' : throw $this->mismatch($contentType, $field, 'a boolean'),
             default => $stored,
         };
@@ -105,18 +105,28 @@ final readonly class FlexFormProcessor implements ColumnProcessorInterface
      * The file references of a FlexForm field, read like TCA API reads those of a
      * file column: with the request's restrictions and workspace overlay.
      *
+     * The FlexForm stores the number of file references of a field.
+     *
+     * @param array{path: string, type: string, fileField: string} $field
      * @param array<string, mixed> $row
      * @return list<array<string, mixed>>
      */
-    private function files(string $fileField, array $row, ColumnDefinition $config): array
+    private function files(string $stored, string $contentType, array $field, array $row, ColumnDefinition $config): array
     {
+        if ($stored === '' || $stored === '0') {
+            return [];
+        }
+        if (!MathUtility::canBeInterpretedAsInteger($stored) || (int)$stored < 0) {
+            throw $this->mismatch($contentType, $field, 'a number of files');
+        }
+
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable('sys_file_reference');
         $queryBuilder->setRestrictions($this->previewOverlay->restrictions('sys_file_reference'));
         $rows = $queryBuilder->select('*')
             ->from('sys_file_reference')
             ->where(
                 $queryBuilder->expr()->eq('tablenames', $queryBuilder->createNamedParameter('tt_content')),
-                $queryBuilder->expr()->eq('fieldname', $queryBuilder->createNamedParameter($fileField)),
+                $queryBuilder->expr()->eq('fieldname', $queryBuilder->createNamedParameter($field['fileField'])),
                 $queryBuilder->expr()->eq('uid_foreign', $queryBuilder->createNamedParameter((int)($row['_LOCALIZED_UID'] ?? $row['uid'] ?? 0), Connection::PARAM_INT)),
             )
             ->orderBy('sorting_foreign')

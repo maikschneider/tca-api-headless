@@ -623,8 +623,8 @@ registered as a service automatically (``autoconfigure``):
     }
 
 Each key is the name the value is sent under, ``path`` the field of the
-type's FlexForm data structure, on any sheet. Fields the mapping doesn't name
-are not sent.
+type's FlexForm data structure, on whichever sheet defines it. Fields the
+mapping doesn't name are not sent.
 
 ..  list-table::
     :header-rows: 1
@@ -649,12 +649,13 @@ A translated content element sends the values of its own FlexForm and its own
 files. The type's schema in the OpenAPI document describes the mapped values;
 a type without mapping has ``pi_flexform: null``.
 
-A mapping that names a field the data structure doesn't have, an unknown
-``type``, ``files`` of a field that isn't of type ``file``, or two mappings of
-one content type make the OpenAPI document fail. Like a stored FlexForm that
-is no valid XML or holds a value that doesn't match its ``type`` or
-``values``, it sends ``pi_flexform`` as ``null`` and logs a TCA API column
-processing error; with ``tca_api.debugMode`` the request fails.
+A mapping without fields, one that names a field the data structure doesn't
+have or has on more than one sheet, an unknown ``type``, ``files`` of a field
+that isn't of type ``file``, or two mappings of one content type make the
+OpenAPI document fail. Like a stored FlexForm that is no valid XML or holds a
+value that doesn't match its ``type`` or ``values``, it sends ``pi_flexform``
+as ``null`` and logs a TCA API column processing error; with
+``tca_api.debugMode`` the request fails.
 
 ..  _resources-shortcut:
 
