@@ -18,6 +18,8 @@ use TYPO3\TestingFramework\Core\Testbase;
  */
 final class NavigationPresentationTest extends AbstractApiTestCase
 {
+    private const SPACERS = "    spacers: true\n";
+
     // Copied for every test instead of linked, so a test can change the settings of a site.
     protected array $pathsToLinkInTestInstance = [];
 
@@ -29,7 +31,7 @@ final class NavigationPresentationTest extends AbstractApiTestCase
             'typo3conf/ext/tca_api_headless/Tests/Functional/Fixtures/Sites' => 'typo3conf/sites',
         ]);
         // The instance is reused for every test: undo the settings an earlier test wrote.
-        $this->writeMainSettings(false);
+        $this->writeMainSettings();
         foreach (['pages_navigation_presentation', 'fe_groups', 'fe_users'] as $fixture) {
             $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
         }
@@ -53,6 +55,16 @@ final class NavigationPresentationTest extends AbstractApiTestCase
 
         $child = $this->navigation('http://localhost/_api/headless_navigation/7000?depth=2')['children'][0]['children'][0];
         self::assertSame(['Child', true, []], [$child['title'], $child['hasSubpages'], $child['children']]);
+    }
+
+    #[Test]
+    public function withADepthOfZeroThePageHasSubpagesButNoChildren(): void
+    {
+        $this->writeMainSettings("    depth: 0\n");
+
+        $navigation = $this->navigation('http://localhost/_api/headless_navigation/7000');
+        self::assertSame([true, []], [$navigation['hasSubpages'], $navigation['children']]);
+        self::assertFalse($this->navigation('http://localhost/_api/headless_navigation/7006')['hasSubpages']);
     }
 
     #[Test]
@@ -123,7 +135,7 @@ final class NavigationPresentationTest extends AbstractApiTestCase
     #[Test]
     public function withTheSettingSpacersAreEntriesWithoutUrl(): void
     {
-        $this->writeMainSettings(true);
+        $this->writeMainSettings(self::SPACERS);
 
         $response = $this->requestAs('http://localhost/_api/headless_navigation/7000?depth=1', null);
         $navigation = $this->json($response);
@@ -154,7 +166,7 @@ final class NavigationPresentationTest extends AbstractApiTestCase
     #[Test]
     public function withTheSettingSubpagesOfSpacersAreListed(): void
     {
-        $this->writeMainSettings(true);
+        $this->writeMainSettings(self::SPACERS);
 
         $spacer = $this->entry($this->navigation('http://localhost/de/_api/headless_navigation/7000?depth=2'), 'Abstandhalter');
 
@@ -166,7 +178,7 @@ final class NavigationPresentationTest extends AbstractApiTestCase
     #[Test]
     public function aSpacerIsActiveAboveTheCurrentPageButNeverCurrent(): void
     {
-        $this->writeMainSettings(true);
+        $this->writeMainSettings(self::SPACERS);
         $url = 'http://localhost/_api/headless_navigation/7000?depth=2';
 
         $spacer = $this->entry($this->navigation($url . '&current=7016'), 'Spacer');
@@ -183,7 +195,7 @@ final class NavigationPresentationTest extends AbstractApiTestCase
     public function aShortcutToASpacerLeadsNowhere(): void
     {
         foreach ([false, true] as $spacers) {
-            $this->writeMainSettings($spacers);
+            $this->writeMainSettings($spacers ? self::SPACERS : '');
 
             self::assertNull($this->entry($this->navigation('http://localhost/_api/headless_navigation/7000?depth=1'), 'To the spacer')['target']);
         }
@@ -192,7 +204,7 @@ final class NavigationPresentationTest extends AbstractApiTestCase
     #[Test]
     public function aSpacerIsNoNavigationRoot(): void
     {
-        $this->writeMainSettings(true);
+        $this->writeMainSettings(self::SPACERS);
 
         self::assertSame(404, $this->requestAs('http://localhost/_api/headless_navigation/7003', null)->getStatusCode());
         self::assertSame(404, $this->requestAs('http://localhost/de/_api/headless_navigation/7003', null)->getStatusCode());
@@ -210,12 +222,13 @@ final class NavigationPresentationTest extends AbstractApiTestCase
         self::assertContains(199, $schema['properties']['doktype']['enum']);
     }
 
-    private function writeMainSettings(bool $spacers): void
+    /**
+     * Lines added to the navigation settings of the site "main".
+     */
+    private function writeMainSettings(string $navigation = ''): void
     {
         $settings = (string)file_get_contents(__DIR__ . '/../Fixtures/Sites/main/settings.yaml');
-        if ($spacers) {
-            $settings = str_replace("    maxDepth: 3\n", "    maxDepth: 3\n    spacers: true\n", $settings);
-        }
+        $settings = str_replace("    maxDepth: 3\n", "    maxDepth: 3\n" . $navigation, $settings);
         file_put_contents($this->instancePath . '/typo3conf/sites/main/settings.yaml', $settings);
         // The site configuration of an earlier request is cached.
         $this->get(CacheManager::class)->getCache('core')->flush();

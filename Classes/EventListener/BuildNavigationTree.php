@@ -71,8 +71,12 @@ final readonly class BuildNavigationTree
         $depth = NavigationQuery::depth($request, $site);
         $spacers = NavigationQuery::spacers($site);
         $levels = $this->pageTree->levels($config, [$pageUid], $depth, $request, $site, $language, $spacers);
-        // Whether the pages of the last level have subpages takes one more read, for all of them.
-        $lastLevel = \count($levels) === $depth ? array_keys(array_replace([], ...array_values($levels[$depth - 1]))) : [];
+        // Whether the pages of the last level (the page itself at depth 0) have subpages takes one more read, for all of them.
+        $lastLevel = match (true) {
+            $depth < 1 => [$pageUid],
+            \count($levels) === $depth => array_keys(array_replace([], ...array_values($levels[$depth - 1]))),
+            default => [],
+        };
         $withSubpages = $lastLevel !== [] ? $this->pageTree->withSubpages($config, $lastLevel, $request, $site, $language, $spacers) : [];
 
         $leading = $isLeading ? [$page] : [];
@@ -91,7 +95,7 @@ final readonly class BuildNavigationTree
             $data['target'] = $targets[$pageUid] ?? null;
         }
         $data = self::withState($data, $page, $targets[$pageUid] ?? null, $activeUids);
-        $data['hasSubpages'] = ($levels[0][$pageUid] ?? []) !== [];
+        $data['hasSubpages'] = $levels !== [] ? ($levels[0][$pageUid] ?? []) !== [] : isset($withSubpages[$pageUid]);
         $data['children'] = $this->children($levels, 0, $pageUid, $targets, $activeUids, $withSubpages);
         $event->setData($data);
     }
