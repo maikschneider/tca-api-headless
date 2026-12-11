@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace MaikSchneider\TcaApiHeadless\Login;
+namespace MaikSchneider\TcaApiHeadless\Http;
 
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * JSON responses of the login resources: they belong to one visitor, so no
+ * JSON responses that belong to one visitor (login, search), so no
  * cache may keep them.
  *
  * @internal

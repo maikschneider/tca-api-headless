@@ -6,9 +6,9 @@ namespace MaikSchneider\TcaApiHeadless\OperationHandler;
 
 use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\OperationHandler\OperationHandlerInterface;
+use MaikSchneider\TcaApiHeadless\Http\PrivateJson;
 use MaikSchneider\TcaApiHeadless\Login\LoginSettings;
 use MaikSchneider\TcaApiHeadless\Login\PasswordRecovery;
-use MaikSchneider\TcaApiHeadless\Login\PrivateJson;
 use MaikSchneider\TcaApiHeadless\Routing\RequestOrigin;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;

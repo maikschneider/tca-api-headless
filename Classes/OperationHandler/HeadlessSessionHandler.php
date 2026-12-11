@@ -6,8 +6,8 @@ namespace MaikSchneider\TcaApiHeadless\OperationHandler;
 
 use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\OperationHandler\OperationHandlerInterface;
+use MaikSchneider\TcaApiHeadless\Http\PrivateJson;
 use MaikSchneider\TcaApiHeadless\Login\LoginSettings;
-use MaikSchneider\TcaApiHeadless\Login\PrivateJson;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Authentication\LoginType;

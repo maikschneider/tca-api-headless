@@ -105,6 +105,13 @@ Shapes
     *   -   ``HeadlessPasswordRecovery…``, ``HeadlessPasswordReset…``
         -   The requests and answers of password recovery, each with a constant
             ``status`` or ``error``, see :ref:`login`.
+    *   -   ``HeadlessSearchResults``
+        -   The answer of ``GET /_api/headless_search`` with the closed
+            parameters ``q``, ``page``, ``itemsPerPage`` and ``section``:
+            ``query``, ``words``, ``totalItems``, ``page``, ``itemsPerPage``
+            and ``results`` (``HeadlessSearchResult``: ``uid``, ``title``,
+            absolute ``url``, ``excerpt``, ``section`` or ``null``); errors
+            are ``HeadlessSearchError``, see :ref:`search`.
 
 The extension only extends what the site's document contains. If a site
 narrows ``tca_api.allowedResources``, the shapes of the missing resources are

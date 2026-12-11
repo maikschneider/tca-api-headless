@@ -115,6 +115,14 @@
 				<source>Page of the frontend where visitors set a new password. The recovery mail links to it with the parameter "hash". Without this page, password recovery answers with an error.</source>
 				<target>Seite des Frontends, auf der Besucher ein neues Passwort setzen. Die Wiederherstellungs-Mail verlinkt sie mit dem Parameter „hash“. Ohne diese Seite antwortet die Passwort-Wiederherstellung mit einem Fehler.</target>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.search.enabled" resname="settings.tca_api_headless.search.enabled">
+				<source>Enable search</source>
+				<target>Suche aktivieren</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.search.enabled" resname="settings.description.tca_api_headless.search.enabled">
+				<source>Serve search results of EXT:indexed_search on this site: the resource headless_search. The index is filled by rendering the TYPO3 frontend with indexing enabled.</source>
+				<target>Suchergebnisse von EXT:indexed_search auf dieser Seite ausliefern: die Ressource headless_search. Der Index wird gefüllt, wenn das TYPO3-Frontend mit aktivierter Indexierung rendert.</target>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

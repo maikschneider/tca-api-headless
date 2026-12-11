@@ -148,6 +148,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/_api/headless_search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the pages of the site
+         * @description Pages of the site in the request language from the index of EXT:indexed_search, ranked like the indexed_search plugin. Only pages the visitor may see are found. Never cached.
+         */
+        get: operations["listHeadless_search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/_api/headless_session": {
         parameters: {
             query?: never;
@@ -1835,6 +1855,39 @@ export interface components {
             /** @description Subpages shown in menus, in their order in the page tree. */
             children: components["schemas"]["HeadlessMenuSitemapPage"][];
         };
+        HeadlessSearchResults: {
+            /** @description The query as sent. */
+            query: string;
+            /** @description The search words the results contain, lower-cased, for highlighting; words excluded with "-" are not listed. */
+            words: string[];
+            totalItems: number;
+            page: number;
+            itemsPerPage: number;
+            results: components["schemas"]["HeadlessSearchResult"][];
+        };
+        HeadlessSearchResult: {
+            /** @description uid of the page in the default language. */
+            uid: number;
+            /** @description Title of the page as indexed. */
+            title: string;
+            /**
+             * Format: uri
+             * @description Absolute URL of the indexed page in the request language, with the route arguments it was indexed with.
+             */
+            url: string;
+            /** @description Plain text around the first search word, or the start of the page description. */
+            excerpt: string;
+            /** @description The page on the first level below the site root that the result is on or below; null for the site root. */
+            section: components["schemas"]["HeadlessSearchSection"] | null;
+        };
+        HeadlessSearchSection: {
+            uid: number;
+            title: string;
+        };
+        HeadlessSearchError: {
+            /** @enum {string} */
+            error: "invalid_request" | "not_found";
+        };
     };
     responses: never;
     parameters: never;
@@ -1930,6 +1983,10 @@ export type HeadlessMenuPage = components['schemas']['HeadlessMenuPage'];
 export type HeadlessMenuSectionPage = components['schemas']['HeadlessMenuSectionPage'];
 export type HeadlessMenuSection = components['schemas']['HeadlessMenuSection'];
 export type HeadlessMenuSitemapPage = components['schemas']['HeadlessMenuSitemapPage'];
+export type HeadlessSearchResults = components['schemas']['HeadlessSearchResults'];
+export type HeadlessSearchResult = components['schemas']['HeadlessSearchResult'];
+export type HeadlessSearchSection = components['schemas']['HeadlessSearchSection'];
+export type HeadlessSearchError = components['schemas']['HeadlessSearchError'];
 export type $defs = Record<string, never>;
 export interface operations {
     createHeadless_forms: {
@@ -2492,6 +2549,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HeadlessPasswordResetRejected"];
+                };
+            };
+        };
+    };
+    listHeadless_search: {
+        parameters: {
+            query: {
+                /** @description Search words: "quoted phrases", + (and, the default), | (or) and - (not) before a word. Only the first 10 words count. */
+                q: string;
+                /** @description Page of the results. */
+                page?: number;
+                /** @description Results per page. */
+                itemsPerPage?: number;
+                /** @description uid of a page on the first level below the site root: only results on or below it. */
+                section?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The results */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessSearchResults"];
+                };
+            };
+            /** @description A parameter is missing or out of bounds */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessSearchError"];
+                };
+            };
+            /** @description The site turns tca_api_headless.enabled off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessSearchError"];
                 };
             };
         };

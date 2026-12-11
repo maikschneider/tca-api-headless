@@ -78,6 +78,10 @@ OpenAPI document describes every response.
 
         Login, logout and password recovery of EXT:felogin.
 
+    ..  card:: :ref:`Search <search>`
+
+        Search results of EXT:indexed_search with frontend URLs.
+
     ..  card:: :ref:`Editor preview <preview>`
 
         Hidden, scheduled and workspace content in the frontend; backend "View".
@@ -104,6 +108,7 @@ OpenAPI document describes every response.
     Contract/Index
     Forms/Index
     Login/Index
+    Search/Index
     Preview/Index
     ExtensionPoints/Index
     ExtbaseRecords/Index
