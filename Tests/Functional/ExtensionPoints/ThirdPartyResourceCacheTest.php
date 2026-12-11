@@ -127,6 +127,28 @@ final class ThirdPartyResourceCacheTest extends AbstractCacheTestCase
         self::assertSame(['Music', 'Jazz'], array_column($this->fetchCalendar(self::EVENTS . '/1900', 'MISS')['categories'], 'title'));
     }
 
+    #[Test]
+    public function theLookupOfADetailPathIsFlushedWithTheSlugOfItsRecord(): void
+    {
+        $lookup = 'http://calendar.localhost/_api/headless_pages?path=/event/concert';
+        $this->warmCalendar($lookup);
+
+        $this->process(['tx_headlesscalendar_event' => [1900 => ['slug' => 'open-air-concert']]]);
+
+        self::assertSame([], $this->fetchCalendar($lookup, 'MISS')['hydra:member']);
+    }
+
+    #[Test]
+    public function theLookupOfADetailPathExpiresWhenItsRecordStarts(): void
+    {
+        $lookup = 'http://calendar.localhost/_api/headless_pages?path=/event/festival';
+        $this->warmCalendar($lookup);
+
+        $this->moveClockTo(self::AT + 60);
+
+        self::assertSame(1903, $this->fetchCalendar($lookup, 'MISS')['hydra:member'][0]['plugins']['headlesscalendar_eventdetail']['event']['uid']);
+    }
+
     private function warmCalendar(string $url): void
     {
         self::assertSame($this->fetchCalendar($url, 'MISS'), $this->fetchCalendar($url, 'HIT'), $url);

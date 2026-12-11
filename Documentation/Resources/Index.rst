@@ -117,6 +117,10 @@ login-protected pages below), returns an empty collection. Without a ``path``
 (missing, empty or not a single string) the request answers with
 ``400 Bad Request``: pages are never listed.
 
+A path that a route enhancer of a domain plugin resolves, like the detail URL
+of a news record, carries the route arguments the plugin allows as
+``plugins``, see :ref:`extension-points-domain-plugins`.
+
 ..  _resources-redirects:
 
 Redirects

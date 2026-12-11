@@ -33,6 +33,11 @@ Public extension points
             ``MaikSchneider\TcaApiHeadless\FlexForm\FlexFormMapping`` sends
             typed values of a content type's FlexForm, see
             :ref:`resources-flexform`.
+    *   -   Domain plugins
+        -   A class implementing
+            ``MaikSchneider\TcaApiHeadless\Plugin\DomainPlugin`` sends the
+            route arguments a plugin allows with the path lookup, see
+            :ref:`extension-points-domain-plugins`.
     *   -   Own resources
         -   A TCA API resource with the settings of this extension joins the
             headless sites, see :ref:`extension-points-resources`.
@@ -124,6 +129,105 @@ Embedded records follow the same access rules as the resource. Editing one
 flushes the cached pages that show it; a cached page expires when any record of
 an embedded table starts or ends, also within embedded records down to the
 embed depth, and also one the page doesn't show.
+
+..  _extension-points-domain-plugins:
+
+Domain plugins
+==============
+
+A plugin, like a news list or detail, is never executed: the frontend renders
+its records from a TCA API resource of the extension. What an editor placed is
+a content element like any other. Add the plugin's content type to the
+catalog (see :ref:`resources-content-project-types`) and send its settings with
+a :ref:`FlexForm mapping <resources-flexform>`; columns like ``pages`` or
+``recursive`` are only sent where the catalog lists them.
+
+Which record or page of results a URL shows comes from the plugin's route
+enhancer. A class implementing
+``MaikSchneider\TcaApiHeadless\Plugin\DomainPlugin`` (registered as a service
+automatically) names the route arguments the path lookup sends for a plugin:
+
+..  code-block:: php
+    :caption: EXT:my_calendar/Classes/Api/EventDetailPlugin.php
+
+    use MaikSchneider\TcaApiHeadless\Plugin\DomainPlugin;
+
+    final class EventDetailPlugin implements DomainPlugin
+    {
+        public function contentType(): string
+        {
+            return 'mycalendar_eventdetail';
+        }
+
+        public function argumentNamespace(): string
+        {
+            return 'tx_mycalendar_eventdetail';
+        }
+
+        public function arguments(): array
+        {
+            return [
+                'action' => ['type' => 'string', 'values' => ['show']],
+                'event' => ['type' => 'record', 'resource' => 'calendar_events'],
+            ];
+        }
+    }
+
+..  list-table::
+    :header-rows: 1
+    :widths: 20 80
+
+    *   -   ``type``
+        -   Value
+    *   -   ``string``, ``integer``
+        -   The argument as this type; both take an optional list of allowed
+            ``values``, sent as ``enum``.
+    *   -   ``record``
+        -   The uid of a record of ``resource``, a TCA API resource with a
+            ``show`` endpoint, sent as ``{@type, @id, uid}``. The frontend
+            fetches the record from ``@id``; the resource decides whether the
+            visitor may see it (core's route aspects resolve records of every
+            user group).
+
+For a detail URL resolved by a ``PersistedAliasMapper``, the page found
+carries the arguments under the plugin's content type:
+
+..  code-block:: json
+    :caption: GET /_api/headless_pages?path=/event/concert (shortened)
+
+    {
+        "hydra:member": [
+            {
+                "@type": "HeadlessPages",
+                "@id": "/_api/headless_pages/12",
+                "uid": 12,
+                "plugins": {
+                    "mycalendar_eventdetail": {
+                        "action": "show",
+                        "event": {"@type": "CalendarEvent", "@id": "/_api/calendar_events/5", "uid": 5}
+                    }
+                }
+            }
+        ]
+    }
+
+Only the route arguments of the plugin's namespace (the ``Extbase`` enhancer
+derives it from ``extension`` and ``plugin``) are sent, and of those only the
+ones the plugin names, with a value its ``type`` and ``values`` allow; nested
+arguments are never sent. Arguments without an aspect are whatever the URL
+holds: a value that doesn't fit is left out, ``plugins`` too when no argument
+is left. The OpenAPI document types ``plugins`` in ``HeadlessPagesLookup``
+for every domain plugin. A cached lookup is flushed by an edit of the tables of
+``record`` resources and expires when one of their records starts or ends.
+
+The content type must be a content type (``CType``) of ``tt_content``. A
+plugin of the content type ``list`` (``list_type``), which TYPO3 13 still
+registers by default, is rejected: register it as content type, as TYPO3 14
+requires, and migrate its content elements. A domain plugin of an unknown
+content type, with an invalid namespace, without arguments, with an unknown
+``type`` or option, invalid ``values``, a ``record`` without a resource with a
+``show`` endpoint, or two domain plugins of one content type or namespace make
+the path lookup and the OpenAPI document fail.
 
 ..  _extension-points-processors:
 

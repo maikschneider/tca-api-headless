@@ -16,6 +16,7 @@ use MaikSchneider\TcaApiHeadless\Composition\PageDelivery;
 use MaikSchneider\TcaApiHeadless\EventListener\BuildNavigationTree;
 use MaikSchneider\TcaApiHeadless\Navigation\NavigationQuery;
 use MaikSchneider\TcaApiHeadless\Navigation\PageTree;
+use MaikSchneider\TcaApiHeadless\Plugin\DomainPlugins;
 use MaikSchneider\TcaApiHeadless\Routing\PathRedirect;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -36,7 +37,9 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
  *
  * The page collection is no listing but the lookup of one page by its path,
  * resolved by the site router like a frontend request in the request language.
- * As in the frontend, a redirect of EXT:redirects for the path comes first.
+ * As in the frontend, a redirect of EXT:redirects for the path comes first. The
+ * page found carries the route arguments its domain plugins allow, see
+ * DomainPlugins.
  *
  * A page that is not found, by its uid or its path, comes with the error page
  * the site configures for a 404, see ErrorPage. The status stays: 404 for the
@@ -50,6 +53,9 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
 
     public const LOOKUP_RESOURCE = 'headless_pages';
 
+    /** The page found carries the route arguments its domain plugins allow under this key. */
+    public const PLUGINS = 'plugins';
+
     public function __construct(
         private GetItemHandler $getItemHandler,
         private HydraResponseBuilder $hydraResponseBuilder,
@@ -59,6 +65,7 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         private PathRedirect $pathRedirect,
         private CacheDependencies $cacheDependencies,
         private ErrorPage $errorPage,
+        private DomainPlugins $domainPlugins,
     ) {
     }
 
@@ -138,14 +145,24 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         $tail = ltrim(trim($path), '/');
         $uri = $this->frontendUri($tail, $request);
         $redirect = $uri !== null ? $this->pathRedirect->find($uri, $request) : null;
-        $pageUid = $uri !== null && $redirect === null ? $this->resolvePath($uri, $tail, $request) : null;
+        $pageArguments = null;
+        if ($uri !== null && $redirect === null) {
+            $this->domainPlugins->dependOnRecords();
+            $pageArguments = $this->resolvePath($uri, $tail, $request);
+        }
+        $pageUid = $pageArguments?->getPageId();
         $members = [];
         if ($pageUid !== null && $this->pageDelivery->isServedInRequestLanguage($pageUid, $request)) {
             $language = $request->getAttribute('tca_api.language');
             $this->cacheDependencies->expireWithRecords($config->table, [], $config, $language, $pageUid);
             $row = $this->dataRepository->findById($config->table, $pageUid, $config, $language);
             if ($row !== null) {
-                $members[] = $this->serializer->serialize($row, $config, $baseUrl, [], ['__request' => $request], operation: 'list');
+                $member = $this->serializer->serialize($row, $config, $baseUrl, [], ['__request' => $request], operation: 'list');
+                $plugins = $this->domainPlugins->routeArguments($pageArguments->getRouteArguments(), (string)$request->getAttribute('tca_api.api_prefix', '/_api'));
+                if ($plugins !== []) {
+                    $member[self::PLUGINS] = (object)$plugins;
+                }
+                $members[] = $member;
             }
         }
 
@@ -191,10 +208,10 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
     }
 
     /**
-     * The page the frontend would serve at the URL, route enhancers included.
-     * The router ignores visibility; the caller checks it.
+     * The page the frontend would serve at the URL, with the arguments of its
+     * route enhancers. The router ignores visibility; the caller checks it.
      */
-    private function resolvePath(UriInterface $uri, string $tail, ServerRequestInterface $request): ?int
+    private function resolvePath(UriInterface $uri, string $tail, ServerRequestInterface $request): ?PageArguments
     {
         $site = $request->getAttribute('site');
         $language = $request->getAttribute('language');
@@ -211,6 +228,6 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
             return null;
         }
 
-        return $result instanceof PageArguments ? $result->getPageId() : null;
+        return $result instanceof PageArguments ? $result : null;
     }
 }

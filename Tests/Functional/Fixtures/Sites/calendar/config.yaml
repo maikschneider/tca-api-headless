@@ -13,4 +13,51 @@ languages:
     flag: en-us-gb
     languageId: 0
 rootPageId: 1900
+routeEnhancers:
+  CalendarEvents:
+    type: Extbase
+    limitToPages:
+      - 1902
+    extension: HeadlessCalendar
+    plugin: Events
+    routes:
+      -
+        routePath: '/page-{page}'
+        _controller: 'Event::list'
+        _arguments:
+          page: currentPage
+      -
+        routePath: '/archive'
+        _controller: 'Event::archive'
+    defaultController: 'Event::list'
+    aspects:
+      page:
+        type: StaticRangeMapper
+        start: '1'
+        end: '20'
+  CalendarEventDetail:
+    type: Extbase
+    limitToPages:
+      - 1903
+    extension: HeadlessCalendar
+    plugin: EventDetail
+    routes:
+      -
+        routePath: '/{event}'
+        _controller: 'Event::show'
+    aspects:
+      event:
+        type: PersistedAliasMapper
+        tableName: tx_headlesscalendar_event
+        routeFieldName: slug
+  CalendarEventById:
+    type: Extbase
+    limitToPages:
+      - 1904
+    extension: HeadlessCalendar
+    plugin: EventDetail
+    routes:
+      -
+        routePath: '/{event}'
+        _controller: 'Event::show'
 websiteTitle: ''

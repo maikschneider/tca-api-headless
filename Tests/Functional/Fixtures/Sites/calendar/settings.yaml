@@ -2,3 +2,5 @@ tca_api_headless:
   contentTypes:
     - text
     - calendar_events
+    - headlesscalendar_events
+    - headlesscalendar_eventdetail

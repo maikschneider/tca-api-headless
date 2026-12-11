@@ -1,0 +1,9 @@
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: false
+
+  MaikSchneider\TcaApiHeadless\Tests\Functional\ExtensionPoints\Fixture\EventListPlugin: ~
+  MaikSchneider\TcaApiHeadless\Tests\Functional\ExtensionPoints\Fixture\EventDetailPlugin: ~
+  MaikSchneider\TcaApiHeadless\Tests\Functional\ExtensionPoints\Fixture\EventListFlexForm: ~
