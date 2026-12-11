@@ -410,6 +410,20 @@ describe('navigation', () => {
       expect((await get(`/_api/headless_navigation/70?depth=${depth}`, 400))['@type']).toBe('hydra:Error');
     }
   });
+
+  test('the current page marks itself as current and its ancestors as active', async () => {
+    const state = (entry: Json): Json => ({ title: entry.title, current: entry.current, active: entry.active, children: entry.children.map(state) });
+    const navigation = await get('/_api/headless_navigation/70?current=74');
+
+    expect(state(navigation.children[0])).toEqual({
+      title: 'Products',
+      current: false,
+      active: true,
+      children: [{ title: 'Product A', current: true, active: true, children: [] }],
+    });
+    expect(state(await get('/_api/headless_navigation/70?current=84'))).toEqual(state(await get('/_api/headless_navigation/70')));
+    expect((await get('/_api/headless_navigation/70?current=home', 400))['@type']).toBe('hydra:Error');
+  });
 });
 
 describe('free-mode translations', () => {

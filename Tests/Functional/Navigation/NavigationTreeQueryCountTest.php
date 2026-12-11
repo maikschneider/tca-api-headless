@@ -82,6 +82,27 @@ final class NavigationTreeQueryCountTest extends AbstractApiTestCase
         self::assertLessThanOrEqual(14, $counts[120], json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
+    /**
+     * The current page is read and checked like the requested page, whatever the size of the tree.
+     */
+    #[Test]
+    public function aCurrentPageCostsTheSameQueriesInEveryTree(): void
+    {
+        $costs = [];
+        foreach ([120, 150] as $rootUid) {
+            $url = 'http://localhost/_api/headless_navigation/' . $rootUid;
+            $this->request($url);
+            $withoutCurrent = QueryCounter::stop();
+            $response = $this->request($url . '?current=' . ($rootUid + 1));
+            $costs[$rootUid] = QueryCounter::stop() - $withoutCurrent;
+
+            self::assertTrue($this->json($response)['children'][0]['current']);
+        }
+
+        self::assertSame($costs[120], $costs[150], json_encode($costs, JSON_THROW_ON_ERROR));
+        self::assertLessThanOrEqual(4, $costs[120], json_encode($costs, JSON_THROW_ON_ERROR));
+    }
+
     #[Test]
     public function linkPagesAndShortcutsCostNoQueryEach(): void
     {

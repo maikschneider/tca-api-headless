@@ -77,6 +77,7 @@ final class NavigationTreeTest extends AbstractApiTestCase
         yield 'fraction' => ['depth=1.5'];
         yield 'text' => ['depth=all'];
         yield 'list' => ['depth[]=1'];
+        yield 'final newline' => ['depth=2%0A'];
     }
 
     #[Test]
@@ -117,6 +118,8 @@ final class NavigationTreeTest extends AbstractApiTestCase
             'slug' => '/navigation/products',
             'doktype' => 1,
             'url' => 'http://localhost/navigation/products',
+            'current' => false,
+            'active' => false,
         ], array_diff_key($products, ['children' => true]));
         self::assertSame('http://localhost/navigation/products/a', $products['children'][0]['url']);
         self::assertSame([], $products['children'][0]['children']);

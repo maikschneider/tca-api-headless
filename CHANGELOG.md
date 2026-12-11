@@ -11,11 +11,16 @@ All notable changes to this project are documented in this file. The format foll
 - Column processor `RichTextProcessor`: any rich text column as Portable Text, typed as `PortableText` (also where its records are embedded), with links resolved like `LinkProcessor`.
 - b13/container support: a container type in the catalog sends the content of its grid columns as `regions`, named by the column's `identifier` (or its `colPos`), in the order of the sorting field, with translations, access, preview and cache invalidation like page content, and typed per container type in the OpenAPI document. Containers nest up to ten levels and cost no queries of their own; the content of a container is no longer sent among the page's regions.
 - Menu content elements: the core menu types (`menu_pages`, `menu_subpages`, `menu_abstract`, `menu_sitemap`, `menu_sitemap_pages`, `menu_section`, `menu_section_pages`, `menu_recently_updated`, `menu_related_pages`, `menu_categorized_pages`, `menu_categorized_content`) join the catalog and send their items as `menu`, selected like fluid_styled_content's menus (compared with the frontend in strict, fallback and free languages and for frontend users) and typed per type (`HeadlessMenuPage`, `HeadlessMenuAbstractPage`, `HeadlessMenuSitemapPage`, `HeadlessMenuSectionPage`, `HeadlessMenuContent`). Pages are read like the navigation, with `url` and the `target` of link pages and shortcuts; cached pages are flushed and expire with what their menus show.
+- Navigation state: `GET /_api/headless_navigation/{uid}?current=<uid>` marks the page the visitor is on as `current` and it and its ancestors as `active`, like the CUR and ACT states of a frontend menu (shortcuts by the page they lead to). Every navigation entry carries both booleans, `false` without a current page. A current page the endpoint doesn't deliver (other site, hidden, other user groups, not available in the request language) is ignored; one that isn't a positive integer answers with 400. Each current page is cached on its own.
 
 ### Changed
 
 - **Breaking:** A page delivers the content types of `tca_api_headless.contentTypes` (default: the built-in types) instead of every type of the `headless_content` catalog. Content types added to the catalog by an override are left out, and their schemas missing from the OpenAPI document, until a site lists them.
 - **Breaking:** `tca_api_headless.contentTypes` delivers the eleven core menu types by default. Sites using the default now send menu content elements with their columns and `menu`; a menu type listed in `fallbackCTypes` is no longer sent as a fallback. List the content types explicitly to keep the previous output.
+
+### Fixed
+
+- A navigation `depth` with a final newline (`depth=2%0A`) was accepted; it now answers with 400 like any other value that isn't a positive integer.
 
 ## [0.2.0] - 2026-12-09
 

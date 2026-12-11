@@ -176,6 +176,19 @@ final class InvalidationTest extends AbstractCacheTestCase
     }
 
     #[Test]
+    public function movingTheCurrentPageFlushesTheNavigationWithIt(): void
+    {
+        // Page 78 is not in the navigation: its parent is hidden in menus.
+        self::assertTrue($this->warm('/_api/headless_navigation/70?current=78')['children'][0]['active']);
+
+        $this->process([], ['pages' => [78 => ['move' => 85]]]);
+
+        $navigation = $this->fetch('/_api/headless_navigation/70?current=78', 'MISS');
+        self::assertFalse($navigation['children'][0]['active']);
+        self::assertSame(['English only'], array_column(array_filter($navigation['children'], static fn (array $entry): bool => $entry['active']), 'title'));
+    }
+
+    #[Test]
     public function hidingAPageFlushesTheNavigationAndTheLookup(): void
     {
         $this->warm('/_api/headless_navigation/70');

@@ -60,6 +60,11 @@ describe('public pages', () => {
     expect(about.status).toBe(200);
     expect(about.html).toContain('<h1>About</h1>');
     expect(about.html).toContain('<a href="/about" aria-current="page">About us</a>');
+
+    const child = await render('/section/child');
+    expect(child.html).toContain('<a href="/section" aria-current="true">Section</a>');
+    expect(child.html).toContain('<a href="/section/child" aria-current="page">Section child</a>');
+    expect(child.html).toContain('<a href="/about">About us</a>');
   });
 
   test('renders the home page and a subpage with the menu in German', async () => {

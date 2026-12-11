@@ -348,9 +348,10 @@ Navigation
     A page of the requesting site with its absolute ``url`` in the request
     language and its subpages as ``children``, down to
     :confval:`tca-api-headless-navigation-depth` levels. Every entry has
-    ``title``, ``nav_title``, ``slug``, ``doktype``, ``url`` and ``children``
-    (empty on the last level). The same rules as for pages apply to the
-    requested page, its availability in the request language included.
+    ``title``, ``nav_title``, ``slug``, ``doktype``, ``url``, ``current``,
+    ``active`` and ``children`` (empty on the last level). The same rules as
+    for pages apply to the requested page, its availability in the request
+    language included.
 
 ``GET /_api/headless_navigation/{uid}?depth=3``
     The same with the given number of levels, e.g. a deeper tree for a
@@ -358,8 +359,20 @@ Navigation
     capped to it; a depth that is not a positive integer answers with
     ``400 Bad Request``.
 
+``GET /_api/headless_navigation/{uid}?current=71``
+    The same with the state of the page the visitor is on, like the ``CUR``
+    and ``ACT`` states of a frontend menu: ``current`` is true for that page,
+    ``active`` for it and its ancestors, both also for a shortcut leading to
+    such a page. The page needn't be in the tree: an ancestor of a page
+    hidden in menus or below the last level is still active. A page this
+    endpoint doesn't deliver (another site, hidden, scheduled, for other user
+    groups, not available in the request language) is ignored, and the
+    response equals the one without ``current``; a value that is not a
+    positive integer answers with ``400 Bad Request``. Each current page is
+    cached on its own.
+
 ..  code-block:: json
-    :caption: GET /de/_api/headless_navigation/70
+    :caption: GET /de/_api/headless_navigation/70?current=71
 
     {
         "@type": "HeadlessNavigation",
@@ -370,6 +383,8 @@ Navigation
         "slug": "/navigation",
         "doktype": 1,
         "url": "https://example.org/de/navigation",
+        "current": false,
+        "active": true,
         "children": [
             {
                 "@type": "HeadlessNavigation",
@@ -380,6 +395,8 @@ Navigation
                 "slug": "/navigation/produkte",
                 "doktype": 1,
                 "url": "https://example.org/de/navigation/produkte",
+                "current": true,
+                "active": true,
                 "children": []
             }
         ]
@@ -399,7 +416,8 @@ without a link.
 The tree is read with one query per level, plus one for the translations in
 other languages than the default. The targets of all its link pages and
 shortcuts are resolved together, with a few queries per step of their chains,
-not per entry.
+not per entry. A current page costs a few more queries, whatever the size of
+the tree.
 
 ..  _resources-content:
 

@@ -21,6 +21,6 @@ return [
     'cache' => [
         'enabled' => true,
         'enabledSetting' => 'tca_api_headless.cache.enabled',
-        'varyByParameters' => ['depth'],
+        'varyByParameters' => ['depth', 'current'],
     ],
 ];
