@@ -4,3 +4,5 @@ tca_api_headless:
     - calendar_events
   cache:
     enabled: true
+headless_calendar:
+  detailPage: 1903

@@ -115,31 +115,34 @@ final class ExtbaseRecordsTest extends AbstractApiTestCase
     #[Test]
     public function theUrlIsOnTheFrontendBase(): void
     {
-        $settingsFile = $this->instancePath . '/typo3conf/sites/calendar/settings.yaml';
-        $settings = Yaml::parseFile($settingsFile);
-        $settings['tca_api_headless']['frontendBase'] = 'https://www.example.org/app/';
-        file_put_contents($settingsFile, Yaml::dump($settings, 4));
-        GeneralUtility::makeInstance(CacheManager::class)->getCache('core')->flush();
+        $this->changeSite('settings.yaml', static fn (array $settings): array => array_replace_recursive($settings, ['tca_api_headless' => ['frontendBase' => 'https://www.example.org/app/']]));
 
         self::assertSame(
             'https://www.example.org/app/de/veranstaltung/konzert',
             $this->json($this->fetch(self::GERMAN_API . 'calendar_events/1900'))['url'],
         );
+
+        // A route asking for a relative URL too, wherever the API is requested.
+        $site = GeneralUtility::makeInstance(SiteFinder::class)->getSiteByIdentifier('calendar');
+        $request = (new ServerRequest('http://api.example.org/de/_api/calendar_events/1900'))
+            ->withAttribute('site', $site)
+            ->withAttribute('language', $site->getLanguageById(1))
+            ->withAttribute('normalizedParams', new NormalizedParams(['HTTP_HOST' => 'api.example.org'], [], '', ''));
+        $column = ColumnDefinition::fromArray(['route' => ['pid' => 1903, 'absolute' => false]]);
+        self::assertSame(
+            'https://www.example.org/app/de/veranstaltung',
+            GeneralUtility::makeInstance(RouteProcessor::class)->process(null, $column, ['request' => $request, 'rawRow' => []]),
+        );
     }
 
     #[Test]
-    public function aRelativeRouteIsSentAbsolute(): void
+    public function aSiteBaseWithoutHostGivesUrlsOnTheRequestHost(): void
     {
-        $site = GeneralUtility::makeInstance(SiteFinder::class)->getSiteByIdentifier('calendar');
-        $request = (new ServerRequest('http://calendar.localhost/_api/calendar_events/1900'))
-            ->withAttribute('site', $site)
-            ->withAttribute('language', $site->getLanguageById(1))
-            ->withAttribute('normalizedParams', new NormalizedParams(['HTTP_HOST' => 'calendar.localhost'], [], '', ''));
-        $column = ColumnDefinition::fromArray(['route' => ['pid' => 1903, 'absolute' => false]]);
+        $this->changeSite('config.yaml', static fn (array $config): array => ['base' => '/'] + $config);
 
         self::assertSame(
-            'http://calendar.localhost/de/veranstaltung',
-            GeneralUtility::makeInstance(RouteProcessor::class)->process(null, $column, ['request' => $request, 'rawRow' => []]),
+            'http://calendar.localhost/de/veranstaltung/konzert',
+            $this->json($this->fetch(self::GERMAN_API . 'calendar_events/1900'))['url'],
         );
     }
 
@@ -156,6 +159,16 @@ final class ExtbaseRecordsTest extends AbstractApiTestCase
         self::assertMatchesSchema($document, 'CalendarEventCollection', $this->fetch(self::GERMAN_API . 'calendar_events?filters[categories]=1901', 1));
         self::assertMatchesSchema($document, 'CalendarEventRead', $this->fetch(self::GERMAN_API . 'calendar_events/1900'));
         self::assertMatchesSchema($document, 'HeadlessPagesCollection', $this->fetch(self::GERMAN_API . 'headless_pages?path=/veranstaltung/konzert'));
+    }
+
+    /**
+     * @param callable(array<string, mixed>): array<string, mixed> $change
+     */
+    private function changeSite(string $file, callable $change): void
+    {
+        $path = $this->instancePath . '/typo3conf/sites/calendar/' . $file;
+        file_put_contents($path, Yaml::dump($change(Yaml::parseFile($path)), 4));
+        GeneralUtility::makeInstance(CacheManager::class)->getCache('core')->flush();
     }
 
     private function fetch(string $url, ?int $frontendUserId = null): ResponseInterface

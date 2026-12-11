@@ -83,12 +83,15 @@ settings of ``general`` and ``cache``.
 ``RouteProcessor`` sends the URL the route enhancer of the target page
 generates for the record, like TCA API's :ref:`RouteEnhancerProcessor
 <tca-api:route-enhancer>` and with its ``route`` options, in the request
-language. Unlike that processor, the URL is always absolute and on the
-site's :confval:`frontend base <tca-api-headless-frontendbase>`, like every
-page URL of this extension; it is ``null`` where the frontend has no page, for
-example a detail page not served in the request language. The OpenAPI document
-types it as a URL or ``null``. The detail page comes from a site setting of the
-extension, so every site names its own:
+language. Unlike that processor, the URL is always absolute, whatever
+``absolute`` says, and on the site's :confval:`frontend base
+<tca-api-headless-frontendbase>`, like every page URL of this extension; it is
+``null`` where the frontend has no page, for example a detail page not served in
+the request language. A cached response is flushed by an edit of the target
+page or its translations and expires when one of them starts or ends. The
+OpenAPI document types the URL as ``uri`` or ``null``. The detail page comes
+from a setting of the extension's site set, so every site that includes the set
+names its own:
 
 ..  code-block:: yaml
     :caption: EXT:my_calendar/Configuration/Sets/MyCalendar/settings.definitions.yaml
@@ -98,6 +101,14 @@ extension, so every site names its own:
         label: 'Event detail page'
         type: int
         default: 0
+
+..  code-block:: yaml
+    :caption: config/sites/<site>/settings.yaml
+
+    my_calendar:
+      detailPage: 12
+
+Without a detail page (``0``), ``url`` is ``null``.
 
 ..  _extbase-records-placement:
 

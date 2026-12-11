@@ -62,6 +62,22 @@ final readonly class CacheDependencies
     }
 
     /**
+     * Depend on a page the response links to: flushed by an edit of the page or
+     * its translations, expired with their next start or end. Its tag marks the
+     * page as done for the rest of the request.
+     */
+    public function dependOnPage(int $uid): void
+    {
+        $tag = 'pageId_' . $uid;
+        if (!$this->cacheTagCollector->isActive() || \in_array($tag, $this->cacheTagCollector->getTags(), true)) {
+            return;
+        }
+
+        $this->addTag($tag);
+        $this->expireWithPages([$uid]);
+    }
+
+    /**
      * Expire with the next start or end of the pages $uids, their translations,
      * and the subpages of $parentUids.
      *

@@ -149,6 +149,42 @@ final class ThirdPartyResourceCacheTest extends AbstractCacheTestCase
         self::assertSame(1903, $this->fetchCalendar($lookup, 'MISS')['hydra:member'][0]['plugins']['headlesscalendar_eventdetail']['event']['uid']);
     }
 
+    #[Test]
+    public function renamingTheDetailPageFlushesTheRecordUrls(): void
+    {
+        $this->warmCalendar(self::EVENTS);
+        $this->warmCalendar(self::EVENTS . '/1900');
+
+        $this->process(['pages' => [1903 => ['slug' => '/events-detail']]]);
+
+        self::assertSame('http://calendar.localhost/events-detail/concert', $this->fetchCalendar(self::EVENTS, 'MISS')['hydra:member'][0]['url']);
+        self::assertSame('http://calendar.localhost/events-detail/concert', $this->fetchCalendar(self::EVENTS . '/1900', 'MISS')['url']);
+    }
+
+    #[Test]
+    public function renamingTheTranslatedDetailPageFlushesTheTranslatedRecordUrls(): void
+    {
+        $germanConcert = 'http://calendar.localhost/de/_api/calendar_events/1900';
+        $this->warmCalendar($germanConcert);
+
+        $this->process(['pages' => [1913 => ['slug' => '/termin']]]);
+
+        self::assertSame('http://calendar.localhost/de/termin/konzert', $this->fetchCalendar($germanConcert, 'MISS')['url']);
+    }
+
+    #[Test]
+    public function theRecordUrlsExpireWhenTheDetailPageEnds(): void
+    {
+        $germanConcert = 'http://calendar.localhost/de/_api/calendar_events/1900';
+        // Half an hour before anything else on the calendar starts.
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['endtime' => self::AT - 1800], ['uid' => 1903]);
+        $this->warmCalendar($germanConcert);
+
+        $this->moveClockTo(self::AT - 1740);
+
+        self::assertNull($this->fetchCalendar($germanConcert, 'MISS')['url']);
+    }
+
     private function warmCalendar(string $url): void
     {
         self::assertSame($this->fetchCalendar($url, 'MISS'), $this->fetchCalendar($url, 'HIT'), $url);
