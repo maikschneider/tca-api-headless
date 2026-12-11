@@ -117,6 +117,7 @@ describe('public pages', () => {
     expect(menu).toContain('<h2>Shortcut menu</h2>');
     expect(menu).toMatch(/<a href="\/shortcuts\/target"[^>]*>To page<\/a>/);
     expect(menu).toContain(`<a href="${typo3PublicOrigin}/other/other-page"`);
+    expect(html).toContain('<div id="c1530">');
   });
 
   test('renders html as entered, textpic images, subheaders and shortcut records', async () => {

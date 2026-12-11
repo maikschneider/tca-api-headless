@@ -602,7 +602,9 @@ Menus
 
 The menu content elements of the TYPO3 core send their items as ``menu``,
 selected like fluid_styled_content's data processors select them, without
-TypoScript. Without selected pages, a menu starts at the page it is shown on.
+TypoScript. Without selected pages, the menus of pages start at the page they
+are shown on, ``menu_sitemap`` at the site root; categorized menus select by
+category.
 
 ..  list-table::
     :header-rows: 1
@@ -632,9 +634,9 @@ TypoScript. Without selected pages, a menu starts at the page it is shown on.
             last seven days, the latest first, without pages excluded from
             search (``HeadlessMenuPage``).
     *   -   ``menu_related_pages``
-        -   Up to ten pages of the site sharing a keyword with the selected
-            page, by title, without pages excluded from search
-            (``HeadlessMenuPage``).
+        -   Up to ten pages of the site with a keyword of the selected page in
+            their keywords (also within a word, like the frontend), by title,
+            without pages excluded from search (``HeadlessMenuPage``).
     *   -   ``menu_categorized_pages``
         -   The pages in the selected categories by the selected category
             field, by title (``HeadlessMenuPage``).
@@ -664,15 +666,16 @@ type, as ``uid``, ``CType`` and ``header``: link them as ``#c<uid>``.
     }
 
 Pages are read like the :ref:`navigation <resources-navigation>`: in the
-request language, without pages hidden in menus or unavailable in the request
-language, of the navigation's page types, and only pages a visitor can open:
-visible, granted to the frontend user's groups, also through parent pages that
-extend their restrictions to subpages, and of the requesting site. Sections and
-categorized content elements are read like the content of the page the menu is
-on. The frontend's menus are the reference: they select the same pages and
-content elements in the same order for every language mode and frontend user;
-a page the frontend lists without a link, because the visitor cannot open it,
-is left out.
+request language, without pages hidden in menus (except the page of
+``menu_section`` and the pages of categorized content) or unavailable in the
+request language, of the navigation's page types, and only pages a visitor can
+open: visible, granted to the frontend user's groups, also through parent pages
+that extend their restrictions to subpages, and of the requesting site. Sections
+and categorized content elements are read like the content of the page the
+menu is on. The frontend's menus are the reference: they select the same pages
+and content elements in the same order for every language mode and frontend
+user; a page the frontend lists without a link, because the visitor cannot open
+it, is left out.
 
 Other content types named ``menu_*`` are not part of the catalog; an extension
 adds them like any :ref:`project content type <resources-content-project-types>`

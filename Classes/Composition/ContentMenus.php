@@ -400,8 +400,9 @@ final readonly class ContentMenus
             return [];
         }
 
-        // Content enters the menu also when a page of the site starts.
+        // Content enters the menu also when a page of the site starts, or by an edit of any content.
         $this->cacheDependencies->expireWithTable('pages');
+        $this->cacheDependencies->addTag('tt_content');
         $rootUid = $scope->site->getRootPageId();
         $pageUids = [$rootUid, ...$this->pageRepository()->getDescendantPageIdsRecursive($rootUid, self::CONTENT_LEVELS, 0, array_keys($this->pageTree->otherSiteRoots($scope->site)))];
         $queryBuilder = $this->connectionPool->getQueryBuilderForTable('tt_content');
@@ -538,7 +539,9 @@ final readonly class ContentMenus
     /**
      * The pages of $uids a visitor can open on the site: visible and granted,
      * also through the restrictions their ancestors extend to subpages, and
-     * not below the root of another site.
+     * not below the root of another site. Their translations are left to the
+     * overlay, like in the navigation: a hidden one falls back where the
+     * language allows it.
      *
      * @param list<int> $uids
      * @return list<int>
@@ -551,7 +554,7 @@ final readonly class ContentMenus
         $rootUid = $scope->site->getRootPageId();
         $otherSiteRoots = $this->pageTree->otherSiteRoots($scope->site);
         $deliverable = [];
-        foreach ($this->pageAccess->rootlines($uids, $scope->language->getLanguageId()) as $uid => $rootline) {
+        foreach ($this->pageAccess->rootlines($uids, 0) as $uid => $rootline) {
             foreach ($rootline as $ancestor) {
                 if ($ancestor === $rootUid) {
                     $deliverable[] = $uid;

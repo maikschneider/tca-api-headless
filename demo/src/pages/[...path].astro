@@ -31,7 +31,12 @@ const { page, navigation } = loaded;
         {contents.map((content) => {
           // TypeScript can't tie the CType of `content` to the component it picks from the map.
           const Block = blocks[content.CType] as (props: { content: typeof content }) => unknown;
-          return <Block content={content} />;
+          // The anchor section menus link to.
+          return (
+            <div id={`c${content.uid}`}>
+              <Block content={content} />
+            </div>
+          );
         })}
       </div>
     ))

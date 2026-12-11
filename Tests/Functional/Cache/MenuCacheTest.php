@@ -62,6 +62,19 @@ final class MenuCacheTest extends AbstractCacheTestCase
     }
 
     #[Test]
+    public function categorizingContentFlushesAnEmptyCategorizedContentMenu(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('sys_category_record_mm')->delete('sys_category_record_mm', ['tablenames' => 'tt_content']);
+        // The shortcut of the page depends on all content already.
+        $this->getConnectionPool()->getConnectionForTable('tt_content')->delete('tt_content', ['uid' => 6112]);
+        $this->warm(self::PAGE);
+
+        $this->process(['tt_content' => [6191 => ['categories' => '6000']]]);
+
+        self::assertSame([6191], array_column(self::menu($this->fetch(self::PAGE, 'MISS'), 'Categorized content'), 'uid'));
+    }
+
+    #[Test]
     public function categorizingAPageFlushesThePage(): void
     {
         $this->warm(self::PAGE);
@@ -85,21 +98,29 @@ final class MenuCacheTest extends AbstractCacheTestCase
     }
 
     #[Test]
-    public function thePageExpiresWhenACategorizedPageOrContentElementStarts(): void
+    public function thePageExpiresWhenACategorizedPageStarts(): void
     {
         $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['starttime' => self::NOW + 3600], ['uid' => 6002]);
+        $this->warm(self::PAGE);
+
+        $this->moveClockTo(self::NOW + 3540);
+        self::assertSame([6001, 6008], array_column(self::menu($this->fetch(self::PAGE, 'HIT'), 'Categorized pages'), 'uid'));
+
+        $this->moveClockTo(self::NOW + 3660);
+        self::assertSame([6001, 6002, 6008], array_column(self::menu($this->fetch(self::PAGE, 'MISS'), 'Categorized pages'), 'uid'));
+    }
+
+    #[Test]
+    public function thePageExpiresWhenACategorizedContentElementStarts(): void
+    {
         $this->getConnectionPool()->getConnectionForTable('tt_content')->update('tt_content', ['starttime' => self::NOW + 3600], ['uid' => 6120]);
         $this->warm(self::PAGE);
 
         $this->moveClockTo(self::NOW + 3540);
-        $page = $this->fetch(self::PAGE, 'HIT');
-        self::assertSame([6001, 6008], array_column(self::menu($page, 'Categorized pages'), 'uid'));
-        self::assertSame([6191], array_column(self::menu($page, 'Categorized content'), 'uid'));
+        self::assertSame([6191, 6130], array_column(self::menu($this->fetch(self::PAGE, 'HIT'), 'Categorized content'), 'uid'));
 
         $this->moveClockTo(self::NOW + 3660);
-        $page = $this->fetch(self::PAGE, 'MISS');
-        self::assertSame([6001, 6002, 6008], array_column(self::menu($page, 'Categorized pages'), 'uid'));
-        self::assertSame([6191, 6130, 6120], array_column(self::menu($page, 'Categorized content'), 'uid'));
+        self::assertSame([6191, 6130, 6120], array_column(self::menu($this->fetch(self::PAGE, 'MISS'), 'Categorized content'), 'uid'));
     }
 
     #[Test]
