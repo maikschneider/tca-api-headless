@@ -2,15 +2,21 @@
 ,"uid","pid","title","slug","doktype","is_siteroot","sorting","sys_language_uid","l10n_parent"
 ,1900,0,"Calendar home","/",1,1,4096,0,0
 ,1901,1900,"Events","/events",254,0,256,0,0
+,1902,1900,"Calendar","/calendar",1,0,512,0,0
+,1903,1900,"Event","/event",1,0,768,0,0
+,1904,1900,"Event by id","/event-by-id",1,0,1024,0,0
 "tt_content"
-,"uid","pid","sorting","colPos","CType","header","tx_headlesscalendar_events","sys_language_uid","l18n_parent"
-,1900,1900,256,0,"calendar_events","Upcoming","1900,1901,1902,1903",0,0
+,"uid","pid","sorting","colPos","CType","header","tx_headlesscalendar_events","pi_flexform","sys_language_uid","l18n_parent"
+,1900,1900,256,0,"calendar_events","Upcoming","1900,1901,1902,1903","",0,0
+,1901,1902,256,0,"headlesscalendar_events","All events","","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""sDEF""><language index=""lDEF""><field index=""settings.itemsPerPage""><value index=""vDEF"">10</value></field><field index=""settings.internalNote""><value index=""vDEF"">Ask the press office first</value></field></language></sheet></data></T3FlexForms>",0,0
+,1902,1903,256,0,"headlesscalendar_eventdetail","","","",0,0
+,1903,1904,256,0,"headlesscalendar_eventdetail","","","",0,0
 "tx_headlesscalendar_event"
-,"uid","pid","title","starts_at","description","link","location","hidden","starttime","endtime","fe_group","sys_language_uid","l10n_parent"
-,1900,1901,"Concert",1924992000,"<p>Tickets at the <a href=""t3://page?uid=1900"">box office</a>.</p>","https://example.org/concert _blank - ""Tickets""","1900",0,0,0,"",0,0
-,1901,1901,"Members' evening",1925078400,"","","1901",0,0,0,"1",0,0
-,1902,1901,"Rehearsal",1925164800,"","","",1,0,0,"",0,0
-,1903,1901,"Festival",1925251200,"","","",0,1893456000,0,"",0,0
+,"uid","pid","title","slug","starts_at","description","link","location","hidden","starttime","endtime","fe_group","sys_language_uid","l10n_parent"
+,1900,1901,"Concert","concert",1924992000,"<p>Tickets at the <a href=""t3://page?uid=1900"">box office</a>.</p>","https://example.org/concert _blank - ""Tickets""","1900",0,0,0,"",0,0
+,1901,1901,"Members' evening","members-evening",1925078400,"","","1901",0,0,0,"1",0,0
+,1902,1901,"Rehearsal","rehearsal",1925164800,"","","",1,0,0,"",0,0
+,1903,1901,"Festival","festival",1925251200,"","","",0,1893456000,0,"",0,0
 "tx_headlesscalendar_location"
 ,"uid","pid","title","starttime"
 ,1900,1901,"Park",1893456000

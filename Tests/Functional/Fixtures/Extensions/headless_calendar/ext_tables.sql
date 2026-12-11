@@ -4,6 +4,7 @@ CREATE TABLE tt_content (
 
 CREATE TABLE tx_headlesscalendar_event (
 	title varchar(255) DEFAULT '' NOT NULL,
+	slug varchar(2048),
 	description text,
 	link varchar(1024) DEFAULT '' NOT NULL,
 	location text

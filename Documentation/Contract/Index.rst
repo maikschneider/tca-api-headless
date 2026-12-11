@@ -76,7 +76,9 @@ Shapes
     *   -   ``HeadlessPagesCollection``
         -   The path lookup (``GET /_api/headless_pages?path=``): ``path`` is a
             required query parameter, ``hydra:member`` holds at most one
-            ``HeadlessPagesLookup`` (``@type``, ``@id``, ``uid``). With
+            ``HeadlessPagesLookup`` (``@type``, ``@id``, ``uid``, and
+            ``plugins`` with the route arguments of domain plugins, see
+            :ref:`extension-points-domain-plugins`). With
             EXT:redirects it may carry ``redirect``
             (``HeadlessPagesRedirect``: ``url``, ``statusCode``) instead, see
             :ref:`resources-redirects`. An empty collection may carry the

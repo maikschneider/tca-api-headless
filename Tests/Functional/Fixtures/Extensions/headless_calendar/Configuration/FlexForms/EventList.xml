@@ -1,0 +1,24 @@
+<T3DataStructure>
+    <sheets>
+        <sDEF>
+            <ROOT>
+                <sheetTitle>General</sheetTitle>
+                <type>array</type>
+                <el>
+                    <settings.itemsPerPage>
+                        <label>Events per page</label>
+                        <config>
+                            <type>number</type>
+                        </config>
+                    </settings.itemsPerPage>
+                    <settings.internalNote>
+                        <label>Internal note</label>
+                        <config>
+                            <type>input</type>
+                        </config>
+                    </settings.internalNote>
+                </el>
+            </ROOT>
+        </sDEF>
+    </sheets>
+</T3DataStructure>

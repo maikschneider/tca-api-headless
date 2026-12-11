@@ -6,22 +6,31 @@ namespace MaikSchneider\TcaApiHeadless\EventListener;
 
 use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
 use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
+use MaikSchneider\TcaApi\Registry\ApiRegistry;
 use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
 use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessPageHandler;
+use MaikSchneider\TcaApiHeadless\Plugin\DomainPlugins;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 
 /**
  * Types the page collection as what HeadlessPageHandler makes of it: the lookup
- * of one page by its mandatory path, answered with at most one page reference,
- * or with the redirect for the path when EXT:redirects is installed.
+ * of one page by its mandatory path, answered with at most one page reference
+ * (with the route arguments its domain plugins allow), or with the redirect for
+ * the path when EXT:redirects is installed.
  *
  * @internal
  */
 #[AsEventListener('tca-api-headless/describe-path-lookup')]
-final class DescribePathLookup
+final readonly class DescribePathLookup
 {
     private const SCHEMA_PREFIX = '#/components/schemas/';
+
+    public function __construct(
+        private DomainPlugins $domainPlugins,
+        private ApiRegistry $apiRegistry,
+    ) {
+    }
 
     public function __invoke(ModifyOpenApiDocumentEvent $event): void
     {
@@ -53,6 +62,10 @@ final class DescribePathLookup
         $previewState = $document['components']['schemas'][$schemaName . 'Read']['properties'][ResourceSerializer::PREVIEW_STATE] ?? null;
         if ($previewState !== null) {
             $document['components']['schemas'][$lookupSchema]['properties'][ResourceSerializer::PREVIEW_STATE] = $previewState;
+        }
+        $plugins = $this->domainPlugins->all();
+        if ($plugins !== []) {
+            $document['components']['schemas'][$lookupSchema]['properties'][HeadlessPageHandler::PLUGINS] = $this->pluginsSchema($plugins);
         }
         $document['components']['schemas'][$collectionSchema]['properties']['hydra:member'] = [
             'type' => 'array',
@@ -97,5 +110,59 @@ final class DescribePathLookup
         }
 
         $event->setDocument($document);
+    }
+
+    /**
+     * @param array<string, array{namespace: string, arguments: array<string, array{type: string, values: list<string|int>|null, resource: string|null}>}> $plugins
+     * @return array<string, mixed>
+     */
+    private function pluginsSchema(array $plugins): array
+    {
+        $properties = [];
+        foreach ($plugins as $contentType => $plugin) {
+            $arguments = [];
+            foreach ($plugin['arguments'] as $name => $argument) {
+                $arguments[$name] = match ($argument['type']) {
+                    'record' => $this->recordSchema((string)$argument['resource']),
+                    default => array_filter([
+                        'type' => $argument['type'],
+                        'enum' => $argument['values'],
+                    ], static fn (mixed $value): bool => $value !== null),
+                };
+            }
+            $properties[$contentType] = [
+                'type' => 'object',
+                'description' => \sprintf('The arguments of the route in namespace "%s" that the plugin allows.', $plugin['namespace']),
+                'properties' => $arguments,
+                'additionalProperties' => false,
+            ];
+        }
+
+        return [
+            'type' => 'object',
+            'description' => 'The route arguments of the path by plugin content type (CType), only those each plugin allows; left out without any.',
+            'properties' => $properties,
+            'additionalProperties' => false,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function recordSchema(string $resourceName): array
+    {
+        $resource = $this->apiRegistry->get($resourceName);
+
+        return [
+            'type' => 'object',
+            'description' => 'The record to fetch from its resource, which decides whether the visitor may see it.',
+            'properties' => [
+                '@type' => ['type' => 'string', 'const' => $resource?->resourceType],
+                '@id' => ['type' => 'string'],
+                'uid' => ['type' => 'integer'],
+            ],
+            'required' => ['@type', '@id', 'uid'],
+            'additionalProperties' => false,
+        ];
     }
 }

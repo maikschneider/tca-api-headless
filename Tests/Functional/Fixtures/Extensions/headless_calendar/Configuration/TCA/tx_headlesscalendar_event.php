@@ -27,6 +27,10 @@ return [
             'label' => 'Title',
             'config' => ['type' => 'input', 'size' => 30, 'required' => true],
         ],
+        'slug' => [
+            'label' => 'URL segment',
+            'config' => ['type' => 'slug', 'generatorOptions' => ['fields' => ['title']], 'eval' => 'uniqueInSite'],
+        ],
         'starts_at' => [
             'label' => 'Starts at',
             'config' => ['type' => 'datetime'],
@@ -49,6 +53,6 @@ return [
         ],
     ],
     'types' => [
-        '0' => ['showitem' => 'title, starts_at, description, link, location, categories, --div--;core.form.tabs:access, hidden, starttime, endtime, fe_group'],
+        '0' => ['showitem' => 'title, slug, starts_at, description, link, location, categories, --div--;core.form.tabs:access, hidden, starttime, endtime, fe_group'],
     ],
 ];
