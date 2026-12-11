@@ -31,6 +31,7 @@ final class EnabledSiteTest extends AbstractApiTestCase
             'og_title' => '',
             'og_description' => null,
             'og_image' => [],
+            'categories' => [],
             'breadcrumbs' => [
                 ['uid' => 1, 'title' => 'Home', 'nav_title' => '', 'url' => 'http://localhost/', 'doktype' => 1],
                 ['uid' => 2, 'title' => 'About', 'nav_title' => 'About us', 'url' => 'http://localhost/about', 'doktype' => 1],

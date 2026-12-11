@@ -43,6 +43,7 @@ return [
         'image' => ['groups' => ['list', 'show'], 'processor' => ImageProcessor::class],
         'assets' => ['groups' => ['list', 'show'], 'processor' => FileProcessor::class],
         'media' => ['groups' => ['list', 'show'], 'processor' => FileProcessor::class],
+        'categories' => ['groups' => ['list', 'show'], 'embed' => ['depth' => 3]],
     ],
     'cache' => [
         'enabled' => true,

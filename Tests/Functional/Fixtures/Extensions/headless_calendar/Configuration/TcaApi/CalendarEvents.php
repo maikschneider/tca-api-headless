@@ -23,6 +23,8 @@ return [
         'description' => ['groups' => ['list', 'show'], 'processor' => RichTextProcessor::class],
         'link' => ['groups' => ['list', 'show'], 'processor' => LinkProcessor::class],
         'location' => ['groups' => ['list', 'show'], 'embed' => ['columns' => ['title']]],
+        // Embedded with the columns of headless_categories, the parent and its parent included.
+        'categories' => ['groups' => ['list', 'show'], 'embed' => ['depth' => 3]],
     ],
     'virtualProperties' => [
         'summary' => ['column' => 'description', 'processor' => RichTextProcessor::class, 'groups' => ['list', 'show']],

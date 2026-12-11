@@ -100,6 +100,19 @@ final class ThirdPartyResourceTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function theCategoriesOfTheResourceShareTheContractOfPagesAndContent(): void
+    {
+        $concert = $this->json($this->fetch(self::EVENTS . '/1900'));
+        $schemas = $this->openApiDocument('calendar')['components']['schemas'];
+
+        self::assertSame(
+            [['@type' => 'HeadlessCategory', 'uid' => 1901, 'title' => 'Music', 'parent' => ['@type' => 'HeadlessCategory', 'uid' => 1900, 'title' => 'Culture', 'parent' => null]]],
+            $concert['categories'],
+        );
+        self::assertSame($schemas['HeadlessPagesRead']['properties']['categories'], $schemas['CalendarEventRead']['properties']['categories']);
+    }
+
+    #[Test]
     public function theResponsesMatchTheOpenApiDocument(): void
     {
         $document = $this->openApiDocument('calendar');

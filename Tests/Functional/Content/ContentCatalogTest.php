@@ -80,8 +80,8 @@ final class ContentCatalogTest extends AbstractApiTestCase
             'bodytext' => [['_type' => 'block', '_key' => 'k0', 'style' => 'normal', 'markDefs' => [], 'children' => [['_type' => 'span', '_key' => 'k1', 'marks' => [], 'text' => 'Teaser text']]]],
             'tx_contentcatalog_tags' => ['news', 'events'],
             'tx_contentcatalog_categories' => [
-                ['@type' => 'SysCategory', 'uid' => 1800, 'title' => 'News'],
-                ['@type' => 'SysCategory', 'uid' => 1801, 'title' => 'Events'],
+                ['@type' => 'HeadlessCategory', 'uid' => 1800, 'title' => 'News'],
+                ['@type' => 'HeadlessCategory', 'uid' => 1801, 'title' => 'Events'],
             ],
         ], $teaser);
         self::assertSame([

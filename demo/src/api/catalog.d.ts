@@ -116,6 +116,44 @@ export interface components {
                 code?: string;
             }[];
         };
+        HeadlessCategoryRead: {
+            /** @example HeadlessCategory */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            title?: string;
+            parent?: number | null;
+            previewState?: components["schemas"]["PreviewState"];
+        };
+        HeadlessCategoryCollection: {
+            "@context"?: string;
+            /** @example hydra:Collection */
+            "@type"?: string;
+            "@id"?: string;
+            "hydra:totalItems"?: number;
+            "hydra:member"?: components["schemas"]["HeadlessCategoryRead"][];
+            "hydra:view"?: {
+                "@type"?: string;
+                "hydra:first"?: string;
+                "hydra:last"?: string;
+                "hydra:previous"?: string | null;
+                "hydra:next"?: string | null;
+            };
+            "hydra:search"?: {
+                /** @example hydra:IriTemplate */
+                "@type"?: string;
+                "hydra:template"?: string;
+                /** @example BasicRepresentation */
+                "hydra:variableRepresentation"?: string;
+                "hydra:mapping"?: {
+                    /** @example IriTemplateMapping */
+                    "@type"?: string;
+                    variable?: string;
+                    property?: string;
+                    required?: boolean;
+                }[];
+            };
+        };
         HeadlessContentTextRead: {
             /** @example HeadlessContent */
             "@type"?: string;
@@ -136,6 +174,25 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
         };
         HeadlessContentShortcutRead: {
@@ -153,6 +210,25 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
             /** @description The referenced content elements a visitor may see, in the order of the records field. */
             records: (components["schemas"]["HeadlessContentRead"] | components["schemas"]["HeadlessContentFallbackRead"])[];
@@ -171,7 +247,7 @@ export interface components {
             bodytext?: components["schemas"]["PortableText"];
             tx_contentcatalog_tags?: string[];
             tx_contentcatalog_categories?: {
-                /** @example SysCategory */
+                /** @example HeadlessCategory */
                 "@type"?: string;
                 uid?: number;
                 title?: string;
@@ -299,6 +375,25 @@ export interface components {
             og_title?: string;
             og_description?: string | null;
             og_image?: components["schemas"]["FileObject"][];
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
             previewState?: components["schemas"]["PreviewState"];
             /** @description The pages from the site root down to this page that the frontend shows to the visitor, including pages hidden in menus. */
             breadcrumbs: components["schemas"]["HeadlessPagesBreadcrumb"][];
@@ -509,6 +604,8 @@ export type RelationStub = components['schemas']['RelationStub'];
 export type FileObject = components['schemas']['FileObject'];
 export type HydraError = components['schemas']['HydraError'];
 export type ValidationError = components['schemas']['ValidationError'];
+export type HeadlessCategoryRead = components['schemas']['HeadlessCategoryRead'];
+export type HeadlessCategoryCollection = components['schemas']['HeadlessCategoryCollection'];
 export type HeadlessContentTextRead = components['schemas']['HeadlessContentTextRead'];
 export type HeadlessContentShortcutRead = components['schemas']['HeadlessContentShortcutRead'];
 export type HeadlessContentCatalogTeaserRead = components['schemas']['HeadlessContentCatalogTeaserRead'];
