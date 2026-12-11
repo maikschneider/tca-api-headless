@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
 ### Added
 
 - Site-specific content catalog: the new site setting `tca_api_headless.contentTypes` lists the content types of `headless_content` a site delivers with their columns; the site's OpenAPI document describes only these (`HeadlessContentRead` and its `CType` discriminator), so two sites can publish different types from one catalog. Projects add their own content types with a TCA API override of `headless_content` (`recordTypes.include` and explicit `columns` with processors, embedded relations and inline child records). A listed type outside the catalog makes page requests and the OpenAPI document fail. `fallbackCTypes` may now also list catalog types the site doesn't deliver with their columns.
@@ -74,6 +76,7 @@ All notable changes to this project are documented in this file. The format foll
 - Publishing options for the website (GitHub Pages, custom domain, other static hosts) in `website/HOSTING.md`.
 - The website is published on GitHub Pages at https://maikschneider.github.io/tca-api-headless/ on every push to `main`.
 
-[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.2.0...HEAD
+[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.3.0...HEAD
+[0.3.0]: https://github.com/maikschneider/tca-api-headless/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/maikschneider/tca-api-headless/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/maikschneider/tca-api-headless/releases/tag/0.1.0

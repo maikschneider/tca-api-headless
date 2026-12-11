@@ -17,7 +17,7 @@ Composer
 
 ..  code-block:: bash
 
-    composer require "maikschneider/tca-api-headless:^0.2"
+    composer require "maikschneider/tca-api-headless:^0.3"
 
 Until 1.0.0, a new minor version may break the API responses, the OpenAPI
 contract, site settings and PHP classes, so the constraint stays on one minor
