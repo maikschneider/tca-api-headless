@@ -4,33 +4,25 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\EventListener;
 
-use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\Event\AfterOperationEvent;
-use MaikSchneider\TcaApiHeadless\Composition\RecordReader;
 use MaikSchneider\TcaApiHeadless\Navigation\NavigationDepth;
+use MaikSchneider\TcaApiHeadless\Navigation\PageTree;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use MaikSchneider\TcaApiHeadless\Routing\PageTargets;
-use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
-use TYPO3\CMS\Core\Context\LanguageAspect;
-use TYPO3\CMS\Core\Context\LanguageAspectFactory;
-use TYPO3\CMS\Core\Domain\Repository\PageRepository;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
-use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\RootlineUtility;
 
 /**
  * Adds the absolute URL and the subpages to a headless_navigation show
  * response, down to the NavigationDepth levels below the requested page:
- * {url, children: [{…, url, children: […]}]}. Link pages and shortcuts also
- * get their target, see PageTargets.
+ * {url, children: [{…, url, children: […]}]}, read like a frontend menu (see
+ * PageTree). Link pages and shortcuts also get their target, see PageTargets;
+ * the targets of the whole tree are resolved together.
  *
- * The tree is read breadth-first with one read per level, the targets of its
- * link pages and shortcuts all together. Like a frontend menu, it leaves out
- * pages hidden in menus, pages unavailable in the request language and the
- * page trees of other sites, with their subpages.
+ * @phpstan-import-type Levels from PageTree
  *
  * @internal
  */
@@ -40,9 +32,7 @@ final readonly class BuildNavigationTree
     public const RESOURCE = 'headless_navigation';
 
     public function __construct(
-        private RecordReader $recordReader,
-        private PageRepository $pageRepository,
-        private SiteFinder $siteFinder,
+        private PageTree $pageTree,
         private FrontendBase $frontendBase,
         private PageTargets $pageTargets,
     ) {
@@ -63,7 +53,7 @@ final readonly class BuildNavigationTree
         $rootline = GeneralUtility::makeInstance(RootlineUtility::class, $pageUid)->get();
         $page = reset($rootline);
         $isLeading = $page !== false && PageTargets::leadsElsewhere($page);
-        $levels = $this->levels($pageUid, $event->getConfig(), $request, $site, $language);
+        $levels = $this->pageTree->levels($event->getConfig(), [$pageUid], NavigationDepth::levels($request, $site), $request, $site, $language);
 
         $leading = $isLeading ? [$page] : [];
         foreach ($levels as $nodes) {
@@ -84,37 +74,7 @@ final readonly class BuildNavigationTree
     }
 
     /**
-     * The subpages per level, by parent uid, then by their own uid: the raw row
-     * and the navigation entry with its URL.
-     *
-     * @return list<array<int, array<int, array{array<string, mixed>, array<string, mixed>}>>>
-     */
-    private function levels(int $pageUid, ApiDefinition $config, ServerRequestInterface $request, Site $site, SiteLanguage $language): array
-    {
-        $depth = NavigationDepth::levels($request, $site);
-        $languageAspect = LanguageAspectFactory::createFromSiteLanguage($language);
-        $otherSiteRoots = $this->otherSiteRoots($site);
-
-        $levels = [];
-        $parentUids = [$pageUid];
-        while (\count($levels) < $depth && $parentUids !== []) {
-            $nodes = [];
-            foreach ($this->recordReader->readByPid($config, $parentUids, $request) as [$row, $node]) {
-                if (!$this->isInMenu($row, $languageAspect) || isset($otherSiteRoots[(int)$row['uid']])) {
-                    continue;
-                }
-                $node['url'] = $this->frontendBase->pageUrl($row, $site, $language, $request);
-                $nodes[(int)$row['pid']][(int)$row['uid']] = [$row, $node];
-            }
-            $levels[] = $nodes;
-            $parentUids = array_keys(array_replace([], ...array_values($nodes)));
-        }
-
-        return $levels;
-    }
-
-    /**
-     * @param list<array<int, array<int, array{array<string, mixed>, array<string, mixed>}>>> $levels
+     * @param Levels $levels
      * @param array<int, array{uid: ?int, url: string}|null> $targets
      * @return list<array<string, mixed>>
      */
@@ -130,28 +90,5 @@ final readonly class BuildNavigationTree
         }
 
         return $children;
-    }
-
-    /**
-     * @param array<string, mixed> $row
-     */
-    private function isInMenu(array $row, LanguageAspect $languageAspect): bool
-    {
-        return !($row['nav_hide'] ?? false) && $this->pageRepository->isPageSuitableForLanguage($row, $languageAspect);
-    }
-
-    /**
-     * @return array<int, true>
-     */
-    private function otherSiteRoots(Site $site): array
-    {
-        $roots = [];
-        foreach ($this->siteFinder->getAllSites() as $otherSite) {
-            if ($otherSite->getIdentifier() !== $site->getIdentifier()) {
-                $roots[$otherSite->getRootPageId()] = true;
-            }
-        }
-
-        return $roots;
     }
 }

@@ -7,6 +7,7 @@ namespace MaikSchneider\TcaApiHeadless\EventListener;
 use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
 use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
 use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
+use MaikSchneider\TcaApiHeadless\Composition\ContentMenus;
 use MaikSchneider\TcaApiHeadless\Composition\PageContentReader;
 use MaikSchneider\TcaApiHeadless\Composition\RegionMapper;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
@@ -15,7 +16,8 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
  * Types the regions that ComposePageRegions adds to a page: content of the
  * headless_content types the site delivers, and the fallback types it allows
  * as HeadlessContentFallbackRead. The records of a shortcut and the regions of
- * a b13/container element are typed the same way.
+ * a b13/container element are typed the same way; the menu of a menu content
+ * element by the kind of its items, see ContentMenus.
  *
  * @internal
  */
@@ -105,6 +107,34 @@ final class DescribeRegions
             ];
             $container['required'] = array_values(array_unique([...$container['required'] ?? [], 'regions']));
             unset($container);
+        }
+
+        $menuPrefix = 'HeadlessMenu';
+        $menuSchemas = ContentMenus::schemas($menuPrefix);
+        foreach ($typeSchemas as $type => $reference) {
+            $kind = ContentMenus::TYPES[(string)$type] ?? null;
+            $schema = substr((string)$reference, \strlen(self::SCHEMA_PREFIX));
+            if ($kind === null || !isset($document['components']['schemas'][$schema]['properties'])) {
+                continue;
+            }
+            $kinds = [$kind];
+            if ($kind === ContentMenus::SECTION_PAGES) {
+                $kinds[] = ContentMenus::SECTION;
+            }
+            if ($kind !== ContentMenus::CONTENT) {
+                $kinds[] = ContentMenus::TARGET;
+            }
+            foreach ($kinds as $menuKind) {
+                $document['components']['schemas'][$menuPrefix . $menuKind] = $menuSchemas[$menuKind];
+            }
+            $menu = &$document['components']['schemas'][$schema];
+            $menu['properties']['menu'] = [
+                'type' => 'array',
+                'description' => 'The items of the menu, in their order.',
+                'items' => ['$ref' => self::SCHEMA_PREFIX . $menuPrefix . $kind],
+            ];
+            $menu['required'] = array_values(array_unique([...$menu['required'] ?? [], 'menu']));
+            unset($menu);
         }
 
         $event->setDocument($document);

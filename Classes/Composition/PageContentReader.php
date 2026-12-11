@@ -23,8 +23,10 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  *
  * A shortcut gets the content elements it references as "records", read the
  * same way. A b13/container element gets the content of its grid columns as
- * "regions", from the content of its page, which is read once. Nested content
- * is resolved a level at a time for all elements of the level together.
+ * "regions", from the content of its page, which is read once. A menu
+ * content element gets its pages or content elements as "menu", see
+ * ContentMenus. Nested content is resolved a level at a time for all elements
+ * of the level together.
  *
  * @phpstan-type Entry array{row: array<string, mixed>, content: array<string, mixed>, ancestors: list<int>, shortcuts: int, containers: int, language: int|null}
  * @phpstan-type Pools array<string, array{pids: list<int>, contents: list<array{array<string, mixed>, array<string, mixed>}>}>
@@ -53,6 +55,7 @@ final readonly class PageContentReader
         private RecordReader $recordReader,
         private DataRepository $dataRepository,
         private PageAccess $pageAccess,
+        private ContentMenus $contentMenus,
     ) {
     }
 
@@ -150,9 +153,14 @@ final readonly class PageContentReader
         $references = [];
         $containers = [];
         $unread = [];
+        $menus = [];
         foreach ($entries as $index => $entry) {
             $type = (string)($entry['row']['CType'] ?? '');
             if (!\in_array($type, $delivered, true)) {
+                continue;
+            }
+            if (ContentMenus::isMenu($type)) {
+                $menus[$index] = $entry['row'];
                 continue;
             }
             if ($type === 'shortcut') {
@@ -175,6 +183,13 @@ final readonly class PageContentReader
                     $unread[$key]['language'] = $entry['language'];
                     $unread[$key]['pids'][$pid] = $pid;
                 }
+            }
+        }
+
+        $menuContents = $this->contentMenus->read($menus, $pageUid, $languageId, $request);
+        foreach (array_keys($entries) as $index) {
+            if (isset($menuContents[$index])) {
+                $entries[$index]['content']['menu'] = $menuContents[$index];
             }
         }
 

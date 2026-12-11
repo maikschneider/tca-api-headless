@@ -1,0 +1,48 @@
+---
+import type { HeadlessMenuAbstractPage, HeadlessMenuContent, HeadlessMenuPage, HeadlessMenuSectionPage, HeadlessMenuSitemapPage } from '../api/schema';
+import { demoHref } from '../lib/api';
+
+type Item = HeadlessMenuPage | HeadlessMenuAbstractPage | HeadlessMenuSectionPage | HeadlessMenuSitemapPage | HeadlessMenuContent;
+
+export type Props = { items: Item[] };
+
+const { items } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <ul>
+      {items.map((item) => {
+        // A content element of a categorized content menu, on its page.
+        if (!('title' in item)) {
+          return (
+            <li>
+              <a href={`${demoHref(item.url)}#c${item.uid}`}>{item.header}</a>
+            </li>
+          );
+        }
+        // Link pages and shortcuts link where they lead, like the navigation.
+        const href = item.target === undefined ? demoHref(item.url) : item.target === null ? undefined : item.target.uid === null ? item.target.url : demoHref(item.target.url);
+        const title = item.nav_title || item.title;
+        return (
+          <li>
+            {href === undefined ? <span>{title}</span> : <a href={href}>{title}</a>}
+            {'abstract' in item && item.abstract && <p>{item.abstract}</p>}
+            {'sections' in item && href !== undefined && (
+              <ul>
+                {item.sections
+                  .filter((section) => section.header !== '')
+                  .map((section) => (
+                    <li>
+                      <a href={`${href}#c${section.uid}`}>{section.header}</a>
+                    </li>
+                  ))}
+              </ul>
+            )}
+            {'children' in item && <Astro.self items={item.children} />}
+          </li>
+        );
+      })}
+    </ul>
+  )
+}

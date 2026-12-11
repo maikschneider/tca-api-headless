@@ -196,6 +196,18 @@ describe('content types', () => {
     expect(headers(await content('/de', 903))).toEqual(['Geteilter Text']);
     expect(headers((await content('', 904)).records[0])).toEqual(['Inside the inner shortcut']);
   });
+
+  test('a menu lists the pages the navigation lists, leading where they lead', async () => {
+    for (const language of ['', '/de'] as const) {
+      const page = await get(`${language}/_api/headless_pages/1500`);
+      const menu = page.regions.main.find((entry: Json) => entry.CType === 'menu_subpages').menu;
+      const navigation = await get(`${language}/_api/headless_navigation/1500?depth=1`);
+      const entries = (items: Json[]): Json[] => items.map(({ uid, title, url, target }: Json) => ({ uid, title, url, target }));
+
+      expect(menu.length).toBeGreaterThan(0);
+      expect(entries(menu)).toEqual(entries(navigation.children));
+    }
+  });
 });
 
 describe('site-specific content catalog', () => {

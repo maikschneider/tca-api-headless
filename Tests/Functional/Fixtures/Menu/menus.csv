@@ -1,0 +1,73 @@
+"pages"
+,"uid","pid","title","nav_title","slug","doktype","sorting","sys_language_uid","l10n_parent","hidden","nav_hide","fe_group","keywords","abstract","no_search","SYS_LASTCHANGED","shortcut","shortcut_mode","categories"
+,6000,1,"Menus","","/menus",1,6000,0,0,0,0,"","bike, wheel","",0,1892764800,0,0,0
+,6001,6000,"Alpha","","/menus/alpha",1,256,0,0,0,0,"","wheel","About alpha",0,1893369600,0,0,1
+,6002,6000,"Beta","Beta nav","/menus/beta",1,512,0,0,0,0,"","bike","",0,1893283200,0,0,1
+,6003,6000,"Hidden in menu","","/menus/hidden-in-menu",1,768,0,0,0,1,"","bike","",0,1893452000,0,0,0
+,6004,6000,"Hidden","","/menus/hidden",1,1024,0,0,1,0,"","bike","",0,1893455000,0,0,1
+,6005,6000,"Members","","/menus/members",1,1280,0,0,0,0,"1","bike","",0,1893452400,0,0,1
+,6006,6000,"Folder","","/menus/folder",254,1536,0,0,0,0,"","","",0,0,0,0,0
+,6007,6000,"To alpha","","/menus/to-alpha",4,1792,0,0,0,0,"","","",0,1893448800,6001,0,0
+,6008,6000,"Untranslated","","/menus/untranslated",1,2048,0,0,0,0,"","","",0,1893445200,0,0,1
+,6009,6000,"Not searchable","","/menus/not-searchable",1,2304,0,0,0,0,"","bike","",1,1893454200,0,0,0
+,6010,6000,"Old","","/menus/old",1,2560,0,0,0,0,"","wheel","",0,1890864000,0,0,0
+,6011,6001,"Alpha child","","/menus/alpha/child",1,256,0,0,0,0,"","","",0,1893438000,0,0,0
+,6014,6004,"Below hidden","","/menus/hidden/below-hidden",1,256,0,0,0,0,"","","",0,0,0,0,0
+,6016,6006,"In folder","","/menus/folder/in-folder",1,256,0,0,0,0,"","bike","",0,1893441600,0,0,0
+,6021,6011,"Alpha grandchild","","/menus/alpha/child/grandchild",1,256,0,0,0,0,"","","",0,1893434400,0,0,0
+,6050,1,"Menüs","","/menues",1,6000,1,6000,0,0,"","Rad, bike","",0,0,0,0,0
+,6051,6000,"Alpha DE","","/menues/alpha",1,256,1,6001,0,0,"","","Über Alpha",0,0,0,0,0
+,6052,6000,"Beta DE","Beta Navi","/menues/beta",1,512,1,6002,0,0,"","","",0,0,0,0,0
+,6053,6000,"Im Menü versteckt","","/menues/im-menue-versteckt",1,768,1,6003,0,0,"","","",0,0,0,0,0
+,6055,6000,"Mitglieder","","/menues/mitglieder",1,1280,1,6005,0,0,"1","","",0,0,0,0,0
+,6057,6000,"Zu Alpha","","/menues/zu-alpha",4,1792,1,6007,0,0,"","","",0,0,6001,0,0
+,6059,6000,"Nicht durchsuchbar","","/menues/nicht-durchsuchbar",1,2304,1,6009,0,0,"","","",0,0,0,0,0
+,6060,6000,"Alt","","/menues/alt",1,2560,1,6010,0,0,"","","",0,0,0,0,0
+,6061,6001,"Alpha Kind","","/menues/alpha/kind",1,256,1,6011,0,0,"","","",0,0,0,0,0
+,6066,6006,"Im Ordner","","/menues/ordner/im-ordner",1,256,1,6016,0,0,"","","",0,0,0,0,0
+,6071,6011,"Alpha Enkel","","/menues/alpha/kind/enkel",1,256,1,6021,0,0,"","","",0,0,0,0,0
+,6080,1,"Menús","","/menus",1,6000,3,6000,0,0,"","wheel","",0,0,0,0,0
+"tt_content"
+,"uid","pid","sorting","sys_language_uid","l18n_parent","CType","header","colPos","pages","selected_categories","category_field","sectionIndex","categories","hidden","records"
+,6100,6000,100,-1,0,"menu_pages","Pages",0,"6002,6001,6003,6004,6005,6007,6008,6006","","",1,0,0,""
+,6101,6000,200,-1,0,"menu_subpages","Subpages",0,"","","",0,0,0,""
+,6102,6000,300,-1,0,"menu_abstract","Abstracts",0,"6000","","",0,0,0,""
+,6103,6000,400,-1,0,"menu_sitemap","Sitemap",0,"","","",0,0,0,""
+,6104,6000,500,-1,0,"menu_sitemap_pages","Sitemap of alpha",0,"6001,6006","","",0,0,0,""
+,6105,6000,600,-1,0,"menu_section","Sections",0,"","","",1,0,0,""
+,6106,6000,700,-1,0,"menu_section_pages","Sections of subpages",0,"6000","","",0,0,0,""
+,6107,6000,800,-1,0,"menu_recently_updated","Recently updated",0,"6000","","",0,0,0,""
+,6108,6000,900,-1,0,"menu_related_pages","Related",0,"","","",0,0,0,""
+,6109,6000,1000,-1,0,"menu_categorized_pages","Categorized pages",0,"","6000","categories",0,0,0,""
+,6110,6000,1100,-1,0,"menu_categorized_content","Categorized content",0,"","6000","categories",0,0,0,""
+,6111,6000,1200,-1,0,"menu_custom","Not a core menu",0,"6001","","",0,0,0,""
+,6112,6000,1300,-1,0,"shortcut","Shortcut to a menu",0,"","","",0,0,0,"6100"
+,6120,6001,200,0,0,"text","Alpha section",0,"","","",1,1,0,""
+,6121,6001,300,0,0,"text","Alpha without section",0,"","","",0,0,0,""
+,6122,6001,400,0,0,"text","Alpha untranslated section",0,"","","",1,0,0,""
+,6130,6002,100,0,0,"text","Beta section",0,"","","",1,1,0,""
+,6140,6004,100,0,0,"text","On a hidden page",0,"","","",1,1,0,""
+,6141,6001,500,0,0,"text","Hidden categorized",0,"","","",1,1,1,""
+,6142,6001,600,0,0,"text","Other category",0,"","","",1,1,0,""
+,6170,6001,200,1,6120,"text","Alpha Abschnitt",0,"","","",1,0,0,""
+,6180,6002,100,1,6130,"text","Beta Abschnitt",0,"","","",1,0,0,""
+,6190,6002,150,3,0,"text","Beta es",0,"","","",0,1,0,""
+,6191,6014,50,0,0,"text","Below a hidden page",0,"","","",0,1,0,""
+"sys_category"
+,"uid","pid","title","items"
+,6000,1,"Menus",6
+,6001,1,"Other",1
+"sys_category_record_mm"
+,"uid_local","uid_foreign","tablenames","fieldname","sorting","sorting_foreign"
+,6000,6001,"pages","categories",2,1
+,6000,6002,"pages","categories",1,1
+,6000,6004,"pages","categories",3,1
+,6000,6005,"pages","categories",4,1
+,6000,6008,"pages","categories",5,1
+,6000,6120,"tt_content","categories",6,1
+,6000,6130,"tt_content","categories",7,1
+,6000,6140,"tt_content","categories",8,1
+,6000,6141,"tt_content","categories",9,1
+,6000,6190,"tt_content","categories",10,1
+,6000,6191,"tt_content","categories",11,1
+,6001,6142,"tt_content","categories",1,1

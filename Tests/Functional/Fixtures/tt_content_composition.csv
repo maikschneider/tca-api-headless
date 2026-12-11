@@ -3,7 +3,7 @@
 ,200,4,512,0,"text","Second in main","<p>Second</p>",0,0,"",0,0
 ,201,4,256,0,"header","First in main","",0,0,"",0,0
 ,202,4,768,0,"div","Listed fallback","",0,0,"",0,0
-,203,4,1024,0,"menu_sitemap","Unlisted fallback","",0,0,"",0,0
+,203,4,1024,0,"menu_custom","Unlisted fallback","",0,0,"",0,0
 ,204,4,128,1,"text","Left","<p>Left</p>",0,0,"",0,0
 ,205,4,256,2,"header","Right","",0,0,"",0,0
 ,206,4,256,3,"header","Border","",0,0,"",0,0

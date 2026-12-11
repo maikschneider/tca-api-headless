@@ -1,0 +1,164 @@
+# The menus of fluid_styled_content's menu content elements, rendered with
+# the same HMENU and database query configuration, without Fluid. Each menu:
+# <div class="menu" data-uid="<content uid>"><ul><li><a data-uid="<page uid>">
+# with nested lists for sitemaps and <span data-section="<content uid>"> for sections.
+config.forceAbsoluteUrls = 1
+
+lib.menuItem = TMENU
+lib.menuItem {
+  wrap = <ul>|</ul>
+  expAll = 1
+  NO.wrapItemAndSub = <li>|</li>
+  NO.ATagParams = data-uid="{field:uid}"
+  NO.ATagParams.insertData = 1
+}
+
+lib.sectionItem < lib.menuItem
+# A database query like fluid_styled_content's section menus: CONTENT would skip
+# the section menu itself on TYPO3 13 (its record register stops recursion).
+lib.sectionItem.NO.after.cObject = FLUIDTEMPLATE
+lib.sectionItem.NO.after.cObject {
+  templateName = Sections
+  templateRootPaths.10 = EXT:tca_api_headless/Tests/Functional/Fixtures/TypoScript/
+  dataProcessing.10 = TYPO3\CMS\Frontend\DataProcessing\DatabaseQueryProcessor
+  dataProcessing.10 {
+    table = tt_content
+    pidInList.field = uid
+    where = {#sectionIndex} = 1
+    orderBy = sorting
+    as = sections
+  }
+}
+
+page = PAGE
+page.10 = CONTENT
+page.10 {
+  table = tt_content
+  select {
+    orderBy = sorting
+    where = {#colPos} = 0
+  }
+  renderObj = CASE
+  renderObj {
+    key.field = CType
+    stdWrap.dataWrap = <div class="menu" data-uid="{field:uid}">|</div>
+    default = TEXT
+    default.value =
+
+    menu_pages = HMENU
+    menu_pages {
+      special = list
+      special.value.field = pages
+      1 < lib.menuItem
+    }
+
+    menu_subpages = HMENU
+    menu_subpages {
+      special = directory
+      special.value.field = pages
+      1 < lib.menuItem
+    }
+
+    menu_abstract < .menu_subpages
+
+    menu_sitemap = HMENU
+    menu_sitemap {
+      1 < lib.menuItem
+      2 < lib.menuItem
+      3 < lib.menuItem
+      4 < lib.menuItem
+      5 < lib.menuItem
+      6 < lib.menuItem
+      7 < lib.menuItem
+    }
+
+    menu_sitemap_pages < .menu_sitemap
+    menu_sitemap_pages {
+      special = directory
+      special.value.field = pages
+    }
+
+    menu_section = HMENU
+    menu_section {
+      includeNotInMenu.override = 1
+      includeNotInMenu.override.if.isFalse.field = pages
+      special = list
+      special.value {
+        field = pages
+        override {
+          data = page:uid
+          if.isFalse.field = pages
+          override {
+            data = page:content_from_pid
+            if.isTrue.data = page:content_from_pid
+          }
+        }
+      }
+      1 < lib.sectionItem
+    }
+
+    menu_section_pages = HMENU
+    menu_section_pages {
+      special = directory
+      special.value.field = pages
+      1 < lib.sectionItem
+    }
+
+    menu_recently_updated = HMENU
+    menu_recently_updated {
+      special = updated
+      special {
+        value.field = pages
+        maxAge = 3600*24*7
+        excludeNoSearchPages = 1
+      }
+      1 < lib.menuItem
+    }
+
+    menu_related_pages = HMENU
+    menu_related_pages {
+      special = keywords
+      special {
+        value.field = pages
+        excludeNoSearchPages = 1
+      }
+      1 < lib.menuItem
+      1.alternativeSortingField = title
+    }
+
+    menu_categorized_pages = HMENU
+    menu_categorized_pages {
+      special = categories
+      special {
+        value.field = selected_categories
+        relation.field = category_field
+        sorting = title
+        order = asc
+      }
+      1 < lib.menuItem
+    }
+
+    menu_categorized_content = CONTENT
+    menu_categorized_content {
+      table = tt_content
+      select {
+        selectFields = DISTINCT {#tt_content}.*
+        pidInList.data = leveluid : 0
+        recursive = 99
+        join.data = field:selected_categories
+        join.wrap = {#sys_category_record_mm} ON {#tt_content}.{#uid} = {#sys_category_record_mm}.{#uid_foreign} AND {#sys_category_record_mm}.{#uid_local} IN(|)
+        where.data = field:category_field
+        where.wrap = {#sys_category_record_mm}.{#tablenames}='tt_content' and {#sys_category_record_mm}.{#fieldname}='|'
+        orderBy = tt_content.sorting
+      }
+      renderObj = TEXT
+      renderObj {
+        field = header
+        typolink.parameter.field = pid
+        typolink.ATagParams.dataWrap = data-uid="{field:uid}"
+        wrap = <li>|</li>
+      }
+      wrap = <ul>|</ul>
+    }
+  }
+}

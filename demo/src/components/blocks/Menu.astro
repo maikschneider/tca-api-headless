@@ -1,0 +1,14 @@
+---
+import type { HeadlessContentRead } from '../../api/schema';
+import MenuItems from '../MenuItems.astro';
+
+export type Props = { content: Extract<HeadlessContentRead, { menu: unknown }> };
+
+// The pages or content elements of a menu content element.
+const { content } = Astro.props;
+---
+
+<nav class="block menu" data-ctype={content.CType} aria-label={content.header || content.CType}>
+  {content.header && <h2>{content.header}</h2>}
+  <MenuItems items={content.menu} />
+</nav>
