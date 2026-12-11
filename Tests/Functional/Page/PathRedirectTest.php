@@ -20,7 +20,7 @@ final class PathRedirectTest extends AbstractApiTestCase
     {
         parent::setUp();
 
-        foreach (['pages_shortcuts', 'sys_redirect'] as $fixture) {
+        foreach (['pages_shortcuts', 'sys_redirect', 'pages_error', 'tt_content_error'] as $fixture) {
             $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
         }
     }

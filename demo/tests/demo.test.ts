@@ -86,9 +86,15 @@ describe('public pages', () => {
     expect((await render('/', true)).cacheControl).toBe('private, no-store');
   });
 
-  test('answers 404 for unknown paths', async () => {
-    expect((await render('/missing')).status).toBe(404);
-    expect((await render('/de/about')).status).toBe(404);
+  test('answers 404 for unknown paths, with the error page of the site', async () => {
+    const missing = await render('/missing');
+    expect(missing.status).toBe(404);
+    expect(missing.html).toContain('<h1>Page not found</h1>');
+    expect(missing.html).toContain('The page does not exist.');
+
+    const german = await render('/de/about');
+    expect(german.status).toBe(404);
+    expect(german.html).toContain('<h1>Seite nicht gefunden</h1>');
   });
 
   test('redirects redirected paths and shortcut pages', async () => {

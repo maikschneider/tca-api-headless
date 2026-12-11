@@ -97,6 +97,13 @@ describe('path lookup', () => {
     expect(await get('/_api/headless_pages?path=/missing')).not.toHaveProperty('redirect');
   });
 
+  test('a miss carries the error page of the site in the request language', async () => {
+    expect((await get('/_api/headless_pages?path=/missing')).errorPage.title).toBe('Page not found');
+    expect((await get('/de/_api/headless_pages?path=/about')).errorPage.title).toBe('Seite nicht gefunden');
+    expect(await get('/_api/headless_pages?path=/about')).not.toHaveProperty('errorPage');
+    expect(await get('/_api/headless_pages?path=/old-about')).not.toHaveProperty('errorPage');
+  });
+
   test('answers a redirected path with the redirect of EXT:redirects', async () => {
     const redirect = async (language: '' | '/de', path: string): Promise<Json> => {
       const collection = await get(`${language}/_api/headless_pages?path=${encodeURIComponent(path)}`);
@@ -168,6 +175,16 @@ describe('composed page', () => {
     const missing = await get('/_api/headless_pages/999', 404);
 
     expect(await get('/_api/headless_pages/11', 404)).toEqual(missing);
+  });
+
+  test('a page not found keeps 404 and carries the error page of its own site only', async () => {
+    const missing = await get('/de/_api/headless_pages/999', 404);
+    expect(missing['hydra:title']).toBe('Not Found');
+    expect(missing.errorPage).toEqual(await get('/de/_api/headless_pages/2000'));
+    expect(missing.errorPage.regions.main.map((content: Json) => content.header)).toEqual(['Seite nicht gefunden']);
+    // The site "second" points its error handling to the error page of "main".
+    expect(await get('/second/_api/headless_pages/999', 404)).not.toHaveProperty('errorPage');
+    expect(await get('/_api/headless_navigation/999', 404)).not.toHaveProperty('errorPage');
   });
 });
 
@@ -464,6 +481,7 @@ describe('contract', () => {
       ['/_api/headless_pages/1', { ...page, canonical_link: 'https://example.com/canonical' }],
       ['/_api/headless_navigation/70', { ...navigation, url: 'not a URL' }],
       ['/_api/headless_pages', { ...lookup, 'hydra:member': [{ uid: '1' }] }],
+      ['/_api/headless_pages', { ...lookup, errorPage: { title: 'Page not found' } }],
       ['/_api/headless_pages/900', withContent((content) => (content.CType === 'html' ? { ...content, bodytext: [] } : content))],
       ['/_api/headless_pages/900', withContent(({ records, ...content }) => content)],
     ];
@@ -471,6 +489,8 @@ describe('contract', () => {
     for (const [apiPath, body] of broken) {
       expect(validatorFor(apiPath, 200)(body), apiPath).toBe(false);
     }
+    const notFound = await get('/_api/headless_pages/999', 404);
+    expect(validatorFor('/_api/headless_pages/999', 404)({ ...notFound, errorPage: { ...notFound.errorPage, regions: 'none' } })).toBe(false);
   });
 });
 

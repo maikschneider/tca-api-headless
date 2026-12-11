@@ -20,7 +20,8 @@ if ('url' in loaded) {
   Astro.response.headers.set('Location', loaded.url);
   return new Response(null, { status: loaded.status, headers: Astro.response.headers });
 }
-const { page, navigation } = loaded;
+const { page, navigation, status } = loaded;
+Astro.response.status = status;
 ---
 
 <Layout language={language} page={page} navigation={navigation}>

@@ -155,6 +155,61 @@ ignored. Without EXT:redirects, responses and the OpenAPI document have no
         "redirect": {"url": "https://example.org/about", "statusCode": 301}
     }
 
+..  _resources-error-pages:
+
+Error pages
+~~~~~~~~~~~
+
+A page that is not found carries the error page the site configures for a
+``404`` in its ``errorHandling``: the ``404 Not Found`` of
+``GET /_api/headless_pages/{uid}`` (schema ``HeadlessPagesNotFound``) and the
+empty collection of the path lookup carry it as ``errorPage``, composed like
+the page's own response (``HeadlessPagesRead``) in the request language. The
+status stays: ``404`` for the page, ``200`` for the lookup. A lookup that
+finds a page or a redirect has no ``errorPage``; neither has the navigation.
+
+As in TYPO3's ``Site::getErrorHandler()``, the handler of ``errorCode: 404``
+comes first, the one of ``errorCode: 0`` applies otherwise. Only the ``Page``
+handler with a page link (``t3://page?uid=…``) delivers content:
+
+..  code-block:: yaml
+    :caption: config/sites/main/config.yaml
+
+    errorHandling:
+      -
+        errorCode: 404
+        errorHandler: Page
+        errorContentSource: 't3://page?uid=2000'
+
+The error page is left out, and the error answers as before, when the site
+configures none, another handler (``Fluid``, ``PHP``) or an external URL, or
+when the page is missing, of another site, not visible to the visitor (hidden,
+scheduled, login-protected, a doktype the API doesn't deliver) or not served in
+the request language (see :ref:`resources-languages`). A page not found never
+leads to a second error page, so an error page that is not found itself
+answers with a plain ``404``. The frontend renders the error page with the
+status of the response, for example ``404`` for an empty lookup.
+
+..  code-block:: json
+    :caption: GET /de/_api/headless_pages/999 (shortened)
+
+    {
+        "@context": "http://www.w3.org/ns/hydra/context.jsonld",
+        "@type": "hydra:Error",
+        "hydra:title": "Not Found",
+        "hydra:description": "Resource not found",
+        "errorPage": {
+            "@id": "/_api/headless_pages/2000",
+            "uid": 2000,
+            "title": "Seite nicht gefunden",
+            "regions": {
+                "main": [
+                    {"uid": 2000, "CType": "text", "header": "Seite nicht gefunden"}
+                ]
+            }
+        }
+    }
+
 SEO fields and meta
 -------------------
 

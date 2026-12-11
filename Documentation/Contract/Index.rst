@@ -79,7 +79,12 @@ Shapes
             ``HeadlessPagesLookup`` (``@type``, ``@id``, ``uid``). With
             EXT:redirects it may carry ``redirect``
             (``HeadlessPagesRedirect``: ``url``, ``statusCode``) instead, see
-            :ref:`resources-redirects`.
+            :ref:`resources-redirects`. An empty collection may carry the
+            site's ``errorPage`` (``HeadlessPagesRead``).
+    *   -   ``HeadlessPagesNotFound``
+        -   The ``404`` of ``GET /_api/headless_pages/{uid}``: ``HydraError``
+            with the site's ``errorPage`` (``HeadlessPagesRead``) when it
+            configures one, see :ref:`resources-error-pages`.
     *   -   ``HeadlessPagesTarget``
         -   ``target`` of link pages and shortcuts: ``uid`` (``null`` for a URL
             outside the site) and absolute ``url``, or ``null``. Other pages

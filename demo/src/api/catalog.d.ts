@@ -32,7 +32,7 @@ export interface paths {
         };
         /**
          * Look up a page by its path
-         * @description Resolves the path like the frontend in the request language. An unknown path answers an empty collection. A redirect of EXT:redirects for the path comes first: the collection is then empty and carries the redirect.
+         * @description Resolves the path like the frontend in the request language. An unknown path answers an empty collection, with the error page of the site when it configures one. A redirect of EXT:redirects for the path comes first: the collection is then empty and carries the redirect.
          */
         get: operations["listHeadless_pages"];
         put?: never;
@@ -340,6 +340,8 @@ export interface components {
                     required?: boolean;
                 }[];
             };
+            /** @description The page the site configures for a 404 in its errorHandling (handler "Page"), in the request language, as its show answers it. Absent when none is configured, or it is of another site, not visible or not served in the request language. */
+            errorPage?: components["schemas"]["HeadlessPagesRead"];
             redirect?: components["schemas"]["HeadlessPagesRedirect"];
         };
         /** @description State of a record in a preview response: what makes it invisible live and whether its content comes from a workspace version. */
@@ -398,6 +400,10 @@ export interface components {
             url: string;
             doktype: number;
         };
+        HeadlessPagesNotFound: {
+            /** @description The page the site configures for a 404 in its errorHandling (handler "Page"), in the request language, as its show answers it. Absent when none is configured, or it is of another site, not visible or not served in the request language. */
+            errorPage?: components["schemas"]["HeadlessPagesRead"];
+        } & components["schemas"]["HydraError"];
         HeadlessPagesLanguage: {
             languageId: number;
             /** @description Locale of the site language, e.g. "de-DE". */
@@ -519,6 +525,7 @@ export type PortableTextBlock = components['schemas']['PortableTextBlock'];
 export type PortableTextSpan = components['schemas']['PortableTextSpan'];
 export type PortableTextLink = components['schemas']['PortableTextLink'];
 export type HeadlessPagesBreadcrumb = components['schemas']['HeadlessPagesBreadcrumb'];
+export type HeadlessPagesNotFound = components['schemas']['HeadlessPagesNotFound'];
 export type HeadlessPagesLanguage = components['schemas']['HeadlessPagesLanguage'];
 export type HeadlessLink = components['schemas']['HeadlessLink'];
 export type HeadlessNavigationTarget = components['schemas']['HeadlessNavigationTarget'];
@@ -685,13 +692,13 @@ export interface operations {
                     "application/ld+json": components["schemas"]["HydraError"];
                 };
             };
-            /** @description Not found */
+            /** @description The page is not found, with the error page of the site */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/ld+json": components["schemas"]["HydraError"];
+                    "application/ld+json": components["schemas"]["HeadlessPagesNotFound"];
                 };
             };
             /** @description Internal server error */

@@ -345,6 +345,32 @@ final class ScheduledVisibilityTest extends AbstractCacheTestCase
         self::assertContains('Translated for members', $this->sharedHeaders($this->fetch('/_api/headless_pages/900', 'MISS')));
     }
 
+    #[Test]
+    public function anUnknownPathExpiresWhenTheErrorPageStarts(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_error.csv');
+        $this->update('pages', 2000, ['starttime' => self::AT]);
+        self::assertArrayNotHasKey('errorPage', $this->warm('/_api/headless_pages?path=/missing'));
+
+        $this->moveClockTo(self::AT - 60);
+        self::assertArrayNotHasKey('errorPage', $this->fetch('/_api/headless_pages?path=/missing', 'HIT'));
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertSame(2000, $this->fetch('/_api/headless_pages?path=/missing', 'MISS')['errorPage']['uid']);
+    }
+
+    #[Test]
+    public function anUnknownPathExpiresWhenContentOfTheErrorPageStarts(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/pages_error.csv');
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/tt_content_error.csv');
+        $this->update('tt_content', 2000, ['starttime' => self::AT]);
+        self::assertSame([], self::headersIn($this->warm('/_api/headless_pages?path=/missing')['errorPage']));
+
+        $this->moveClockTo(self::AT + 60);
+        self::assertSame(['Page not found'], self::headersIn($this->fetch('/_api/headless_pages?path=/missing', 'MISS')['errorPage']));
+    }
+
     /**
      * @param array<string, mixed> $values
      */
