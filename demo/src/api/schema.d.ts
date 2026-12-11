@@ -2565,6 +2565,15 @@ export interface operations {
                     "application/json": components["schemas"]["HeadlessSessionLoginFailure"];
                 };
             };
+            /** @description Above the login rate limit, TYPO3 answers with its error page before the API runs */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
             /** @description The site turns tca_api_headless.enabled off */
             404: {
                 headers: {

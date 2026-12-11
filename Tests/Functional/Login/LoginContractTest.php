@@ -31,6 +31,7 @@ final class LoginContractTest extends AbstractLoginTestCase
         $paths = $this->document['paths'];
         self::assertSame(['get', 'post'], array_keys(array_intersect_key($paths['/_api/headless_session'], ['get' => 1, 'post' => 1])));
         self::assertArrayHasKey('application/x-www-form-urlencoded', $paths['/_api/headless_session']['post']['requestBody']['content']);
+        self::assertSame(['text/html'], array_keys($paths['/_api/headless_session']['post']['responses']['403']['content']));
         self::assertArrayHasKey('application/json', $paths['/_api/headless_password_recovery']['post']['requestBody']['content']);
         self::assertArrayNotHasKey('get', $paths['/_api/headless_password_recovery']);
         self::assertSame('hash', $paths['/_api/headless_password_reset']['get']['parameters'][0]['name']);

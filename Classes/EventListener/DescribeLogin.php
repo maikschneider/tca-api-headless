@@ -160,6 +160,7 @@ final class DescribeLogin
                         '200' => $json($ref('Session'), 'The session after the login or logout'),
                         '400' => $json($ref('Error'), 'No logintype'),
                         '401' => $json($ref('LoginFailure'), 'The login failed: unknown user, wrong password or missing token'),
+                        '403' => ['description' => 'Above the login rate limit, TYPO3 answers with its error page before the API runs', 'content' => ['text/html' => ['schema' => ['type' => 'string']]]],
                         '415' => $json($ref('Error'), 'The request is not form-encoded'),
                     ],
                 ],

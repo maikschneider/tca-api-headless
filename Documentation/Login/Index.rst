@@ -159,9 +159,9 @@ Limits
 *   The recovery mail is plain text: felogin's HTML template formats with
     the ``lib.parseFunc_RTE`` of the site's TypoScript, which the API does
     not load.
-*   A login above TYPO3's login rate limit (``loginRateLimit`` per IP) gets
-    TYPO3's ``403`` error response instead of a JSON answer, because TYPO3
-    stops it before the API runs.
+*   A login above TYPO3's login rate limit (``loginRateLimit`` per IP, ten
+    attempts in 15 minutes by default) gets TYPO3's ``403`` error page (HTML)
+    instead of a JSON answer, because TYPO3 stops it before the API runs.
 *   felogin's redirect settings, the plugin's events with a Fluid view
     (``LoginConfirmedEvent``, ``LogoutConfirmedEvent``,
     ``ModifyLoginFormViewEvent``) and permalogin's checkbox state are not
