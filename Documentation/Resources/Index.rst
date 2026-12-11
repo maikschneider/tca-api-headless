@@ -585,6 +585,77 @@ extensions use the same :ref:`extension points <extension-points>`.
     doesn't follow ``foreign_sortby`` yet
     (`tca-api#360 <https://github.com/maikschneider/tca-api/issues/360>`__).
 
+..  _resources-flexform:
+
+FlexForm values
+---------------
+
+The FlexForm of a content type (``pi_flexform``) is never sent as stored: a
+type whose form shows it sends ``pi_flexform`` as ``null``, unless a
+FlexForm mapping of the type names the values to send. A mapping is a class
+implementing ``MaikSchneider\TcaApiHeadless\FlexForm\FlexFormMapping``; it is
+registered as a service automatically (``autoconfigure``):
+
+..  code-block:: php
+    :caption: EXT:site_package/Classes/Api/TeaserFlexForm.php
+
+    use MaikSchneider\TcaApiHeadless\FlexForm\FlexFormMapping;
+
+    final class TeaserFlexForm implements FlexFormMapping
+    {
+        public function contentType(): string
+        {
+            return 'site_teaser';
+        }
+
+        public function fields(): array
+        {
+            return [
+                'title' => ['path' => 'settings.title', 'type' => 'string'],
+                'limit' => ['path' => 'settings.limit', 'type' => 'integer'],
+                'layout' => ['path' => 'settings.layout', 'type' => 'string', 'values' => ['cards', 'list']],
+                'showDate' => ['path' => 'settings.showDate', 'type' => 'boolean'],
+                'link' => ['path' => 'settings.link', 'type' => 'link'],
+                'intro' => ['path' => 'settings.intro', 'type' => 'richText'],
+                'image' => ['path' => 'settings.image', 'type' => 'files'],
+            ];
+        }
+    }
+
+Each key is the name the value is sent under, ``path`` the field of the
+type's FlexForm data structure, on any sheet. Fields the mapping doesn't name
+are not sent.
+
+..  list-table::
+    :header-rows: 1
+    :widths: 20 80
+
+    *   -   ``type``
+        -   Value
+    *   -   ``string``, ``integer``, ``number``, ``boolean``
+        -   The stored value as this type, ``null`` when the FlexForm doesn't
+            store it (an empty value is ``null`` too, except for strings).
+            ``string`` and ``integer`` take an optional list of allowed
+            ``values``, sent as ``enum``.
+    *   -   ``link``
+        -   A :ref:`link <resources-links>` or ``null``.
+    *   -   ``richText``
+        -   Portable Text, see :ref:`resources-bodytext`.
+    *   -   ``files``
+        -   The files of a field of type ``file``, a list of TCA API's
+            ``FileObject``.
+
+A translated content element sends the values of its own FlexForm and its own
+files. The type's schema in the OpenAPI document describes the mapped values;
+a type without mapping has ``pi_flexform: null``.
+
+A mapping that names a field the data structure doesn't have, an unknown
+``type``, ``files`` of a field that isn't of type ``file``, or two mappings of
+one content type make the OpenAPI document fail. Like a stored FlexForm that
+is no valid XML or holds a value that doesn't match its ``type`` or
+``values``, it sends ``pi_flexform`` as ``null`` and logs a TCA API column
+processing error; with ``tca_api.debugMode`` the request fails.
+
 ..  _resources-shortcut:
 
 Shortcuts

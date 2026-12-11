@@ -1,0 +1,22 @@
+"pages"
+,"uid","pid","title","slug","doktype","is_siteroot","sorting","sys_language_uid","l10n_parent"
+,7600,0,"Teasers","/",1,1,4096,0,0
+,7601,0,"Teaser","/",1,1,4096,1,7600
+,7602,7600,"Archive","/archive",1,0,256,0,0
+,7603,7600,"Archiv","/archiv",1,0,256,1,7602
+,7604,7600,"Broken","/broken",1,0,512,0,0
+"tt_content"
+,"uid","pid","sorting","colPos","CType","header","pi_flexform","sys_language_uid","l18n_parent"
+,7600,7600,256,0,"flexform_teaser","News","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""sDEF""><language index=""lDEF""><field index=""settings.title""><value index=""vDEF"">Latest news</value></field><field index=""settings.limit""><value index=""vDEF"">3</value></field><field index=""settings.ratio""><value index=""vDEF"">1.5</value></field><field index=""settings.layout""><value index=""vDEF"">cards</value></field><field index=""settings.showDate""><value index=""vDEF"">1</value></field><field index=""settings.link""><value index=""vDEF"">t3://page?uid=7602 _blank - ""All news""</value></field><field index=""settings.intro""><value index=""vDEF"">&lt;p&gt;Read &lt;strong&gt;more&lt;/strong&gt;&lt;/p&gt;</value></field><field index=""settings.internalNote""><value index=""vDEF"">Do not publish</value></field></language></sheet><sheet index=""media""><language index=""lDEF""><field index=""settings.image""><value index=""vDEF"">1</value></field></language></sheet></data></T3FlexForms>",0,0
+,7601,7600,256,0,"flexform_teaser","Nachrichten","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""sDEF""><language index=""lDEF""><field index=""settings.title""><value index=""vDEF"">Neueste Nachrichten</value></field><field index=""settings.limit""><value index=""vDEF"">5</value></field><field index=""settings.ratio""><value index=""vDEF""></value></field><field index=""settings.layout""><value index=""vDEF"">list</value></field><field index=""settings.showDate""><value index=""vDEF"">0</value></field><field index=""settings.link""><value index=""vDEF"">t3://page?uid=7602</value></field><field index=""settings.intro""><value index=""vDEF"">&lt;p&gt;Mehr lesen&lt;/p&gt;</value></field><field index=""settings.internalNote""><value index=""vDEF"">Nicht veröffentlichen</value></field></language></sheet><sheet index=""media""><language index=""lDEF""><field index=""settings.image""><value index=""vDEF"">1</value></field></language></sheet></data></T3FlexForms>",1,7600
+,7602,7600,512,0,"flexform_plain","Plain","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""sDEF""><language index=""lDEF""><field index=""settings.title""><value index=""vDEF"">Unmapped</value></field></language></sheet></data></T3FlexForms>",0,0
+,7603,7600,768,0,"flexform_teaser","Empty","",0,0
+,7604,7604,256,0,"flexform_teaser","Malformed","<T3FlexForms><data>",0,0
+,7605,7604,512,0,"flexform_teaser","Not a number","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""sDEF""><language index=""lDEF""><field index=""settings.limit""><value index=""vDEF"">many</value></field></language></sheet></data></T3FlexForms>",0,0
+,7606,7604,768,0,"flexform_teaser","Unknown layout","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""sDEF""><language index=""lDEF""><field index=""settings.layout""><value index=""vDEF"">grid</value></field></language></sheet></data></T3FlexForms>",0,0
+,7607,7604,1024,0,"text","Still delivered","",0,0
+"sys_file_reference"
+,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign","sys_language_uid","l10n_parent","hidden"
+,7600,7600,2,7600,"tt_content","settings.image",1,0,0,0
+,7601,7600,1,7601,"tt_content","settings.image",1,1,7600,0
+,7602,7600,1,7600,"tt_content","settings.image",2,0,0,1

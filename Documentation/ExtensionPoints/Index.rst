@@ -28,6 +28,11 @@ Public extension points
             (``general.recordTypes.include``) and their columns (``columns``);
             the site setting :confval:`tca-api-headless-contenttypes` delivers
             them. See :ref:`resources-content-project-types`.
+    *   -   FlexForm mappings
+        -   A class implementing
+            ``MaikSchneider\TcaApiHeadless\FlexForm\FlexFormMapping`` sends
+            typed values of a content type's FlexForm, see
+            :ref:`resources-flexform`.
     *   -   Own resources
         -   A TCA API resource with the settings of this extension joins the
             headless sites, see :ref:`extension-points-resources`.

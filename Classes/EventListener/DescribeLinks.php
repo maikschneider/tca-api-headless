@@ -39,13 +39,21 @@ final class DescribeLinks
             return;
         }
 
-        $schemas['HeadlessLink'] = [
+        $schemas['HeadlessLink'] = self::schema();
+        $document['components']['schemas'] = $schemas;
+        $event->setDocument($document);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function schema(): array
+    {
+        return [
             'type' => 'object',
             'properties' => self::PROPERTIES,
             'required' => array_keys(self::PROPERTIES),
             'additionalProperties' => false,
         ];
-        $document['components']['schemas'] = $schemas;
-        $event->setDocument($document);
     }
 }
