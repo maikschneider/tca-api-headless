@@ -14,7 +14,8 @@ adds no second authenticator. Registration is not part of the extension.
 Setup
 =====
 
-#.  Require EXT:felogin: ``composer require typo3/cms-felogin``.
+#.  Require EXT:felogin (13.4.10 or later on TYPO3 13):
+    ``composer require typo3/cms-felogin``.
 #.  Add the site sets ``typo3/felogin`` and ``maikschneider/tca-api-headless``
     to the site.
 #.  Set :confval:`tca_api_headless.login.enabled <tca-api-headless-login-enabled>`

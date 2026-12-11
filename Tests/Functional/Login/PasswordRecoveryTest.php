@@ -63,6 +63,18 @@ final class PasswordRecoveryTest extends AbstractLoginTestCase
     }
 
     #[Test]
+    public function aMailThatFailsToRenderAnswersLikeAnUnknownAccount(): void
+    {
+        $this->changeMainSettings(static fn (array $settings): array => array_replace_recursive($settings, ['felogin' => ['email' => ['templateName' => 'Missing']]]));
+
+        $response = $this->postJson('headless_password_recovery', ['userIdentifier' => 'jane']);
+
+        self::assertSame(202, $response->getStatusCode(), (string)$response->getBody());
+        self::assertSame(['status' => 'accepted'], $this->json($response));
+        self::assertSame([], $this->mails());
+    }
+
+    #[Test]
     public function theRateLimitOfFeloginStopsMailsWithoutTellingSo(): void
     {
         for ($attempt = 1; $attempt <= 6; $attempt++) {

@@ -61,6 +61,7 @@ final class DescribeLogin
                 $headers = array_values(array_filter($current['parameters'] ?? [], static fn (array $parameter): bool => ($parameter['in'] ?? null) === 'header'));
                 unset($current['parameters'], $current['requestBody']);
                 $current = array_replace($current, $operation);
+                $current['responses']['404'] = ['description' => 'The site turns tca_api_headless.enabled off', 'content' => ['application/json' => ['schema' => $ref('Error')]]];
                 $current['parameters'] = [...($operation['parameters'] ?? []), ...$headers];
                 if ($current['parameters'] === []) {
                     unset($current['parameters']);

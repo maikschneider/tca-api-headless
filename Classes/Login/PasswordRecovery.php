@@ -8,8 +8,8 @@ use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mime\Address;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Crypto\HashAlgo;
@@ -59,7 +59,8 @@ final readonly class PasswordRecovery
         private PasswordHashFactory $passwordHashFactory,
         private SessionManager $sessionManager,
         private FrontendBase $frontendBase,
-        private RateLimiterFactoryInterface $rateLimiterFactory,
+        // felogin's limiter: Symfony's factory on TYPO3 13, which implements the interface from Symfony 7.3 on.
+        private RateLimiterFactory|RateLimiterFactoryInterface $rateLimiterFactory,
         private LoggerInterface $logger,
     ) {
     }
@@ -97,7 +98,7 @@ final readonly class PasswordRecovery
             $this->users->updateForgotHashForUserByUid((int)$user['uid'], $this->hmac($hash, PasswordRecoveryController::class));
             try {
                 $this->send($user, $hash, $validUntil, $settings, $request, $site, $language);
-            } catch (TransportExceptionInterface $exception) {
+            } catch (\Throwable $exception) {
                 // Answering with an error would tell that the account exists.
                 $this->logger->error('The password recovery mail could not be sent: {message}', ['message' => $exception->getMessage(), 'exception' => $exception]);
             }

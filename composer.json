@@ -57,6 +57,9 @@
 		"typo3/cms-workspaces": "^13.4 || ^14.3",
 		"typo3/testing-framework": "^9.5"
 	},
+	"conflict": {
+		"typo3/cms-felogin": "<13.4.10"
+	},
 	"suggest": {
 		"b13/container": "Nests the content of container elements in their regions.",
 		"typo3/cms-felogin": "Serves login, logout and password recovery of EXT:felogin through the API.",

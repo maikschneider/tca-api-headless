@@ -2340,6 +2340,15 @@ export interface operations {
                     "application/json": components["schemas"]["HeadlessPasswordRecoveryError"];
                 };
             };
+            /** @description The site turns tca_api_headless.enabled off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordRecoveryError"];
+                };
+            };
             /** @description The request is too large */
             413: {
                 headers: {
@@ -2398,6 +2407,15 @@ export interface operations {
                     "application/json": components["schemas"]["HeadlessPasswordResetError"];
                 };
             };
+            /** @description The site turns tca_api_headless.enabled off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordResetError"];
+                };
+            };
         };
     };
     createHeadless_password_reset: {
@@ -2433,6 +2451,15 @@ export interface operations {
             };
             /** @description The origin is not allowed */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordResetError"];
+                };
+            };
+            /** @description The site turns tca_api_headless.enabled off */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2487,6 +2514,15 @@ export interface operations {
                     "application/json": components["schemas"]["HeadlessSessionSession"];
                 };
             };
+            /** @description The site turns tca_api_headless.enabled off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessSessionError"];
+                };
+            };
         };
     };
     createHeadless_session: {
@@ -2527,6 +2563,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HeadlessSessionLoginFailure"];
+                };
+            };
+            /** @description The site turns tca_api_headless.enabled off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessSessionError"];
                 };
             };
             /** @description The request is not form-encoded */

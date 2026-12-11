@@ -19,7 +19,7 @@ $EM_CONF[$_EXTKEY] = [
         'conflicts' => [],
         'suggests' => [
             'container' => '4.1.0-4.99.99',
-            'felogin' => '13.4.0-14.99.99',
+            'felogin' => '13.4.10-14.99.99',
             'form' => '13.4.0-14.99.99',
             'redirects' => '13.4.0-14.99.99',
         ],

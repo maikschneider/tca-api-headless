@@ -71,6 +71,19 @@ final class LoginContractTest extends AbstractLoginTestCase
     }
 
     #[Test]
+    public function theAnswersOfASiteWithoutHeadlessDeliveryMatchTheDocument(): void
+    {
+        $this->changeMainSettings(static fn (array $settings): array => array_replace_recursive($settings, ['tca_api_headless' => ['enabled' => false]]));
+        $this->document = $this->openApiDocument('main');
+
+        $this->assertDeclared('/_api/headless_session', 'get', $this->session());
+        $this->assertDeclared('/_api/headless_session', 'post', $this->logout());
+        $this->assertDeclared('/_api/headless_password_recovery', 'post', $this->postJson('headless_password_recovery', ['userIdentifier' => 'jane']));
+        $this->assertDeclared('/_api/headless_password_reset', 'get', $this->send(new InternalRequest('http://localhost/_api/headless_password_reset?hash=x')));
+        $this->assertDeclared('/_api/headless_password_reset', 'post', $this->postJson('headless_password_reset', ['hash' => 'x', 'password' => 'y']));
+    }
+
+    #[Test]
     public function everyCodeTheHandlersAnswerWithIsDocumented(): void
     {
         $codes = static function (string $handler): array {
