@@ -1,0 +1,6 @@
+"fe_users"
+,"uid","pid","username","password","usergroup","email","first_name","last_name","name","disable"
+,10,8000,"jane","$2y$10$cYteSEGvbOg750a2FS6SDupyhsAVD/xL0cP8lXjwxiT3s4kITnfoq","1","jane@example.com","Jane","Doe","Jane Doe",0
+,11,1,"outsider","$2y$10$cYteSEGvbOg750a2FS6SDupyhsAVD/xL0cP8lXjwxiT3s4kITnfoq","1","outsider@example.com","","","",0
+,12,8000,"nomail","$2y$10$cYteSEGvbOg750a2FS6SDupyhsAVD/xL0cP8lXjwxiT3s4kITnfoq","1","","","","",0
+,13,8000,"disabled","$2y$10$cYteSEGvbOg750a2FS6SDupyhsAVD/xL0cP8lXjwxiT3s4kITnfoq","1","disabled@example.com","","","",1

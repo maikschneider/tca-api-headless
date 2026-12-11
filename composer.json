@@ -50,6 +50,7 @@
 		"ssch/typo3-rector": "^3.0",
 		"symfony/translation": "^7.2",
 		"symfony/yaml": "^7.2",
+		"typo3/cms-felogin": "^13.4 || ^14.3",
 		"typo3/cms-form": "^13.4 || ^14.3",
 		"typo3/cms-install": "^13.4 || ^14.3",
 		"typo3/cms-redirects": "^13.4 || ^14.3",
@@ -58,6 +59,7 @@
 	},
 	"suggest": {
 		"b13/container": "Nests the content of container elements in their regions.",
+		"typo3/cms-felogin": "Serves login, logout and password recovery of EXT:felogin through the API.",
 		"typo3/cms-form": "Serves forms of EXT:form through the API.",
 		"typo3/cms-redirects": "Answers the path lookup with the redirect EXT:redirects would send."
 	},

@@ -8,6 +8,13 @@ tca_api_headless:
     enabled: true
     allowedOrigins:
       - 'http://localhost:4321'
+  login:
+    enabled: true
+    passwordResetPage: 8001
 tca_api:
   corsEnabled: true
   corsOrigin: 'http://localhost:4321'
+felogin:
+  pid: '8000'
+  emailFrom: 'noreply@example.com'
+  emailFromName: 'TCA API Headless'

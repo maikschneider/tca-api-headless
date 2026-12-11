@@ -97,6 +97,14 @@ Shapes
             ``current`` parameter), ``hasSubpages`` (boolean) and
             ``children``, which are navigation entries themselves. Link
             pages and shortcuts have ``target`` (``HeadlessNavigationTarget``).
+    *   -   ``HeadlessSessionSession``
+        -   The frontend user session: ``authenticated``, ``user`` (``uid``,
+            ``username``, ``name``) or ``null``, ``loginToken``; a failed login
+            answers ``HeadlessSessionLoginFailure``. The login and logout fields
+            are ``HeadlessSessionLogin`` (form-encoded), see :ref:`login`.
+    *   -   ``HeadlessPasswordRecovery…``, ``HeadlessPasswordReset…``
+        -   The requests and answers of password recovery, each with a constant
+            ``status`` or ``error``, see :ref:`login`.
 
 The extension only extends what the site's document contains. If a site
 narrows ``tca_api.allowedResources``, the shapes of the missing resources are

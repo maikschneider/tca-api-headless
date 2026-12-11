@@ -13,7 +13,7 @@ use MaikSchneider\TcaApiHeadless\Composition\RecordReader;
 use MaikSchneider\TcaApiHeadless\Form\ExtFormInteractionAdapter;
 use MaikSchneider\TcaApiHeadless\Form\InteractionResponse;
 use MaikSchneider\TcaApiHeadless\Form\InteractionStore;
-use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
+use MaikSchneider\TcaApiHeadless\Routing\RequestOrigin;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -49,7 +49,7 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
         private RecordReader $recordReader,
         private PageDelivery $pageDelivery,
         private PageAccess $pageAccess,
-        private FrontendBase $frontendBase,
+        private RequestOrigin $requestOrigin,
         private HydraResponseBuilder $hydraResponseBuilder,
         private ResponseFactoryInterface $responseFactory,
     ) {
@@ -86,7 +86,7 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
         if (strtolower(trim(explode(';', $request->getHeaderLine('Content-Type'))[0])) !== 'application/json') {
             return InteractionResponse::error(415, 'unsupported_media_type');
         }
-        if (!$this->isAllowedOrigin($request, $site)) {
+        if (!$this->requestOrigin->isAllowed($request, $site, (array)$site->getSettings()->get(self::ALLOWED_ORIGINS_SETTING, []))) {
             return InteractionResponse::error(403, 'origin_not_allowed');
         }
         $json = (string)$request->getBody();
@@ -143,27 +143,6 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
         $languageId = $language instanceof SiteLanguage ? $language->getLanguageId() : 0;
 
         return $this->pageDelivery->isServedInRequestLanguage($pageUid, $request) && $this->pageAccess->filter([$pageUid], $languageId) !== [] ? $row : null;
-    }
-
-    /**
-     * A browser submission comes from the site's own origin, the origin of its
-     * frontend base or an allowed origin. Without an Origin header a
-     * cross-site request is rejected; other clients send neither.
-     */
-    private function isAllowedOrigin(ServerRequestInterface $request, Site $site): bool
-    {
-        $origin = $request->getHeaderLine('Origin');
-        if ($origin === '') {
-            return strtolower($request->getHeaderLine('Sec-Fetch-Site')) !== 'cross-site';
-        }
-        $uri = $request->getUri();
-        $allowed = [
-            $uri->getScheme() . '://' . $uri->getAuthority(),
-            $this->frontendBase->origin($site),
-            ...array_map(static fn (mixed $value): string => rtrim((string)$value, '/'), (array)$site->getSettings()->get(self::ALLOWED_ORIGINS_SETTING, [])),
-        ];
-
-        return $origin !== 'null' && \in_array($origin, $allowed, true);
     }
 
     /**

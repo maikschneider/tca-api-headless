@@ -19,7 +19,7 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
  */
 final class PreviewTest extends AbstractApiTestCase
 {
-    protected array $coreExtensionsToLoad = ['seo', 'form', 'workspaces'];
+    protected array $coreExtensionsToLoad = ['seo', 'form', 'felogin', 'workspaces'];
 
     private const ADMIN = 1700;
 

@@ -13,14 +13,22 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 /**
  * Every resource of the add-on is switched on per site by its site set (forms
- * by their own opt-in), is cached only on sites that turn the cache on (forms
- * never) and exposes only the columns it lists.
+ * and login by their own opt-in), is cached only on sites that turn the cache
+ * on (forms and login never) and exposes only the columns it lists (login
+ * none: its handlers answer everything).
  */
 final class ResourceDefinitionsTest extends UnitTestCase
 {
-    private const ENABLED_SETTINGS = ['HeadlessForms' => 'tca_api_headless.forms.enabled'];
+    private const ENABLED_SETTINGS = [
+        'HeadlessForms' => 'tca_api_headless.forms.enabled',
+        'HeadlessSession' => 'tca_api_headless.login.enabled',
+        'HeadlessPasswordRecovery' => 'tca_api_headless.login.enabled',
+        'HeadlessPasswordReset' => 'tca_api_headless.login.enabled',
+    ];
 
-    private const UNCACHED = ['HeadlessForms'];
+    private const UNCACHED = ['HeadlessForms', 'HeadlessSession', 'HeadlessPasswordRecovery', 'HeadlessPasswordReset'];
+
+    private const WITHOUT_COLUMNS = ['HeadlessSession', 'HeadlessPasswordRecovery', 'HeadlessPasswordReset'];
 
     protected function setUp(): void
     {
@@ -86,8 +94,9 @@ final class ResourceDefinitionsTest extends UnitTestCase
         $columns = $this->definition($file)['columns'] ?? [];
 
         self::assertNotSame([], $columns);
+        $withoutColumns = in_array(basename($file, '.php'), self::WITHOUT_COLUMNS, true);
         foreach ($columns as $column => $config) {
-            self::assertNotEmpty($config['groups'] ?? null, $column);
+            $withoutColumns ? self::assertSame([], $config['groups'] ?? null, $column) : self::assertNotEmpty($config['groups'] ?? null, $column);
         }
     }
 

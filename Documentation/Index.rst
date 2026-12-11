@@ -74,6 +74,10 @@ OpenAPI document describes every response.
 
         Forms of EXT:form: interactions, retries and limits.
 
+    ..  card:: :ref:`Login <login>`
+
+        Login, logout and password recovery of EXT:felogin.
+
     ..  card:: :ref:`Editor preview <preview>`
 
         Hidden, scheduled and workspace content in the frontend; backend "View".
@@ -99,6 +103,7 @@ OpenAPI document describes every response.
     Resources/Index
     Contract/Index
     Forms/Index
+    Login/Index
     Preview/Index
     ExtensionPoints/Index
     ExtbaseRecords/Index

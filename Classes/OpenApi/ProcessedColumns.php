@@ -68,7 +68,8 @@ final class ProcessedColumns
         }
         // Embedded records are below the components' own schemas, which are typed above.
         $walk = static function (array $node, bool $embedded) use (&$walk, &$described, $embeddedColumns, $columnSchema): array {
-            $type = $node['properties']['@type']['example'] ?? null;
+            // A schema without properties has an empty object as properties.
+            $type = \is_array($node['properties'] ?? null) ? $node['properties']['@type']['example'] ?? null : null;
             foreach ($embedded && \is_string($type) ? $embeddedColumns[$type] ?? [] : [] as $column => $processedByAll) {
                 if (isset($node['properties'][$column])) {
                     $node['properties'][$column] = $processedByAll ? $columnSchema : ['anyOf' => [$columnSchema, $node['properties'][$column]]];
