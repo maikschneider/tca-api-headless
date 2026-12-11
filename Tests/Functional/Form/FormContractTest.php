@@ -79,8 +79,8 @@ final class FormContractTest extends AbstractFormTestCase
     public function everyCodeTheAddOnAnswersWithIsDocumented(): void
     {
         $sources = '';
-        foreach (['Form', 'Form/Finisher', 'OperationHandler'] as $directory) {
-            foreach (glob(__DIR__ . '/../../../Classes/' . $directory . '/*.php') ?: [] as $file) {
+        foreach (['Form/*.php', 'Form/Finisher/*.php', 'OperationHandler/HeadlessFormHandler.php'] as $pattern) {
+            foreach (glob(__DIR__ . '/../../../Classes/' . $pattern) ?: [] as $file) {
                 $sources .= file_get_contents($file);
             }
         }

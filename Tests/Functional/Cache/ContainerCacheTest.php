@@ -19,7 +19,7 @@ use TYPO3\TestingFramework\Core\Testbase;
  */
 final class ContainerCacheTest extends AbstractApiTestCase
 {
-    protected array $coreExtensionsToLoad = ['seo', 'form', 'workspaces'];
+    protected array $coreExtensionsToLoad = ['seo', 'form', 'felogin', 'workspaces'];
 
     protected array $testExtensionsToLoad = [
         'maikschneider/tca-api',

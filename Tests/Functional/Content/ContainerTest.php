@@ -21,7 +21,7 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
  */
 final class ContainerTest extends AbstractApiTestCase
 {
-    protected array $coreExtensionsToLoad = ['seo', 'form', 'workspaces'];
+    protected array $coreExtensionsToLoad = ['seo', 'form', 'felogin', 'workspaces'];
 
     protected array $testExtensionsToLoad = [
         'maikschneider/tca-api',

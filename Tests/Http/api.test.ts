@@ -1,5 +1,5 @@
 // Real HTTP against the DDEV site set up by `ddev init-typo3`: path lookup,
-// composed pages, meta and navigation in English and German. Every body is
+// composed pages, meta, navigation, forms and login in English and German. Every body is
 // validated against the OpenAPI document written by `tca-api:openapi`, which
 // must also equal the one served over HTTP.
 //
@@ -617,4 +617,87 @@ describe('forms', () => {
     expect(preflight.headers.get('access-control-allow-origin')).toBe(demoOrigin);
     expect(preflight.headers.get('access-control-allow-headers')).toContain('Content-Type');
   });
+});
+
+describe('login', () => {
+  // Timeouts of 20 s: recovery waits a random time of up to three seconds per request.
+
+  // One visitor's browser: keeps the cookies of every answer and validates the
+  // body against the schema the spec documents for the operation and status.
+  class Browser {
+    readonly cookies = new Map<string, string>();
+
+    get cookieHeader(): Record<string, string> {
+      return { Cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; ') };
+    }
+
+    async send(method: 'get' | 'post', path: string, status: number, init: RequestInit = {}): Promise<Json> {
+      const response = await fetch(base + path, { ...init, method: method.toUpperCase(), headers: { ...(init.headers as Record<string, string>), ...this.cookieHeader } });
+      for (const cookie of response.headers.getSetCookie()) {
+        const [pair, ...attributes] = cookie.split(';');
+        const [name, value] = pair.split(/=(.*)/s);
+        const removed = value === '' || value === 'deleted' || attributes.some((attribute) => /^\s*max-age=0$/i.test(attribute));
+        removed ? this.cookies.delete(name) : this.cookies.set(name, value);
+      }
+      const text = await response.text();
+      expect(response.status, `${path}: ${text.slice(0, 300)}`).toBe(status);
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+      const template = new URL(base + path).pathname.replace(/^\/de(?=\/)/, '');
+      const schema = spec.paths[template][method].responses[status].content['application/json'].schema;
+      const validate = main.ajv.compile({ $ref: `openapi${schema.$ref}` });
+      const body = JSON.parse(text);
+      expect(validate(body), `${path}: ${main.ajv.errorsText(validate.errors)}`).toBe(true);
+
+      return body;
+    }
+
+    login(user: string, pass: string, token: string, status: number): Promise<Json> {
+      return this.send('post', '/_api/headless_session', status, { body: new URLSearchParams({ logintype: 'login', user, pass, __RequestToken: token }) });
+    }
+  }
+
+  test('logs in with the felogin token, opens protected pages and logs out', async () => {
+    const browser = new Browser();
+    const anonymous = await browser.send('get', '/_api/headless_session', 200);
+    expect(anonymous).toMatchObject({ authenticated: false, user: null });
+    expect([...browser.cookies.keys()].some((name) => name.includes('typo3nonce_'))).toBe(true);
+
+    const wrong = await browser.login('jane', 'wrong-password', anonymous.loginToken, 401);
+    const unknown = await browser.login('nobody', 'correct-password', wrong.loginToken, 401);
+    expect({ ...unknown, loginToken: '' }).toEqual({ ...wrong, loginToken: '' });
+    expect(browser.cookies.has('fe_typo_user')).toBe(false);
+
+    const session = await browser.login('jane', 'correct-password', unknown.loginToken, 200);
+    expect(session).toEqual({ authenticated: true, user: { uid: 10, username: 'jane', name: 'Jane Doe' }, loginToken: null });
+    expect(browser.cookies.has('fe_typo_user')).toBe(true);
+    expect((await browser.send('get', '/de/_api/headless_session', 200)).user.username).toBe('jane');
+    expect((await get('/_api/headless_pages/401', 200, browser.cookieHeader)).title).toBe('Members');
+
+    const sessionCookie = browser.cookieHeader;
+    expect(await browser.send('post', '/_api/headless_session', 200, { body: new URLSearchParams({ logintype: 'logout' }) })).toMatchObject({ authenticated: false, user: null });
+    expect(browser.cookies.has('fe_typo_user')).toBe(false);
+    await get('/_api/headless_pages/401', 404, sessionCookie);
+  }, 20000);
+
+  test('a login token works once and only in the browser that fetched it', async () => {
+    const browser = new Browser();
+    const { loginToken } = await browser.send('get', '/_api/headless_session', 200);
+    await new Browser().login('jane', 'correct-password', loginToken, 401);
+
+    await browser.login('jane', 'wrong-password', loginToken, 401);
+    await browser.login('jane', 'correct-password', loginToken, 401);
+
+    // A successful login resets TYPO3's login rate limit of this IP address for later runs.
+    await browser.login('jane', 'correct-password', (await browser.send('get', '/_api/headless_session', 200)).loginToken, 200);
+    await browser.send('post', '/_api/headless_session', 200, { body: new URLSearchParams({ logintype: 'logout' }) });
+  }, 20000);
+
+  test('answers every recovery request the same', async () => {
+    const browser = new Browser();
+    const request = (userIdentifier: string): RequestInit => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userIdentifier }) });
+
+    const known = await browser.send('post', '/_api/headless_password_recovery', 202, request('jane'));
+    expect(await browser.send('post', '/_api/headless_password_recovery', 202, request('nobody'))).toEqual(known);
+    expect((await browser.send('get', '/_api/headless_password_reset?hash=1234567890%7Cabc', 400)).error).toBe('invalid_hash');
+  }, 20000);
 });

@@ -8,6 +8,11 @@ All notable changes to this project are documented in this file. The format foll
 
 - Column processor `RouteProcessor`: the URL a route enhancer generates for a record (the `route` options of TCA API's `RouteEnhancerProcessor`, in the request language), always absolute and on the site's frontend base, typed as a URL or `null`. Cached responses are flushed by an edit of the target page or its translations and expire when one of them starts or ends.
 - Documentation chapter "Custom Extbase records": a recipe for the records of an Extbase extension as a resource of the headless sites, with allowlisted columns and filters, record URLs, placement by content types and domain plugins, access and languages, proven end to end with the calendar fixture.
+- Frontend login and password recovery of EXT:felogin, opt-in per site with `tca_api_headless.login.enabled`: `headless_session` reads the session with felogin's login token and logs in or out with the fields of the felogin form, authenticated by TYPO3's frontend user authentication (storage folder from `felogin.pid`, request token, login rate limit, session cookie). `headless_password_recovery` sends felogin's recovery mail (plain text) with a link to the frontend page of `tca_api_headless.login.passwordResetPage`, and `headless_password_reset` checks the link and sets the new password against the password policy. No answer tells whether an account exists, none is cached, and there is no registration. The frontend and the API must share one origin. The OpenAPI document types every request and answer.
+
+### Fixed
+
+- The OpenAPI document of a site with a resource that exposes no readable column no longer fails while typing processed columns.
 
 ## [0.3.0] - 2026-12-11
 

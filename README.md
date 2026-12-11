@@ -1,6 +1,6 @@
 # tca-api-headless
 
-Headless page delivery for TYPO3 on top of [TCA API](https://github.com/maikschneider/tca-api): editor-composed pages, typed content elements, navigation, SEO meta and forms of EXT:form as JSON, described by TCA API's OpenAPI document.
+Headless page delivery for TYPO3 on top of [TCA API](https://github.com/maikschneider/tca-api): editor-composed pages, typed content elements, navigation, SEO meta, forms of EXT:form and the frontend login of EXT:felogin as JSON, described by TCA API's OpenAPI document.
 
 > [!WARNING]
 > In active development. Until 1.0.0 every minor version (0.x) may contain breaking changes to the API responses, the OpenAPI contract, site settings and PHP classes; there is no stability promise yet. Pin a minor version and read the [changelog](CHANGELOG.md) before updating.

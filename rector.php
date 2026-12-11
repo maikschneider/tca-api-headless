@@ -20,6 +20,7 @@ return RectorConfig::configure()
         RemoveExtraParametersRector::class => [
             __DIR__ . '/Classes/FlexForm/FlexFormMappings.php',
             __DIR__ . '/Classes/Form/FormRuntimeFactory.php',
+            __DIR__ . '/Classes/Login/PasswordRecovery.php',
         ],
     ])
     ->withImportNames(importShortClasses: false, removeUnusedImports: true);

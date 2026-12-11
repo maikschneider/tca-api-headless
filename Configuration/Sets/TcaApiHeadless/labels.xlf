@@ -75,6 +75,18 @@
 			<trans-unit id="settings.description.tca_api_headless.forms.allowedOrigins" resname="settings.description.tca_api_headless.forms.allowedOrigins">
 				<source>Browser origins besides the site's own that may submit forms, e.g. https://www.example.org. Submissions from other origins are rejected.</source>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.login.enabled" resname="settings.tca_api_headless.login.enabled">
+				<source>Enable frontend login</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.login.enabled" resname="settings.description.tca_api_headless.login.enabled">
+				<source>Serve the login, logout and password recovery of EXT:felogin on this site: the resources headless_session, headless_password_recovery and headless_password_reset. The storage folder and the recovery mail come from the felogin settings.</source>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.login.passwordResetPage" resname="settings.tca_api_headless.login.passwordResetPage">
+				<source>Password reset page</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.login.passwordResetPage" resname="settings.description.tca_api_headless.login.passwordResetPage">
+				<source>Page of the frontend where visitors set a new password. The recovery mail links to it with the parameter "hash". Without this page, password recovery answers with an error.</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

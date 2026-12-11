@@ -99,6 +99,22 @@
 				<source>Browser origins besides the site's own that may submit forms, e.g. https://www.example.org. Submissions from other origins are rejected.</source>
 				<target>Browser-Origins neben dem der Site, die Formulare absenden dürfen, z. B. https://www.example.org. Absendungen anderer Origins werden abgelehnt.</target>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.login.enabled" resname="settings.tca_api_headless.login.enabled">
+				<source>Enable frontend login</source>
+				<target>Frontend-Login aktivieren</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.login.enabled" resname="settings.description.tca_api_headless.login.enabled">
+				<source>Serve the login, logout and password recovery of EXT:felogin on this site: the resources headless_session, headless_password_recovery and headless_password_reset. The storage folder and the recovery mail come from the felogin settings.</source>
+				<target>Login, Logout und Passwort-Wiederherstellung von EXT:felogin auf dieser Site ausliefern: die Ressourcen headless_session, headless_password_recovery und headless_password_reset. Speicherordner und Wiederherstellungs-Mail kommen aus den felogin-Einstellungen.</target>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.login.passwordResetPage" resname="settings.tca_api_headless.login.passwordResetPage">
+				<source>Password reset page</source>
+				<target>Seite zum Zurücksetzen des Passworts</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.login.passwordResetPage" resname="settings.description.tca_api_headless.login.passwordResetPage">
+				<source>Page of the frontend where visitors set a new password. The recovery mail links to it with the parameter "hash". Without this page, password recovery answers with an error.</source>
+				<target>Seite des Frontends, auf der Besucher ein neues Passwort setzen. Die Wiederherstellungs-Mail verlinkt sie mit dem Parameter „hash“. Ohne diese Seite antwortet die Passwort-Wiederherstellung mit einem Fehler.</target>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

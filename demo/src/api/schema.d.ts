@@ -104,6 +104,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/_api/headless_password_recovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request a password recovery mail
+         * @description Sends the felogin recovery mail if the username or email address belongs to a user of the storage folder. The answer is the same either way.
+         */
+        post: operations["createHeadless_password_recovery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/_api/headless_password_reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check a recovery link
+         * @description Whether the hash of a recovery link is valid, with the requirements for the new password.
+         */
+        get: operations["listHeadless_password_reset"];
+        put?: never;
+        /**
+         * Set the new password
+         * @description Sets the password of the user of a valid recovery link, invalidates the link and ends the user's sessions.
+         */
+        post: operations["createHeadless_password_reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/_api/headless_session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the frontend user session
+         * @description The logged-in user, or a login token for the felogin login form. Never cached.
+         */
+        get: operations["listHeadless_session"];
+        put?: never;
+        /**
+         * Log in or out
+         * @description The fields of the felogin form. TYPO3 checks the credentials, the login token and the login rate limit before the API runs (a rate-limited login gets TYPO3's error response), and sets or removes the session cookie.
+         */
+        post: operations["createHeadless_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1528,6 +1596,85 @@ export interface components {
             /** @description Link title; null when not set. */
             title: string | null;
         };
+        HeadlessSessionSession: {
+            authenticated: boolean;
+            user: {
+                uid: number;
+                username: string;
+                name: string;
+            } | null;
+            /** @description Request token of the next login, sent as the form field __RequestToken; null while a user is logged in. */
+            loginToken: string | null;
+        };
+        HeadlessSessionLoginFailure: {
+            authenticated: boolean;
+            user: {
+                uid: number;
+                username: string;
+                name: string;
+            } | null;
+            /** @description Request token of the next login, sent as the form field __RequestToken; null while a user is logged in. */
+            loginToken: string | null;
+            /** @constant */
+            error: "login_failed";
+        };
+        HeadlessSessionLogin: {
+            /** @enum {string} */
+            logintype: "login" | "logout";
+            /** @description Username, for a login. */
+            user?: string;
+            /**
+             * Format: password
+             * @description Password, for a login.
+             */
+            pass?: string;
+            /** @description The loginToken of the session, for a login. */
+            __RequestToken?: string;
+            /**
+             * @description Whether the session outlasts the browser session, if the TYPO3 configuration lets visitors choose.
+             * @enum {string}
+             */
+            permalogin?: "0" | "1";
+        };
+        HeadlessSessionError: {
+            /** @enum {string} */
+            error: "unsupported_media_type" | "invalid_request" | "not_found";
+        };
+        HeadlessPasswordRecoveryRequest: {
+            /** @description Username or email address. */
+            userIdentifier: string;
+        };
+        HeadlessPasswordRecoveryAccepted: {
+            /** @constant */
+            status: "accepted";
+        };
+        HeadlessPasswordRecoveryError: {
+            /** @enum {string} */
+            error: "invalid_hash" | "invalid_json" | "invalid_request" | "origin_not_allowed" | "request_too_large" | "unsupported_media_type" | "incomplete_configuration" | "not_found";
+        };
+        HeadlessPasswordResetLink: {
+            /** @description Requirements of the password policy for the new password. */
+            requirements: string[];
+        };
+        HeadlessPasswordResetRequest: {
+            /** @description The parameter hash of the recovery link. */
+            hash: string;
+            /** Format: password */
+            password: string;
+        };
+        HeadlessPasswordResetChanged: {
+            /** @constant */
+            status: "changed";
+        };
+        HeadlessPasswordResetRejected: {
+            /** @constant */
+            error: "password_rejected";
+            violations: string[];
+        };
+        HeadlessPasswordResetError: {
+            /** @enum {string} */
+            error: "invalid_hash" | "invalid_json" | "invalid_request" | "origin_not_allowed" | "request_too_large" | "unsupported_media_type" | "incomplete_configuration" | "not_found";
+        };
         HeadlessNavigationTarget: {
             /** @description uid of the target page in the default language; null for a URL outside the site: an external link or a page of another site. */
             uid: number | null;
@@ -1758,6 +1905,18 @@ export type HeadlessFormsSubmission = components['schemas']['HeadlessFormsSubmis
 export type HeadlessFormsResume = components['schemas']['HeadlessFormsResume'];
 export type HeadlessPagesLanguage = components['schemas']['HeadlessPagesLanguage'];
 export type HeadlessLink = components['schemas']['HeadlessLink'];
+export type HeadlessSessionSession = components['schemas']['HeadlessSessionSession'];
+export type HeadlessSessionLoginFailure = components['schemas']['HeadlessSessionLoginFailure'];
+export type HeadlessSessionLogin = components['schemas']['HeadlessSessionLogin'];
+export type HeadlessSessionError = components['schemas']['HeadlessSessionError'];
+export type HeadlessPasswordRecoveryRequest = components['schemas']['HeadlessPasswordRecoveryRequest'];
+export type HeadlessPasswordRecoveryAccepted = components['schemas']['HeadlessPasswordRecoveryAccepted'];
+export type HeadlessPasswordRecoveryError = components['schemas']['HeadlessPasswordRecoveryError'];
+export type HeadlessPasswordResetLink = components['schemas']['HeadlessPasswordResetLink'];
+export type HeadlessPasswordResetRequest = components['schemas']['HeadlessPasswordResetRequest'];
+export type HeadlessPasswordResetChanged = components['schemas']['HeadlessPasswordResetChanged'];
+export type HeadlessPasswordResetRejected = components['schemas']['HeadlessPasswordResetRejected'];
+export type HeadlessPasswordResetError = components['schemas']['HeadlessPasswordResetError'];
 export type HeadlessNavigationTarget = components['schemas']['HeadlessNavigationTarget'];
 export type HeadlessPagesMeta = components['schemas']['HeadlessPagesMeta'];
 export type HeadlessPagesTarget = components['schemas']['HeadlessPagesTarget'];
@@ -2137,6 +2296,300 @@ export interface operations {
                 };
                 content: {
                     "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+        };
+    };
+    createHeadless_password_recovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeadlessPasswordRecoveryRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordRecoveryAccepted"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordRecoveryError"];
+                };
+            };
+            /** @description The origin is not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordRecoveryError"];
+                };
+            };
+            /** @description The site turns tca_api_headless.enabled off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordRecoveryError"];
+                };
+            };
+            /** @description The request is too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordRecoveryError"];
+                };
+            };
+            /** @description The request is not JSON */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordRecoveryError"];
+                };
+            };
+            /** @description Password recovery is not configured */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordRecoveryError"];
+                };
+            };
+        };
+    };
+    listHeadless_password_reset: {
+        parameters: {
+            query: {
+                hash: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link is valid */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordResetLink"];
+                };
+            };
+            /** @description The link is invalid or expired */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordResetError"];
+                };
+            };
+            /** @description The site turns tca_api_headless.enabled off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordResetError"];
+                };
+            };
+        };
+    };
+    createHeadless_password_reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeadlessPasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description The password is set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordResetChanged"];
+                };
+            };
+            /** @description Malformed request, or an invalid or expired link */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordResetError"];
+                };
+            };
+            /** @description The origin is not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordResetError"];
+                };
+            };
+            /** @description The site turns tca_api_headless.enabled off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordResetError"];
+                };
+            };
+            /** @description The request is too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordResetError"];
+                };
+            };
+            /** @description The request is not JSON */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordResetError"];
+                };
+            };
+            /** @description The password policy rejects the password */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessPasswordResetRejected"];
+                };
+            };
+        };
+    };
+    listHeadless_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessSessionSession"];
+                };
+            };
+            /** @description The site turns tca_api_headless.enabled off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessSessionError"];
+                };
+            };
+        };
+    };
+    createHeadless_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["HeadlessSessionLogin"];
+            };
+        };
+        responses: {
+            /** @description The session after the login or logout */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessSessionSession"];
+                };
+            };
+            /** @description No logintype */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessSessionError"];
+                };
+            };
+            /** @description The login failed: unknown user, wrong password or missing token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessSessionLoginFailure"];
+                };
+            };
+            /** @description Above the login rate limit, TYPO3 answers with its error page before the API runs */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description The site turns tca_api_headless.enabled off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessSessionError"];
+                };
+            };
+            /** @description The request is not form-encoded */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessSessionError"];
                 };
             };
         };

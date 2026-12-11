@@ -1,0 +1,5 @@
+"pages"
+,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent","nav_hide"
+,8000,1,"Members","/members",254,32768,0,0,1
+,8001,1,"Reset password","/reset-password",1,33024,0,0,1
+,8002,1,"Passwort zurücksetzen","/passwort-zuruecksetzen",1,33024,1,8001,1

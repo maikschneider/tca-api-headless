@@ -172,6 +172,24 @@ The site set defines these site settings. Change them in the backend module
     submit forms, e.g. ``https://www.example.org``. A browser on another
     origin also needs TCA API's CORS settings.
 
+..  confval:: tca_api_headless.login.enabled
+    :name: tca-api-headless-login-enabled
+    :type: bool
+    :default: false
+
+    Serves login, logout and password recovery of EXT:felogin on the site,
+    see :ref:`login`. Needs EXT:felogin (``typo3/cms-felogin``); the storage
+    folder and the recovery mail come from felogin's site settings.
+
+..  confval:: tca_api_headless.login.passwordResetPage
+    :name: tca-api-headless-login-passwordresetpage
+    :type: int
+    :default: 0
+
+    The frontend page where visitors set a new password. The recovery mail
+    links to it in the request language with the parameter ``hash``. Without
+    it, password recovery answers ``500``.
+
 ..  _configuration-urls:
 
 URLs
@@ -232,8 +250,9 @@ response cache stores its composed pages, path lookups and navigation trees
     pages gets older than seven days.
 *   Changes outside records, such as site configuration, backend layouts
     defined in records or file metadata, need a cache flush.
-*   Only successful responses are stored. Forms (:ref:`forms`) are never
-    cached, nor are the responses of a site whose base has no host: their
+*   Only successful responses are stored. Forms (:ref:`forms`) and the login
+    resources (:ref:`login`) are never cached, nor are the responses of a
+    site whose base has no host: their
     URLs depend on the host of the request (:ref:`configuration-urls`). After
     updating from 0.1.0, flush the response cache of such sites.
 *   On TYPO3 13.4, a shortcut page to a random subpage keeps the target of the

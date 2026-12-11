@@ -83,3 +83,13 @@ settings:
     category: TcaApiHeadless
     type: stringlist
     default: []
+
+  tca_api_headless.login.enabled:
+    category: TcaApiHeadless
+    type: bool
+    default: false
+
+  tca_api_headless.login.passwordResetPage:
+    category: TcaApiHeadless
+    type: int
+    default: 0

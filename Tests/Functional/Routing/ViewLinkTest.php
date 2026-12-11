@@ -19,7 +19,7 @@ use TYPO3\TestingFramework\Core\Testbase;
  */
 final class ViewLinkTest extends AbstractApiTestCase
 {
-    protected array $coreExtensionsToLoad = ['seo', 'form', 'workspaces'];
+    protected array $coreExtensionsToLoad = ['seo', 'form', 'felogin', 'workspaces'];
 
     /** Start of the scheduled page 1702 of the fixture. */
     private const SCHEDULED_START = 1893456000;
