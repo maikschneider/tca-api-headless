@@ -72,7 +72,7 @@ final class DescribeForms
                 'headers' => ['Retry-After' => ['description' => 'Seconds to wait before resuming', 'schema' => ['type' => 'integer']]],
                 'content' => ['application/json' => ['schema' => $ref('Processing')]],
             ],
-            '400' => $error('Malformed request, values of unknown fields or of another shape than their field, or a state of another form or language'),
+            '400' => $error('Malformed request, values of unknown fields, of another shape than their field or no option of it, or a state of another form or language'),
             '403' => $error('The origin is not allowed'),
             '404' => $error('The form is not available'),
             '409' => $error('Outdated revision, an action the current page does not offer, a reused requestId, a finished interaction or a changed form'),
@@ -113,6 +113,8 @@ final class DescribeForms
 
         $schemas = [];
         $elements = [];
+        $options = ['type' => 'array', 'items' => $ref('Option'), 'description' => 'The choices: a value must be one of their values.'];
+        $strings = ['type' => 'array', 'items' => ['type' => 'string']];
         foreach (FormSupport::FIELDS as $type) {
             $schemas[$type . 'Element'] = $object($base($type) + [
                 'required' => ['type' => 'boolean'],
@@ -124,7 +126,9 @@ final class DescribeForms
                     'description' => 'Where the value of the field is in values: its identifier split at the dots.',
                 ],
             ] + match ($type) {
-                'SingleSelect' => ['prompt' => $nullable('string'), 'options' => ['type' => 'array', 'items' => $ref('Option')]],
+                'SingleSelect' => ['prompt' => $nullable('string'), 'options' => $options],
+                'RadioButton', 'MultiCheckbox', 'MultiSelect' => ['options' => $options],
+                'Checkbox' => ['value' => ['type' => 'string', 'description' => 'The value of the checked checkbox; an empty string unchecks it.']],
                 'Hidden' => [],
                 'Number' => [
                     'placeholder' => $nullable('string'),
@@ -146,17 +150,17 @@ final class DescribeForms
             'Option' => $object(['value' => ['type' => 'string'], 'label' => ['type' => 'string']]),
             'Values' => [
                 'type' => 'object',
-                'description' => 'The values of the fields along their valuePath; null for a field without value.',
-                'additionalProperties' => ['anyOf' => [$nullable('string'), $ref('Values')]],
+                'description' => 'The values of the fields along their valuePath: a string, a list of options for MultiCheckbox and MultiSelect, null for a field without value.',
+                'additionalProperties' => ['anyOf' => [$nullable('string'), $strings, $ref('Values')]],
             ],
             'SubmittedValues' => [
                 'type' => 'object',
                 'description' => sprintf(
-                    'The values of the fields of the current page along their valuePath, nested %d objects deep and %d properties in total at most. A field left out has no value, an empty string clears it.',
+                    'The values of the fields of the current page along their valuePath, nested %d objects deep and %d properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once.',
                     FormValues::MAX_DEPTH,
                     FormValues::MAX_ENTRIES,
                 ),
-                'additionalProperties' => ['anyOf' => [['type' => 'string'], $ref('SubmittedValues')]],
+                'additionalProperties' => ['anyOf' => [['type' => 'string'], $strings, $ref('SubmittedValues')]],
             ],
             'FieldError' => $object([
                 'path' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'The valuePath of the field.'],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Form\Renderer;
 
+use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use MaikSchneider\TcaApiHeadless\Form\FormValues;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Information\Typo3Version;
@@ -126,7 +127,7 @@ final class InteractionRenderer implements RendererInterface
     }
 
     /**
-     * @param array<string, string|null> $values collects the current values of the rendered fields
+     * @param array<string, string|list<string>|null> $values collects the current values of the rendered fields
      * @return list<array<string, mixed>>
      */
     private function elements(AbstractSection $parent, array &$values): array
@@ -148,7 +149,7 @@ final class InteractionRenderer implements RendererInterface
     }
 
     /**
-     * @param array<string, string|null> $values
+     * @param array<string, string|list<string>|null> $values
      * @return array<string, mixed>
      */
     private function element(RenderableInterface $element, array &$values): array
@@ -167,16 +168,27 @@ final class InteractionRenderer implements RendererInterface
         }
 
         $this->fields[$element->getIdentifier()] = $element;
-        $value = $this->formRuntime[$element->getIdentifier()];
-        $values[$element->getIdentifier()] = \is_scalar($value) ? (string)$value : null;
+        $values[$element->getIdentifier()] = self::value($this->formRuntime[$element->getIdentifier()], \in_array($element->getType(), FormSupport::LISTS, true));
         $data['required'] = $element->isRequired();
         $data['valuePath'] = FormValues::path($element->getIdentifier());
-        if ($element->getType() === 'SingleSelect') {
-            $data['prompt'] = $this->text($element, 'prompt');
+        if (\in_array($element->getType(), FormSupport::OPTIONS, true)) {
+            if ($element->getType() === 'SingleSelect') {
+                $data['prompt'] = $this->text($element, 'prompt');
+            }
             $data['options'] = [];
             foreach ((array)$this->translationService->translateFormElementValue($element, ['options'], $this->formRuntime) as $optionValue => $label) {
                 $data['options'][] = ['value' => (string)$optionValue, 'label' => (string)$label];
             }
+
+            return $data;
+        }
+        if ($element->getType() === 'Checkbox') {
+            if ((new Typo3Version())->getMajorVersion() >= 14) {
+                // TYPO3 14 renders the label as rich text; its markup is not part of the plain label.
+                $data['label'] = trim(html_entity_decode(strip_tags($data['label']), ENT_QUOTES | ENT_HTML5));
+            }
+            $value = $element->getProperties()['value'] ?? '';
+            $data['value'] = \is_scalar($value) ? (string)$value : '';
 
             return $data;
         }
@@ -199,6 +211,29 @@ final class InteractionRenderer implements RendererInterface
         [$data['minLength'], $data['maxLength']] = $this->lengthLimits($element);
 
         return $data;
+    }
+
+    /**
+     * The value of a field as JSON: a string, a list of strings for a field
+     * of several choices (the empty string the native inputs send for no
+     * choice is the empty list), or null for no value.
+     *
+     * @return string|list<string>|null
+     */
+    private static function value(mixed $value, bool $list): string|array|null
+    {
+        if (!$list) {
+            return \is_scalar($value) ? (string)$value : null;
+        }
+        if (\is_array($value)) {
+            return array_values(array_map(static fn (mixed $item): string => \is_scalar($item) ? (string)$item : '', $value));
+        }
+
+        return match (true) {
+            $value === null => null,
+            $value === '' => [],
+            default => \is_scalar($value) ? [(string)$value] : null,
+        };
     }
 
     /**

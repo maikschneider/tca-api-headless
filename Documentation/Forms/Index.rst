@@ -134,13 +134,14 @@ identifier split at the dots, the way EXT:form reads identifiers. A field
 ``address.line.0`` is ``{"address": {"line": {"0": "Main Street 1"}}}`` (an
 object, never a list). The dotted key ``"address.city"`` is no field.
 
-*   A field left out has no value, an empty string ``""`` clears it. Answers
-    send ``null`` for a field without value; ``null`` is no value to submit.
+*   A field left out has no value, an empty string ``""`` (or ``[]`` for a
+    list) clears it. Answers send ``null`` for a field without value;
+    ``null`` is no value to submit.
 *   Keys of no field are rejected with ``400`` ``unknown_values``, values of
     another shape than their field (``null``, a number, an object for a
-    string) with ``400`` ``invalid_values``. Nothing runs.
+    string) or no option of it with ``400`` ``invalid_values``. Nothing runs.
 *   A submission nests objects eight levels deep and carries 100 properties
-    in total at most (``400`` ``invalid_request``).
+    and list items in total at most (``400`` ``invalid_request``).
 *   ``fieldErrors`` name their field by its ``valuePath``. Errors of no field,
     like a filled honeypot, are ``formErrors``.
 
@@ -200,7 +201,8 @@ Supported forms
 
 Forms of one or more pages (type ``Page``) with these elements:
 
-*   Text, Email, Telephone, Url, Number, Textarea, SingleSelect, Hidden
+*   Text, Email, Telephone, Url, Number, Textarea, Hidden
+*   Checkbox, RadioButton, SingleSelect, MultiCheckbox, MultiSelect
 *   Fieldset, GridRow, GridColumn
 *   Honeypot (EXT:form's spam protection, sent as ``definition.honeypot``:
     a field to send empty and never show; its name can change with every
@@ -211,16 +213,30 @@ Confirmation, Redirect.
 
 Every other form answers ``501`` ``unsupported_form_configuration`` before
 anything runs, on ``GET`` and ``POST``: a summary page, other elements
-(uploads, passwords, dates, checkboxes …), other finishers, and the variants
-and hooks listed in `Variants, conditions and hooks`_.
+(uploads, passwords, dates, static texts …), other finishers, and the
+variants and hooks listed in `Variants, conditions and hooks`_.
 
 Fields
 ------
 
 Every field carries ``required`` and its ``valuePath``; the validators stay
 on the server. Text, Email, Telephone, Url and Textarea add ``placeholder``,
-``minLength`` and ``maxLength`` (the tightest StringLength validator), a
-SingleSelect its ``prompt`` and ``options``.
+``minLength`` and ``maxLength`` (the tightest StringLength validator).
+
+Checkbox
+    ``value`` is what the checked checkbox sends; send ``""`` when it is
+    unchecked, like the hidden input of the frontend does. Any other value is
+    ``invalid_values``. TYPO3 14 renders its label as rich text; the API
+    answers the text without markup.
+RadioButton, SingleSelect
+    ``options`` (``value`` and the localized ``label``); send one ``value``,
+    or ``""`` for no choice. A SingleSelect adds its ``prompt``. Labels are
+    no values: an unknown value is ``invalid_values``.
+MultiCheckbox, MultiSelect
+    ``options`` too; the value is a list of option values, each at most once
+    and kept in the order sent, ``[]`` for no choice. The finishers get what
+    the frontend sends: the list, or ``""`` for no choice. Validators such as
+    Count apply like in the frontend, which skips them for no choice.
 
 Number
     Its value is a string, sent and answered as typed (``"1.50"`` stays

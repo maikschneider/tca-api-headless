@@ -349,10 +349,12 @@ final readonly class ExtFormInteractionAdapter
     }
 
     /**
-     * The identifiers of the fields a page showed: elements with a value path.
+     * The fields a page showed, elements with a value path, with what they
+     * accept: the options shown, the value of a checkbox, a list for fields
+     * of several choices.
      *
      * @param array<array-key, mixed> $elements
-     * @return list<string>
+     * @return array<string, FieldShape>
      */
     private static function fields(array $elements): array
     {
@@ -362,9 +364,14 @@ final readonly class ExtFormInteractionAdapter
                 continue;
             }
             if (isset($element['valuePath'])) {
-                $fields[] = (string)$element['id'];
+                $choices = match (true) {
+                    \is_array($element['options'] ?? null) => array_values(array_map(static fn (array $option): string => (string)$option['value'], $element['options'])),
+                    $element['type'] === 'Checkbox' => [(string)$element['value']],
+                    default => null,
+                };
+                $fields[(string)$element['id']] = \in_array($element['type'], FormSupport::LISTS, true) ? FieldShape::list($choices) : FieldShape::string($choices);
             }
-            $fields = [...$fields, ...self::fields((array)($element['children'] ?? []))];
+            $fields += self::fields((array)($element['children'] ?? []));
         }
 
         return $fields;

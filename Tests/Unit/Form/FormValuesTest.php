@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Tests\Unit\Form;
 
+use MaikSchneider\TcaApiHeadless\Form\FieldShape;
 use MaikSchneider\TcaApiHeadless\Form\FormValues;
 use MaikSchneider\TcaApiHeadless\Form\InvalidFormValues;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -12,30 +13,24 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class FormValuesTest extends UnitTestCase
 {
-    private const FIELDS = [
-        'name' => FormValues::STRING,
-        'address.city' => FormValues::STRING,
-        'address.line.0' => FormValues::STRING,
-        'topics' => FormValues::LIST,
-    ];
-
     #[Test]
     public function valuesFollowTheValuePathsOfTheFields(): void
     {
-        $values = self::json('{"name":"Jane","address":{"city":"Dresden","line":{"0":"Main Street 1"}},"topics":["a","b"]}');
+        $values = self::json('{"name":"Jane","address":{"city":"Dresden","line":{"0":"Main Street 1"}},"topics":["a","b"],"contact":"mail"}');
 
         self::assertSame(
-            ['name' => 'Jane', 'address' => ['city' => 'Dresden', 'line' => [0 => 'Main Street 1']], 'topics' => ['a', 'b']],
-            FormValues::arguments($values, self::FIELDS),
+            ['name' => 'Jane', 'address' => ['city' => 'Dresden', 'line' => [0 => 'Main Street 1']], 'topics' => ['a', 'b'], 'contact' => 'mail'],
+            FormValues::arguments($values, self::fields()),
         );
+        self::assertSame(['topics' => ['01', 'a']], FormValues::arguments(self::json('{"topics":["01","a"]}'), self::fields()), 'options are strings, in the order sent');
     }
 
     #[Test]
     public function missingEmptyAndClearedValuesStayDistinct(): void
     {
-        self::assertSame([], FormValues::arguments(self::json('{}'), self::FIELDS), 'a field left out has no value');
-        self::assertSame(['name' => '', 'topics' => []], FormValues::arguments(self::json('{"name":"","topics":[]}'), self::FIELDS));
-        self::assertSame(['address' => []], FormValues::arguments(self::json('{"address":{}}'), self::FIELDS), 'an empty group has no values');
+        self::assertSame([], FormValues::arguments(self::json('{}'), self::fields()), 'a field left out has no value');
+        self::assertSame(['name' => '', 'topics' => '', 'contact' => ''], FormValues::arguments(self::json('{"name":"","topics":[],"contact":""}'), self::fields()), 'an empty list is the empty string of the native inputs');
+        self::assertSame(['address' => []], FormValues::arguments(self::json('{"address":{}}'), self::fields()), 'an empty group has no values');
     }
 
     /**
@@ -54,6 +49,11 @@ final class FormValuesTest extends UnitTestCase
         yield 'a string for a list' => ['{"topics":"a"}', false];
         yield 'an object for a list' => ['{"topics":{"0":"a"}}', false];
         yield 'a list of numbers' => ['{"topics":[1]}', false];
+        yield 'no option' => ['{"contact":"fax"}', false];
+        yield 'a label instead of an option' => ['{"contact":"Mail"}', false];
+        yield 'an option twice' => ['{"topics":["a","a"]}', false];
+        yield 'no option in a list' => ['{"topics":["a","c"]}', false];
+        yield 'an empty string in a list' => ['{"topics":[""]}', false];
         yield 'a string for a group' => ['{"address":"Dresden"}', false];
         yield 'a list for a group of numeric keys' => ['{"address":{"line":["Main Street 1"]}}', false];
     }
@@ -63,7 +63,7 @@ final class FormValuesTest extends UnitTestCase
     public function valuesThatDoNotFitTheFieldsAreRejected(string $json, bool $unknown): void
     {
         try {
-            FormValues::arguments(self::json($json), self::FIELDS);
+            FormValues::arguments(self::json($json), self::fields());
             self::fail('The values are accepted.');
         } catch (InvalidFormValues $exception) {
             self::assertSame($unknown, $exception->unknown);
@@ -106,6 +106,20 @@ final class FormValuesTest extends UnitTestCase
             json_encode(FormValues::tree(['name' => null, 'address.city' => 'Dresden', 'address.line.0' => '']), JSON_THROW_ON_ERROR),
         );
         self::assertSame('{}', json_encode(FormValues::tree([]), JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return array<string, FieldShape>
+     */
+    private static function fields(): array
+    {
+        return [
+            'name' => FieldShape::string(),
+            'address.city' => FieldShape::string(),
+            'address.line.0' => FieldShape::string(),
+            'topics' => FieldShape::list(['a', 'b', '01']),
+            'contact' => FieldShape::string(['mail', 'phone']),
+        ];
     }
 
     private static function json(string $json): \stdClass

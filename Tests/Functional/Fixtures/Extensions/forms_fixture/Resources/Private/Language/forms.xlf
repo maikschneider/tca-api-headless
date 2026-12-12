@@ -27,6 +27,15 @@
 			<trans-unit id="marker.element.greeting.properties.defaultValue">
 				<source>Hello</source>
 			</trans-unit>
+			<trans-unit id="probe-choices.element.terms.properties.label">
+				<source>I accept the &lt;strong&gt;terms&lt;/strong&gt;</source>
+			</trans-unit>
+			<trans-unit id="probe-choices.element.contact.properties.options.email">
+				<source>By email</source>
+			</trans-unit>
+			<trans-unit id="probe-choices.element.channels.properties.options.10">
+				<source>Radio</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

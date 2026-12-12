@@ -147,8 +147,8 @@ final class HookProbe implements AfterFormStateInitializedInterface
             return;
         }
         $form->setRenderingOption('submitButtonLabel', 'Built');
-        if (str_starts_with($form->getIdentifier(), 'probe-hooks-unsupported') && $form->getElementByIdentifier('hook-checkbox') === null) {
-            $form->getPageByIndex(0)->createElement('hook-checkbox', 'Checkbox');
+        if (str_starts_with($form->getIdentifier(), 'probe-hooks-unsupported') && $form->getElementByIdentifier('hook-text') === null) {
+            $form->getPageByIndex(0)->createElement('hook-text', 'StaticText');
         }
     }
 

@@ -35,6 +35,18 @@
 				<source>Hello</source>
 				<target>Hallo</target>
 			</trans-unit>
+			<trans-unit id="probe-choices.element.terms.properties.label">
+				<source>I accept the &lt;strong&gt;terms&lt;/strong&gt;</source>
+				<target>Ich akzeptiere die &lt;strong&gt;AGB&lt;/strong&gt;</target>
+			</trans-unit>
+			<trans-unit id="probe-choices.element.contact.properties.options.email">
+				<source>By email</source>
+				<target>Per E-Mail</target>
+			</trans-unit>
+			<trans-unit id="probe-choices.element.channels.properties.options.10">
+				<source>Radio</source>
+				<target>Hörfunk</target>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

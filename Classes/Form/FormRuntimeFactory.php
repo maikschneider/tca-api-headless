@@ -76,8 +76,8 @@ final readonly class FormRuntimeFactory
      * the form early) stays on the page.
      *
      * @param array<string, mixed> $contentElement the overlaid tt_content row
-     * @param array{definition: string, formState: string, values: \stdClass, fields: list<string>, page: int, action: 'next'|'back'|'submit'}|null $submission
-     *        with the hash of the definition the interaction began with and the fields the page showed
+     * @param array{definition: string, formState: string, values: \stdClass, fields: array<string, FieldShape>, page: int, action: 'next'|'back'|'submit'}|null $submission
+     *        with the hash of the definition the interaction began with and the fields the page showed, as they were shown
      * @throws UnsupportedFormConfiguration before anything is bound
      * @throws FormDefinitionChanged before anything is bound
      * @throws InvalidFormValues before anything is bound
@@ -100,9 +100,9 @@ final readonly class FormRuntimeFactory
                 }
                 // EXT:form maps the values of the page the visitor submitted only; values of fields
                 // it didn't show would still reach the conditions.
-                $fields = array_fill_keys($submission['fields'], FormValues::STRING);
+                $fields = $submission['fields'];
                 if ($honeypot !== '') {
-                    $fields[$honeypot] = FormValues::STRING;
+                    $fields[$honeypot] = FieldShape::string();
                 }
                 $values = FormValues::arguments($submission['values'], $fields);
                 // The server's arguments win over values of the same name.

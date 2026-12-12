@@ -59,3 +59,40 @@ test('sends numbers as typed and the hidden value back', async ({ page }) => {
   await form.getByRole('button', { name: 'Submit' }).click();
   await expect(form.locator('.completed')).toHaveText('We will call you back.');
 });
+
+// The preferences form (tt_content 1652): radio and checkbox groups are
+// fieldsets named by their legend; every input of an invalid group refers to
+// its error, and the first one gets the focus.
+test('sends choices as options and lists with errors on their group', async ({ page }) => {
+  await page.goto('/form-probes');
+  const form = page.locator('tca-form[data-uid="1652"]');
+  const interests = form.getByRole('group', { name: 'Interests' });
+  // TYPO3 13 shows the markup of this label as text, TYPO3 14 renders it.
+  const terms = form.getByRole('checkbox', { name: /^I accept the .*terms.* \*$/ });
+  await expect(form.getByRole('group', { name: 'Contact me *' })).toBeVisible();
+
+  await terms.check();
+  await form.getByLabel('By phone').check();
+  for (const interest of ['News', 'Events', 'Jobs']) {
+    await interests.getByLabel(interest).check();
+  }
+  await form.getByLabel('Channels *').selectOption(['web', '10']);
+  await form.getByRole('button', { name: 'Submit' }).click();
+
+  const error = interests.locator('.error');
+  await expect(error).toBeVisible();
+  await expect(interests.getByLabel('News')).toBeFocused();
+  for (const interest of ['News', 'Events', 'Jobs']) {
+    await expect(interests.getByLabel(interest)).toHaveAttribute('aria-invalid', 'true');
+    await expect(interests.getByLabel(interest)).toHaveAttribute('aria-describedby', (await error.getAttribute('id')) ?? '');
+  }
+  // The answers as they were sent.
+  await expect(form.getByLabel('By phone')).toBeChecked();
+  await expect(terms).toBeChecked();
+  await expect(form.getByLabel('Send me the newsletter')).not.toBeChecked();
+  await expect(form.getByLabel('Channels *')).toHaveValues(['web', '10']);
+
+  await interests.getByLabel('Jobs').uncheck();
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(form.locator('.completed')).toHaveText('Your preferences are saved.');
+});

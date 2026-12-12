@@ -16,10 +16,6 @@ use TYPO3\CMS\Core\Utility\ArrayUtility;
  */
 final class FormValues
 {
-    public const STRING = 'string';
-
-    public const LIST = 'list';
-
     /** Segments of a value path at most. */
     public const MAX_DEPTH = 8;
 
@@ -48,7 +44,7 @@ final class FormValues
      * The submitted values as arguments of the form runtime, if every path
      * is the path of a field and every value has the shape of its field.
      *
-     * @param array<string, self::STRING|self::LIST> $fields the shapes of the fields by identifier
+     * @param array<string, FieldShape> $fields the shapes of the fields by identifier
      * @return array<array-key, mixed>
      * @throws InvalidFormValues
      */
@@ -139,10 +135,11 @@ final class FormValues
                 $arguments[$key] = $value instanceof \stdClass ? self::match($value, $node) : throw new InvalidFormValues(false);
                 continue;
             }
-            $valid = $node === self::LIST
-                ? \is_array($value) && array_filter($value, static fn (mixed $item): bool => !\is_string($item)) === []
-                : \is_string($value);
-            $arguments[$key] = $valid ? $value : throw new InvalidFormValues(false);
+            if (!$node instanceof FieldShape || !$node->accepts($value)) {
+                throw new InvalidFormValues(false);
+            }
+            // The native inputs of a list send an empty string when nothing is chosen.
+            $arguments[$key] = $value === [] ? '' : $value;
         }
 
         return $arguments;
