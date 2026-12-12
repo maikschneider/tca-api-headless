@@ -126,7 +126,7 @@ final class DescribeForms
                     'description' => 'Where the value of the field is in values: its identifier split at the dots.',
                 ],
             ] + match ($type) {
-                'SingleSelect' => ['prompt' => $nullable('string'), 'options' => $options],
+                'SingleSelect', 'CountrySelect' => ['prompt' => $nullable('string') + ['description' => 'The label of the first option of the native select, which stands for no choice ("").'], 'options' => $options],
                 'RadioButton', 'MultiCheckbox', 'MultiSelect' => ['options' => $options],
                 'Checkbox' => ['value' => ['type' => 'string', 'description' => 'The value of the checked checkbox; an empty string unchecks it.']],
                 'Hidden' => [],

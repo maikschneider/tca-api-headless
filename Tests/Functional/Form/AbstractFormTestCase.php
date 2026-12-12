@@ -154,10 +154,10 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
      *
      * @return array{\DOMXPath, \DOMElement, list<string>}
      */
-    protected function nativePage(string $formId): array
+    protected function nativePage(string $formId, string $url = 'http://localhost/form-probes'): array
     {
         $this->setUpFrontendRootPage(1, ['EXT:form/Configuration/Sets/Form/setup.typoscript', 'EXT:tca_api_headless/Tests/Functional/Fixtures/TypoScript/form.typoscript']);
-        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/form-probes'));
+        $response = $this->executeFrontendSubRequest(new InternalRequest($url));
         $xpath = $this->html($response);
         $form = self::element($xpath, sprintf('//form[@id="%s"]', $formId));
         $cookies = array_map(static fn (string $cookie): string => explode(';', $cookie)[0], $response->getHeader('Set-Cookie'));

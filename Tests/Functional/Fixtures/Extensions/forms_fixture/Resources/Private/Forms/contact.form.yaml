@@ -69,7 +69,7 @@ renderables:
         identifier: topic
         label: Topic
         properties:
-          prompt: 'Please choose'
+          prependOptionLabel: 'Please choose'
           options:
             sales: Sales
             support: Support

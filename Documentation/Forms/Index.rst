@@ -202,7 +202,8 @@ Supported forms
 Forms of one or more pages (type ``Page``) with these elements:
 
 *   Text, Email, Telephone, Url, Number, Textarea, Hidden
-*   Checkbox, RadioButton, SingleSelect, MultiCheckbox, MultiSelect
+*   Checkbox, RadioButton, SingleSelect, CountrySelect, MultiCheckbox,
+    MultiSelect
 *   Fieldset, GridRow, GridColumn
 *   Honeypot (EXT:form's spam protection, sent as ``definition.honeypot``:
     a field to send empty and never show; its name can change with every
@@ -230,8 +231,18 @@ Checkbox
     answers the text without markup.
 RadioButton, SingleSelect
     ``options`` (``value`` and the localized ``label``); send one ``value``,
-    or ``""`` for no choice. A SingleSelect adds its ``prompt``. Labels are
+    or ``""`` for no choice. A SingleSelect adds its ``prompt`` (its
+    ``prependOptionLabel``, the label of the empty first option). Labels are
     no values: an unknown value is ``invalid_values``.
+CountrySelect
+    Like a SingleSelect, with the countries of the native select as
+    ``options``: the alpha-2 code (``DE``) as ``value``, the name in the
+    request language as ``label``, filtered by ``onlyCountries`` and
+    ``excludeCountries``, the ``prioritizedCountries`` first, the others
+    sorted by name as the frontend sorts them (in the collation of the
+    system locale of the site language). Names and other codes are
+    ``invalid_values``. A ``prependOptionValue`` is not served: the prompt
+    stands for ``""``.
 MultiCheckbox, MultiSelect
     ``options`` too; the value is a list of option values, each at most once
     and kept in the order sent, ``[]`` for no choice. The finishers get what

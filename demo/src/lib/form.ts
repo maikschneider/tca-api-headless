@@ -417,7 +417,7 @@ class TcaForm extends HTMLElement {
       wrapper = document.createElement('div');
       wrapper.append(label(id, text));
       let control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-      if (element.type === 'SingleSelect' || element.type === 'MultiSelect') {
+      if (element.type === 'SingleSelect' || element.type === 'CountrySelect' || element.type === 'MultiSelect') {
         control = document.createElement('select');
         if (element.type === 'MultiSelect') {
           control.multiple = true;
@@ -428,7 +428,8 @@ class TcaForm extends HTMLElement {
           for (const option of [...(element.prompt === null ? [] : [{ value: '', label: element.prompt }]), ...element.options]) {
             control.append(new Option(option.label, option.value));
           }
-          control.value = typeof value === 'string' ? value : '';
+          // Without a value the first option is chosen, like in the native select.
+          if (typeof value === 'string') control.value = value;
         }
       } else if (element.type === 'Textarea') {
         control = document.createElement('textarea');

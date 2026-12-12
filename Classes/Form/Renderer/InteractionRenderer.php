@@ -7,9 +7,12 @@ namespace MaikSchneider\TcaApiHeadless\Form\Renderer;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use MaikSchneider\TcaApiHeadless\Form\FormValues;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use TYPO3\CMS\Core\Country\CountryFilter;
+use TYPO3\CMS\Core\Country\CountryProvider;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
+use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
 use TYPO3\CMS\Extbase\Validation\Validator\NumberRangeValidator;
 use TYPO3\CMS\Extbase\Validation\Validator\StringLengthValidator;
 use TYPO3\CMS\Form\Domain\Model\FormElements\AbstractSection;
@@ -172,11 +175,14 @@ final class InteractionRenderer implements RendererInterface
         $data['required'] = $element->isRequired();
         $data['valuePath'] = FormValues::path($element->getIdentifier());
         if (\in_array($element->getType(), FormSupport::OPTIONS, true)) {
-            if ($element->getType() === 'SingleSelect') {
-                $data['prompt'] = $this->text($element, 'prompt');
+            if (\in_array($element->getType(), FormSupport::SELECTS, true)) {
+                $data['prompt'] = $this->text($element, 'prependOptionLabel');
             }
+            $options = $element->getType() === 'CountrySelect'
+                ? self::countries($element->getProperties())
+                : (array)$this->translationService->translateFormElementValue($element, ['options'], $this->formRuntime);
             $data['options'] = [];
-            foreach ((array)$this->translationService->translateFormElementValue($element, ['options'], $this->formRuntime) as $optionValue => $label) {
+            foreach ($options as $optionValue => $label) {
                 $data['options'][] = ['value' => (string)$optionValue, 'label' => (string)$label];
             }
 
@@ -211,6 +217,37 @@ final class InteractionRenderer implements RendererInterface
         [$data['minLength'], $data['maxLength']] = $this->lengthLimits($element);
 
         return $data;
+    }
+
+    /**
+     * The countries of a CountrySelect like its native template renders them
+     * with <f:form.countrySelect>: filtered, by localized name in the locale
+     * of the site language, the prioritized countries first.
+     *
+     * @param array<string, mixed> $properties
+     * @return array<string, string> label by alpha-2 code
+     */
+    private static function countries(array $properties): array
+    {
+        $codes = static fn (string $property): array => array_values(array_map(strval(...), array_filter((array)($properties[$property] ?? []), \is_scalar(...))));
+        $filter = (new CountryFilter())
+            ->setOnlyCountries($codes('onlyCountries'))
+            ->setExcludeCountries($codes('excludeCountries'));
+        $countries = [];
+        foreach (GeneralUtility::makeInstance(CountryProvider::class)->getFiltered($filter) as $code => $country) {
+            $countries[(string)$code] = (string)LocalizationUtility::translate($country->getLocalizedNameLabel());
+        }
+        asort($countries, PHP_VERSION_ID >= 80600 ? SORT_STRING : SORT_LOCALE_STRING);
+
+        $prioritized = [];
+        foreach ($codes('prioritizedCountries') as $code) {
+            if (isset($countries[$code])) {
+                $prioritized[$code] = $countries[$code];
+                unset($countries[$code]);
+            }
+        }
+
+        return $prioritized + $countries;
     }
 
     /**

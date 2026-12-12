@@ -1506,6 +1506,21 @@ export interface components {
             required: boolean;
             /** @description Where the value of the field is in values: its identifier split at the dots. */
             valuePath: string[];
+            /** @description The label of the first option of the native select, which stands for no choice (""). */
+            prompt: string | null;
+            /** @description The choices: a value must be one of their values. */
+            options: components["schemas"]["HeadlessFormsOption"][];
+        };
+        HeadlessFormsCountrySelectElement: {
+            id: string;
+            /** @constant */
+            type: "CountrySelect";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            /** @description The label of the first option of the native select, which stands for no choice (""). */
             prompt: string | null;
             /** @description The choices: a value must be one of their values. */
             options: components["schemas"]["HeadlessFormsOption"][];
@@ -1568,7 +1583,7 @@ export interface components {
             description: string | null;
             children: components["schemas"]["HeadlessFormsElement"][];
         };
-        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"];
+        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"];
         HeadlessFormsOption: {
             value: string;
             label: string;
@@ -2070,6 +2085,7 @@ export type HeadlessFormsTextareaElement = components['schemas']['HeadlessFormsT
 export type HeadlessFormsCheckboxElement = components['schemas']['HeadlessFormsCheckboxElement'];
 export type HeadlessFormsRadioButtonElement = components['schemas']['HeadlessFormsRadioButtonElement'];
 export type HeadlessFormsSingleSelectElement = components['schemas']['HeadlessFormsSingleSelectElement'];
+export type HeadlessFormsCountrySelectElement = components['schemas']['HeadlessFormsCountrySelectElement'];
 export type HeadlessFormsMultiCheckboxElement = components['schemas']['HeadlessFormsMultiCheckboxElement'];
 export type HeadlessFormsMultiSelectElement = components['schemas']['HeadlessFormsMultiSelectElement'];
 export type HeadlessFormsHiddenElement = components['schemas']['HeadlessFormsHiddenElement'];

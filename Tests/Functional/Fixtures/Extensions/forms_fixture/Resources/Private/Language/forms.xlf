@@ -15,7 +15,7 @@
 			<trans-unit id="contact.element.name.properties.placeholder">
 				<source>Jane Doe</source>
 			</trans-unit>
-			<trans-unit id="contact.element.topic.properties.prompt">
+			<trans-unit id="contact.element.topic.properties.prependOptionLabel">
 				<source>Please choose</source>
 			</trans-unit>
 			<trans-unit id="contact.element.topic.properties.options.support">
@@ -35,6 +35,9 @@
 			</trans-unit>
 			<trans-unit id="probe-choices.element.channels.properties.options.10">
 				<source>Radio</source>
+			</trans-unit>
+			<trans-unit id="probe-countries.element.country.properties.prependOptionLabel">
+				<source>Please choose</source>
 			</trans-unit>
 		</body>
 	</file>
