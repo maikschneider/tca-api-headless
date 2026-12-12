@@ -53,7 +53,7 @@ renderables:
         variants:
           -
             identifier: required-in-germany
-            condition: 'getFormValue("country") == "DE"'
+            condition: 'formRuntime["country"] == "DE"'
             validators:
               -
                 identifier: NotEmpty

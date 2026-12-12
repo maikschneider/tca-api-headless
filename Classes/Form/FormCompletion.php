@@ -4,26 +4,30 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Form;
 
+use TYPO3\CMS\Core\ExpressionLanguage\Resolver;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Extbase\Error\Result;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
 use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
+use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableVariantInterface;
 use TYPO3\CMS\Form\Domain\Model\Renderable\VariableRenderableInterface;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 use TYPO3\CMS\Form\Domain\Runtime\FormState;
 
 /**
  * Prepares a form whose last page was submitted for its finishers. EXT:form
- * validates the submitted page only and hands the finishers every value its
- * state ever got; the API adds three rules:
+ * applies the variants before the submitted values enter its state, validates
+ * the submitted page only and hands the finishers every value its state ever
+ * got. The API applies the variants again first, like FormRuntime does before
+ * each finisher, and adds three rules:
  *
  * - Every enabled page must still be valid: an answer changed later can
  *   enable fields or validators on an earlier page. The first page that is no
  *   longer valid becomes the current page again, with its errors.
  * - The finishers get the values of active fields only: those of disabled
- *   pages, sections and fields are removed from the form state, and so are
- *   their default values.
+ *   pages, sections and fields are removed from the form state and from the
+ *   submitted values, and so are their default values.
  * - No condition may depend on a removed value, or the active fields would
  *   change while the finishers run: such a form is unsupported.
  *
@@ -38,6 +42,15 @@ final readonly class FormCompletion
     {
         $form = $runtime->getFormDefinition();
         $state = $runtime->getFormState() ?? throw new \LogicException('A bound form has a state.', 1796050601);
+        // EXT:form applied the variants before the submitted values entered the state: apply them
+        // again on the values the finishers get, like FormRuntime does before each finisher.
+        $resolver = self::resolver($runtime);
+        foreach (self::variants($runtime) as $variant) {
+            if ($variant->conditionMatches($resolver)) {
+                $variant->apply();
+            }
+        }
+
         $submittedPage = $form->getPageByIndex($state->getLastDisplayedPageIndex());
         foreach ($form->getPages() as $page) {
             if ($page === $submittedPage || !$page->isEnabled()) {
@@ -51,18 +64,22 @@ final readonly class FormCompletion
         }
 
         $conditions = self::conditions($runtime);
-        $projected = $state->getFormValues();
+        $values = $state->getFormValues();
+        $arguments = $runtime->getRequest()->getArguments();
         foreach ($form->getPages() as $page) {
             foreach (self::fields($page) as $field) {
                 if (!self::isActive($field)) {
-                    $projected = self::remove($projected, $field->getIdentifier());
+                    $values = self::remove($values, $field->getIdentifier());
+                    $arguments = self::remove($arguments, $field->getIdentifier());
                     // Finisher placeholders fall back to the default value of a field without value.
                     $form->addElementDefaultValue($field->getIdentifier(), null);
                 }
             }
         }
         // FormState offers no way to remove a value; null would be a value the finishers write.
-        (new \ReflectionProperty(FormState::class, 'formValues'))->setValue($state, $projected);
+        (new \ReflectionProperty(FormState::class, 'formValues'))->setValue($state, $values);
+        // Conditions read the submitted values over the state, those of disabled fields too.
+        (new \ReflectionProperty(FormRuntime::class, 'request'))->setValue($runtime, $runtime->getRequest()->withArguments($arguments));
         if (self::conditions($runtime) !== $conditions) {
             throw new UnsupportedFormConfiguration('A condition depends on the value of a disabled field.', 1796050602);
         }
@@ -103,24 +120,43 @@ final readonly class FormCompletion
 
     /**
      * The outcome of every condition, evaluated the way FormRuntime evaluates
-     * them before each finisher: no current page, its current values.
+     * them before each finisher.
      *
      * @return list<bool>
      */
     private static function conditions(FormRuntime $runtime): array
     {
+        $resolver = self::resolver($runtime);
+
+        return array_map(static fn (RenderableVariantInterface $variant): bool => $variant->conditionMatches($resolver), self::variants($runtime));
+    }
+
+    /**
+     * The resolver of FormRuntime, with no current page and the current values.
+     */
+    private static function resolver(FormRuntime $runtime): Resolver
+    {
         $resolver = (new \ReflectionMethod($runtime, 'getConditionResolver'))->invoke($runtime);
+
+        return $resolver instanceof Resolver ? $resolver : throw new \LogicException('FormRuntime resolves conditions with a Resolver.', 1796050604);
+    }
+
+    /**
+     * The variants of the form and its renderables, in the order FormRuntime applies them.
+     *
+     * @return list<RenderableVariantInterface>
+     */
+    private static function variants(FormRuntime $runtime): array
+    {
         $form = $runtime->getFormDefinition();
-        $outcomes = [];
+        $variants = [];
         foreach ([$form, ...$form->getRenderablesRecursively()] as $renderable) {
             if ($renderable instanceof VariableRenderableInterface) {
-                foreach ($renderable->getVariants() as $variant) {
-                    $outcomes[] = $variant->conditionMatches($resolver);
-                }
+                $variants = [...$variants, ...array_values($renderable->getVariants())];
             }
         }
 
-        return $outcomes;
+        return $variants;
     }
 
     /**
