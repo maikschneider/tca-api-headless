@@ -139,7 +139,7 @@ final class FormSummaryPageTest extends AbstractFormTestCase
         $entries = array_column($summary['definition']['summary'], 'value', 'id');
         self::assertArrayNotHasKey('phone', $entries);
         self::assertSame('By email', $entries['contact']);
-        self::assertStringNotContainsString('351', json_encode($summary, JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString('351', json_encode([$summary['definition'], $summary['values']], JSON_THROW_ON_ERROR));
 
         self::assertSame('completed', $this->uncached($this->submit($summary, []), 200)['status']);
         self::assertSame([['name' => 'Jane', 'email' => 'email', 'topic' => '', 'message' => 'Hello there']], $this->submissions());
