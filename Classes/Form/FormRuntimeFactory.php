@@ -13,6 +13,7 @@ use Symfony\Component\ExpressionLanguage\SyntaxError;
 use TYPO3\CMS\Core\Configuration\FlexForm\FlexFormTools;
 use TYPO3\CMS\Core\Crypto\HashAlgo;
 use TYPO3\CMS\Core\Crypto\HashService;
+use TYPO3\CMS\Core\Http\Stream;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Service\FlexFormService;
 use TYPO3\CMS\Core\Site\Entity\Site;
@@ -333,7 +334,10 @@ final readonly class FormRuntimeFactory
         $contentObject->start($contentElement, 'tt_content');
         $contentObject->setUserObjectType(ContentObjectRenderer::OBJECTTYPE_USER_INT);
 
+        // The form gets the submitted values as arguments; the body of the API request, with
+        // any password in it, stays out of reach of finisher placeholders.
         $frontendRequest = $request
+            ->withBody(new Stream('php://temp', 'r'))
             ->withAttribute('currentContentObject', $contentObject)
             ->withAttribute('frontend.typoscript', $this->pageTypoScript->of((int)$contentElement['pid'], $site, $request));
         $contentObject->setRequest($frontendRequest);

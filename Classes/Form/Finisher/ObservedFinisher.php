@@ -7,14 +7,17 @@ namespace MaikSchneider\TcaApiHeadless\Form\Finisher;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use Psr\Log\LoggerAwareInterface;
 use TYPO3\CMS\Core\Log\LogManager;
+use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Form\Domain\Finishers\FinisherContext;
 use TYPO3\CMS\Form\Domain\Finishers\FinisherInterface;
+use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 
 /**
  * Runs one native finisher instance and records what happened to the shared
  * FinisherContext. The native loop of FormRuntime, the instance's options,
- * variables and execute() stay untouched.
+ * variables and execute() stay untouched; only a finisher whose output the
+ * API answers runs without the values of password fields.
  *
  * @internal
  */
@@ -37,16 +40,14 @@ final readonly class ObservedFinisher implements FinisherInterface
         }
         $wasCancelled = $finisherContext->isCancelled();
         // What the API answers never holds a password: a placeholder of one resolves empty there.
-        $passwords = $this->observation->isAnswered($this->identifier) ? self::hidePasswords($finisherContext) : [];
+        $restore = $this->observation->isAnswered($this->identifier) ? self::hidePasswords($finisherContext) : static function (): void {};
         try {
             $output = $this->finisher->execute($finisherContext);
         } catch (\Throwable $exception) {
             $this->observation->threw($record, $exception);
             throw $exception;
         } finally {
-            foreach ($passwords as $identifier => $value) {
-                $finisherContext->getFormRuntime()->getFormState()?->setFormValue($identifier, $value);
-            }
+            $restore();
         }
         $this->observation->returned(
             $record,
@@ -60,23 +61,39 @@ final readonly class ObservedFinisher implements FinisherInterface
     }
 
     /**
-     * Empties the values of the password fields in the form state.
+     * Empties the password fields in the form state and in the arguments of
+     * the request, the two places a placeholder reads values from.
      *
-     * @return array<string, mixed> the values by identifier, to put back
+     * @return \Closure(): void puts them back
      */
-    private static function hidePasswords(FinisherContext $finisherContext): array
+    private static function hidePasswords(FinisherContext $finisherContext): \Closure
     {
         $runtime = $finisherContext->getFormRuntime();
         $state = $runtime->getFormState();
-        $passwords = [];
+        $request = $runtime->getRequest();
+        $arguments = $request->getArguments();
+        $values = [];
         foreach ($runtime->getFormDefinition()->getRenderablesRecursively() as $renderable) {
-            if ($state !== null && \in_array($renderable->getType(), FormSupport::SECRETS, true)) {
-                $passwords[$renderable->getIdentifier()] = $state->getFormValue($renderable->getIdentifier());
-                $state->setFormValue($renderable->getIdentifier(), '');
+            if (!\in_array($renderable->getType(), FormSupport::SECRETS, true)) {
+                continue;
+            }
+            $identifier = $renderable->getIdentifier();
+            $values[$identifier] = $state?->getFormValue($identifier);
+            $state?->setFormValue($identifier, '');
+            if (ArrayUtility::isValidPath($arguments, $identifier, '.')) {
+                $arguments = ArrayUtility::setValueByPath($arguments, $identifier, '', '.');
             }
         }
+        // FormRuntime offers no way to replace its request.
+        $property = new \ReflectionProperty(FormRuntime::class, 'request');
+        $property->setValue($runtime, $request->withArguments($arguments));
 
-        return $passwords;
+        return static function () use ($runtime, $state, $request, $values, $property): void {
+            foreach ($values as $identifier => $value) {
+                $state?->setFormValue($identifier, $value);
+            }
+            $property->setValue($runtime, $request);
+        };
     }
 
     /**
