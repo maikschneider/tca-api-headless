@@ -1,0 +1,47 @@
+type: Form
+identifier: probe-conditional-section
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: SaveToDatabase
+    options:
+      table: tx_formsfixture_submission
+      mode: insert
+      databaseColumnMappings:
+        pid:
+          value: 1
+      elements:
+        country:
+          mapOnDatabaseColumn: name
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: First
+    renderables:
+      -
+        type: Fieldset
+        identifier: group
+        label: Group
+        variants:
+          -
+            identifier: required-in-germany
+            condition: 'formRuntime["country"] == "DE"'
+            validators:
+              -
+                identifier: NotEmpty
+        renderables:
+          -
+            type: Text
+            identifier: g
+            label: G
+  -
+    type: Page
+    identifier: page-2
+    label: Second
+    renderables:
+      -
+        type: Text
+        identifier: country
+        label: Country

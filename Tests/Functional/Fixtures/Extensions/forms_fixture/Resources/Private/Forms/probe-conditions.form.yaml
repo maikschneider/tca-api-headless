@@ -1,0 +1,225 @@
+type: Form
+identifier: probe-conditions
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: SaveToDatabase
+    options:
+      table: tx_formsfixture_submission
+      mode: insert
+      databaseColumnMappings:
+        pid:
+          value: 1
+      elements:
+        toggle:
+          mapOnDatabaseColumn: name
+        secret:
+          mapOnDatabaseColumn: message
+  -
+    identifier: EmailToReceiver
+    options:
+      subject: 'Conditions probe'
+      recipients:
+        owner@example.com: Owner
+      senderAddress: noreply@example.com
+      senderName: Forms fixture
+      attachUploads: false
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: First
+    renderables:
+      -
+        type: Text
+        identifier: toggle
+        label: Toggle
+      -
+        type: Text
+        identifier: c-form-runtime
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'formRuntime.getIdentifier() == "probe-conditions-1632"'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-root-form-property
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'getRootFormProperty("renderingOptions.submitButtonLabel") == "Send"'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-content-object
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'contentObject["header"] == "Probe conditions"'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-request
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'request.getSite().getIdentifier() == "main" && request.getSiteLanguage().getLanguageId() == 0'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-site
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'site.getIdentifier() == "main" && site("identifier") == "main"'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-site-language
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'siteLanguage.getLanguageId() == 0 && siteLanguage("languageId") == 0'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-application-context
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'applicationContext matches "/^Testing/"'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-typo3
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'typo3.branch in ["13.4", "14.3"] && compatVersion("13.4")'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-date
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'date("Y") > 2000 && date.get("timestamp") > 0'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-feature
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'feature("probe.unknown") == false && features.isFeatureEnabled("probe.unknown") == false'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-like
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'like("headless", "*less")'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-ip
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'ip("127.0.0.1")'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-session
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'session("probe") == null'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-renderable
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'renderable.getIdentifier() == "c-renderable"'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-false
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'site.getIdentifier() == "other"'
+            label: 'yes'
+  -
+    type: Page
+    identifier: page-2
+    label: Second
+    renderables:
+      -
+        type: Text
+        identifier: c-form-values
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'traverse(formValues, "toggle") == "on"'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-get-form-value
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'getFormValue("toggle") == "on"'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-step-identifier
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'stepIdentifier == "page-2"'
+            label: 'yes'
+      -
+        type: Text
+        identifier: c-step-type
+        label: 'no'
+        variants:
+          -
+            identifier: matches
+            condition: 'stepType == "Page"'
+            label: 'yes'
+      -
+        type: Text
+        identifier: secret
+        label: Secret
+        variants:
+          -
+            identifier: hide-in-mail
+            condition: 'finisherIdentifier == "EmailToReceiver"'
+            renderingOptions:
+              enabled: false
+renderingOptions:
+  submitButtonLabel: Send

@@ -1,0 +1,14 @@
+type: Form
+identifier: probe-hooks-unsupported
+label: Probe
+prototypeName: standard
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: hook-name
+        label: Name

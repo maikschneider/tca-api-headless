@@ -1,0 +1,48 @@
+type: Form
+identifier: probe-hooks
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: SaveToDatabase
+    options:
+      table: tx_formsfixture_submission
+      mode: insert
+      databaseColumnMappings:
+        pid:
+          value: 1
+      elements:
+        hook-name:
+          mapOnDatabaseColumn: name
+        hook-city:
+          mapOnDatabaseColumn: topic
+  -
+    identifier: EmailToReceiver
+    options:
+      subject: 'Probe from {hook-name}'
+      recipients:
+        owner@example.com: Owner
+      senderAddress: noreply@example.com
+      senderName: Forms fixture
+      attachUploads: false
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: First
+    renderables:
+      -
+        type: Text
+        identifier: hook-name
+        label: Name
+  -
+    type: Page
+    identifier: page-2
+    label: Second
+    renderables:
+      -
+        type: Text
+        identifier: hook-city
+        label: City
+renderingOptions:
+  submitButtonLabel: Send

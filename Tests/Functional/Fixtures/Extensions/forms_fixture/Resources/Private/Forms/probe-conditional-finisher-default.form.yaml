@@ -1,0 +1,37 @@
+type: Form
+identifier: probe-conditional-finisher-default
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: EmailToReceiver
+    options:
+      subject: 'Receiver [{a}]'
+      recipients:
+        owner@example.com: Owner
+      senderAddress: noreply@example.com
+      senderName: Forms fixture
+  -
+    identifier: EmailToSender
+    options:
+      subject: 'Sender [{a}]'
+      recipients:
+        sender@example.com: Sender
+      senderAddress: noreply@example.com
+      senderName: Forms fixture
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: First
+    renderables:
+      -
+        type: Text
+        identifier: a
+        label: A
+        defaultValue: BASE
+        variants:
+          -
+            identifier: sender-default
+            condition: 'finisherIdentifier == "EmailToSender"'
+            defaultValue: SENDER

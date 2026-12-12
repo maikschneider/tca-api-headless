@@ -1,0 +1,19 @@
+type: Form
+identifier: probe-variant-renderer
+label: Probe
+prototypeName: standard
+variants:
+  -
+    identifier: other-renderer
+    condition: 'site.getIdentifier() == "main"'
+    rendererClassName: TYPO3\CMS\Form\Domain\Renderer\FluidFormRenderer
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name

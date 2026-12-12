@@ -131,6 +131,7 @@ final readonly class ExtFormInteractionAdapter
                     'definition' => (string)$interaction['definition'],
                     'formState' => (string)$interaction['form_state'],
                     'values' => $submission['values'],
+                    'fields' => self::fields((array)($current['definition']['elements'] ?? [])),
                     'page' => (int)($current['definition']['step']['position'] ?? 0),
                     'action' => $submission['action'],
                 ],
@@ -345,6 +346,28 @@ final readonly class ExtFormInteractionAdapter
         }
 
         return null;
+    }
+
+    /**
+     * The identifiers of the fields a page showed: elements with a value path.
+     *
+     * @param array<array-key, mixed> $elements
+     * @return list<string>
+     */
+    private static function fields(array $elements): array
+    {
+        $fields = [];
+        foreach ($elements as $element) {
+            if (!\is_array($element)) {
+                continue;
+            }
+            if (isset($element['valuePath'])) {
+                $fields[] = (string)$element['id'];
+            }
+            $fields = [...$fields, ...self::fields((array)($element['children'] ?? []))];
+        }
+
+        return $fields;
     }
 
     /**
