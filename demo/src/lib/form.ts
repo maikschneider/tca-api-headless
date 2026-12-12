@@ -351,7 +351,9 @@ class TcaForm extends HTMLElement {
     }
 
     this.fields.push(element);
-    const id = `form-${this.uid}-${element.id}`;
+    // Numbered: IDs from identifiers could collide, e.g. a field "contact-0"
+    // with the first option of a field "contact".
+    const id = `form-${this.uid}-${this.fields.length}`;
     const value = valueAt(interaction.values, element.valuePath);
     const errors = interaction.fieldErrors.filter((error) => error.path.join('.') === element.valuePath.join('.'));
     if (element.type === 'Hidden') {
