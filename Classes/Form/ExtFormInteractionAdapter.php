@@ -133,7 +133,7 @@ final readonly class ExtFormInteractionAdapter
                     'definition' => (string)$interaction['definition'],
                     'formState' => $this->store->formState($interaction),
                     'values' => $submission['values'],
-                    'fields' => self::fields((array)($current['definition']['elements'] ?? [])),
+                    'fields' => self::fields((array)($current['definition']['elements'] ?? []), $current['definition']['honeypot'] ?? null),
                     'page' => (int)($current['definition']['step']['position'] ?? 0),
                     'action' => $submission['action'],
                 ],
@@ -365,12 +365,13 @@ final readonly class ExtFormInteractionAdapter
     /**
      * The fields a page showed, elements with a value path, with what they
      * accept: the options shown, the value of a checkbox, a list for fields
-     * of several choices, dates in their format.
+     * of several choices, dates in their format; and its honeypot, if it
+     * showed one.
      *
      * @param array<array-key, mixed> $elements
      * @return array<string, FieldShape>
      */
-    private static function fields(array $elements): array
+    private static function fields(array $elements, mixed $honeypot = null): array
     {
         $fields = [];
         foreach ($elements as $element) {
@@ -392,6 +393,9 @@ final readonly class ExtFormInteractionAdapter
                 };
             }
             $fields += self::fields((array)($element['children'] ?? []));
+        }
+        if (\is_string($honeypot) && $honeypot !== '') {
+            $fields[$honeypot] = FieldShape::string();
         }
 
         return $fields;

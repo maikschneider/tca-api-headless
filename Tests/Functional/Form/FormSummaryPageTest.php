@@ -179,9 +179,15 @@ final class FormSummaryPageTest extends AbstractFormTestCase
     #[Test]
     public function theSummaryPageTakesNoValues(): void
     {
-        $summary = $this->uncached($this->walk(self::PERSON, self::DETAILS), 200) + ['uid' => self::FORM];
+        $person = $this->begin(self::FORM);
+        $details = $this->uncached($this->submit($person, self::PERSON, action: 'next'), 200) + ['uid' => self::FORM];
+        $summary = $this->uncached($this->submit($details, self::DETAILS, action: 'next'), 200) + ['uid' => self::FORM];
 
         self::assertSame('unknown_values', $this->uncached($this->submit($summary, ['name' => 'Mallory']), 400)['code']);
+        // Neither the honeypot of an earlier page.
+        foreach ([$person, $details] as $page) {
+            self::assertSame('unknown_values', $this->uncached($this->submit($summary, [$page['definition']['honeypot'] => '']), 400)['code']);
+        }
         $this->assertNothingRan();
     }
 

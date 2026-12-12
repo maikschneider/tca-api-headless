@@ -101,11 +101,7 @@ final readonly class FormRuntimeFactory
                 }
                 // EXT:form maps the values of the page the visitor submitted only; values of fields
                 // it didn't show would still reach the conditions.
-                $fields = $submission['fields'];
-                if ($honeypot !== '') {
-                    $fields[$honeypot] = FieldShape::string();
-                }
-                $values = FormValues::arguments($submission['values'], $fields);
+                $values = FormValues::arguments($submission['values'], $submission['fields']);
                 // The server's arguments win over values of the same name.
                 // The page indexes the native navigation buttons send.
                 $arguments = ['__state' => $submission['formState'], '__currentPage' => match ($submission['action']) {
