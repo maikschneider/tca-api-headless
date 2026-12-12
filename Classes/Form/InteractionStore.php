@@ -17,6 +17,10 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
  * owner, so concurrent requests never both proceed. The stored responses are
  * replayed to retries; nothing is ever run a second time.
  *
+ * The form state holds every value sent so far, passwords too: it is stored
+ * encrypted only, and only while the interaction is active. Responses never
+ * carry the value of a password field.
+ *
  * @internal
  */
 final readonly class InteractionStore
@@ -40,7 +44,7 @@ final readonly class InteractionStore
     /** Attempts one interaction accepts. */
     public const MAX_ATTEMPTS = 32;
 
-    public function __construct(private ConnectionPool $connectionPool)
+    public function __construct(private ConnectionPool $connectionPool, private StateCipher $cipher)
     {
     }
 
@@ -51,24 +55,40 @@ final readonly class InteractionStore
     public function begin(array $interaction, int $now): string
     {
         $handle = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $this->connection()->insert(self::INTERACTIONS, [
-            'handle' => self::hash($handle),
-            'form' => $interaction['form'],
-            'site' => $interaction['site'],
-            'language' => $interaction['language'],
-            'definition' => $interaction['definition'],
-            'revision' => 1,
-            'status' => 'active',
-            'form_state' => $interaction['formState'],
-            'honeypot' => $interaction['honeypot'],
-            'http_status' => $interaction['httpStatus'],
-            'response' => self::encode($interaction['response']),
-            'effects' => '[]',
-            'expires' => $now + self::TTL,
-            'created' => $now,
-        ]);
+        $this->connection()->transactional(function (Connection $connection) use ($handle, $interaction, $now): void {
+            $connection->insert(self::INTERACTIONS, [
+                'handle' => self::hash($handle),
+                'form' => $interaction['form'],
+                'site' => $interaction['site'],
+                'language' => $interaction['language'],
+                'definition' => $interaction['definition'],
+                'revision' => 1,
+                'status' => 'active',
+                'form_state' => '',
+                'honeypot' => $interaction['honeypot'],
+                'http_status' => $interaction['httpStatus'],
+                'response' => self::encode($interaction['response']),
+                'effects' => '[]',
+                'expires' => $now + self::TTL,
+                'created' => $now,
+            ]);
+            // The state is bound to the uid, which exists only now.
+            $uid = (int)$connection->lastInsertId();
+            $connection->update(self::INTERACTIONS, ['form_state' => $this->cipher->encrypt($interaction['formState'], $uid)], ['uid' => $uid]);
+        });
 
         return $handle;
+    }
+
+    /**
+     * The signed form state of an active interaction, as the native form
+     * submits it.
+     *
+     * @param array<string, mixed> $interaction
+     */
+    public function formState(array $interaction): string
+    {
+        return $this->cipher->decrypt((string)$interaction['form_state'], (int)$interaction['uid']);
     }
 
     /**
@@ -108,7 +128,7 @@ final readonly class InteractionStore
         return $this->connection()->transactional(function (Connection $connection) use ($interaction, $revision, $formState, $honeypot, $requestId, $fingerprint, $httpStatus, $response, $now): bool {
             $changed = $connection->update(
                 self::INTERACTIONS,
-                ['revision' => $revision + 1, 'form_state' => $formState, 'honeypot' => $honeypot, 'http_status' => $httpStatus, 'response' => self::encode($response)],
+                ['revision' => $revision + 1, 'form_state' => $this->cipher->encrypt($formState, $interaction), 'honeypot' => $honeypot, 'http_status' => $httpStatus, 'response' => self::encode($response)],
                 ['uid' => $interaction, 'revision' => $revision, 'status' => 'active'],
             );
             if ($changed !== 1) {
@@ -122,13 +142,15 @@ final readonly class InteractionStore
 
     /**
      * Makes $owner the only request that may run the finishers. False if the
-     * interaction is no longer active in this revision or expired.
+     * interaction is no longer active in this revision or expired. The form
+     * state is deleted: the run has it, and nothing reads it afterwards.
      */
     public function claim(int $interaction, int $revision, string $requestId, string $fingerprint, string $owner, int $now): bool
     {
         $query = $this->connection()->createQueryBuilder();
         $query->update(self::INTERACTIONS)
             ->set('status', 'processing')
+            ->set('form_state', '')
             ->set('request_id', $requestId)
             ->set('fingerprint', $fingerprint)
             ->set('owner', $owner)

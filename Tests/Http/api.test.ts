@@ -698,6 +698,21 @@ describe('forms', () => {
     expect(completed.completion.message.text).toBe('See you then.');
   });
 
+  test('takes passwords without ever answering them', async () => {
+    const secret = 'Corr3ct-Horse-Battery';
+    const begun = await form('get', '/_api/headless_forms/1658', 200);
+    expect(begun.definition.elements.map((element: Json) => element.type)).toEqual(['Text', 'AdvancedPassword']);
+    const mismatch = await post(submission(begun, { name: 'Jane', password: { password: secret, confirmation: 'other' } }, `http-${crypto.randomUUID()}`, 1658, 'next'), 422);
+    expect(mismatch.values).toEqual({ name: 'Jane', password: null });
+    expect((await post(submission(mismatch, { name: 'Jane', password: secret }, `http-${crypto.randomUUID()}`, 1658, 'next'), 400)).code).toBe('invalid_values');
+
+    const pinPage = await post(submission(mismatch, { name: 'Jane', password: { password: secret, confirmation: secret } }, `http-${crypto.randomUUID()}`, 1658, 'next'), 200);
+    expect(pinPage.values).toEqual({ pin: null });
+    const completed = await post(submission(pinPage, { pin: 'S3cr3t-P1n!' }, `http-${crypto.randomUUID()}`, 1658), 200);
+    expect(completed.completion.message.text).toBe('Account created.');
+    expect(JSON.stringify([begun, mismatch, pinPage, completed])).not.toContain(secret);
+  });
+
   test('rejects other origins, other media types and unsupported forms', async () => {
     const begun = await form('get', '/_api/headless_forms/1600', 200);
     expect((await post(submission(begun, valid, `http-${crypto.randomUUID()}`), 403, { Origin: 'https://evil.example' })).code).toBe('origin_not_allowed');

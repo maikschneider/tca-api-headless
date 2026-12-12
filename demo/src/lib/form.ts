@@ -21,8 +21,9 @@ type Answer = HeadlessFormsInteraction | HeadlessFormsCompleted | HeadlessFormsF
 type Field = Exclude<HeadlessFormsElement, { type: 'Fieldset' | 'GridRow' | 'GridColumn' }>;
 
 // What a field sends, like its native inputs: an unchecked checkbox an empty
-// string, a radio group without choice nothing, a list each chosen option.
-function fieldValue(field: Field, data: FormData): string | string[] | null {
+// string, a radio group without choice nothing, a list each chosen option, an
+// AdvancedPassword both of its inputs.
+function fieldValue(field: Field, data: FormData): Sent | null {
   const value = data.get(field.id);
   switch (field.type) {
     case 'MultiCheckbox':
@@ -30,6 +31,8 @@ function fieldValue(field: Field, data: FormData): string | string[] | null {
       return data.getAll(field.id).map(String);
     case 'RadioButton':
       return value === null ? null : String(value);
+    case 'AdvancedPassword':
+      return { password: String(value ?? ''), confirmation: String(data.get(`${field.id}[confirmation]`) ?? '') };
     default:
       return value === null ? '' : String(value);
   }
@@ -47,6 +50,9 @@ function put(node: object, key: string, value: unknown): void {
 
 type Value = string | string[];
 
+// A password with its confirmation: sent only, never answered.
+type Sent = Value | { password: string; confirmation: string };
+
 function isGroup(node: HeadlessFormsValues[string] | undefined): node is HeadlessFormsValues {
   return typeof node === 'object' && node !== null && !Array.isArray(node);
 }
@@ -60,7 +66,7 @@ function valueAt(values: HeadlessFormsValues | HeadlessFormsSubmittedValues, pat
   return typeof node === 'string' || Array.isArray(node) ? node : null;
 }
 
-function setValueAt(values: HeadlessFormsSubmittedValues, path: string[], value: Value): void {
+function setValueAt(values: HeadlessFormsSubmittedValues, path: string[], value: Sent): void {
   let node = values;
   for (const segment of path.slice(0, -1)) {
     const child = own(node, segment);
@@ -103,6 +109,7 @@ const texts = {
     partial: 'Your message may have been processed at least in part. Please do not send it again; contact us another way if needed.',
     offline: 'The connection was lost. Please send the form again.',
     invalid: 'Please check your entries: a value is not in the expected format.',
+    confirmation: 'Repeat password',
     pending: 'Your message is still being processed. Please do not send it again.',
     check: 'Check again',
     completed: 'Thank you, your message was sent.',
@@ -117,6 +124,7 @@ const texts = {
     partial: 'Ihre Nachricht wurde womöglich zumindest teilweise verarbeitet. Bitte senden Sie sie nicht erneut, sondern kontaktieren Sie uns bei Bedarf auf anderem Weg.',
     offline: 'Die Verbindung wurde unterbrochen. Bitte senden Sie das Formular erneut.',
     invalid: 'Bitte prüfen Sie Ihre Eingaben: Ein Wert hat nicht das erwartete Format.',
+    confirmation: 'Passwort wiederholen',
     pending: 'Ihre Nachricht wird noch verarbeitet. Bitte senden Sie sie nicht erneut.',
     check: 'Erneut prüfen',
     completed: 'Vielen Dank, Ihre Nachricht wurde gesendet.',
@@ -462,18 +470,31 @@ class TcaForm extends HTMLElement {
           // Typed in the field's format, which the placeholder shows; the server rejects any other.
           control.placeholder = element.placeholder;
         } else {
-          control.type = { Email: 'email', Telephone: 'tel', Url: 'url', Text: 'text' }[element.type];
+          control.type = { Email: 'email', Telephone: 'tel', Url: 'url', Text: 'text', Password: 'password', AdvancedPassword: 'password' }[element.type];
           if (element.placeholder !== null) control.placeholder = element.placeholder;
           if (element.minLength !== null) control.minLength = element.minLength;
           if (element.maxLength !== null) control.maxLength = element.maxLength;
         }
-        control.value = typeof value === 'string' ? value : '';
+        // A password is never answered: its inputs start empty.
+        control.value = typeof value === 'string' && control.type !== 'password' ? value : '';
       }
       control.id = id;
       control.name = element.id;
       control.required = element.required;
       wrapper.append(control);
       controls.push(control);
+      if (element.type === 'AdvancedPassword') {
+        // The second native input, named like EXT:form's.
+        const confirmation = document.createElement('input');
+        confirmation.type = 'password';
+        confirmation.autocomplete = 'new-password';
+        confirmation.id = `${id}-confirmation`;
+        confirmation.name = `${element.id}[confirmation]`;
+        confirmation.required = element.required;
+        if (control instanceof HTMLInputElement) control.autocomplete = 'new-password';
+        wrapper.append(label(confirmation.id, (element.confirmationLabel ?? this.texts.confirmation) + (element.required ? ' *' : '')), confirmation);
+        controls.push(confirmation);
+      }
     }
     wrapper.classList.add('field');
 

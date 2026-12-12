@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional\Form;
 
-use MaikSchneider\TcaApiHeadless\Command\CleanUpFormInteractionsCommand;
 use MaikSchneider\TcaApiHeadless\Form\InteractionStore;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Tester\CommandTester;
 
 /**
  * The result of a submission is derived from what happened to the native
@@ -189,21 +186,6 @@ final class FormLifecycleTest extends AbstractFormTestCase
         self::assertSame(1, $this->cleanUp());
 
         self::assertSame([(int)$this->interactionRow($current['state'])['uid'], (int)$this->interactionRow($running['state'])['uid']], array_map(intval(...), $this->connection(InteractionStore::INTERACTIONS)->select(['uid'], InteractionStore::INTERACTIONS, [], [], ['uid' => 'ASC'])->fetchFirstColumn()));
-    }
-
-    /**
-     * Runs the clean-up command.
-     *
-     * @return int the number of deleted interactions
-     */
-    private function cleanUp(): int
-    {
-        $tester = new CommandTester($this->get(CleanUpFormInteractionsCommand::class));
-        self::assertSame(Command::SUCCESS, $tester->execute([]));
-        self::assertMatchesRegularExpression('/^(\d+) abandoned submission\(s\) ended, (\d+) expired interaction\(s\) deleted\.$/', trim($tester->getDisplay()));
-        preg_match('/^(\d+) abandoned submission\(s\) ended, (\d+) expired interaction\(s\) deleted\.$/', trim($tester->getDisplay()), $matches);
-
-        return (int)($matches[1] ?? 0) + (int)($matches[2] ?? 0);
     }
 
     /**

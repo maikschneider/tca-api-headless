@@ -111,6 +111,21 @@ final class FormValuesTest extends UnitTestCase
     }
 
     #[Test]
+    public function anAdvancedPasswordIsAPasswordWithItsConfirmation(): void
+    {
+        $fields = ['account.password' => FieldShape::confirmedPassword(), 'name' => FieldShape::string()];
+
+        self::assertSame(
+            ['account' => ['password' => ['password' => 'a', 'confirmation' => 'b']]],
+            FormValues::arguments(self::json('{"account":{"password":{"confirmation":"b","password":"a"}}}'), $fields),
+        );
+        self::assertSame(['name' => 'x', 'account' => ['password' => ['password' => '', 'confirmation' => '']]], FormValues::arguments(self::json('{"name":"x"}'), $fields), 'left out like two empty inputs');
+        foreach (['"a"', '{"password":"a"}', '{"password":"a","confirmation":"a","x":""}', '{"password":"a","confirmation":null}', '["a","a"]'] as $value) {
+            self::assertFalse(FieldShape::confirmedPassword()->accepts(json_decode($value, false)), $value);
+        }
+    }
+
+    #[Test]
     public function submissionsAreBoundedInDepthAndSize(): void
     {
         $nested = static fn (int $depth): \stdClass => self::json(str_repeat('{"a":', $depth) . '"x"' . str_repeat('}', $depth));

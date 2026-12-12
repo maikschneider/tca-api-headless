@@ -55,8 +55,15 @@ final class FormValues
         foreach ($fields as $identifier => $shape) {
             $tree = ArrayUtility::setValueByPath($tree, self::path((string)$identifier), $shape);
         }
+        $arguments = self::match($values, $tree);
+        foreach ($fields as $identifier => $shape) {
+            $leftOut = $shape->leftOut();
+            if ($leftOut !== null && !ArrayUtility::isValidPath($arguments, self::path((string)$identifier))) {
+                $arguments = ArrayUtility::setValueByPath($arguments, self::path((string)$identifier), $leftOut);
+            }
+        }
 
-        return self::match($values, $tree);
+        return $arguments;
     }
 
     /**

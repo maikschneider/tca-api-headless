@@ -116,7 +116,7 @@ final class DescribeForms
         $options = ['type' => 'array', 'items' => $ref('Option'), 'description' => 'The choices: a value must be one of their values.'];
         $strings = ['type' => 'array', 'items' => ['type' => 'string']];
         foreach (FormSupport::FIELDS as $type) {
-            $schemas[$type . 'Element'] = $object($base($type) + [
+            $schema = $object($base($type) + [
                 'required' => ['type' => 'boolean'],
                 'valuePath' => [
                     'type' => 'array',
@@ -145,28 +145,32 @@ final class DescribeForms
                     'format' => ['type' => 'string', 'description' => 'The PHP date format of the value: the dateFormat of the element, with " H:i" if it shows time selectors.'],
                     'placeholder' => ['type' => 'string', 'description' => 'The placeholder of the native input, else its dateFormat.'],
                 ],
+                'AdvancedPassword' => ['placeholder' => $nullable('string'), 'minLength' => $nullable('integer'), 'maxLength' => $nullable('integer'), 'confirmationLabel' => $nullable('string') + ['description' => 'The label of the input that repeats the password.']],
                 default => ['placeholder' => $nullable('string'), 'minLength' => $nullable('integer'), 'maxLength' => $nullable('integer')],
             });
+            if ($type === 'DatePicker') {
+                $schema += ['deprecated' => true, 'description' => 'EXT:form deprecates the DatePicker in TYPO3 14 and removes it in 15; use Date.'];
+            }
+            $schemas[$type . 'Element'] = $schema;
             $elements[] = $ref($type . 'Element');
         }
         foreach (self::CONTAINERS as $type) {
             $schemas[$type . 'Element'] = $object($base($type) + ['children' => ['type' => 'array', 'items' => $ref('Element')]]);
             $elements[] = $ref($type . 'Element');
         }
-        $schemas['DatePickerElement'] += ['deprecated' => true, 'description' => 'EXT:form deprecates the DatePicker in TYPO3 14 and removes it in 15; use Date.'];
 
         return $schemas + [
             'Element' => ['oneOf' => $elements],
             'Option' => $object(['value' => ['type' => 'string'], 'label' => ['type' => 'string']]),
             'Values' => [
                 'type' => 'object',
-                'description' => 'The values of the fields along their valuePath: a string (a Date as YYYY-MM-DD, a DatePicker in its format), a list of options for MultiCheckbox and MultiSelect, null for a field without value.',
+                'description' => 'The values of the fields along their valuePath: a string (a Date as YYYY-MM-DD, a DatePicker in its format), a list of options for MultiCheckbox and MultiSelect, null for a field without value. Password and AdvancedPassword are always null: a password is never sent back.',
                 'additionalProperties' => ['anyOf' => [$nullable('string'), $strings, $ref('Values')]],
             ],
             'SubmittedValues' => [
                 'type' => 'object',
                 'description' => sprintf(
-                    'The values of the fields of the current page along their valuePath, nested %d objects deep and %d properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once; date fields only existing dates in their format.',
+                    'The values of the fields of the current page along their valuePath, nested %d objects deep and %d properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once; date fields only existing dates in their format; an AdvancedPassword an object of the strings "password" and "confirmation".',
                     FormValues::MAX_DEPTH,
                     FormValues::MAX_ENTRIES,
                 ),
