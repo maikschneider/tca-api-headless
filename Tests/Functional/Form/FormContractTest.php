@@ -76,6 +76,20 @@ final class FormContractTest extends AbstractFormTestCase
     }
 
     #[Test]
+    public function theActionsAreTypedInAnswersAndSubmissions(): void
+    {
+        $schemas = $this->openApiDocument('main')['components']['schemas'];
+        $actions = ['type' => 'string', 'enum' => ['next', 'back', 'submit']];
+
+        self::assertSame(['$ref' => '#/components/schemas/HeadlessFormsAction'], $schemas['HeadlessFormsInteraction']['properties']['actions']['items']);
+        self::assertSame(1, $schemas['HeadlessFormsInteraction']['properties']['actions']['minItems']);
+        self::assertSame(['action' => $actions, 'label' => ['type' => 'string']], $schemas['HeadlessFormsAction']['properties']);
+        self::assertSame(['action', 'label'], $schemas['HeadlessFormsAction']['required']);
+        self::assertFalse($schemas['HeadlessFormsAction']['additionalProperties']);
+        self::assertSame($actions, array_intersect_key($schemas['HeadlessFormsSubmission']['properties']['action'], $actions));
+    }
+
+    #[Test]
     public function everyCodeTheAddOnAnswersWithIsDocumented(): void
     {
         $sources = '';

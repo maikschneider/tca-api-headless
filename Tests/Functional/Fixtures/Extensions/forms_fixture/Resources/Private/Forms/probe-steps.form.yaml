@@ -1,0 +1,84 @@
+type: Form
+identifier: probe-steps
+label: Application
+prototypeName: standard
+finishers:
+  -
+    identifier: SaveToDatabase
+    options:
+      table: tx_formsfixture_submission
+      mode: insert
+      databaseColumnMappings:
+        pid:
+          value: 1
+      elements:
+        name:
+          mapOnDatabaseColumn: name
+        city:
+          mapOnDatabaseColumn: topic
+        message:
+          mapOnDatabaseColumn: message
+  -
+    identifier: Confirmation
+    options:
+      message: 'Application received.'
+renderables:
+  -
+    type: Page
+    identifier: step-person
+    label: 'About you'
+    renderingOptions:
+      nextButtonLabel: Continue
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty
+  -
+    type: Page
+    identifier: step-place
+    label: 'Where you live'
+    renderingOptions:
+      previousButtonLabel: 'Go back'
+      nextButtonLabel: Continue
+    renderables:
+      -
+        type: Text
+        identifier: city
+        label: City
+        validators:
+          -
+            identifier: NotEmpty
+  -
+    type: Page
+    identifier: step-skipped
+    label: Skipped
+    renderingOptions:
+      enabled: false
+    renderables:
+      -
+        type: Text
+        identifier: note
+        label: Note
+  -
+    type: Page
+    identifier: step-message
+    label: 'Your message'
+    renderingOptions:
+      previousButtonLabel: 'Go back'
+    renderables:
+      -
+        type: Textarea
+        identifier: message
+        label: Message
+        validators:
+          -
+            identifier: StringLength
+            options:
+              minimum: 5
+              maximum: 500
+renderingOptions:
+  submitButtonLabel: Apply

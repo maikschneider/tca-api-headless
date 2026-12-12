@@ -22,7 +22,7 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
 final class DescribeForms
 {
     public const ERROR_CODES = [
-        'invalid_json', 'invalid_request', 'invalid_state', 'unknown_values', 'invalid_values', 'origin_not_allowed', 'form_not_found',
+        'invalid_json', 'invalid_request', 'invalid_state', 'unknown_values', 'invalid_values', 'origin_not_allowed', 'form_not_found', 'action_not_allowed',
         'request_id_conflict', 'revision_conflict', 'interaction_terminal', 'definition_changed', 'interaction_expired',
         'request_too_large', 'unsupported_media_type', 'too_many_attempts', 'unsupported_form_configuration',
     ];
@@ -57,16 +57,16 @@ final class DescribeForms
         $show['summary'] = 'Begin an interaction with a form';
         $show['description'] = 'Every call begins a new interaction with the form content element: its first page, values and handle.';
         $show['responses']['200'] = $json($ref('Interaction'), 'The new interaction');
-        $show['responses']['501'] = $json($ref('Error'), 'The form uses elements, finishers or steps the API does not support');
+        $show['responses']['501'] = $json($ref('Error'), 'The form uses page types, elements or finishers the API does not support');
         unset($show);
 
         $create = &$document['paths'][$createPath]['post'];
         $create['summary'] = 'Submit or resume an interaction';
-        $create['description'] = 'Submits the values of the current page, or reads the current state of an interaction after a lost response. A retry with the same requestId gets the stored result; nothing runs twice. There is no exactly-once guarantee for effects outside TYPO3.';
+        $create['description'] = 'Sends the values of the current page with one of the actions it offers (next, back, submit), or reads the current state of an interaction after a lost response. A retry with the same requestId gets the stored result; nothing runs twice. There is no exactly-once guarantee for effects outside TYPO3.';
         $create['requestBody'] = ['required' => true, 'content' => ['application/json' => ['schema' => ['oneOf' => [$ref('Submission'), $ref('Resume')]]]]];
         $error = static fn (string $description): array => $json($ref('Error'), $description);
         $create['responses'] = [
-            '200' => $json(['oneOf' => [$ref('Completed'), $ref('Interaction')]], 'The finishers ran, or a resume of an interaction at its first page'),
+            '200' => $json(['oneOf' => [$ref('Completed'), $ref('Interaction')]], 'The finishers ran, or the page a next or back action leads to as the next revision (also when resumed)'),
             '202' => [
                 'description' => 'Another request is processing the interaction',
                 'headers' => ['Retry-After' => ['description' => 'Seconds to wait before resuming', 'schema' => ['type' => 'integer']]],
@@ -75,14 +75,14 @@ final class DescribeForms
             '400' => $error('Malformed request, values of unknown fields or of another shape than their field, or a state of another form or language'),
             '403' => $error('The origin is not allowed'),
             '404' => $error('The form is not available'),
-            '409' => $error('Outdated revision, a reused requestId, a finished interaction or a changed form'),
+            '409' => $error('Outdated revision, an action the current page does not offer, a reused requestId, a finished interaction or a changed form'),
             '410' => $error('The interaction expired'),
             '413' => $error('The request is too large'),
             '415' => $error('The request is not JSON'),
-            '422' => $json($ref('Interaction'), 'Invalid values: the next revision with field errors'),
+            '422' => $json($ref('Interaction'), 'Invalid values of the page: the next revision of the same page with errors'),
             '429' => $error('The interaction accepts no further attempts'),
             '500' => $json($ref('Failed'), 'A finisher failed'),
-            '501' => $error('The form uses elements, finishers or steps the API does not support'),
+            '501' => $error('The form uses page types, elements or finishers the API does not support'),
         ];
         unset($create);
 
@@ -144,7 +144,7 @@ final class DescribeForms
             'SubmittedValues' => [
                 'type' => 'object',
                 'description' => sprintf(
-                    'The values of the fields along their valuePath, nested %d objects deep and %d properties in total at most. A field left out has no value, an empty string clears it.',
+                    'The values of the fields of the current page along their valuePath, nested %d objects deep and %d properties in total at most. A field left out has no value, an empty string clears it.',
                     FormValues::MAX_DEPTH,
                     FormValues::MAX_ENTRIES,
                 ),
@@ -176,8 +176,14 @@ final class DescribeForms
                 'values' => $ref('Values'),
                 'fieldErrors' => ['type' => 'array', 'items' => $ref('FieldError')],
                 'formErrors' => ['type' => 'array', 'items' => $ref('FormError')],
-                'actions' => ['type' => 'array', 'items' => $object(['action' => ['const' => 'submit'], 'label' => ['type' => 'string']])],
+                'actions' => [
+                    'type' => 'array',
+                    'items' => $ref('Action'),
+                    'minItems' => 1,
+                    'description' => 'The buttons of the page: back to the previous page, next to the following one, submit on the last.',
+                ],
             ]),
+            'Action' => $object(['action' => ['type' => 'string', 'enum' => HeadlessFormHandler::ACTIONS], 'label' => ['type' => 'string']]),
             'Completed' => $object([
                 'protocolVersion' => $protocol,
                 'status' => ['const' => 'completed'],
@@ -216,7 +222,7 @@ final class DescribeForms
                 'form' => ['type' => 'integer', 'description' => 'uid of the form content element.'],
                 'state' => $state,
                 'expectedRevision' => ['type' => 'integer'],
-                'action' => ['const' => 'submit'],
+                'action' => ['type' => 'string', 'enum' => HeadlessFormHandler::ACTIONS, 'description' => 'One of the actions of the current revision.'],
                 'requestId' => ['type' => 'string', 'pattern' => '^[A-Za-z0-9._:-]{8,128}$', 'description' => 'New for every attempt, the same for its retries.'],
                 'values' => $ref('SubmittedValues'),
             ]),

@@ -12,10 +12,7 @@ namespace MaikSchneider\TcaApiHeadless\Form;
  */
 final class InvalidFormValues extends \RuntimeException
 {
-    /**
-     * @param string $definitionHash the definition the values were checked against
-     */
-    public function __construct(public readonly bool $unknown, public readonly string $definitionHash = '')
+    public function __construct(public readonly bool $unknown)
     {
         parent::__construct($unknown ? 'Values of unknown fields.' : 'Values of another shape than their fields.', 1796050010);
     }

@@ -42,6 +42,8 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
     /** Bytes a submission may have at most. */
     public const MAX_BODY_SIZE = 65536;
 
+    public const ACTIONS = ['next', 'back', 'submit'];
+
     private const REQUEST_ID_PATTERN = '/^[A-Za-z0-9._:-]{8,128}$/';
 
     public function __construct(
@@ -126,7 +128,7 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
             return $this->adapter->resume($interaction, $body['state']);
         }
 
-        /** @var array{state: string, expectedRevision: int, requestId: string, values: \stdClass} $body */
+        /** @var array{state: string, expectedRevision: int, action: 'next'|'back'|'submit', requestId: string, values: \stdClass} $body */
         return $this->adapter->submit($contentElement, $request, $interaction, $body);
     }
 
@@ -169,7 +171,7 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
             || !\is_int($body['form'] ?? null)
             || !self::isHandle($body['state'] ?? null)
             || !\is_int($body['expectedRevision'] ?? null)
-            || ($body['action'] ?? null) !== 'submit'
+            || !\in_array($body['action'] ?? null, self::ACTIONS, true)
             || !\is_string($body['requestId'] ?? null)
             || preg_match(self::REQUEST_ID_PATTERN, $body['requestId']) !== 1
         ) {

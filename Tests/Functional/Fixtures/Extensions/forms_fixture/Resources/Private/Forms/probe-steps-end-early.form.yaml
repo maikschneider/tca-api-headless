@@ -1,5 +1,5 @@
 type: Form
-identifier: probe-multi-page
+identifier: probe-steps-end-early
 label: Probe
 prototypeName: standard
 finishers:
@@ -18,15 +18,12 @@ renderables:
   -
     type: Page
     identifier: page-1
-    label: Probe
+    label: First
     renderables:
       -
         type: Text
         identifier: name
         label: Name
-        validators:
-          -
-            identifier: NotEmpty
   -
     type: Page
     identifier: page-2
@@ -36,3 +33,6 @@ renderables:
         type: Text
         identifier: city
         label: City
+renderingOptions:
+  submitButtonLabel: Send
+  endEarly: true

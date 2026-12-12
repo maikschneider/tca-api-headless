@@ -17,11 +17,13 @@ use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 /**
  * The interactions with forms of EXT:form: begin, submit and resume.
  *
- * A submission is validated natively; a rejected one renders the page again
- * as the next revision of the interaction. A valid one claims the interaction
- * and runs the native finishers once. Every response is stored: retries of a
- * known attempt get it again, a submission while finishers run gets
- * "processing", and nothing ever runs twice.
+ * A submission carries one of the actions the current page offers: next,
+ * back or submit. It is validated natively; a rejected one renders the page
+ * again, next and back render the page they lead to, each as the next
+ * revision of the interaction. A valid submit on the last page claims the
+ * interaction and runs the native finishers once. Every response is stored:
+ * retries of a known attempt get it again, a submission while finishers run
+ * gets "processing", and nothing ever runs twice.
  *
  * @internal
  */
@@ -86,7 +88,7 @@ final readonly class ExtFormInteractionAdapter
     /**
      * @param array<string, mixed> $contentElement
      * @param array<string, mixed> $interaction
-     * @param array{state: string, expectedRevision: int, requestId: string, values: \stdClass} $submission
+     * @param array{state: string, expectedRevision: int, action: 'next'|'back'|'submit', requestId: string, values: \stdClass} $submission
      */
     public function submit(array $contentElement, ServerRequestInterface $request, array $interaction, array $submission): InteractionResponse
     {
@@ -111,6 +113,10 @@ final readonly class ExtFormInteractionAdapter
         if ($submission['expectedRevision'] !== (int)$interaction['revision']) {
             return InteractionResponse::error(409, 'revision_conflict');
         }
+        $current = self::decode($interaction['response']);
+        if (!\in_array($submission['action'], array_column((array)($current['actions'] ?? []), 'action'), true)) {
+            return InteractionResponse::error(409, 'action_not_allowed');
+        }
         if ($this->store->countAttempts($uid) >= InteractionStore::MAX_ATTEMPTS) {
             return InteractionResponse::error(429, 'too_many_attempts');
         }
@@ -121,28 +127,29 @@ final readonly class ExtFormInteractionAdapter
                 $contentElement,
                 $request,
                 (string)$interaction['honeypot'],
-                ['formState' => (string)$interaction['form_state'], 'values' => $submission['values']],
+                [
+                    'definition' => (string)$interaction['definition'],
+                    'formState' => (string)$interaction['form_state'],
+                    'values' => $submission['values'],
+                    'page' => (int)($current['definition']['step']['position'] ?? 0),
+                    'action' => $submission['action'],
+                ],
                 $observation,
             );
         } catch (UnsupportedFormConfiguration) {
             return InteractionResponse::error(501, 'unsupported_form_configuration');
-        } catch (InvalidFormValues $exception) {
-            if (!hash_equals((string)$interaction['definition'], $exception->definitionHash)) {
-                return InteractionResponse::error(409, 'definition_changed');
-            }
-
-            return $exception->unknown ? InteractionResponse::error(400, 'unknown_values') : InteractionResponse::error(400, 'invalid_values');
-        }
-        if (!hash_equals((string)$interaction['definition'], $form->definitionHash)) {
+        } catch (FormDefinitionChanged) {
             return InteractionResponse::error(409, 'definition_changed');
+        } catch (InvalidFormValues $exception) {
+            return $exception->unknown ? InteractionResponse::error(400, 'unknown_values') : InteractionResponse::error(400, 'invalid_values');
         }
 
         $parameters = $form->runtime->getRequest()->getAttribute('extbase');
         if ($parameters instanceof ExtbaseRequestParameters && $parameters->getOriginalRequestMappingResults()->hasErrors()) {
-            return $this->reject($form, $interaction, $handle, $requestId, $fingerprint, $now);
+            return $this->advance($form, $interaction, $handle, $requestId, $fingerprint, 422, $now);
         }
         if ($form->runtime->getCurrentPage() !== null) {
-            throw new \LogicException('A valid submission of a single page form is past its page.', 1796050202);
+            return $this->advance($form, $interaction, $handle, $requestId, $fingerprint, 200, $now);
         }
 
         $owner = bin2hex(random_bytes(16));
@@ -194,11 +201,12 @@ final readonly class ExtFormInteractionAdapter
     }
 
     /**
-     * The page again with the errors, as the next revision.
+     * The page the submission leads to as the next revision: the same page
+     * with the errors (422), or the next or previous one (200).
      *
      * @param array<string, mixed> $interaction
      */
-    private function reject(BoundForm $form, array $interaction, string $handle, string $requestId, string $fingerprint, int $now): InteractionResponse
+    private function advance(BoundForm $form, array $interaction, string $handle, string $requestId, string $fingerprint, int $httpStatus, int $now): InteractionResponse
     {
         $rendered = $this->render($form);
         $revision = (int)$interaction['revision'];
@@ -210,12 +218,12 @@ final readonly class ExtFormInteractionAdapter
             (string)($rendered['definition']->honeypot ?? ''),
             $requestId,
             $fingerprint,
-            422,
+            $httpStatus,
             $body,
             $now,
         );
 
-        return $advanced ? new InteractionResponse(422, self::withState($body, $handle)) : $this->reloaded($handle, $requestId, $fingerprint);
+        return $advanced ? new InteractionResponse($httpStatus, self::withState($body, $handle)) : $this->reloaded($handle, $requestId, $fingerprint);
     }
 
     /**
@@ -281,7 +289,7 @@ final readonly class ExtFormInteractionAdapter
     /**
      * The rendered page with its JSON objects kept: values of numeric keys stay objects.
      *
-     * @return array{definition: \stdClass, values: \stdClass, fieldErrors: list<\stdClass>, formErrors: list<\stdClass>, submitLabel: string}
+     * @return array{definition: \stdClass, values: \stdClass, fieldErrors: list<\stdClass>, formErrors: list<\stdClass>, actions: list<\stdClass>}
      */
     private function render(BoundForm $form): array
     {
@@ -291,12 +299,12 @@ final readonly class ExtFormInteractionAdapter
         }
 
         $page = (array)$rendered;
-        /** @var array{definition: \stdClass, values: \stdClass, fieldErrors: list<\stdClass>, formErrors: list<\stdClass>, submitLabel: string} $page */
+        /** @var array{definition: \stdClass, values: \stdClass, fieldErrors: list<\stdClass>, formErrors: list<\stdClass>, actions: list<\stdClass>} $page */
         return $page;
     }
 
     /**
-     * @param array{definition: \stdClass, values: \stdClass, fieldErrors: list<\stdClass>, formErrors: list<\stdClass>, submitLabel: string} $rendered
+     * @param array{definition: \stdClass, values: \stdClass, fieldErrors: list<\stdClass>, formErrors: list<\stdClass>, actions: list<\stdClass>} $rendered
      * @return array<string, mixed>
      */
     private function active(array $rendered, int $revision, int $expires): array
@@ -310,7 +318,7 @@ final readonly class ExtFormInteractionAdapter
             'values' => $rendered['values'],
             'fieldErrors' => $rendered['fieldErrors'],
             'formErrors' => $rendered['formErrors'],
-            'actions' => [['action' => 'submit', 'label' => $rendered['submitLabel']]],
+            'actions' => $rendered['actions'],
         ];
     }
 
@@ -344,7 +352,7 @@ final readonly class ExtFormInteractionAdapter
      * else (list order, strings, missing vs. empty) as sent.
      *
      * @param array<string, mixed> $interaction
-     * @param array{expectedRevision: int, values: \stdClass} $submission
+     * @param array{expectedRevision: int, action: string, values: \stdClass} $submission
      */
     private static function fingerprint(array $interaction, array $submission): string
     {
@@ -355,7 +363,7 @@ final readonly class ExtFormInteractionAdapter
             'site' => (string)$interaction['site'],
             'language' => (int)$interaction['language'],
             'expectedRevision' => $submission['expectedRevision'],
-            'action' => 'submit',
+            'action' => $submission['action'],
             'values' => FormValues::canonical($submission['values']),
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     }

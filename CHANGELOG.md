@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Forms of several pages: an interaction answers one page at a time, and `actions` offers the buttons of the native navigation, `back` (previous enabled page, values kept but not validated), `next` (validates the page natively, then the next enabled page) and `submit` on the last enabled page. Each answer is the next revision; resume and retries answer with the stored page. Finishers run only on `submit`, a `next` that would end the form answers the page again. An action the page doesn't offer answers `409` `action_not_allowed`, values of fields of other pages `400` `unknown_values`. TYPO3 13 gets its cookie-free honeypot on every page. The OpenAPI document types the actions (`HeadlessFormsAction`) and the `action` of a submission. Summary pages stay unsupported (`501`).
+
 ### Changed
 
 - **Breaking:** Form values are nested along the identifier of their field split at the dots, like EXT:form reads it: a field `address.city` is `{"address": {"city": "…"}}` in submitted and answered `values`, and every field element names it as `valuePath`. Dotted identifiers are supported now; forms whose fields share a value path or whose identifiers are no value path answer `501`. A field left out has no value and `""` clears it; `null`, numbers and other shapes than the field's are rejected with the new code `400` `invalid_values`, keys of no field with `400` `unknown_values`. Submissions are bounded to eight levels and 100 properties in total.

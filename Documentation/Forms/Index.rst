@@ -34,22 +34,51 @@ Interactions
 ============
 
 ``GET /_api/headless_forms/{uid}``
-    Begins a new interaction with the form content element: the current page
-    of the form with its elements, values, the opaque ``state`` handle and its
-    ``revision``. Every call begins a new interaction. The content element
-    must be visible to the visitor like any content of the page, including
-    frontend user groups.
+    Begins a new interaction with the form content element: the first page
+    of the form with its elements, values, actions, the opaque ``state``
+    handle and its ``revision``. Every call begins a new interaction. The
+    content element must be visible to the visitor like any content of the
+    page, including frontend user groups.
 
 ``POST /_api/headless_forms``
-    Submits the values of the current page, or resumes an interaction after
-    a lost answer (``"intent": "resume"``). A submission carries the
-    ``expectedRevision`` and a ``requestId`` that is new for every attempt and
-    the same for its retries.
+    Sends the values of the current page with one of its ``actions``, or
+    resumes an interaction after a lost answer (``"intent": "resume"``). A
+    submission carries the ``expectedRevision`` and a ``requestId`` that is
+    new for every attempt and the same for its retries.
 
 Submissions must be JSON (``415`` otherwise) and come from the site's own
 origin, the origin of ``frontendBase`` or an allowed origin. Cross-site
 browser requests without an ``Origin`` header are rejected (``403``). No
 answer is ever cached (``Cache-Control: no-store``).
+
+Steps
+=====
+
+A form of several pages is answered one page at a time, the current one in
+``definition.step`` (``id``, ``position`` = index of the page, ``label``).
+``actions`` lists the buttons of the native form navigation with their
+labels, in this order:
+
+``back``
+    Back to the previous enabled page. The values sent along are kept but
+    not validated, so ``back`` works with invalid values too.
+``next``
+    Validates the values of the page natively. Invalid values answer the
+    same page with ``fieldErrors`` (``422``), valid ones the next enabled
+    page (``200``).
+``submit``
+    Only on the last enabled page: validates its values and runs the
+    finishers.
+
+Every answer is the next revision of the interaction; disabled pages are
+skipped like in the frontend. Nothing runs before ``submit``: if a ``next``
+would end the form (a hook, or a variant disabling all later pages), the page
+is answered again, offering ``submit`` once no later page is enabled. An
+action the current revision doesn't offer is rejected with ``409``
+``action_not_allowed``. ``values`` carries the fields of the current page
+only, with what was sent on an earlier visit; values of fields of other
+pages are ``unknown_values``. Clients follow ``actions``, not the number of
+pages.
 
 Values
 ======
@@ -80,8 +109,11 @@ Answers
 ``200`` ``completed``
     The finishers ran. ``completion`` holds the message of a
     :guilabel:`Confirmation` finisher or the ``navigation`` target of a
-    :guilabel:`Redirect` finisher. Resuming an interaction that is still at
-    its first page without a rejected submission answers ``200`` ``active``.
+    :guilabel:`Redirect` finisher.
+``200`` ``active``
+    The page a ``next`` or ``back`` led to. Resuming an interaction answers
+    its latest revision: ``200`` ``active`` for a new interaction or after
+    ``next`` and ``back``.
 ``422`` ``active``
     Invalid values: the next revision of the same page with ``fieldErrors``.
     Nothing ran. Resuming the interaction answers this again.
@@ -96,9 +128,9 @@ Answers
     a page outside the site base and the language bases of the site fails
     with ``navigation_rejected``.
 ``409``, ``410``, ``4xx``, ``501`` ``error``
-    A ``code`` such as ``revision_conflict``, ``request_id_conflict``,
-    ``interaction_terminal``, ``definition_changed``, ``interaction_expired``,
-    ``unknown_values``, ``invalid_values`` or
+    A ``code`` such as ``revision_conflict``, ``action_not_allowed``,
+    ``request_id_conflict``, ``interaction_terminal``, ``definition_changed``,
+    ``interaction_expired``, ``unknown_values``, ``invalid_values`` or
     ``unsupported_form_configuration``.
 
 The OpenAPI document types all of them as closed unions with a constant
@@ -121,7 +153,7 @@ such a run is reported as ``partial`` or ``unknown``.
 Supported forms
 ===============
 
-Forms with a single page and these elements:
+Forms of one or more pages (type ``Page``) with these elements:
 
 *   Text, Email, Textarea, SingleSelect
 *   Fieldset, GridRow, GridColumn
@@ -133,14 +165,14 @@ And these finishers: SaveToDatabase, EmailToReceiver, EmailToSender,
 Confirmation, Redirect.
 
 Every other form answers ``501`` ``unsupported_form_configuration`` before
-anything runs, on ``GET`` and ``POST``: more than one page, other elements
+anything runs, on ``GET`` and ``POST``: a summary page, other elements
 (uploads, passwords, dates, checkboxes …), other finishers, and variants that
 replace the finishers.
 
 Limits
 ======
 
-*   No multi-step forms and no file uploads yet.
+*   No summary pages and no file uploads yet.
 *   No exactly-once guarantee, see `Retries`_.
 *   Rate limiting is the job of the deployment (web server, proxy or WAF).
     The API caps the attempts per interaction and the size of a submission.

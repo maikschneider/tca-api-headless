@@ -566,13 +566,13 @@ describe('forms', () => {
     });
   }
 
-  function submission(interaction: Json, values: Json, requestId: string, uid = 1600): Json {
+  function submission(interaction: Json, values: Json, requestId: string, uid = 1600, action = 'submit'): Json {
     return {
       protocolVersion: 1,
       form: uid,
       state: interaction.state,
       expectedRevision: interaction.revision,
-      action: 'submit',
+      action,
       requestId,
       values: { ...values, [interaction.definition.honeypot]: '' },
     };
@@ -610,6 +610,30 @@ describe('forms', () => {
     expect(rejected.values).toEqual({ person: { name: '', email: null }, address: { city: null, line: { 0: 'ab' } } });
     expect((await post(submission(rejected, { 'person.name': 'Jane' }, `http-${crypto.randomUUID()}`, 1626), 400)).code).toBe('unknown_values');
     expect((await post(submission(rejected, { person: { name: null } }, `http-${crypto.randomUUID()}`, 1626), 400)).code).toBe('invalid_values');
+  });
+
+  test('walks through the pages of a form and submits on the last', async () => {
+    const id = () => `http-${crypto.randomUUID()}`;
+    const begun = await form('get', '/_api/headless_forms/1620', 200);
+    expect(begun.actions).toEqual([{ action: 'next', label: 'Continue' }]);
+    expect((await post(submission(begun, { name: 'Jane' }, id(), 1620), 409)).code).toBe('action_not_allowed');
+
+    const invalid = await post(submission(begun, { name: '' }, id(), 1620, 'next'), 422);
+    expect(invalid.definition.step.id).toBe('step-person');
+    const place = await post(submission(invalid, { name: 'Jane' }, id(), 1620, 'next'), 200);
+    expect(place.definition.step.id).toBe('step-place');
+    expect(place.actions.map((action: Json) => action.action)).toEqual(['back', 'next']);
+    expect(await post({ protocolVersion: 1, form: 1620, state: begun.state, intent: 'resume' }, 200)).toEqual(place);
+
+    const person = await post(submission(place, { city: '' }, id(), 1620, 'back'), 200);
+    expect(person.values).toEqual({ name: 'Jane' });
+    const again = await post(submission(person, { name: 'Jane' }, id(), 1620, 'next'), 200);
+    const last = await post(submission(again, { city: 'Dresden' }, id(), 1620, 'next'), 200);
+    expect(last.definition.step).toEqual({ id: 'step-message', position: 3, label: 'Your message' });
+    expect(last.actions.map((action: Json) => action.action)).toEqual(['back', 'submit']);
+
+    const completed = await post(submission(last, { message: 'Hello there' }, id(), 1620), 200);
+    expect(completed.completion.message.text).toBe('Application received.');
   });
 
   test('rejects other origins, other media types and unsupported forms', async () => {

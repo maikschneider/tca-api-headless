@@ -117,4 +117,45 @@ final class FormSupportTest extends UnitTestCase
 
         (new FormSupport())->assertSupported($definition, self::PROTOTYPE);
     }
+
+    #[Test]
+    public function fieldsOfDifferentPagesShareNoValuePath(): void
+    {
+        $definition = ['renderables' => [
+            ['type' => 'Page', 'identifier' => 'page-1', 'renderables' => [['type' => 'Text', 'identifier' => 'address']]],
+            ['type' => 'Page', 'identifier' => 'page-2', 'renderables' => [['type' => 'Text', 'identifier' => 'address.city']]],
+        ]];
+        $this->expectException(UnsupportedFormConfiguration::class);
+        $this->expectExceptionCode(1796050011);
+
+        (new FormSupport())->assertSupported($definition, self::PROTOTYPE);
+    }
+
+    /**
+     * @return iterable<string, array{mixed, int|null}>
+     */
+    public static function pages(): iterable
+    {
+        $page = static fn (string $identifier, string $field, string $type = 'Page'): array => ['type' => $type, 'identifier' => $identifier, 'renderables' => [['type' => 'Text', 'identifier' => $field]]];
+        yield 'three pages' => [[$page('page-1', 'name'), $page('page-2', 'city'), $page('page-3', 'message')], null];
+        yield 'no page' => [[], 1796050002];
+        yield 'pages by key' => [['first' => $page('page-1', 'name')], 1796050002];
+        yield 'a summary page' => [[$page('page-1', 'name'), $page('summary', 'city', 'SummaryPage')], 1796050012];
+        yield 'an element instead of a page' => [[['type' => 'Text', 'identifier' => 'name']], 1796050012];
+        yield 'an unsupported element on a later page' => [[$page('page-1', 'name'), ['type' => 'Page', 'identifier' => 'page-2', 'renderables' => [['type' => 'Checkbox', 'identifier' => 'consent']]]], 1796050006];
+    }
+
+    #[Test]
+    #[DataProvider('pages')]
+    public function aFormIsAListOfPages(mixed $pages, ?int $code): void
+    {
+        if ($code === null) {
+            $this->expectNotToPerformAssertions();
+        } else {
+            $this->expectException(UnsupportedFormConfiguration::class);
+            $this->expectExceptionCode($code);
+        }
+
+        (new FormSupport())->assertSupported(['renderables' => $pages], self::PROTOTYPE);
+    }
 }
