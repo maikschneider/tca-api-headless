@@ -566,10 +566,10 @@ describe('forms', () => {
     });
   }
 
-  function submission(interaction: Json, values: Record<string, string>, requestId: string): Json {
+  function submission(interaction: Json, values: Json, requestId: string, uid = 1600): Json {
     return {
       protocolVersion: 1,
-      form: 1600,
+      form: uid,
       state: interaction.state,
       expectedRevision: interaction.revision,
       action: 'submit',
@@ -599,6 +599,17 @@ describe('forms', () => {
   test('translates the definition', async () => {
     const begun = await form('get', '/de/_api/headless_forms/1600', 200);
     expect(begun.actions[0].label).toBe('Absenden');
+  });
+
+  test('nests the values of dotted identifiers', async () => {
+    const begun = await form('get', '/_api/headless_forms/1626', 200);
+    expect(begun.values).toEqual({ person: { name: null, email: null }, address: { city: null, line: { 0: null } } });
+
+    const rejected = await post(submission(begun, { person: { name: '' }, address: { line: { 0: 'ab' } } }, `http-${crypto.randomUUID()}`, 1626), 422);
+    expect(rejected.fieldErrors.map((error: Json) => error.path)).toEqual([['person', 'name'], ['address', 'line', '0']]);
+    expect(rejected.values).toEqual({ person: { name: '', email: null }, address: { city: null, line: { 0: 'ab' } } });
+    expect((await post(submission(rejected, { 'person.name': 'Jane' }, `http-${crypto.randomUUID()}`, 1626), 400)).code).toBe('unknown_values');
+    expect((await post(submission(rejected, { person: { name: null } }, `http-${crypto.randomUUID()}`, 1626), 400)).code).toBe('invalid_values');
   });
 
   test('rejects other origins, other media types and unsupported forms', async () => {

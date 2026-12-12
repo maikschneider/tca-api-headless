@@ -1,0 +1,66 @@
+renderingOptions:
+  submitButtonLabel: Send
+type: Form
+identifier: nested
+label: Nested
+prototypeName: standard
+finishers:
+  -
+    identifier: SaveToDatabase
+    options:
+      table: tx_formsfixture_submission
+      mode: insert
+      databaseColumnMappings:
+        pid:
+          value: 1
+        name:
+          value: '{person.name}'
+        email:
+          value: '{person.email}'
+        topic:
+          value: '{address.city}'
+        message:
+          value: '{address.line.0}'
+  -
+    identifier: Confirmation
+    options:
+      message: 'Thank you, {person.name} from {address.city}.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Page
+    renderables:
+      -
+        type: Text
+        identifier: person.name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty
+      -
+        type: Email
+        identifier: person.email
+        label: Email
+        validators:
+          -
+            identifier: EmailAddress
+      -
+        type: Fieldset
+        identifier: address
+        label: Address
+        renderables:
+          -
+            type: Text
+            identifier: address.city
+            label: City
+          -
+            type: Text
+            identifier: address.line.0
+            label: Street
+            validators:
+              -
+                identifier: StringLength
+                options:
+                  minimum: 3
+                  maximum: 100

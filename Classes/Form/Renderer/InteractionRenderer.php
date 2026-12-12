@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Form\Renderer;
 
+use MaikSchneider\TcaApiHeadless\Form\FormValues;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -31,6 +32,13 @@ final class InteractionRenderer implements RendererInterface
     private FormRuntime $formRuntime;
 
     private ?string $honeypot = null;
+
+    /**
+     * The rendered fields in their order.
+     *
+     * @var array<string, FormElementInterface>
+     */
+    private array $fields = [];
 
     public function __construct(
         private readonly EventDispatcherInterface $eventDispatcher,
@@ -61,6 +69,7 @@ final class InteractionRenderer implements RendererInterface
         $this->beforeRendering($page);
         $values = [];
         $elements = $this->elements($page, $values);
+        [$fieldErrors, $formErrors] = $this->errors();
 
         return json_encode([
             'definition' => [
@@ -70,8 +79,9 @@ final class InteractionRenderer implements RendererInterface
                 'elements' => $elements,
                 'honeypot' => $this->honeypot,
             ],
-            'values' => (object)$values,
-            'fieldErrors' => $this->fieldErrors(),
+            'values' => FormValues::tree($values),
+            'fieldErrors' => $fieldErrors,
+            'formErrors' => $formErrors,
             'submitLabel' => $this->text($this->formRuntime, 'submitButtonLabel') ?? '',
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
@@ -135,9 +145,11 @@ final class InteractionRenderer implements RendererInterface
             return $data;
         }
 
+        $this->fields[$element->getIdentifier()] = $element;
         $value = $this->formRuntime[$element->getIdentifier()];
         $values[$element->getIdentifier()] = \is_scalar($value) ? (string)$value : null;
         $data['required'] = $element->isRequired();
+        $data['valuePath'] = FormValues::path($element->getIdentifier());
         if ($element->getType() === 'SingleSelect') {
             $data['prompt'] = $this->text($element, 'prompt');
             $data['options'] = [];
@@ -185,29 +197,37 @@ final class InteractionRenderer implements RendererInterface
     }
 
     /**
-     * @return list<array{path: list<string>, code: string, message: string}>
+     * The errors of the fields at their value paths, and those of no field.
+     *
+     * @return array{list<array{path: list<string>, code: string, message: string}>, list<array{code: string, message: string}>}
      */
-    private function fieldErrors(): array
+    private function errors(): array
     {
         $parameters = $this->formRuntime->getRequest()->getAttribute('extbase');
         if (!$parameters instanceof ExtbaseRequestParameters) {
-            return [];
+            return [[], []];
         }
         $prefix = $this->formRuntime->getIdentifier() . '.';
-        $errors = [];
-        foreach ($parameters->getOriginalRequestMappingResults()->getFlattenedErrors() as $path => $fieldErrors) {
-            $identifier = str_starts_with($path, $prefix) ? substr($path, \strlen($prefix)) : $path;
-            $element = $this->formRuntime->getFormDefinition()->getElementByIdentifier($identifier);
-            foreach ($fieldErrors as $error) {
+        $flattened = $parameters->getOriginalRequestMappingResults()->getFlattenedErrors();
+        $fieldErrors = [];
+        foreach ($this->fields as $identifier => $element) {
+            foreach ($flattened[$prefix . $identifier] ?? [] as $error) {
                 $message = $error->render();
-                if ($element !== null && $error->getCode() !== 0) {
+                if ($error->getCode() !== 0) {
                     $message = $this->translationService->translateFormElementError($element, $error->getCode(), $error->getArguments(), $message, $this->formRuntime);
                 }
-                $errors[] = ['path' => [$identifier], 'code' => (string)$error->getCode(), 'message' => $message];
+                $fieldErrors[] = ['path' => FormValues::path((string)$identifier), 'code' => (string)$error->getCode(), 'message' => $message];
+            }
+            unset($flattened[$prefix . $identifier]);
+        }
+        $formErrors = [];
+        foreach ($flattened as $errors) {
+            foreach ($errors as $error) {
+                $formErrors[] = ['code' => (string)$error->getCode(), 'message' => $error->render()];
             }
         }
 
-        return $errors;
+        return [$fieldErrors, $formErrors];
     }
 
     private function text(RootRenderableInterface $renderable, string ...$propertyParts): ?string

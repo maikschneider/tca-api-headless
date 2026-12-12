@@ -1399,6 +1399,8 @@ export interface components {
             label: string;
             description: string | null;
             required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
             placeholder: string | null;
             minLength: number | null;
             maxLength: number | null;
@@ -1410,6 +1412,8 @@ export interface components {
             label: string;
             description: string | null;
             required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
             placeholder: string | null;
             minLength: number | null;
             maxLength: number | null;
@@ -1421,6 +1425,8 @@ export interface components {
             label: string;
             description: string | null;
             required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
             placeholder: string | null;
             minLength: number | null;
             maxLength: number | null;
@@ -1432,6 +1438,8 @@ export interface components {
             label: string;
             description: string | null;
             required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
             prompt: string | null;
             options: components["schemas"]["HeadlessFormsOption"][];
         };
@@ -1464,9 +1472,22 @@ export interface components {
             value: string;
             label: string;
         };
+        /** @description The values of the fields along their valuePath; null for a field without value. */
+        HeadlessFormsValues: {
+            [key: string]: (string | null) | components["schemas"]["HeadlessFormsValues"];
+        };
+        /** @description The values of the fields along their valuePath, nested 8 objects deep and 100 properties in total at most. A field left out has no value, an empty string clears it. */
+        HeadlessFormsSubmittedValues: {
+            [key: string]: string | components["schemas"]["HeadlessFormsSubmittedValues"];
+        };
         HeadlessFormsFieldError: {
-            /** @description Identifiers from the form to the field. */
+            /** @description The valuePath of the field. */
             path: string[];
+            /** @description Code of the validator error. */
+            code: string;
+            message: string;
+        };
+        HeadlessFormsFormError: {
             /** @description Code of the validator error. */
             code: string;
             message: string;
@@ -1494,11 +1515,9 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
             definition: components["schemas"]["HeadlessFormsDefinition"];
-            values: {
-                [key: string]: string | null;
-            };
+            values: components["schemas"]["HeadlessFormsValues"];
             fieldErrors: components["schemas"]["HeadlessFormsFieldError"][];
-            formErrors: components["schemas"]["HeadlessFormsFieldError"][];
+            formErrors: components["schemas"]["HeadlessFormsFormError"][];
             actions: {
                 /** @constant */
                 action: "submit";
@@ -1564,7 +1583,7 @@ export interface components {
             /** @constant */
             status: "error";
             /** @enum {string} */
-            code: "invalid_json" | "invalid_request" | "invalid_state" | "unknown_values" | "origin_not_allowed" | "form_not_found" | "request_id_conflict" | "revision_conflict" | "interaction_terminal" | "definition_changed" | "interaction_expired" | "request_too_large" | "unsupported_media_type" | "too_many_attempts" | "unsupported_form_configuration";
+            code: "invalid_json" | "invalid_request" | "invalid_state" | "unknown_values" | "invalid_values" | "origin_not_allowed" | "form_not_found" | "request_id_conflict" | "revision_conflict" | "interaction_terminal" | "definition_changed" | "interaction_expired" | "request_too_large" | "unsupported_media_type" | "too_many_attempts" | "unsupported_form_configuration";
         };
         HeadlessFormsSubmission: {
             /** @constant */
@@ -1578,9 +1597,7 @@ export interface components {
             action: "submit";
             /** @description New for every attempt, the same for its retries. */
             requestId: string;
-            values: {
-                [key: string]: string;
-            };
+            values: components["schemas"]["HeadlessFormsSubmittedValues"];
         };
         HeadlessFormsResume: {
             /** @constant */
@@ -1947,7 +1964,10 @@ export type HeadlessFormsGridRowElement = components['schemas']['HeadlessFormsGr
 export type HeadlessFormsGridColumnElement = components['schemas']['HeadlessFormsGridColumnElement'];
 export type HeadlessFormsElement = components['schemas']['HeadlessFormsElement'];
 export type HeadlessFormsOption = components['schemas']['HeadlessFormsOption'];
+export type HeadlessFormsValues = components['schemas']['HeadlessFormsValues'];
+export type HeadlessFormsSubmittedValues = components['schemas']['HeadlessFormsSubmittedValues'];
 export type HeadlessFormsFieldError = components['schemas']['HeadlessFormsFieldError'];
+export type HeadlessFormsFormError = components['schemas']['HeadlessFormsFormError'];
 export type HeadlessFormsDefinition = components['schemas']['HeadlessFormsDefinition'];
 export type HeadlessFormsInteraction = components['schemas']['HeadlessFormsInteraction'];
 export type HeadlessFormsCompleted = components['schemas']['HeadlessFormsCompleted'];
@@ -2022,7 +2042,7 @@ export interface operations {
                     "application/json": components["schemas"]["HeadlessFormsProcessing"];
                 };
             };
-            /** @description Malformed request, values of unknown fields or a state of another form or language */
+            /** @description Malformed request, values of unknown fields or of another shape than their field, or a state of another form or language */
             400: {
                 headers: {
                     [name: string]: unknown;

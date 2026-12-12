@@ -62,6 +62,7 @@ final readonly class FormSupport
             throw new UnsupportedFormConfiguration('Only forms with a single page are supported.', 1796050002);
         }
         $this->assertElements($pages[0]['renderables'] ?? []);
+        self::assertValuePaths(self::fields((array)($pages[0]['renderables'] ?? [])));
 
         $finishersDefinition = (array)($prototype['finishersDefinition'] ?? []);
         foreach (self::finishers($definition, $prototype) as $finisher) {
@@ -116,11 +117,58 @@ final readonly class FormSupport
             if (!\in_array($type, self::ELEMENTS, true)) {
                 throw new UnsupportedFormConfiguration(sprintf('The element type "%s" is not supported.', \is_string($type) ? $type : '?'), 1796050006);
             }
-            // EXT:form reads a dot in an identifier as a path into nested values.
-            if (str_contains((string)($renderable['identifier'] ?? ''), '.')) {
-                throw new UnsupportedFormConfiguration('Element identifiers with a dot are not supported.', 1796050007);
-            }
             $this->assertElements($renderable['renderables'] ?? []);
+        }
+    }
+
+    /**
+     * The identifiers of the fields among the renderables, recursively.
+     *
+     * @param array<array-key, mixed> $renderables
+     * @return list<string>
+     */
+    public static function fields(array $renderables): array
+    {
+        $fields = [];
+        foreach ($renderables as $renderable) {
+            if (!\is_array($renderable)) {
+                continue;
+            }
+            if (\in_array($renderable['type'] ?? null, self::FIELDS, true)) {
+                $fields[] = (string)($renderable['identifier'] ?? '');
+            }
+            $fields = [...$fields, ...self::fields((array)($renderable['renderables'] ?? []))];
+        }
+
+        return $fields;
+    }
+
+    /**
+     * EXT:form reads the dots of an identifier as a path into nested values:
+     * every field needs a path of its own that no other field's runs through.
+     *
+     * @param list<string> $identifiers
+     * @throws UnsupportedFormConfiguration
+     */
+    private static function assertValuePaths(array $identifiers): void
+    {
+        $paths = [];
+        foreach ($identifiers as $identifier) {
+            $path = FormValues::path($identifier);
+            // A first segment of two underscores is an argument of EXT:form itself, like __state.
+            if (\in_array('', $path, true) || \count($path) > FormValues::MAX_DEPTH || str_starts_with($path[0], '__')
+                // EXT:form reads quoted segments like CSV fields.
+                || str_getcsv($identifier, '.', '"', '\\') !== $path
+            ) {
+                throw new UnsupportedFormConfiguration(sprintf('The identifier "%s" is no value path.', $identifier), 1796050007);
+            }
+            $paths[] = $identifier . '.';
+        }
+        sort($paths, SORT_STRING);
+        foreach ($paths as $index => $path) {
+            if (isset($paths[$index + 1]) && str_starts_with($paths[$index + 1], $path)) {
+                throw new UnsupportedFormConfiguration(sprintf('The value paths of "%s" and "%s" overlap.', rtrim($path, '.'), rtrim($paths[$index + 1], '.')), 1796050011);
+            }
         }
     }
 }

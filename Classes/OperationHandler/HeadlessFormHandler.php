@@ -11,6 +11,7 @@ use MaikSchneider\TcaApiHeadless\Composition\PageAccess;
 use MaikSchneider\TcaApiHeadless\Composition\PageDelivery;
 use MaikSchneider\TcaApiHeadless\Composition\RecordReader;
 use MaikSchneider\TcaApiHeadless\Form\ExtFormInteractionAdapter;
+use MaikSchneider\TcaApiHeadless\Form\FormValues;
 use MaikSchneider\TcaApiHeadless\Form\InteractionResponse;
 use MaikSchneider\TcaApiHeadless\Form\InteractionStore;
 use MaikSchneider\TcaApiHeadless\Routing\RequestOrigin;
@@ -94,10 +95,12 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
             return InteractionResponse::error(413, 'request_too_large');
         }
         try {
-            $body = json_decode($json, true, 16, JSON_THROW_ON_ERROR);
+            // Objects stay objects: values of numeric keys are no lists.
+            $decoded = json_decode($json, false, 16, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
             return InteractionResponse::error(400, 'invalid_json');
         }
+        $body = $decoded instanceof \stdClass ? get_object_vars($decoded) : null;
         $resume = \is_array($body) && ($body['intent'] ?? null) === 'resume';
         if (!\is_array($body) || !($resume ? self::isResume($body) : self::isSubmission($body))) {
             return InteractionResponse::error(400, 'invalid_request');
@@ -123,7 +126,7 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
             return $this->adapter->resume($interaction, $body['state']);
         }
 
-        /** @var array{state: string, expectedRevision: int, requestId: string, values: array<string, string>} $body */
+        /** @var array{state: string, expectedRevision: int, requestId: string, values: \stdClass} $body */
         return $this->adapter->submit($contentElement, $request, $interaction, $body);
     }
 
@@ -169,18 +172,11 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
             || ($body['action'] ?? null) !== 'submit'
             || !\is_string($body['requestId'] ?? null)
             || preg_match(self::REQUEST_ID_PATTERN, $body['requestId']) !== 1
-            || !\is_array($body['values'] ?? null)
-            || \count($body['values']) > 100
         ) {
             return false;
         }
-        foreach ($body['values'] as $value) {
-            if (!\is_string($value)) {
-                return false;
-            }
-        }
 
-        return true;
+        return FormValues::isBounded($body['values'] ?? null);
     }
 
     /**
