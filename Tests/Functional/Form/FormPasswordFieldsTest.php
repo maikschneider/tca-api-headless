@@ -18,8 +18,9 @@ use TYPO3\CMS\Core\Utility\StringUtility;
 /**
  * Password and AdvancedPassword fields of the account form (tt_content 1658,
  * a password on the first page, a PIN on the second) and of a form whose
- * finisher fails (1659). The finishers get the plain values; no answer, log,
- * stored attempt or readable column ever holds them.
+ * finisher fails (1659) or answers request placeholders (1660). The
+ * finishers get the plain values; no answer, log, stored attempt or readable
+ * column ever holds them.
  */
 final class FormPasswordFieldsTest extends AbstractFormTestCase
 {
@@ -149,6 +150,19 @@ final class FormPasswordFieldsTest extends AbstractFormTestCase
             unlink($additional);
         }
         self::assertSame($pinPage, $this->answer($this->submit($begun, $values, 'keyed-attempt', action: 'next'), 200));
+    }
+
+    #[Test]
+    public function theBodyOfTheApiRequestIsOutOfReachOfPlaceholders(): void
+    {
+        if ((new Typo3Version())->getMajorVersion() < 14) {
+            self::markTestSkipped('TYPO3 13 throws on a placeholder that resolves to an object.');
+        }
+
+        $completed = $this->answer($this->submit($this->begin(1660), ['pin' => self::PIN]), 200);
+
+        self::assertSame('Body:|', $completed['completion']['message']['text']);
+        $this->assertNoSecretOutsideTheFinisher();
     }
 
     #[Test]
