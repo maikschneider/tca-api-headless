@@ -466,7 +466,7 @@ final class InteractionRenderer implements RendererInterface
             if (!$element instanceof FormElementInterface || !FormSupport::isActive($element)) {
                 continue;
             }
-            $entry = ['id' => $element->getIdentifier(), 'type' => $element->getType(), 'label' => $this->label($element)];
+            $entry = ['id' => $element->getIdentifier(), 'type' => $element->getType(), 'label' => $this->label($element), 'section' => self::section($element)];
             if ($element->getRenderingOptions()['_isSection'] ?? false) {
                 $entries[] = ['kind' => 'section'] + $entry;
             } elseif (\in_array($element->getType(), FormSupport::FIELDS, true) && !\in_array($element->getType(), FormSupport::SECRETS, true)) {
@@ -475,6 +475,20 @@ final class InteractionRenderer implements RendererInterface
         }
 
         return $entries;
+    }
+
+    /**
+     * The identifier of the Fieldset an element is part of; null outside any.
+     */
+    private static function section(RenderableInterface $element): ?string
+    {
+        for ($parent = $element->getParentRenderable(); $parent instanceof RenderableInterface; $parent = $parent->getParentRenderable()) {
+            if ($parent->getRenderingOptions()['_isSection'] ?? false) {
+                return $parent->getIdentifier();
+            }
+        }
+
+        return null;
     }
 
     /**

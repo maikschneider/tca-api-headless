@@ -129,6 +129,9 @@ final readonly class FormSupport
             if ($page->getType() !== 'Page' && $page->getType() !== self::SUMMARY_PAGE) {
                 throw new UnsupportedFormConfiguration(sprintf('The page type "%s" is not supported.', $page->getType()), 1796050012);
             }
+            if ($page->getType() === self::SUMMARY_PAGE && $page->getElements() !== []) {
+                throw new UnsupportedFormConfiguration('A summary page has no elements.', 1796050020);
+            }
             foreach ($page->getElementsRecursively() as $element) {
                 if (!\in_array($element->getType(), self::ELEMENTS, true)) {
                     throw new UnsupportedFormConfiguration(sprintf('The element type "%s" is not supported.', $element->getType()), 1796050006);

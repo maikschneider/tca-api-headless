@@ -1696,7 +1696,7 @@ export interface components {
             honeypot: string | null;
         };
         HeadlessFormsSummaryEntry: components["schemas"]["HeadlessFormsSummarySection"] | components["schemas"]["HeadlessFormsSummaryField"];
-        /** @description A Fieldset: the fields that follow are part of it. */
+        /** @description A Fieldset, before the entries that are part of it. */
         HeadlessFormsSummarySection: {
             /** @constant */
             kind: "section";
@@ -1704,6 +1704,8 @@ export interface components {
             /** @constant */
             type: "Fieldset";
             label: string;
+            /** @description The id of the Fieldset the entry is part of; null outside any. */
+            section: string | null;
         };
         /** @description An active field and its value. Password and AdvancedPassword are never listed; the native variants of the prototype hide Hidden fields on a SummaryPage. */
         HeadlessFormsSummaryField: {
@@ -1713,6 +1715,8 @@ export interface components {
             /** @enum {string} */
             type: "Text" | "Email" | "Telephone" | "Url" | "Number" | "Date" | "DatePicker" | "Textarea" | "Checkbox" | "RadioButton" | "SingleSelect" | "CountrySelect" | "MultiCheckbox" | "MultiSelect" | "Hidden";
             label: string;
+            /** @description The id of the Fieldset the entry is part of; null outside any. */
+            section: string | null;
             valuePath: string[];
             /** @description The value as displayed: options and countries by their label, a Date in its displayFormat; a list for MultiCheckbox and MultiSelect; null for no value. */
             value: string | string[] | null;

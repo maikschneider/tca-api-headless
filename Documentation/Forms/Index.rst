@@ -96,7 +96,11 @@ every other page it is ``null``.
     by their localized label, a Date in its ``displayFormat``, a list for
     MultiCheckbox and MultiSelect, ``null`` for no value.
 ``{"kind": "section"}``
-    A Fieldset by its ``label``; the fields after it are part of it.
+    A Fieldset by its ``label``, before the entries that are part of it.
+
+Every entry names the Fieldset it is part of in ``section`` (its ``id``,
+``null`` outside any): the list is flat like the native one, and a field
+after a section is not necessarily part of it.
 
 The summary is built on the server from the state of the interaction, like
 the frontend builds it: only enabled fields on enabled pages and sections

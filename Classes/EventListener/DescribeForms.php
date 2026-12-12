@@ -115,6 +115,7 @@ final class DescribeForms
         $elements = [];
         $options = ['type' => 'array', 'items' => $ref('Option'), 'description' => 'The choices: a value must be one of their values.'];
         $strings = ['type' => 'array', 'items' => ['type' => 'string']];
+        $section = $nullable('string') + ['description' => 'The id of the Fieldset the entry is part of; null outside any.'];
         foreach (FormSupport::FIELDS as $type) {
             $schema = $object($base($type) + [
                 'required' => ['type' => 'boolean'],
@@ -207,12 +208,14 @@ final class DescribeForms
                 'id' => ['type' => 'string'],
                 'type' => ['const' => 'Fieldset'],
                 'label' => ['type' => 'string'],
-            ]) + ['description' => 'A Fieldset: the fields that follow are part of it.'],
+                'section' => $section,
+            ]) + ['description' => 'A Fieldset, before the entries that are part of it.'],
             'SummaryField' => $object([
                 'kind' => ['const' => 'field'],
                 'id' => ['type' => 'string'],
                 'type' => ['type' => 'string', 'enum' => array_values(array_diff(FormSupport::FIELDS, FormSupport::SECRETS))],
                 'label' => ['type' => 'string'],
+                'section' => $section,
                 'valuePath' => ['type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 1, 'maxItems' => FormValues::MAX_DEPTH],
                 'value' => [
                     'anyOf' => [['type' => 'string'], $strings, ['type' => 'null']],

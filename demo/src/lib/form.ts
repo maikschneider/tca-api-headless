@@ -531,19 +531,25 @@ class TcaForm extends HTMLElement {
     return wrapper;
   }
 
-  // The values to review on a summary page: a description list, a new one after the heading of each section.
+  // The values to review on a summary page: a description list per section, each after the heading of its section.
   private summary(entries: HeadlessFormsSummaryEntry[]): HTMLElement {
     const summary = document.createElement('div');
     summary.className = 'summary';
-    let list = document.createElement('dl');
-    summary.append(list);
+    let list: HTMLDListElement | null = null;
+    let section: string | null = null;
     for (const entry of entries) {
       if (entry.kind === 'section') {
         const heading = document.createElement('h4');
         heading.textContent = entry.label;
-        list = document.createElement('dl');
-        summary.append(heading, list);
+        summary.append(heading);
+        list = null;
+        section = entry.id;
         continue;
+      }
+      if (list === null || entry.section !== section) {
+        list = document.createElement('dl');
+        summary.append(list);
+        section = entry.section;
       }
       const term = document.createElement('dt');
       term.textContent = entry.label;

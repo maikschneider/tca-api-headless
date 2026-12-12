@@ -202,6 +202,8 @@ test('shows the entries on the summary page and edits them from there', async ({
   await expect(summary.locator('dt')).toHaveText(['Name', 'Contact me', 'Interests', 'Country', 'Visit', 'Send me the newsletter', 'City', 'Phone', 'Message']);
   await expect(summary.locator('dd')).toHaveText(['Jane', 'By phone', 'Events', 'Germany', '–', '–', '–', '+49 351 123456', '–']);
   await expect(summary.locator('h4')).toHaveText('Address');
+  // Phone and Message follow the Address section but are not part of it.
+  await expect(summary.locator('dl').nth(1).locator('dt')).toHaveText(['City']);
   await expect(summary).not.toContainText('S3cr3t-P1n!');
   await expect(form.getByRole('button')).toHaveText(['Edit', 'Send']);
 

@@ -55,8 +55,8 @@ final class FormSummaryPageTest extends AbstractFormTestCase
             self::field('country', 'CountrySelect', 'Country', 'Germany'),
             self::field('visit', 'Date', 'Visit', '28.03.2027'),
             self::field('newsletter', 'Checkbox', 'Send me the newsletter', 'yes'),
-            ['kind' => 'section', 'id' => 'address', 'type' => 'Fieldset', 'label' => 'Address'],
-            self::field('address.city', 'Text', 'City', 'Dresden'),
+            ['kind' => 'section', 'id' => 'address', 'type' => 'Fieldset', 'label' => 'Address', 'section' => null],
+            self::field('address.city', 'Text', 'City', 'Dresden', 'address'),
             self::field('phone', 'Text', 'Phone', '+49 351 123456'),
             self::field('message', 'Textarea', 'Message', 'Hello there'),
         ], $summary['definition']['summary']);
@@ -207,9 +207,9 @@ final class FormSummaryPageTest extends AbstractFormTestCase
      * @param string|list<string>|null $value
      * @return array<string, mixed>
      */
-    private static function field(string $id, string $type, string $label, string|array|null $value): array
+    private static function field(string $id, string $type, string $label, string|array|null $value, ?string $section = null): array
     {
-        return ['kind' => 'field', 'id' => $id, 'type' => $type, 'label' => $label, 'valuePath' => explode('.', $id), 'value' => $value];
+        return ['kind' => 'field', 'id' => $id, 'type' => $type, 'label' => $label, 'section' => $section, 'valuePath' => explode('.', $id), 'value' => $value];
     }
 
     /**
