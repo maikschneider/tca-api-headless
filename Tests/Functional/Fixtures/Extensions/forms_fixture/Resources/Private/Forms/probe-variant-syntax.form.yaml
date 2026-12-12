@@ -1,0 +1,19 @@
+type: Form
+identifier: probe-variant-syntax
+label: Probe
+prototypeName: standard
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        variants:
+          -
+            identifier: unknown-function
+            condition: 'noSuchFunction("x")'
+            label: Other

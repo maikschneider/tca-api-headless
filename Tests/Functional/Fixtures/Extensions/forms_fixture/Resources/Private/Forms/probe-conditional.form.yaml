@@ -1,0 +1,115 @@
+type: Form
+identifier: probe-conditional
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: SaveToDatabase
+    options:
+      table: tx_formsfixture_submission
+      mode: insert
+      databaseColumnMappings:
+        pid:
+          value: 1
+      elements:
+        kind:
+          mapOnDatabaseColumn: name
+        vat:
+          mapOnDatabaseColumn: email
+        company:
+          mapOnDatabaseColumn: topic
+        nickname:
+          mapOnDatabaseColumn: message
+  -
+    identifier: EmailToReceiver
+    options:
+      subject: 'Conditional probe [{company}|{nickname}|{hobby.name}]'
+      recipients:
+        owner@example.com: Owner
+      senderAddress: noreply@example.com
+      senderName: Forms fixture
+      attachUploads: false
+renderables:
+  -
+    type: Page
+    identifier: page-kind
+    label: Kind
+    renderables:
+      -
+        type: SingleSelect
+        identifier: kind
+        label: Kind
+        properties:
+          options:
+            private: Private
+            company: Company
+        validators:
+          -
+            identifier: NotEmpty
+      -
+        type: Text
+        identifier: vat
+        label: VAT ID
+        variants:
+          -
+            identifier: required-in-germany
+            condition: 'getFormValue("country") == "DE"'
+            validators:
+              -
+                identifier: NotEmpty
+  -
+    type: Page
+    identifier: page-company
+    label: Company
+    renderingOptions:
+      enabled: false
+    variants:
+      -
+        identifier: for-companies
+        condition: 'getFormValue("kind") == "company"'
+        renderingOptions:
+          enabled: true
+    renderables:
+      -
+        type: Text
+        identifier: company
+        label: Company
+        validators:
+          -
+            identifier: NotEmpty
+  -
+    type: Page
+    identifier: page-details
+    label: Details
+    renderables:
+      -
+        type: Text
+        identifier: country
+        label: Country
+      -
+        type: Text
+        identifier: nickname
+        label: Nickname
+        variants:
+          -
+            identifier: not-for-companies
+            condition: 'getFormValue("kind") == "company"'
+            renderingOptions:
+              enabled: false
+      -
+        type: Fieldset
+        identifier: private-details
+        label: 'Private details'
+        variants:
+          -
+            identifier: not-for-companies
+            condition: 'getFormValue("kind") == "company"'
+            renderingOptions:
+              enabled: false
+        renderables:
+          -
+            type: Text
+            identifier: hobby.name
+            label: Hobby
+renderingOptions:
+  submitButtonLabel: Send

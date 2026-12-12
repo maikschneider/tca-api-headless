@@ -1,0 +1,20 @@
+type: Form
+identifier: probe-variant-first-page
+label: Probe
+prototypeName: standard
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    variants:
+      -
+        identifier: disable-first-page
+        condition: 'site.getIdentifier() == "main"'
+        renderingOptions:
+          enabled: false
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name

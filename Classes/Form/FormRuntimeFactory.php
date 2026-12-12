@@ -9,6 +9,7 @@ use MaikSchneider\TcaApiHeadless\Form\Finisher\FinisherObservation;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ObservedFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Renderer\InteractionRenderer;
 use Psr\Http\Message\ServerRequestInterface;
+use Symfony\Component\ExpressionLanguage\SyntaxError;
 use TYPO3\CMS\Core\Configuration\FlexForm\FlexFormTools;
 use TYPO3\CMS\Core\Crypto\HashAlgo;
 use TYPO3\CMS\Core\Crypto\HashService;
@@ -28,8 +29,10 @@ use TYPO3\CMS\Form\Domain\Configuration\FormDefinition\Converters\FinisherOption
 use TYPO3\CMS\Form\Domain\Configuration\FormDefinition\Converters\FlexFormFinisherOverridesConverterDto;
 use TYPO3\CMS\Form\Domain\Factory\ArrayFormFactory;
 use TYPO3\CMS\Form\Domain\Finishers\RedirectFinisher;
+use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 use TYPO3\CMS\Form\Domain\Runtime\FormState;
+use TYPO3\CMS\Form\Exception as FormException;
 use TYPO3\CMS\Form\Mvc\Configuration\ConfigurationManagerInterface as FormConfigurationManagerInterface;
 use TYPO3\CMS\Form\Mvc\Persistence\FormPersistenceManagerInterface;
 use TYPO3\CMS\Form\Mvc\Validation\EmptyValidator;
@@ -39,11 +42,13 @@ use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 /**
  * Builds the FormRuntime of a form content element the way the form plugin
  * does (definition, FlexForm finisher overrides, uncached content object),
- * with three differences for the API:
+ * with four differences for the API:
  *
  * - the definition is checked against FormSupport before anything is bound,
+ *   and the form again once it is built,
  * - every finisher runs wrapped in an ObservedFinisher, in its native order,
- * - the definition renders with the InteractionRenderer.
+ * - the definition renders with the InteractionRenderer,
+ * - a submission of the last page is prepared by FormCompletion.
  *
  * TYPO3 13 keeps the names of honeypot fields in the frontend session, which
  * API clients don't have: there the native honeypot is replaced by one whose
@@ -58,6 +63,7 @@ final readonly class FormRuntimeFactory
         private ConfigurationManagerInterface $extbaseConfigurationManager,
         private FormPersistenceManagerInterface $formPersistenceManager,
         private FormSupport $formSupport,
+        private FormCompletion $formCompletion,
         private HashService $hashService,
     ) {
     }
@@ -70,8 +76,8 @@ final readonly class FormRuntimeFactory
      * the form early) stays on the page.
      *
      * @param array<string, mixed> $contentElement the overlaid tt_content row
-     * @param array{definition: string, formState: string, values: \stdClass, page: int, action: 'next'|'back'|'submit'}|null $submission
-     *        with the hash of the definition the interaction began with
+     * @param array{definition: string, formState: string, values: \stdClass, fields: list<string>, page: int, action: 'next'|'back'|'submit'}|null $submission
+     *        with the hash of the definition the interaction began with and the fields the page showed
      * @throws UnsupportedFormConfiguration before anything is bound
      * @throws FormDefinitionChanged before anything is bound
      * @throws InvalidFormValues before anything is bound
@@ -92,8 +98,9 @@ final readonly class FormRuntimeFactory
                 if (!hash_equals($submission['definition'], $definitionHash)) {
                     throw new FormDefinitionChanged('The form definition changed since the interaction began.', 1796050013);
                 }
-                // EXT:form maps the values of the page the visitor submitted only.
-                $fields = array_fill_keys(FormSupport::fields((array)($definition['renderables'][$page]['renderables'] ?? [])), FormValues::STRING);
+                // EXT:form maps the values of the page the visitor submitted only; values of fields
+                // it didn't show would still reach the conditions.
+                $fields = array_fill_keys($submission['fields'], FormValues::STRING);
                 if ($honeypot !== '') {
                     $fields[$honeypot] = FormValues::STRING;
                 }
@@ -114,15 +121,16 @@ final readonly class FormRuntimeFactory
                 ->setArguments($arguments);
 
             $form = GeneralUtility::makeInstance(ArrayFormFactory::class)->build($definition, null, $frontendRequest);
+            $this->formSupport->assertBuilt($form);
             $form->setRendererClassName(InteractionRenderer::class);
             $finishers = $form->getFinishers();
-            $identifiers = array_column(FormSupport::finishers($definition, $prototype), 'identifier');
             $form->setOptions(['finishers' => []], true);
-            foreach ($finishers as $index => $finisher) {
+            foreach ($finishers as $finisher) {
+                $identifier = FormSupport::finisherIdentifier($finisher);
                 if ($finisher instanceof RedirectFinisher && (new Typo3Version())->getMajorVersion() < 14) {
                     $finisher = ApiRedirectFinisher::of($finisher);
                 }
-                $form->addFinisher(new ObservedFinisher($finisher, (string)$identifiers[$index], $observation));
+                $form->addFinisher(new ObservedFinisher($finisher, $identifier, $observation));
             }
             $emptyValidator = null;
             $honeypotElement = null;
@@ -136,19 +144,52 @@ final readonly class FormRuntimeFactory
                 $honeypotElement->addValidator($emptyValidator);
             }
 
-            $runtime = $form->bind(new Request($frontendRequest->withAttribute('extbase', $parameters)));
-            if ($runtime->getCurrentPage() === null && $submission !== null && $submission['action'] !== 'submit') {
-                $runtime->overrideCurrentPage($page);
+            try {
+                $runtime = $form->bind(new Request($frontendRequest->withAttribute('extbase', $parameters)));
+            } catch (SyntaxError $exception) {
+                // Conditions are evaluated whenever a form is bound, so this fails on GET already.
+                throw new UnsupportedFormConfiguration('A condition of a variant is invalid: ' . $exception->getMessage(), 1796050018, $exception);
+            } catch (FormException $exception) {
+                if (!\in_array($exception->getCode(), [1527186844, 1527186845], true)) {
+                    throw $exception;
+                }
+                throw new UnsupportedFormConfiguration('A variant disables the first page.', 1796050019, $exception);
+            }
+            if ($runtime->getCurrentPage() === null && $submission !== null) {
+                if ($submission['action'] === 'submit') {
+                    $this->formCompletion->prepare($runtime);
+                } else {
+                    $runtime->overrideCurrentPage($page);
+                }
             }
             $currentPage = $runtime->getCurrentPage();
-            if ($honeypotElement !== null && $currentPage !== null && $currentPage->getIndex() !== $page) {
-                // Validated on the submitted page, rendered on the current one, like TYPO3 14 does it.
-                $form->getPageByIndex($page)->removeElement($honeypotElement);
-                $currentPage->createElement($honeypot, 'Honeypot')->addValidator($emptyValidator);
+            if ($currentPage !== null && $currentPage->getIndex() !== $page) {
+                if ($honeypotElement !== null) {
+                    // Validated on the submitted page, rendered on the current one, like TYPO3 14 does it.
+                    $form->getPageByIndex($page)->removeElement($honeypotElement);
+                    $currentPage->createElement($honeypot, 'Honeypot')->addValidator($emptyValidator);
+                } elseif ($submission !== null && $submission['action'] === 'submit') {
+                    self::renderHoneypotOf($runtime, $currentPage);
+                }
             }
 
             return new BoundForm($runtime, $definitionHash);
         });
+    }
+
+    /**
+     * TYPO3 14 adds the honeypot to the current page while binding; a page the
+     * completion opens again gets the honeypot it was shown with before.
+     */
+    private static function renderHoneypotOf(FormRuntime $runtime, Page $page): void
+    {
+        $form = $runtime->getFormDefinition();
+        $honeypot = (array)($form->getRenderingOptions()['honeypot'] ?? []);
+        // @phpstan-ignore method.notFound (TYPO3 14 keeps the honeypot names in the form state)
+        $name = $runtime->getFormState()?->getHoneypotName($page->getIndex());
+        if (($honeypot['enable'] ?? false) === true && \is_string($name) && $form->getElementByIdentifier($name) === null) {
+            $page->createElement($name, (string)($honeypot['formElementToUse'] ?? 'Honeypot'));
+        }
     }
 
     /**

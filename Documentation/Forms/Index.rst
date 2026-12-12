@@ -76,9 +76,47 @@ would end the form (a hook, or a variant disabling all later pages), the page
 is answered again, offering ``submit`` once no later page is enabled. An
 action the current revision doesn't offer is rejected with ``409``
 ``action_not_allowed``. ``values`` carries the fields of the current page
-only, with what was sent on an earlier visit; values of fields of other
-pages are ``unknown_values``. Clients follow ``actions``, not the number of
-pages.
+only, with what was sent on an earlier visit; values of fields the page
+doesn't show (fields of other pages, disabled fields) are ``unknown_values``.
+Clients follow ``actions``, not the number of pages.
+
+Variants, conditions and hooks
+==============================
+
+Variants and their conditions stay on the server and are evaluated by
+EXT:form itself, with every variable and function of its expression
+language (``formValues``, ``getFormValue()``, ``getRootFormProperty()``,
+``stepIdentifier``, ``stepType``, ``finisherIdentifier``, ``site``,
+``siteLanguage``, ``request``, ``contentObject``, ``applicationContext`` …).
+Clients get the result only: the enabled pages and elements with their
+labels, required flags and options. A field that a value on the same page
+enables appears with the answer to the next action that sends that value:
+``next`` validates it, so a required one answers ``422``.
+
+The frontend hooks of EXT:form (TYPO3 13) and its events (TYPO3 14) run as in
+the frontend, from loading and building the form to validating, rendering
+and the mail finishers. Hooks and events of the form editor in the backend
+don't apply.
+
+Before the finishers run, the API adds three rules to EXT:form, which only
+validates the page that was submitted:
+
+*   Every enabled page must still be valid: a later answer can make a field
+    of an earlier page required. The first page that no longer is answers
+    ``submit`` with ``422`` and its ``fieldErrors``; nothing runs.
+*   The finishers get the values of enabled fields only. Values of disabled
+    pages, sections and fields stay out of the database, mails and finisher
+    placeholders, even if they were sent before a ``back``.
+*   A condition must not depend on such a value: leaving it out would change
+    which fields are enabled while the finishers run. Such a form answers
+    ``501`` ``unsupported_form_configuration`` and nothing runs.
+
+Forms are unsupported (``501`` before anything runs) when a variant replaces
+the finishers or the renderer, sets an option EXT:form doesn't know, adds an
+unknown validator or has no identifier, when a condition is invalid, when a
+variant disables the first page, and when a hook adds an unsupported element
+or finisher. A condition that fails to evaluate only while one finisher runs
+fails that run (``500`` ``failed``).
 
 Values
 ======
@@ -166,8 +204,8 @@ Confirmation, Redirect.
 
 Every other form answers ``501`` ``unsupported_form_configuration`` before
 anything runs, on ``GET`` and ``POST``: a summary page, other elements
-(uploads, passwords, dates, checkboxes …), other finishers, and variants that
-replace the finishers.
+(uploads, passwords, dates, checkboxes …), other finishers, and the variants
+and hooks listed in `Variants, conditions and hooks`_.
 
 Limits
 ======

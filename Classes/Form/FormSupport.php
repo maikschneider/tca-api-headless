@@ -6,13 +6,16 @@ namespace MaikSchneider\TcaApiHeadless\Form;
 
 use TYPO3\CMS\Form\Domain\Finishers\ConfirmationFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\EmailFinisher;
+use TYPO3\CMS\Form\Domain\Finishers\FinisherInterface;
 use TYPO3\CMS\Form\Domain\Finishers\RedirectFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\SaveToDatabaseFinisher;
+use TYPO3\CMS\Form\Domain\Model\FormDefinition;
 
 /**
  * What the API serves of EXT:form: forms of one or more pages with the listed
- * element types and a static list of the listed finishers. A form definition is
- * checked before anything is bound or run; anything else is unsupported.
+ * element types, a static list of the listed finishers and variants that set
+ * what EXT:form allows. A form definition is checked before anything is bound
+ * or run; anything else is unsupported.
  *
  * @internal
  */
@@ -22,6 +25,15 @@ final readonly class FormSupport
 
     /** The element types that carry a value. */
     public const FIELDS = ['Text', 'Email', 'Textarea', 'SingleSelect'];
+
+    /**
+     * What a variant of the form may set: neither another renderer nor other
+     * finishers.
+     */
+    private const FORM_VARIANT_OPTIONS = ['label', 'renderingOptions', 'formEditor'];
+
+    /** What a variant of a page or an element may set, like EXT:form allows it. */
+    private const VARIANT_OPTIONS = ['label', 'defaultValue', 'properties', 'renderingOptions', 'validators', 'formEditor'];
 
     /**
      * The supported finishers with their implementation and how a run is
@@ -79,14 +91,42 @@ final readonly class FormSupport
                 throw new UnsupportedFormConfiguration(sprintf('The finisher "%s" is not supported.', $identifier), 1796050003);
             }
         }
-        // Such a variant replaces the observed finishers by unobserved ones while the form is bound,
-        // also one the prototype gives every form.
-        $variants = [...(array)($definition['variants'] ?? []), ...(array)($prototype['formElementsDefinition']['Form']['variants'] ?? [])];
-        foreach ($variants as $variant) {
-            if (\is_array($variant) && \array_key_exists('finishers', $variant)) {
-                throw new UnsupportedFormConfiguration('Variants that replace the finishers are not supported.', 1796050004);
+        $this->assertVariants($definition, $pages, $prototype);
+    }
+
+    /**
+     * The form as built, after the hooks and events of building it: they can
+     * add elements and finishers too.
+     *
+     * @throws UnsupportedFormConfiguration
+     */
+    public function assertBuilt(FormDefinition $form): void
+    {
+        foreach ($form->getPages() as $page) {
+            if ($page->getType() !== 'Page') {
+                throw new UnsupportedFormConfiguration(sprintf('The page type "%s" is not supported.', $page->getType()), 1796050012);
+            }
+            foreach ($page->getElementsRecursively() as $element) {
+                if (!\in_array($element->getType(), self::ELEMENTS, true)) {
+                    throw new UnsupportedFormConfiguration(sprintf('The element type "%s" is not supported.', $element->getType()), 1796050006);
+                }
             }
         }
+        foreach ($form->getFinishers() as $finisher) {
+            $identifier = self::finisherIdentifier($finisher);
+            $implementation = $this->finisher($identifier)['implementation'] ?? null;
+            if ($implementation === null || !$finisher instanceof $implementation) {
+                throw new UnsupportedFormConfiguration(sprintf('The finisher "%s" is not supported.', $identifier), 1796050003);
+            }
+        }
+    }
+
+    /**
+     * The identifier a finisher was created with, as FormRuntime reads it.
+     */
+    public static function finisherIdentifier(FinisherInterface $finisher): string
+    {
+        return method_exists($finisher, 'getFinisherIdentifier') ? (string)$finisher->getFinisherIdentifier() : '';
     }
 
     /**
@@ -126,6 +166,87 @@ final readonly class FormSupport
             }
             $this->assertElements($renderable['renderables'] ?? []);
         }
+    }
+
+    /**
+     * Variants are applied natively whenever their condition matches, also
+     * while the finishers run; their options are checked here so that none
+     * fails then. Those of the prototype count too: it gives them to the form
+     * and to every page and element of a type.
+     *
+     * @param array<string, mixed> $definition
+     * @param list<mixed> $pages
+     * @param array<string, mixed> $prototype
+     * @throws UnsupportedFormConfiguration
+     */
+    private function assertVariants(array $definition, array $pages, array $prototype): void
+    {
+        $types = (array)($prototype['formElementsDefinition'] ?? []);
+        $validators = (array)($prototype['validatorsDefinition'] ?? []);
+        $variants = [
+            ...self::variantsOf($definition, self::FORM_VARIANT_OPTIONS),
+            ...self::variantsOf((array)($types['Form'] ?? []), self::FORM_VARIANT_OPTIONS),
+        ];
+        $renderables = self::renderables($pages);
+        foreach ($renderables as $renderable) {
+            $variants = [...$variants, ...self::variantsOf($renderable, self::VARIANT_OPTIONS)];
+        }
+        foreach (array_unique(array_column($renderables, 'type')) as $type) {
+            $variants = [...$variants, ...self::variantsOf((array)($types[$type] ?? []), self::VARIANT_OPTIONS)];
+        }
+
+        foreach ($variants as [$variant, $options]) {
+            if (!\is_array($variant) || !\is_string($variant['identifier'] ?? null) || $variant['identifier'] === '') {
+                throw new UnsupportedFormConfiguration('A variant needs an identifier.', 1796050014);
+            }
+            // Such a variant replaces the observed finishers by unobserved ones while the form is bound.
+            if (\array_key_exists('finishers', $variant) && $options === self::FORM_VARIANT_OPTIONS) {
+                throw new UnsupportedFormConfiguration('Variants that replace the finishers are not supported.', 1796050004);
+            }
+            $unknown = array_diff(array_keys($variant), ['identifier', 'condition', 'variants', ...$options]);
+            if ($unknown !== []) {
+                throw new UnsupportedFormConfiguration(sprintf('The variant "%s" sets the unsupported option "%s".', $variant['identifier'], reset($unknown)), 1796050015);
+            }
+            foreach ((array)($variant['validators'] ?? []) as $validator) {
+                $identifier = \is_array($validator) ? ($validator['identifier'] ?? null) : null;
+                if (!\is_string($identifier) || !\is_array($validators[$identifier] ?? null)) {
+                    throw new UnsupportedFormConfiguration(sprintf('The variant "%s" adds an unknown validator.', $variant['identifier']), 1796050016);
+                }
+            }
+        }
+    }
+
+    /**
+     * @param array<array-key, mixed> $renderable
+     * @param list<string> $options
+     * @return list<array{mixed, list<string>}> each variant with the options it may set
+     */
+    private static function variantsOf(array $renderable, array $options): array
+    {
+        $variants = $renderable['variants'] ?? [];
+        if (!\is_array($variants)) {
+            throw new UnsupportedFormConfiguration('The variants of a renderable must be a list.', 1796050017);
+        }
+
+        return array_map(static fn (mixed $variant): array => [$variant, $options], array_values($variants));
+    }
+
+    /**
+     * The pages and every renderable on them.
+     *
+     * @param array<array-key, mixed> $renderables
+     * @return list<array<array-key, mixed>>
+     */
+    private static function renderables(array $renderables): array
+    {
+        $all = [];
+        foreach ($renderables as $renderable) {
+            if (\is_array($renderable)) {
+                $all = [...$all, $renderable, ...self::renderables((array)($renderable['renderables'] ?? []))];
+            }
+        }
+
+        return $all;
     }
 
     /**

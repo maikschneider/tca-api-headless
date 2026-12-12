@@ -158,4 +158,54 @@ final class FormSupportTest extends UnitTestCase
 
         (new FormSupport())->assertSupported(['renderables' => $pages], self::PROTOTYPE);
     }
+
+    /**
+     * @return iterable<string, array{string, mixed, int|null}>
+     */
+    public static function variants(): iterable
+    {
+        $label = ['identifier' => 'other-label', 'condition' => 'true', 'label' => 'Other'];
+        yield 'a label of an element' => ['element', [$label], null];
+        yield 'a page enabled by a condition' => ['page', [['identifier' => 'on', 'condition' => 'true', 'renderingOptions' => ['enabled' => true]]], null];
+        yield 'a known validator' => ['element', [['identifier' => 'required', 'condition' => 'true', 'validators' => [['identifier' => 'NotEmpty']]]], null];
+        yield 'a variant of a type the form does not use' => ['Checkbox', [['identifier' => 'other', 'condition' => 'true', 'type' => 'Text']], null];
+        yield 'variants that are no list' => ['element', 'other-label', 1796050017];
+        yield 'no identifier' => ['element', [['condition' => 'true', 'label' => 'Other']], 1796050014];
+        yield 'an identifier that is no string' => ['element', [['identifier' => true, 'condition' => 'true', 'label' => 'Other']], 1796050014];
+        yield 'a condition that is no string and never matches' => ['element', [['identifier' => 'other-label', 'condition' => true, 'label' => 'Other']], null];
+        yield 'another type' => ['element', [['identifier' => 'other', 'condition' => 'true', 'type' => 'Checkbox']], 1796050015];
+        yield 'finishers of an element' => ['element', [['identifier' => 'other', 'condition' => 'true', 'finishers' => []]], 1796050015];
+        yield 'another renderer' => ['form', [['identifier' => 'other', 'condition' => 'true', 'rendererClassName' => 'Other']], 1796050015];
+        yield 'other finishers' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => []]], 1796050004];
+        yield 'an unknown validator' => ['element', [['identifier' => 'required', 'condition' => 'true', 'validators' => [['identifier' => 'Unknown']]]], 1796050016];
+        yield 'another type by the type of the element' => ['Text', [['identifier' => 'other', 'condition' => 'true', 'type' => 'Checkbox']], 1796050015];
+        yield 'other finishers by the prototype of the form' => ['Form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => []]], 1796050004];
+    }
+
+    /**
+     * Every variant is checked before anything is bound, wherever it is defined.
+     *
+     * @param string $owner "form", "page", "element" or a type of the prototype
+     */
+    #[Test]
+    #[DataProvider('variants')]
+    public function variantsSetWhatEXTFormAllows(string $owner, mixed $variants, ?int $code): void
+    {
+        $definition = self::DEFINITION;
+        $prototype = self::PROTOTYPE + ['validatorsDefinition' => ['NotEmpty' => ['implementationClassName' => 'NotEmpty']]];
+        match ($owner) {
+            'form' => $definition['variants'] = $variants,
+            'page' => $definition['renderables'][0]['variants'] = $variants,
+            'element' => $definition['renderables'][0]['renderables'][0]['variants'] = $variants,
+            default => $prototype['formElementsDefinition'][$owner]['variants'] = $variants,
+        };
+        if ($code === null) {
+            $this->expectNotToPerformAssertions();
+        } else {
+            $this->expectException(UnsupportedFormConfiguration::class);
+            $this->expectExceptionCode($code);
+        }
+
+        (new FormSupport())->assertSupported($definition, $prototype);
+    }
 }

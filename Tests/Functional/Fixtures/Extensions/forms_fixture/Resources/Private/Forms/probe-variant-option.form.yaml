@@ -1,0 +1,19 @@
+type: Form
+identifier: probe-variant-option
+label: Probe
+prototypeName: standard
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        variants:
+          -
+            identifier: other-type
+            condition: 'site.getIdentifier() == "other"'
+            type: Checkbox

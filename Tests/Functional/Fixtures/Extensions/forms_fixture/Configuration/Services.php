@@ -5,9 +5,11 @@ declare(strict_types=1);
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\BeforeRenderingMarker;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\EndFormEarly;
+use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\HookProbe;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ProbeFinisher;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use TYPO3\CMS\Core\Information\Typo3Version;
+use TYPO3\CMS\Form\Mvc\Persistence\Event\AfterFormDefinitionLoadedEvent;
 
 return static function (ContainerConfigurator $configurator): void {
     $services = $configurator->services()->defaults()->autowire()->autoconfigure()->private();
@@ -18,7 +20,24 @@ return static function (ContainerConfigurator $configurator): void {
         'Probe' => ['implementation' => ProbeFinisher::class, 'effect' => false],
     ]);
     $services->set(BeforeRenderingMarker::class)->public();
+    $services->set(HookProbe::class)->public()->tag('event.listener', [
+        'identifier' => 'forms-fixture/hook-probe-after-form-definition-loaded',
+        'event' => AfterFormDefinitionLoadedEvent::class,
+        'method' => 'afterFormDefinitionLoaded',
+    ]);
     if ((new Typo3Version())->getMajorVersion() >= 14) {
+        $hookProbe = $services->get(HookProbe::class);
+        foreach ([
+            'AfterFormIsBuiltEvent' => 'afterFormIsBuilt',
+            'BeforeRenderableIsAddedToFormEvent' => 'beforeRenderableIsAddedToForm',
+            'BeforeRenderableIsRemovedFromFormEvent' => 'beforeRenderableIsRemovedFromForm',
+            'AfterCurrentPageIsResolvedEvent' => 'afterCurrentPageIsResolved',
+            'BeforeRenderableIsValidatedEvent' => 'beforeRenderableIsValidated',
+            'BeforeRenderableIsRenderedEvent' => 'beforeRenderableIsRendered',
+            'BeforeEmailFinisherInitializedEvent' => 'beforeEmailFinisherInitialized',
+        ] as $event => $method) {
+            $hookProbe->tag('event.listener', ['identifier' => 'forms-fixture/hook-probe-' . $method, 'event' => 'TYPO3\CMS\Form\Event\\' . $event, 'method' => $method]);
+        }
         $services->set(BeforeRenderingMarker::class . '.listener', BeforeRenderingMarker::class)->tag('event.listener', [
             'identifier' => 'forms-fixture/before-rendering-marker',
             'event' => 'TYPO3\CMS\Form\Event\BeforeRenderableIsRenderedEvent',

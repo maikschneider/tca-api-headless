@@ -1,0 +1,18 @@
+type: Form
+identifier: probe-variant-identifier
+label: Probe
+prototypeName: standard
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        variants:
+          -
+            condition: 'site.getIdentifier() == "other"'
+            label: Other
