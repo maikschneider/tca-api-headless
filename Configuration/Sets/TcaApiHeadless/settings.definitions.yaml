@@ -93,3 +93,8 @@ settings:
     category: TcaApiHeadless
     type: int
     default: 0
+
+  tca_api_headless.search.enabled:
+    category: TcaApiHeadless
+    type: bool
+    default: false

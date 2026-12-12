@@ -1,0 +1,8 @@
+config.index_enable = 1
+page = PAGE
+page.10 = TEXT
+page.10.field = abstract
+feed = PAGE
+feed.typeNum = 98
+feed.10 = TEXT
+feed.10.value = Bicycle feed

@@ -69,4 +69,17 @@ languages:
     flag: it
     languageId: 4
 rootPageId: 1
+routeEnhancers:
+  SearchRides:
+    type: Simple
+    limitToPages:
+      - 8104
+    routePath: '/ride/{ride}'
+    _arguments:
+      ride: 'tx_test/ride'
+    aspects:
+      ride:
+        type: StaticRangeMapper
+        start: '1'
+        end: '9'
 websiteTitle: ''

@@ -11,6 +11,8 @@ tca_api_headless:
   login:
     enabled: true
     passwordResetPage: 8001
+  search:
+    enabled: true
 tca_api:
   corsEnabled: true
   corsOrigin: 'http://localhost:4321'

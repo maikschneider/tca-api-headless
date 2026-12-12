@@ -1,5 +1,5 @@
 // Real HTTP against the DDEV site set up by `ddev init-typo3`: path lookup,
-// composed pages, meta, navigation, forms and login in English and German. Every body is
+// composed pages, meta, navigation, forms, login and search in English and German. Every body is
 // validated against the OpenAPI document written by `tca-api:openapi`, which
 // must also equal the one served over HTTP.
 //
@@ -700,4 +700,29 @@ describe('login', () => {
     expect(await browser.send('post', '/_api/headless_password_recovery', 202, request('nobody'))).toEqual(known);
     expect((await browser.send('get', '/_api/headless_password_reset?hash=1234567890%7Cabc', 400)).error).toBe('invalid_hash');
   }, 20000);
+});
+
+describe('search', () => {
+  // The DDEV site renders no frontend, so its index is empty: this proves the contract over HTTP.
+  async function search(path: string, status: number): Promise<Json> {
+    const response = await fetch(base + path);
+    const text = await response.text();
+    expect(response.status, `${path}: ${text.slice(0, 300)}`).toBe(status);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    const schema = spec.paths['/_api/headless_search'].get.responses[status].content['application/json'].schema;
+    const validate = main.ajv.compile({ $ref: `openapi${schema.$ref}` });
+    const body = JSON.parse(text);
+    expect(validate(body), `${path}: ${main.ajv.errorsText(validate.errors)}`).toBe(true);
+
+    return body;
+  }
+
+  test('answers a bounded query in the request language', async () => {
+    expect(await search('/_api/headless_search?q=bicycle%20-helmet&itemsPerPage=5&section=2', 200)).toEqual({
+      query: 'bicycle -helmet', words: ['bicycle'], totalItems: 0, page: 1, itemsPerPage: 5, results: [],
+    });
+    expect((await search('/de/_api/headless_search?q=fahrrad', 200)).words).toEqual(['fahrrad']);
+    expect(await search('/_api/headless_search?q=bicycle&itemsPerPage=51', 400)).toEqual({ error: 'invalid_request' });
+    expect(await search('/_api/headless_search', 400)).toEqual({ error: 'invalid_request' });
+  });
 });

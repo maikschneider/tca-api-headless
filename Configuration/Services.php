@@ -8,12 +8,15 @@ use MaikSchneider\TcaApiHeadless\Form\Renderer\InteractionRenderer;
 use MaikSchneider\TcaApiHeadless\Login\PasswordRecovery;
 use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessFormHandler;
 use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessPasswordHandler;
+use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessSearchHandler;
 use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessSessionHandler;
+use MaikSchneider\TcaApiHeadless\Search\SearchIndex;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 
 use TYPO3\CMS\FrontendLogin\Domain\Repository\FrontendUserRepository;
+use TYPO3\CMS\IndexedSearch\Domain\Repository\IndexSearchRepository;
 
 return static function (ContainerConfigurator $configurator): void {
     $services = $configurator->services()->defaults()->autowire()->autoconfigure()->private();
@@ -24,6 +27,11 @@ return static function (ContainerConfigurator $configurator): void {
         $services->set(PasswordRecovery::class)->arg('$rateLimiterFactory', service('feloginPasswordRecovery.rateLimiterFactory'));
         $services->set(HeadlessSessionHandler::class)->tag('tca_api.operation_handler');
         $services->set(HeadlessPasswordHandler::class)->tag('tca_api.operation_handler');
+    }
+
+    if (class_exists(IndexSearchRepository::class)) {
+        $services->set(SearchIndex::class);
+        $services->set(HeadlessSearchHandler::class)->tag('tca_api.operation_handler');
     }
 
     if (!class_exists(FormRuntime::class)) {

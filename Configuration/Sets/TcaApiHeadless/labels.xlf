@@ -87,6 +87,12 @@
 			<trans-unit id="settings.description.tca_api_headless.login.passwordResetPage" resname="settings.description.tca_api_headless.login.passwordResetPage">
 				<source>Page of the frontend where visitors set a new password. The recovery mail links to it with the parameter "hash". Without this page, password recovery answers with an error.</source>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.search.enabled" resname="settings.tca_api_headless.search.enabled">
+				<source>Enable search</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.search.enabled" resname="settings.description.tca_api_headless.search.enabled">
+				<source>Serve search results of EXT:indexed_search on this site: the resource headless_search. The index is filled by rendering the TYPO3 frontend with indexing enabled.</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

@@ -190,6 +190,15 @@ The site set defines these site settings. Change them in the backend module
     links to it in the request language with the parameter ``hash``. Without
     it, password recovery answers ``500``.
 
+..  confval:: tca_api_headless.search.enabled
+    :name: tca-api-headless-search-enabled
+    :type: bool
+    :default: false
+
+    Serves search results of EXT:indexed_search on the site, see
+    :ref:`search`. Needs EXT:indexed_search (``typo3/cms-indexed-search``)
+    and an index filled by the TYPO3 frontend.
+
 ..  _configuration-urls:
 
 URLs
@@ -250,9 +259,9 @@ response cache stores its composed pages, path lookups and navigation trees
     pages gets older than seven days.
 *   Changes outside records, such as site configuration, backend layouts
     defined in records or file metadata, need a cache flush.
-*   Only successful responses are stored. Forms (:ref:`forms`) and the login
-    resources (:ref:`login`) are never cached, nor are the responses of a
-    site whose base has no host: their
+*   Only successful responses are stored. Forms (:ref:`forms`), the login
+    resources (:ref:`login`) and search (:ref:`search`) are never cached, nor
+    are the responses of a site whose base has no host: their
     URLs depend on the host of the request (:ref:`configuration-urls`). After
     updating from 0.1.0, flush the response cache of such sites.
 *   On TYPO3 13.4, a shortcut page to a random subpage keeps the target of the

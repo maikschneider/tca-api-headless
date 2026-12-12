@@ -1,0 +1,10 @@
+"pages"
+,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent","abstract","fe_group","hidden"
+,8100,1,"Products","/products",1,40000,0,0,"Bicycles and helmets for every ride","",0
+,8101,8100,"Bicycles","/products/bicycles",1,256,0,0,"Our bicycle range for city and gravel riding","",0
+,8102,8100,"Helmets","/products/helmets",1,512,0,0,"Helmets for every bicycle rider","",0
+,8103,8100,"Member deals","/products/member-deals",1,768,0,0,"Exclusive bicycle deals for members","1",0
+,8104,8100,"Club rides","/products/club-rides",1,1024,0,0,"Calendar of our club rides","",0
+,8110,1,"Service","/service",1,40256,0,0,"Opening hours are Monday to Friday from eight to six and Saturday from nine to one. No appointment is needed for small jobs, and we lend you a bike while you wait for the repair service for bicycles and helmets of all brands. We also advise you on accessories, spare parts, maintenance plans and winter storage. Ask for our yearly plan with free safety checks before the summer holidays.","",0
+,8111,8100,"Fahrräder","/fahrraeder",1,256,1,8101,"Unser Fahrrad Sortiment für Stadt und Gelände","",0
+,8120,10,"Other bicycles","/other-bicycles",1,768,0,0,"The bicycle shop of the other site","",0
