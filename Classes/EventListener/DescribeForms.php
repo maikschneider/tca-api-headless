@@ -7,6 +7,7 @@ namespace MaikSchneider\TcaApiHeadless\EventListener;
 use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
 use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
+use MaikSchneider\TcaApiHeadless\Form\FormValues;
 use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessFormHandler;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 
@@ -21,7 +22,7 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
 final class DescribeForms
 {
     public const ERROR_CODES = [
-        'invalid_json', 'invalid_request', 'invalid_state', 'unknown_values', 'origin_not_allowed', 'form_not_found',
+        'invalid_json', 'invalid_request', 'invalid_state', 'unknown_values', 'invalid_values', 'origin_not_allowed', 'form_not_found',
         'request_id_conflict', 'revision_conflict', 'interaction_terminal', 'definition_changed', 'interaction_expired',
         'request_too_large', 'unsupported_media_type', 'too_many_attempts', 'unsupported_form_configuration',
     ];
@@ -71,7 +72,7 @@ final class DescribeForms
                 'headers' => ['Retry-After' => ['description' => 'Seconds to wait before resuming', 'schema' => ['type' => 'integer']]],
                 'content' => ['application/json' => ['schema' => $ref('Processing')]],
             ],
-            '400' => $error('Malformed request, values of unknown fields or a state of another form or language'),
+            '400' => $error('Malformed request, values of unknown fields or of another shape than their field, or a state of another form or language'),
             '403' => $error('The origin is not allowed'),
             '404' => $error('The form is not available'),
             '409' => $error('Outdated revision, a reused requestId, a finished interaction or a changed form'),
@@ -113,7 +114,16 @@ final class DescribeForms
         $schemas = [];
         $elements = [];
         foreach (FormSupport::FIELDS as $type) {
-            $schemas[$type . 'Element'] = $object($base($type) + ['required' => ['type' => 'boolean']] + ($type === 'SingleSelect'
+            $schemas[$type . 'Element'] = $object($base($type) + [
+                'required' => ['type' => 'boolean'],
+                'valuePath' => [
+                    'type' => 'array',
+                    'items' => ['type' => 'string'],
+                    'minItems' => 1,
+                    'maxItems' => FormValues::MAX_DEPTH,
+                    'description' => 'Where the value of the field is in values: its identifier split at the dots.',
+                ],
+            ] + ($type === 'SingleSelect'
                 ? ['prompt' => $nullable('string'), 'options' => ['type' => 'array', 'items' => $ref('Option')]]
                 : ['placeholder' => $nullable('string'), 'minLength' => $nullable('integer'), 'maxLength' => $nullable('integer')]));
             $elements[] = $ref($type . 'Element');
@@ -126,8 +136,26 @@ final class DescribeForms
         return $schemas + [
             'Element' => ['oneOf' => $elements],
             'Option' => $object(['value' => ['type' => 'string'], 'label' => ['type' => 'string']]),
+            'Values' => [
+                'type' => 'object',
+                'description' => 'The values of the fields along their valuePath; null for a field without value.',
+                'additionalProperties' => ['anyOf' => [$nullable('string'), $ref('Values')]],
+            ],
+            'SubmittedValues' => [
+                'type' => 'object',
+                'description' => sprintf(
+                    'The values of the fields along their valuePath, nested %d objects deep and %d properties in total at most. A field left out has no value, an empty string clears it.',
+                    FormValues::MAX_DEPTH,
+                    FormValues::MAX_ENTRIES,
+                ),
+                'additionalProperties' => ['anyOf' => [['type' => 'string'], $ref('SubmittedValues')]],
+            ],
             'FieldError' => $object([
-                'path' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Identifiers from the form to the field.'],
+                'path' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'The valuePath of the field.'],
+                'code' => ['type' => 'string', 'description' => 'Code of the validator error.'],
+                'message' => ['type' => 'string'],
+            ]),
+            'FormError' => $object([
                 'code' => ['type' => 'string', 'description' => 'Code of the validator error.'],
                 'message' => ['type' => 'string'],
             ]),
@@ -145,9 +173,9 @@ final class DescribeForms
                 'revision' => ['type' => 'integer'],
                 'expiresAt' => ['type' => 'string', 'format' => 'date-time'],
                 'definition' => $ref('Definition'),
-                'values' => ['type' => 'object', 'additionalProperties' => $nullable('string')],
+                'values' => $ref('Values'),
                 'fieldErrors' => ['type' => 'array', 'items' => $ref('FieldError')],
-                'formErrors' => ['type' => 'array', 'items' => $ref('FieldError')],
+                'formErrors' => ['type' => 'array', 'items' => $ref('FormError')],
                 'actions' => ['type' => 'array', 'items' => $object(['action' => ['const' => 'submit'], 'label' => ['type' => 'string']])],
             ]),
             'Completed' => $object([
@@ -190,7 +218,7 @@ final class DescribeForms
                 'expectedRevision' => ['type' => 'integer'],
                 'action' => ['const' => 'submit'],
                 'requestId' => ['type' => 'string', 'pattern' => '^[A-Za-z0-9._:-]{8,128}$', 'description' => 'New for every attempt, the same for its retries.'],
-                'values' => ['type' => 'object', 'maxProperties' => 100, 'additionalProperties' => ['type' => 'string']],
+                'values' => $ref('SubmittedValues'),
             ]),
             'Resume' => $object([
                 'protocolVersion' => $protocol,

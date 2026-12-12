@@ -10,10 +10,46 @@ import type {
   HeadlessFormsFailed,
   HeadlessFormsInteraction,
   HeadlessFormsProcessing,
+  HeadlessFormsSubmittedValues,
+  HeadlessFormsValues,
   paths,
 } from '../api/schema';
 
 type Answer = HeadlessFormsInteraction | HeadlessFormsCompleted | HeadlessFormsFailed | HeadlessFormsProcessing | HeadlessFormsError;
+
+// Values are nested along the valuePath of each field.
+function valueAt(values: HeadlessFormsValues | HeadlessFormsSubmittedValues, path: string[]): string | null {
+  let node: HeadlessFormsValues[string] | undefined = values;
+  for (const segment of path) {
+    node = typeof node === 'object' && node !== null ? node[segment] : undefined;
+  }
+
+  return typeof node === 'string' ? node : null;
+}
+
+function setValueAt(values: HeadlessFormsSubmittedValues, path: string[], value: string): void {
+  let node = values;
+  for (const segment of path.slice(0, -1)) {
+    const child = node[segment];
+    node = typeof child === 'object' ? child : (node[segment] = {});
+  }
+  node[path[path.length - 1]] = value;
+}
+
+// The values of the fields that are still part of the form, e.g. after it was reloaded.
+function keep(values: HeadlessFormsValues, kept: HeadlessFormsSubmittedValues): HeadlessFormsValues {
+  const merged = structuredClone(values);
+  for (const [key, value] of Object.entries(kept)) {
+    const current = merged[key];
+    if (typeof value === 'string' && (current === null || typeof current === 'string')) {
+      merged[key] = value;
+    } else if (typeof value === 'object' && typeof current === 'object' && current !== null) {
+      merged[key] = keep(current, value);
+    }
+  }
+
+  return merged;
+}
 
 const texts = {
   en: {
@@ -50,6 +86,7 @@ class TcaForm extends HTMLElement {
   private texts = texts.en;
   private interaction: HeadlessFormsInteraction | null = null;
   private notice = '';
+  private paths = new Map<string, string[]>();
 
   connectedCallback(): void {
     const language = document.documentElement.lang === 'de' ? 'de' : 'en';
@@ -61,19 +98,14 @@ class TcaForm extends HTMLElement {
     void this.begin();
   }
 
-  private async begin(values: Record<string, string> = {}): Promise<void> {
+  private async begin(values: HeadlessFormsSubmittedValues = {}): Promise<void> {
     // A network or CORS failure throws, a refused form answers without data.
     const { data } = await this.client.GET('/_api/headless_forms/{uid}', { params: { path: { uid: this.uid } } }).catch(() => ({ data: undefined }));
     if (data === undefined) {
       this.status(this.texts.unavailable);
       return;
     }
-    for (const [name, value] of Object.entries(values)) {
-      if (name in data.values) {
-        data.values[name] = value;
-      }
-    }
-    this.render(data);
+    this.render({ ...data, values: keep(data.values, values) });
   }
 
   private async submit(form: HTMLFormElement): Promise<void> {
@@ -81,9 +113,9 @@ class TcaForm extends HTMLElement {
     if (interaction === null) {
       return;
     }
-    const values: Record<string, string> = {};
+    const values: HeadlessFormsSubmittedValues = {};
     for (const [name, value] of new FormData(form)) {
-      values[name] = String(value);
+      setValueAt(values, this.paths.get(name) ?? [name], String(value));
     }
     if (interaction.definition.honeypot !== null) {
       values[interaction.definition.honeypot] = '';
@@ -120,11 +152,11 @@ class TcaForm extends HTMLElement {
   }
 
   // Where an interaction stands after a lost answer; still at the revision sent, the submission never arrived.
-  private async recover(state: string, revision: number | null, values: Record<string, string>): Promise<Answer> {
+  private async recover(state: string, revision: number | null, values: HeadlessFormsSubmittedValues): Promise<Answer> {
     const answer = await this.resume(state);
     if (answer.status === 'active' && answer.revision === revision) {
       this.notice = this.texts.offline;
-      return { ...answer, values: { ...answer.values, ...values } };
+      return { ...answer, values: keep(answer.values, values) };
     }
 
     return answer;
@@ -155,7 +187,7 @@ class TcaForm extends HTMLElement {
     return answer;
   }
 
-  private async handle(answer: Answer, values: Record<string, string>): Promise<void> {
+  private async handle(answer: Answer, values: HeadlessFormsSubmittedValues): Promise<void> {
     if (answer.status === 'processing') {
       const state = answer.state;
       try {
@@ -202,7 +234,7 @@ class TcaForm extends HTMLElement {
   }
 
   // A run that has not ended yet, or could not be asked: offer to check again, never to send again.
-  private pending(state: string, values: Record<string, string>, revision: number | null = null): void {
+  private pending(state: string, values: HeadlessFormsSubmittedValues, revision: number | null = null): void {
     this.status(this.texts.pending, 'notice');
     const button = document.createElement('button');
     button.type = 'button';
@@ -275,8 +307,9 @@ class TcaForm extends HTMLElement {
     }
     control.id = id;
     control.name = element.id;
+    this.paths.set(element.id, element.valuePath);
     control.required = element.required;
-    control.value = interaction.values[element.id] ?? '';
+    control.value = valueAt(interaction.values, element.valuePath) ?? '';
     wrapper.append(control);
 
     const describedBy: string[] = [];
@@ -286,7 +319,7 @@ class TcaForm extends HTMLElement {
       describedBy.push(description.id);
       wrapper.append(description);
     }
-    const errors = interaction.fieldErrors.filter((error) => error.path.join('.') === element.id);
+    const errors = interaction.fieldErrors.filter((error) => error.path.join('.') === element.valuePath.join('.'));
     if (errors.length > 0) {
       const error = this.paragraph(errors.map((fieldError) => fieldError.message).join(' '), 'error');
       error.id = `${id}-error`;

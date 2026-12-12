@@ -60,7 +60,7 @@ final readonly class ExtFormInteractionAdapter
             'language' => self::languageId($request),
             'definition' => $form->definitionHash,
             'formState' => $this->formRuntimeFactory->signState($form->runtime->getFormState() ?? throw new \LogicException('A rendered form has a state.', 1796050201)),
-            'honeypot' => (string)($rendered['definition']['honeypot'] ?? ''),
+            'honeypot' => (string)($rendered['definition']->honeypot ?? ''),
             'httpStatus' => 200,
             'response' => $body,
         ], $now);
@@ -86,7 +86,7 @@ final readonly class ExtFormInteractionAdapter
     /**
      * @param array<string, mixed> $contentElement
      * @param array<string, mixed> $interaction
-     * @param array{state: string, expectedRevision: int, requestId: string, values: array<string, string>} $submission
+     * @param array{state: string, expectedRevision: int, requestId: string, values: \stdClass} $submission
      */
     public function submit(array $contentElement, ServerRequestInterface $request, array $interaction, array $submission): InteractionResponse
     {
@@ -114,9 +114,6 @@ final readonly class ExtFormInteractionAdapter
         if ($this->store->countAttempts($uid) >= InteractionStore::MAX_ATTEMPTS) {
             return InteractionResponse::error(429, 'too_many_attempts');
         }
-        if (self::hasInternalNames($submission['values'])) {
-            return InteractionResponse::error(400, 'unknown_values');
-        }
 
         $observation = new FinisherObservation($this->formSupport);
         try {
@@ -129,12 +126,15 @@ final readonly class ExtFormInteractionAdapter
             );
         } catch (UnsupportedFormConfiguration) {
             return InteractionResponse::error(501, 'unsupported_form_configuration');
+        } catch (InvalidFormValues $exception) {
+            if (!hash_equals((string)$interaction['definition'], $exception->definitionHash)) {
+                return InteractionResponse::error(409, 'definition_changed');
+            }
+
+            return $exception->unknown ? InteractionResponse::error(400, 'unknown_values') : InteractionResponse::error(400, 'invalid_values');
         }
         if (!hash_equals((string)$interaction['definition'], $form->definitionHash)) {
             return InteractionResponse::error(409, 'definition_changed');
-        }
-        if (array_diff(array_keys($submission['values']), [...$form->fields, (string)$interaction['honeypot']]) !== []) {
-            return InteractionResponse::error(400, 'unknown_values');
         }
 
         $parameters = $form->runtime->getRequest()->getAttribute('extbase');
@@ -207,7 +207,7 @@ final readonly class ExtFormInteractionAdapter
             (int)$interaction['uid'],
             $revision,
             $this->formRuntimeFactory->signState($form->runtime->getFormState() ?? throw new \LogicException('A rendered form has a state.', 1796050204)),
-            (string)($rendered['definition']['honeypot'] ?? ''),
+            (string)($rendered['definition']->honeypot ?? ''),
             $requestId,
             $fingerprint,
             422,
@@ -279,21 +279,24 @@ final readonly class ExtFormInteractionAdapter
     }
 
     /**
-     * @return array{definition: array<string, mixed>, values: array<string, mixed>, fieldErrors: list<array<string, mixed>>, submitLabel: string}
+     * The rendered page with its JSON objects kept: values of numeric keys stay objects.
+     *
+     * @return array{definition: \stdClass, values: \stdClass, fieldErrors: list<\stdClass>, formErrors: list<\stdClass>, submitLabel: string}
      */
     private function render(BoundForm $form): array
     {
-        $rendered = json_decode($this->formRuntimeFactory->render($form->runtime), true, 64, JSON_THROW_ON_ERROR);
-        if (!\is_array($rendered)) {
+        $rendered = json_decode($this->formRuntimeFactory->render($form->runtime), false, 64, JSON_THROW_ON_ERROR);
+        if (!$rendered instanceof \stdClass) {
             throw new \LogicException('The renderer returns a JSON object.', 1796050206);
         }
 
-        /** @var array{definition: array<string, mixed>, values: array<string, mixed>, fieldErrors: list<array<string, mixed>>, submitLabel: string} $rendered */
-        return $rendered;
+        $page = (array)$rendered;
+        /** @var array{definition: \stdClass, values: \stdClass, fieldErrors: list<\stdClass>, formErrors: list<\stdClass>, submitLabel: string} $page */
+        return $page;
     }
 
     /**
-     * @param array{definition: array<string, mixed>, values: array<string, mixed>, fieldErrors: list<array<string, mixed>>, submitLabel: string} $rendered
+     * @param array{definition: \stdClass, values: \stdClass, fieldErrors: list<\stdClass>, formErrors: list<\stdClass>, submitLabel: string} $rendered
      * @return array<string, mixed>
      */
     private function active(array $rendered, int $revision, int $expires): array
@@ -304,9 +307,9 @@ final readonly class ExtFormInteractionAdapter
             'revision' => $revision,
             'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', $expires),
             'definition' => $rendered['definition'],
-            'values' => (object)$rendered['values'],
+            'values' => $rendered['values'],
             'fieldErrors' => $rendered['fieldErrors'],
-            'formErrors' => [],
+            'formErrors' => $rendered['formErrors'],
             'actions' => [['action' => 'submit', 'label' => $rendered['submitLabel']]],
         ];
     }
@@ -341,13 +344,10 @@ final readonly class ExtFormInteractionAdapter
      * else (list order, strings, missing vs. empty) as sent.
      *
      * @param array<string, mixed> $interaction
-     * @param array{expectedRevision: int, values: array<string, string>} $submission
+     * @param array{expectedRevision: int, values: \stdClass} $submission
      */
     private static function fingerprint(array $interaction, array $submission): string
     {
-        $values = $submission['values'];
-        ksort($values, SORT_STRING);
-
         return hash('sha256', json_encode([
             'fp' => 'v1',
             'protocolVersion' => InteractionResponse::PROTOCOL_VERSION,
@@ -356,7 +356,7 @@ final readonly class ExtFormInteractionAdapter
             'language' => (int)$interaction['language'],
             'expectedRevision' => $submission['expectedRevision'],
             'action' => 'submit',
-            'values' => (object)$values,
+            'values' => FormValues::canonical($submission['values']),
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
     }
 
@@ -369,22 +369,6 @@ final readonly class ExtFormInteractionAdapter
     private static function isExpired(array $interaction, int $now): bool
     {
         return $interaction['status'] !== 'processing' && (int)$interaction['expires'] < $now;
-    }
-
-    /**
-     * Names of EXT:form's own arguments (form state, page, session) are never values.
-     *
-     * @param array<string, string> $values
-     */
-    private static function hasInternalNames(array $values): bool
-    {
-        foreach (array_keys($values) as $name) {
-            if (str_starts_with((string)$name, '__')) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

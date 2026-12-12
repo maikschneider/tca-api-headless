@@ -67,25 +67,40 @@ final readonly class FormRuntimeFactory
      * (the first page) or with one.
      *
      * @param array<string, mixed> $contentElement the overlaid tt_content row
-     * @param array{formState: string, values: array<string, string>}|null $submission
+     * @param array{formState: string, values: \stdClass}|null $submission
      * @throws UnsupportedFormConfiguration before anything is bound
+     * @throws InvalidFormValues before anything is bound
      */
     public function create(array $contentElement, ServerRequestInterface $request, string $honeypot, ?array $submission, FinisherObservation $observation): BoundForm
     {
         $frontendRequest = $this->frontendRequest($contentElement, $request);
-        // The server's arguments win over values of the same name.
-        $arguments = $submission === null ? [] : ['__state' => $submission['formState'], '__currentPage' => 1] + $submission['values'];
-        $parameters = (new ExtbaseRequestParameters())
-            ->setPluginName('Formframework')
-            ->setControllerExtensionName('Form')
-            ->setControllerName('FormFrontend')
-            ->setControllerActionName('perform')
-            ->setArguments($arguments);
 
-        return $this->withRequest($frontendRequest, function () use ($contentElement, $frontendRequest, $honeypot, $parameters, $observation): BoundForm {
+        return $this->withRequest($frontendRequest, function () use ($contentElement, $frontendRequest, $honeypot, $submission, $observation): BoundForm {
             $definition = $this->definition($contentElement, $frontendRequest);
             $prototype = GeneralUtility::makeInstance(ConfigurationService::class)->getPrototypeConfiguration((string)($definition['prototypeName'] ?? 'standard'));
             $this->formSupport->assertSupported($definition, $prototype);
+            // What the finishers run with: the definition and the prototype it inherits from.
+            $definitionHash = hash('sha256', serialize([$definition, $prototype]));
+            $arguments = [];
+            if ($submission !== null) {
+                $fields = array_fill_keys(FormSupport::fields((array)($definition['renderables'] ?? [])), FormValues::STRING);
+                if ($honeypot !== '') {
+                    $fields[$honeypot] = FormValues::STRING;
+                }
+                try {
+                    $values = FormValues::arguments($submission['values'], $fields);
+                } catch (InvalidFormValues $exception) {
+                    throw new InvalidFormValues($exception->unknown, $definitionHash);
+                }
+                // The server's arguments win over values of the same name.
+                $arguments = ['__state' => $submission['formState'], '__currentPage' => 1] + $values;
+            }
+            $parameters = (new ExtbaseRequestParameters())
+                ->setPluginName('Formframework')
+                ->setControllerExtensionName('Form')
+                ->setControllerName('FormFrontend')
+                ->setControllerActionName('perform')
+                ->setArguments($arguments);
 
             $form = GeneralUtility::makeInstance(ArrayFormFactory::class)->build($definition, null, $frontendRequest);
             $form->setRendererClassName(InteractionRenderer::class);
@@ -107,33 +122,8 @@ final readonly class FormRuntimeFactory
                 $form->getPageByIndex(0)->createElement($honeypot, 'Honeypot')->addValidator($emptyValidator);
             }
 
-            return new BoundForm(
-                $form->bind(new Request($frontendRequest->withAttribute('extbase', $parameters))),
-                // What the finishers run with: the definition and the prototype it inherits from.
-                hash('sha256', serialize([$definition, $prototype])),
-                self::fields($definition['renderables'] ?? []),
-            );
+            return new BoundForm($form->bind(new Request($frontendRequest->withAttribute('extbase', $parameters))), $definitionHash);
         });
-    }
-
-    /**
-     * @param array<array-key, mixed> $renderables
-     * @return list<string>
-     */
-    private static function fields(array $renderables): array
-    {
-        $fields = [];
-        foreach ($renderables as $renderable) {
-            if (!\is_array($renderable)) {
-                continue;
-            }
-            if (\in_array($renderable['type'] ?? null, FormSupport::FIELDS, true)) {
-                $fields[] = (string)$renderable['identifier'];
-            }
-            $fields = [...$fields, ...self::fields((array)($renderable['renderables'] ?? []))];
-        }
-
-        return $fields;
     }
 
     /**

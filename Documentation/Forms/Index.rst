@@ -51,6 +51,29 @@ origin, the origin of ``frontendBase`` or an allowed origin. Cross-site
 browser requests without an ``Origin`` header are rejected (``403``). No
 answer is ever cached (``Cache-Control: no-store``).
 
+Values
+======
+
+``values`` is one JSON object along the ``valuePath`` of each field: its
+identifier split at the dots, the way EXT:form reads identifiers. A field
+``address.city`` is ``{"address": {"city": "Dresden"}}``, a field
+``address.line.0`` is ``{"address": {"line": {"0": "Main Street 1"}}}`` (an
+object, never a list). The dotted key ``"address.city"`` is no field.
+
+*   A field left out has no value, an empty string ``""`` clears it. Answers
+    send ``null`` for a field without value; ``null`` is no value to submit.
+*   Keys of no field are rejected with ``400`` ``unknown_values``, values of
+    another shape than their field (``null``, a number, an object for a
+    string) with ``400`` ``invalid_values``. Nothing runs.
+*   A submission nests objects eight levels deep and carries 100 properties
+    in total at most (``400`` ``invalid_request``).
+*   ``fieldErrors`` name their field by its ``valuePath``. Errors of no field,
+    like a filled honeypot, are ``formErrors``.
+
+Forms whose fields share a value path (``address`` and ``address.city``) or
+whose identifiers are no value path (an empty segment, more than eight
+segments, a first segment starting with ``__``) are unsupported.
+
 Answers
 =======
 
@@ -74,8 +97,9 @@ Answers
     with ``navigation_rejected``.
 ``409``, ``410``, ``4xx``, ``501`` ``error``
     A ``code`` such as ``revision_conflict``, ``request_id_conflict``,
-    ``interaction_terminal``, ``definition_changed``, ``interaction_expired``
-    or ``unsupported_form_configuration``.
+    ``interaction_terminal``, ``definition_changed``, ``interaction_expired``,
+    ``unknown_values``, ``invalid_values`` or
+    ``unsupported_form_configuration``.
 
 The OpenAPI document types all of them as closed unions with a constant
 ``status`` and element ``type``, see :ref:`contract`.

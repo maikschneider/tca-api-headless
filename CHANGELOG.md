@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** Form values are nested along the identifier of their field split at the dots, like EXT:form reads it: a field `address.city` is `{"address": {"city": "…"}}` in submitted and answered `values`, and every field element names it as `valuePath`. Dotted identifiers are supported now; forms whose fields share a value path or whose identifiers are no value path answer `501`. A field left out has no value and `""` clears it; `null`, numbers and other shapes than the field's are rejected with the new code `400` `invalid_values`, keys of no field with `400` `unknown_values`. Submissions are bounded to eight levels and 100 properties in total.
+- **Breaking:** `fieldErrors[].path` is the `valuePath` of the field, in the order of the fields. Errors of no field, like a filled honeypot, are `formErrors` (`code`, `message`). The OpenAPI document types `values` as recursive objects (`HeadlessFormsValues`, `HeadlessFormsSubmittedValues`) and `formErrors` as `HeadlessFormsFormError`.
+
 ## [0.4.0] - 2026-12-12
 
 ### Added

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional\Form;
 
+use MaikSchneider\TcaApiHeadless\Form\FormValues;
 use MaikSchneider\TcaApiHeadless\Form\InteractionStore;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,11 +30,11 @@ final class FormInteractionTest extends AbstractFormTestCase
         self::assertSame([1, 'active', 1], [$data['protocolVersion'], $data['status'], $data['revision']]);
         self::assertSame(['contact', 'Contact', ['id' => 'page-1', 'position' => 0, 'label' => 'Your request']], [$data['definition']['id'], $data['definition']['label'], $data['definition']['step']]);
         self::assertSame([
-            ['id' => 'name', 'type' => 'Text', 'label' => 'Your name', 'description' => 'First and last name', 'required' => true, 'placeholder' => 'Jane Doe', 'minLength' => null, 'maxLength' => null],
-            ['id' => 'email', 'type' => 'Email', 'label' => 'Email', 'description' => null, 'required' => true, 'placeholder' => null, 'minLength' => null, 'maxLength' => null],
-            ['id' => 'topic', 'type' => 'SingleSelect', 'label' => 'Topic', 'description' => null, 'required' => true, 'prompt' => 'Please choose', 'options' => [['value' => 'sales', 'label' => 'Sales'], ['value' => 'support', 'label' => 'Support']]],
+            ['id' => 'name', 'type' => 'Text', 'label' => 'Your name', 'description' => 'First and last name', 'required' => true, 'valuePath' => ['name'], 'placeholder' => 'Jane Doe', 'minLength' => null, 'maxLength' => null],
+            ['id' => 'email', 'type' => 'Email', 'label' => 'Email', 'description' => null, 'required' => true, 'valuePath' => ['email'], 'placeholder' => null, 'minLength' => null, 'maxLength' => null],
+            ['id' => 'topic', 'type' => 'SingleSelect', 'label' => 'Topic', 'description' => null, 'required' => true, 'valuePath' => ['topic'], 'prompt' => 'Please choose', 'options' => [['value' => 'sales', 'label' => 'Sales'], ['value' => 'support', 'label' => 'Support']]],
             ['id' => 'details', 'type' => 'Fieldset', 'label' => 'Details', 'description' => null, 'children' => [
-                ['id' => 'message', 'type' => 'Textarea', 'label' => 'Message', 'description' => null, 'required' => false, 'placeholder' => null, 'minLength' => 5, 'maxLength' => 500],
+                ['id' => 'message', 'type' => 'Textarea', 'label' => 'Message', 'description' => null, 'required' => false, 'valuePath' => ['message'], 'placeholder' => null, 'minLength' => 5, 'maxLength' => 500],
             ]],
         ], $data['definition']['elements']);
         self::assertMatchesRegularExpression('/^\w{5,}$/', $data['definition']['honeypot'], 'the honeypot is no element');
@@ -110,7 +111,9 @@ final class FormInteractionTest extends AbstractFormTestCase
 
         $data = $this->uncached($this->submit($begin, self::CONTACT_VALUES + [$begin['definition']['honeypot'] => 'bot']), 422);
 
-        self::assertSame([[$begin['definition']['honeypot']]], array_column($data['fieldErrors'], 'path'));
+        // The honeypot is no field: its error belongs to the form.
+        self::assertSame([], $data['fieldErrors']);
+        self::assertCount(1, $data['formErrors']);
         self::assertSame(0, $this->rows(self::SUBMISSIONS));
         self::assertSame([], $this->mails());
     }
@@ -182,6 +185,87 @@ final class FormInteractionTest extends AbstractFormTestCase
     }
 
     #[Test]
+    public function dottedIdentifiersAreNestedValues(): void
+    {
+        $response = $this->request('http://localhost/_api/headless_forms/1626');
+        $begin = $this->uncached($response, 200) + ['uid' => 1626];
+        $this->assertMatchesSchema($this->openApiDocument('main'), 'HeadlessFormsInteraction', $response);
+
+        $elements = $begin['definition']['elements'];
+        $fields = [$elements[0], $elements[1], ...$elements[2]['children']];
+        self::assertSame(
+            [['person.name', ['person', 'name']], ['person.email', ['person', 'email']], ['address.city', ['address', 'city']], ['address.line.0', ['address', 'line', '0']]],
+            array_map(static fn (array $field): array => [$field['id'], $field['valuePath']], $fields),
+        );
+        self::assertStringContainsString('"values":{"person":{"name":null,"email":null},"address":{"city":null,"line":{"0":null}}}', (string)$response->getBody());
+
+        $rejected = $this->submit($begin, ['person' => ['name' => '', 'email' => 'nope'], 'address' => ['city' => 'Dresden', 'line' => (object)['0' => 'ab']]]);
+        $data = $this->uncached($rejected, 422);
+        self::assertSame([['person', 'name'], ['person', 'email'], ['address', 'line', '0']], array_column($data['fieldErrors'], 'path'));
+        self::assertSame([], $data['formErrors']);
+        self::assertStringContainsString('"values":{"person":{"name":"","email":"nope"},"address":{"city":"Dresden","line":{"0":"ab"}}}', (string)$rejected->getBody());
+        self::assertSame((string)$rejected->getBody(), (string)$this->resume(1626, $begin['state'])->getBody(), 'the stored answer keeps its objects');
+
+        $completed = $this->uncached($this->submit($data + ['uid' => 1626], ['person' => ['name' => 'Jane', 'email' => 'jane@example.com'], 'address' => ['city' => 'Dresden', 'line' => (object)['0' => 'Main Street 1']]]), 200);
+        self::assertSame('Thank you, Jane from Dresden.', $completed['completion']['message']['text']);
+        self::assertSame(
+            [['name' => 'Jane', 'email' => 'jane@example.com', 'topic' => 'Dresden', 'message' => 'Main Street 1']],
+            $this->connection(self::SUBMISSIONS)->select(['name', 'email', 'topic', 'message'], self::SUBMISSIONS)->fetchAllAssociative(),
+        );
+    }
+
+    #[Test]
+    public function aFieldLeftOutHasNoValueAndAnEmptyStringClearsIt(): void
+    {
+        $begin = $this->begin(1626);
+
+        $data = $this->uncached($this->submit($begin, ['person' => ['name' => '', 'email' => '']]), 422);
+
+        self::assertSame(['person' => ['name' => '', 'email' => ''], 'address' => ['city' => null, 'line' => [null]]], $data['values']);
+        self::assertSame([['person', 'name']], array_column($data['fieldErrors'], 'path'), 'only the required field is invalid');
+    }
+
+    #[Test]
+    public function aRetryMayOrderTheKeysOfNestedValuesDifferently(): void
+    {
+        $begin = $this->begin(1626);
+        $values = ['person' => ['name' => '', 'email' => 'jane@example.com'], 'address' => ['city' => 'Dresden']];
+        $rejected = $this->uncached($this->submit($begin, $values, 'attempt-0001'), 422);
+
+        $reordered = ['address' => ['city' => 'Dresden'], 'person' => ['email' => 'jane@example.com', 'name' => '']];
+        self::assertSame($rejected, $this->uncached($this->submit($begin, $reordered, 'attempt-0001'), 422));
+        $changed = ['person' => ['name' => '', 'email' => 'jane@example.com'], 'address' => ['city' => 'Leipzig']];
+        self::assertSame('request_id_conflict', $this->uncached($this->submit($begin, $changed, 'attempt-0001'), 409)['code']);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function mismatchedValues(): iterable
+    {
+        yield 'a dotted key' => [['person.name' => 'Jane'], 'unknown_values'];
+        yield 'an unknown key in a group' => [['person' => ['phone' => '123']], 'unknown_values'];
+        yield 'a string for a group' => [['person' => 'Jane'], 'invalid_values'];
+        yield 'an object for a field' => [['person' => ['name' => ['first' => 'Jane']]], 'invalid_values'];
+        yield 'a list for numeric keys' => [['address' => ['line' => ['Main Street 1']]], 'invalid_values'];
+        yield 'null for a group' => [['address' => null], 'invalid_values'];
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    #[Test]
+    #[DataProvider('mismatchedValues')]
+    public function valuesThatDoNotFitTheFieldsAreRejectedWithoutAnyEffect(array $values, string $code): void
+    {
+        $begin = $this->begin(1626);
+
+        self::assertSame($code, $this->uncached($this->submit($begin, $values), 400)['code']);
+        self::assertSame(1, (int)$this->interactionRow($begin['state'])['revision']);
+        self::assertSame(0, $this->rows(InteractionStore::ATTEMPTS) + $this->rows(self::SUBMISSIONS));
+    }
+
+    #[Test]
     public function anExpiredInteractionIsGone(): void
     {
         $begin = $this->begin(1600);
@@ -245,7 +329,12 @@ final class FormInteractionTest extends AbstractFormTestCase
         yield 'no revision' => [static fn (array $body): array => array_diff_key($body, ['expectedRevision' => true]), 400, 'invalid_request'];
         yield 'another action' => [static fn (array $body): array => ['action' => 'next'] + $body, 400, 'invalid_request'];
         yield 'a short request id' => [static fn (array $body): array => ['requestId' => 'short'] + $body, 400, 'invalid_request'];
-        yield 'a value no string' => [static fn (array $body): array => ['values' => ['name' => ['Jane']] + $body['values']] + $body, 400, 'invalid_request'];
+        yield 'a value no string' => [static fn (array $body): array => ['values' => ['name' => ['Jane']] + $body['values']] + $body, 400, 'invalid_values'];
+        yield 'a value null' => [static fn (array $body): array => ['values' => ['message' => null] + $body['values']] + $body, 400, 'invalid_values'];
+        yield 'a value a number' => [static fn (array $body): array => ['values' => ['message' => 5] + $body['values']] + $body, 400, 'invalid_values'];
+        yield 'values a list' => [static fn (array $body): array => ['values' => ['Jane']] + $body, 400, 'invalid_request'];
+        yield 'values too deep' => [static fn (array $body): array => ['values' => ['message' => self::nested(FormValues::MAX_DEPTH)] + $body['values']] + $body, 400, 'invalid_request'];
+        yield 'too many values' => [static fn (array $body): array => ['values' => array_fill_keys(range(1, FormValues::MAX_ENTRIES + 1), 'x')] + $body, 400, 'invalid_request'];
         yield 'an unknown value' => [static fn (array $body): array => ['values' => ['__currentPage' => '2'] + $body['values']] + $body, 400, 'unknown_values'];
         yield 'the form state as a value' => [static fn (array $body): array => ['values' => ['__state' => 'forged'] + $body['values']] + $body, 400, 'unknown_values'];
         yield 'a malformed state' => [static fn (array $body): array => ['state' => 'a b'] + $body, 400, 'invalid_request'];
@@ -337,5 +426,15 @@ final class FormInteractionTest extends AbstractFormTestCase
     {
         self::assertSame(404, $this->request('http://second.localhost/_api/headless_forms/1600')->getStatusCode());
         self::assertArrayNotHasKey('/_api/headless_forms', $this->openApiDocument('second')['paths']);
+    }
+
+    /**
+     * Objects nested $depth deep below the value.
+     *
+     * @return array<string, mixed>
+     */
+    private static function nested(int $depth): array
+    {
+        return $depth === 1 ? ['a' => 'x'] : ['a' => self::nested($depth - 1)];
     }
 }
