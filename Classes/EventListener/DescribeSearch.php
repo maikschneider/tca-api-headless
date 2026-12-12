@@ -51,7 +51,7 @@ final class DescribeSearch
             'uid' => ['type' => 'integer', 'description' => 'uid of the page in the default language.'],
             'title' => ['type' => 'string', 'description' => 'Title of the page as indexed.'],
             'url' => ['type' => 'string', 'format' => 'uri', 'description' => 'Absolute URL of the indexed page in the request language, with the route arguments it was indexed with.'],
-            'excerpt' => ['type' => 'string', 'description' => 'Plain text of up to 200 characters around the first search word, or the start of the indexed description, with "…" where text is left out.'],
+            'excerpt' => ['type' => 'string', 'description' => 'Plain text: up to 200 characters around the first search word, or the start of the indexed description, plus "…" at either end where text is left out.'],
             'section' => [
                 'oneOf' => [$ref('Section'), ['type' => 'null']],
                 'description' => 'The page on the first level below the site root that the result is on or below; null for the site root.',

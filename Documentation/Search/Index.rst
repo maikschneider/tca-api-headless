@@ -91,10 +91,10 @@ The answer:
         was indexed with: a detail page of a record links to that record.
 
     ``excerpt``
-        Plain text of up to 200 characters around the first search word in the
+        Plain text: up to 200 characters around the first search word in the
         indexed text (which starts with the title), or the start of the
-        indexed description, with "…" where text is left out. It contains no
-        markup; highlighting is up to the frontend.
+        indexed description, plus "…" at either end where text is left out.
+        It contains no markup; highlighting is up to the frontend.
 
     ``section``
         The page on the first level below the site root that the result is on
