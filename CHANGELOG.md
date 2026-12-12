@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
 ### Added
 
 - Column processor `RouteProcessor`: the URL a route enhancer generates for a record (the `route` options of TCA API's `RouteEnhancerProcessor`, in the request language), always absolute and on the site's frontend base, typed as a URL or `null`. Cached responses are flushed by an edit of the target page or its translations and expire when one of them starts or ends.
@@ -87,7 +89,8 @@ All notable changes to this project are documented in this file. The format foll
 - Publishing options for the website (GitHub Pages, custom domain, other static hosts) in `website/HOSTING.md`.
 - The website is published on GitHub Pages at https://maikschneider.github.io/tca-api-headless/ on every push to `main`.
 
-[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.3.0...HEAD
+[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.4.0...HEAD
+[0.4.0]: https://github.com/maikschneider/tca-api-headless/compare/0.3.0...0.4.0
 [0.3.0]: https://github.com/maikschneider/tca-api-headless/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/maikschneider/tca-api-headless/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/maikschneider/tca-api-headless/releases/tag/0.1.0

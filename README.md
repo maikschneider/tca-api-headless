@@ -10,7 +10,7 @@ Requires `maikschneider/tca-api` ^2.4 and TYPO3 13.4 or 14.3.
 ## Installation
 
 ```bash
-composer require "maikschneider/tca-api-headless:^0.3"
+composer require "maikschneider/tca-api-headless:^0.4"
 ```
 
 Add the site set `maikschneider/tca-api-headless` to every site that delivers headless pages. Sites without it don't serve the extension's resources.
