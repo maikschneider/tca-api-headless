@@ -38,3 +38,24 @@ test('walks through the pages of a form with the focus on what changed', async (
   await expect(form.locator('.completed')).toHaveText('Application received.');
   await expect(form.locator('.completed')).toBeFocused();
 });
+
+// The callback form (tt_content 1651): what is typed is sent as it is, so the
+// server's errors are the only ones, also for a number the browser can't parse.
+test('sends numbers as typed and the hidden value back', async ({ page }) => {
+  await page.goto('/form-probes');
+  const form = page.locator('tca-form[data-uid="1651"]');
+  await expect(form.getByLabel('Phone *')).toHaveAttribute('type', 'tel');
+  await expect(form.getByLabel('Website')).toHaveAttribute('type', 'url');
+  await expect(form.locator('input[type="hidden"][name="source"]')).toHaveValue('newsletter');
+
+  await form.getByLabel('Phone *').fill('+49 351 123456');
+  await form.getByLabel('Amount').fill('1,5');
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(form.getByLabel('Amount')).toBeFocused();
+  await expect(form.getByLabel('Amount')).toHaveValue('1,5');
+  await expect(form.locator('.error')).toHaveText('You must enter a valid number. You must enter a valid number.');
+
+  await form.getByLabel('Amount').fill('0');
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(form.locator('.completed')).toHaveText('We will call you back.');
+});
