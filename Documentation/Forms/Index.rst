@@ -147,7 +147,8 @@ object, never a list). The dotted key ``"address.city"`` is no field.
 
 Forms whose fields share a value path (``address`` and ``address.city``) or
 whose identifiers are no value path (an empty or a quoted segment, more
-than eight segments, a first segment starting with ``__``) are unsupported.
+than eight segments or seven for an AdvancedPassword, whose value is an
+object, a first segment starting with ``__``) are unsupported.
 
 Answers
 =======

@@ -96,7 +96,8 @@ final readonly class FormSupport
             $this->assertElements($page['renderables'] ?? []);
         }
         // Values of all pages are one tree: a path must be unique across the pages.
-        self::assertValuePaths(self::fields($pages));
+        $passwords = array_column(array_filter(self::renderables($pages), static fn (array $renderable): bool => ($renderable['type'] ?? null) === 'AdvancedPassword'), 'identifier');
+        self::assertValuePaths(self::fields($pages), $passwords);
 
         $finishersDefinition = (array)($prototype['finishersDefinition'] ?? []);
         foreach (self::finishers($definition, $prototype) as $finisher) {
@@ -291,15 +292,17 @@ final readonly class FormSupport
      * every field needs a path of its own that no other field's runs through.
      *
      * @param list<string> $identifiers
+     * @param array<array-key, mixed> $objects the identifiers of fields whose value is an object, one level deeper
      * @throws UnsupportedFormConfiguration
      */
-    private static function assertValuePaths(array $identifiers): void
+    private static function assertValuePaths(array $identifiers, array $objects): void
     {
         $paths = [];
         foreach ($identifiers as $identifier) {
             $path = FormValues::path($identifier);
+            $depth = \in_array($identifier, $objects, true) ? FormValues::MAX_DEPTH - 1 : FormValues::MAX_DEPTH;
             // A first segment of two underscores is an argument of EXT:form itself, like __state.
-            if (\in_array('', $path, true) || \count($path) > FormValues::MAX_DEPTH || str_starts_with($path[0], '__')
+            if (\in_array('', $path, true) || \count($path) > $depth || str_starts_with($path[0], '__')
                 // EXT:form reads quoted segments like CSV fields.
                 || str_getcsv($identifier, '.', '"', '\\') !== $path
             ) {

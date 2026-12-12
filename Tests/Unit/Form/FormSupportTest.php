@@ -119,6 +119,18 @@ final class FormSupportTest extends UnitTestCase
     }
 
     #[Test]
+    public function anAdvancedPasswordLeavesALevelForItsConfirmation(): void
+    {
+        $page = static fn (string $identifier): array => ['renderables' => [['type' => 'Page', 'identifier' => 'page-1', 'renderables' => [['type' => 'AdvancedPassword', 'identifier' => $identifier]]]]];
+        (new FormSupport())->assertSupported($page('a.b.c.d.e.f.g'), self::PROTOTYPE);
+
+        $this->expectException(UnsupportedFormConfiguration::class);
+        $this->expectExceptionCode(1796050007);
+
+        (new FormSupport())->assertSupported($page('a.b.c.d.e.f.g.h'), self::PROTOTYPE);
+    }
+
+    #[Test]
     public function fieldsOfDifferentPagesShareNoValuePath(): void
     {
         $definition = ['renderables' => [
