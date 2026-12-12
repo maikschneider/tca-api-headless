@@ -70,6 +70,46 @@ final class FormValuesTest extends UnitTestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{string, string, bool}>
+     */
+    public static function dates(): iterable
+    {
+        yield 'a full date' => ['2026-03-29', 'Y-m-d', true];
+        yield 'a leap day' => ['2028-02-29', 'Y-m-d', true];
+        yield 'a date with a time' => ['28.03.2026 02:30', 'd.m.Y H:i', true];
+        yield 'no leap day' => ['2026-02-29', 'Y-m-d', false];
+        yield 'a day that does not exist' => ['2026-04-31', 'Y-m-d', false];
+        yield 'a 13th month' => ['2026-13-01', 'Y-m-d', false];
+        yield 'no leading zeros' => ['2026-3-9', 'Y-m-d', false];
+        yield 'another format' => ['29.03.2026', 'Y-m-d', false];
+        yield 'a time zone' => ['2026-03-29T00:00:00Z', 'Y-m-d', false];
+        yield 'trailing text' => ['2026-03-29 ', 'Y-m-d', false];
+        yield 'a date without its time' => ['29.03.2026', 'd.m.Y H:i', false];
+        yield 'the 24th hour' => ['29.03.2026 24:00', 'd.m.Y H:i', false];
+        yield 'a NUL byte' => ["2026-03-29\0", 'Y-m-d', false];
+    }
+
+    #[Test]
+    #[DataProvider('dates')]
+    public function aDateFieldTakesExistingDatesInItsFormatOnly(string $value, string $format, bool $accepted): void
+    {
+        self::assertSame($accepted, FieldShape::date($format, false)->accepts($value));
+        self::assertTrue(FieldShape::date($format, false)->accepts(''), 'the empty string clears it');
+    }
+
+    #[Test]
+    public function aDatePickerSendsItsFormatAlongLikeItsNativeInputs(): void
+    {
+        $fields = ['date' => FieldShape::date('Y-m-d', false), 'picker' => FieldShape::date('d.m.Y', true)];
+
+        self::assertSame(
+            ['date' => '2026-03-29', 'picker' => ['date' => '29.03.2026', 'dateFormat' => 'd.m.Y']],
+            FormValues::arguments(self::json('{"date":"2026-03-29","picker":"29.03.2026"}'), $fields),
+        );
+        self::assertSame(['picker' => ['date' => '', 'dateFormat' => 'd.m.Y']], FormValues::arguments(self::json('{"picker":""}'), $fields));
+    }
+
     #[Test]
     public function submissionsAreBoundedInDepthAndSize(): void
     {

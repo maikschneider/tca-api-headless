@@ -51,6 +51,18 @@
 				<source>Please choose</source>
 				<target>Bitte wählen</target>
 			</trans-unit>
+			<trans-unit id="probe-dates.element.birthday.properties.label">
+				<source>Birthday</source>
+				<target>Geburtstag</target>
+			</trans-unit>
+			<trans-unit id="probe-dates.element.delivery.properties.placeholder">
+				<source>YYYY-MM-DD</source>
+				<target>JJJJ-MM-TT</target>
+			</trans-unit>
+			<trans-unit id="probe-dates.validation.error.birthday.1521293686">
+				<source>Born by %s at the latest</source>
+				<target>Geboren spätestens am %s</target>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

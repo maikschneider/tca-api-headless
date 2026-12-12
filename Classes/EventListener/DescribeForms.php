@@ -136,6 +136,15 @@ final class DescribeForms
                     'maximum' => $nullable('number'),
                     'step' => $nullable('string') + ['description' => 'The step attribute of the native input; not validated on the server.'],
                 ],
+                'Date' => [
+                    'minimum' => $nullable('string') + ['format' => 'date', 'description' => 'The min attribute of the native date input; its DateRange validators judge on the server.'],
+                    'maximum' => $nullable('string') + ['format' => 'date', 'description' => 'The max attribute of the native date input.'],
+                    'step' => $nullable('string') + ['description' => 'The step attribute of the native date input, in days; not validated on the server.'],
+                ],
+                'DatePicker' => [
+                    'format' => ['type' => 'string', 'description' => 'The PHP date format of the value: the dateFormat of the element, with " H:i" if it shows time selectors.'],
+                    'placeholder' => ['type' => 'string', 'description' => 'The placeholder of the native input, else its dateFormat.'],
+                ],
                 default => ['placeholder' => $nullable('string'), 'minLength' => $nullable('integer'), 'maxLength' => $nullable('integer')],
             });
             $elements[] = $ref($type . 'Element');
@@ -144,19 +153,20 @@ final class DescribeForms
             $schemas[$type . 'Element'] = $object($base($type) + ['children' => ['type' => 'array', 'items' => $ref('Element')]]);
             $elements[] = $ref($type . 'Element');
         }
+        $schemas['DatePickerElement'] += ['deprecated' => true, 'description' => 'EXT:form deprecates the DatePicker in TYPO3 14 and removes it in 15; use Date.'];
 
         return $schemas + [
             'Element' => ['oneOf' => $elements],
             'Option' => $object(['value' => ['type' => 'string'], 'label' => ['type' => 'string']]),
             'Values' => [
                 'type' => 'object',
-                'description' => 'The values of the fields along their valuePath: a string, a list of options for MultiCheckbox and MultiSelect, null for a field without value.',
+                'description' => 'The values of the fields along their valuePath: a string (a Date as YYYY-MM-DD, a DatePicker in its format), a list of options for MultiCheckbox and MultiSelect, null for a field without value.',
                 'additionalProperties' => ['anyOf' => [$nullable('string'), $strings, $ref('Values')]],
             ],
             'SubmittedValues' => [
                 'type' => 'object',
                 'description' => sprintf(
-                    'The values of the fields of the current page along their valuePath, nested %d objects deep and %d properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once.',
+                    'The values of the fields of the current page along their valuePath, nested %d objects deep and %d properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once; date fields only existing dates in their format.',
                     FormValues::MAX_DEPTH,
                     FormValues::MAX_ENTRIES,
                 ),

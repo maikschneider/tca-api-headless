@@ -351,7 +351,7 @@ final readonly class ExtFormInteractionAdapter
     /**
      * The fields a page showed, elements with a value path, with what they
      * accept: the options shown, the value of a checkbox, a list for fields
-     * of several choices.
+     * of several choices, dates in their format.
      *
      * @param array<array-key, mixed> $elements
      * @return array<string, FieldShape>
@@ -369,7 +369,12 @@ final readonly class ExtFormInteractionAdapter
                     $element['type'] === 'Checkbox' => [(string)$element['value']],
                     default => null,
                 };
-                $fields[(string)$element['id']] = \in_array($element['type'], FormSupport::LISTS, true) ? FieldShape::list($choices) : FieldShape::string($choices);
+                $fields[(string)$element['id']] = match (true) {
+                    \in_array($element['type'], FormSupport::LISTS, true) => FieldShape::list($choices),
+                    $element['type'] === 'Date' => FieldShape::date(FormSupport::DATE_FORMAT, false),
+                    $element['type'] === 'DatePicker' => FieldShape::date((string)$element['format'], true),
+                    default => FieldShape::string($choices),
+                };
             }
             $fields += self::fields((array)($element['children'] ?? []));
         }

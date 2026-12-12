@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Form\Renderer;
 
+use MaikSchneider\TcaApiHeadless\Form\FieldShape;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use MaikSchneider\TcaApiHeadless\Form\FormValues;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -12,6 +13,8 @@ use TYPO3\CMS\Core\Country\CountryProvider;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
+use TYPO3\CMS\Extbase\Property\PropertyMapper;
+use TYPO3\CMS\Extbase\Reflection\ObjectAccess;
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
 use TYPO3\CMS\Extbase\Validation\Validator\NumberRangeValidator;
 use TYPO3\CMS\Extbase\Validation\Validator\StringLengthValidator;
@@ -49,6 +52,7 @@ final class InteractionRenderer implements RendererInterface
     public function __construct(
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly TranslationService $translationService,
+        private readonly PropertyMapper $propertyMapper,
     ) {
     }
 
@@ -203,21 +207,103 @@ final class InteractionRenderer implements RendererInterface
             return $data;
         }
 
-        // Translated like the native templates: the whole attributes array, keyed "properties.<attribute>".
-        $attributes = $this->translationService->translateFormElementValue($element, ['fluidAdditionalAttributes'], $this->formRuntime);
-        $attributes = \is_array($attributes) ? $attributes : [];
-        $placeholder = $attributes['placeholder'] ?? null;
-        $data['placeholder'] = \is_string($placeholder) && $placeholder !== '' ? $placeholder : null;
+        $attributes = $this->attributes($element);
+        if ($element->getType() === 'Date') {
+            $values[$element->getIdentifier()] = self::date($this->dateInput($element), FormSupport::DATE_FORMAT);
+            // The limits of the native date input, as TYPO3 14 resolves relative ones before rendering.
+            $data['minimum'] = self::date($attributes['min'] ?? null, FormSupport::DATE_FORMAT) ?: null;
+            $data['maximum'] = self::date($attributes['max'] ?? null, FormSupport::DATE_FORMAT) ?: null;
+            $data['step'] = self::attribute($attributes, 'step');
+
+            return $data;
+        }
+        if ($element->getType() === 'DatePicker') {
+            $dateFormat = $element->getProperties()['dateFormat'] ?? null;
+            $dateFormat = \is_string($dateFormat) && $dateFormat !== '' ? $dateFormat : FormSupport::DATE_FORMAT;
+            // The time selectors add hour and minute, in the format the element turns its value into a string with.
+            $data['format'] = $dateFormat . (empty($element->getProperties()['displayTimeSelector']) ? '' : ' H:i');
+            $values[$element->getIdentifier()] = self::date($this->datePickerDate($element), $data['format']);
+            $data['placeholder'] = self::attribute($attributes, 'placeholder') ?? $dateFormat;
+
+            return $data;
+        }
+        $data['placeholder'] = self::attribute($attributes, 'placeholder');
         if ($element->getType() === 'Number') {
             [$data['minimum'], $data['maximum']] = $this->numberRange($element);
-            $step = $attributes['step'] ?? null;
-            $data['step'] = \is_scalar($step) && (string)$step !== '' ? (string)$step : null;
+            $data['step'] = self::attribute($attributes, 'step');
 
             return $data;
         }
         [$data['minLength'], $data['maxLength']] = $this->lengthLimits($element);
 
         return $data;
+    }
+
+    /**
+     * The additional attributes of the native input, translated like the
+     * native templates do: the whole array, keyed "properties.<attribute>".
+     *
+     * @return array<array-key, mixed>
+     */
+    private function attributes(FormElementInterface $element): array
+    {
+        $attributes = $this->translationService->translateFormElementValue($element, ['fluidAdditionalAttributes'], $this->formRuntime);
+
+        return \is_array($attributes) ? $attributes : [];
+    }
+
+    /**
+     * @param array<array-key, mixed> $attributes
+     */
+    private static function attribute(array $attributes, string $name): ?string
+    {
+        $value = $attributes[$name] ?? null;
+
+        return \is_scalar($value) && (string)$value !== '' ? (string)$value : null;
+    }
+
+    /**
+     * The value a native date input shows: what was sent for it, like every
+     * text field of Fluid after a submission; else the value, which falls
+     * back to the default for no date.
+     */
+    private function dateInput(FormElementInterface $element): mixed
+    {
+        return ObjectAccess::getPropertyPath($this->formRuntime->getRequest()->getArguments(), $element->getIdentifier())
+            ?? $this->formRuntime[$element->getIdentifier()];
+    }
+
+    /**
+     * The date a DatePicker shows, like its native view helper selects it:
+     * the value, else the initial date.
+     */
+    private function datePickerDate(FormElementInterface $element): ?\DateTimeInterface
+    {
+        $value = $this->formRuntime[$element->getIdentifier()];
+        if ($value instanceof \DateTimeInterface) {
+            return $value;
+        }
+        if ($value !== null) {
+            $date = $this->propertyMapper->convert($value, \DateTime::class);
+
+            return $date instanceof \DateTime ? $date : null;
+        }
+        $initialDate = $element->getProperties()['initialDate'] ?? null;
+
+        return \is_string($initialDate) ? new \DateTime($initialDate) : null;
+    }
+
+    /**
+     * A date in the format, without converting its time zone: a date the
+     * format reads back as it is, else no value.
+     */
+    private static function date(mixed $value, string $format): ?string
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format($format);
+        }
+
+        return \is_string($value) && ($value === '' || FieldShape::isDate($value, $format)) ? $value : null;
     }
 
     /**

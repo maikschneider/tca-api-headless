@@ -1,0 +1,14 @@
+# The appointment form (tt_content 1656) as EXT:form renders it in the frontend, without fluid_styled_content.
+# A page of its own: its DatePicker triggers deprecations on TYPO3 14.
+page = PAGE
+page.10 = RECORDS
+page.10 {
+  tables = tt_content
+  source = 1656
+  dontCheckPid = 1
+  conf.tt_content = EXTBASEPLUGIN
+  conf.tt_content {
+    extensionName = Form
+    pluginName = Formframework
+  }
+}

@@ -102,6 +102,7 @@ const texts = {
     failed: 'Your message could not be processed.',
     partial: 'Your message may have been processed at least in part. Please do not send it again; contact us another way if needed.',
     offline: 'The connection was lost. Please send the form again.',
+    invalid: 'Please check your entries: a value is not in the expected format.',
     pending: 'Your message is still being processed. Please do not send it again.',
     check: 'Check again',
     completed: 'Thank you, your message was sent.',
@@ -115,6 +116,7 @@ const texts = {
     failed: 'Ihre Nachricht konnte nicht verarbeitet werden.',
     partial: 'Ihre Nachricht wurde womöglich zumindest teilweise verarbeitet. Bitte senden Sie sie nicht erneut, sondern kontaktieren Sie uns bei Bedarf auf anderem Weg.',
     offline: 'Die Verbindung wurde unterbrochen. Bitte senden Sie das Formular erneut.',
+    invalid: 'Bitte prüfen Sie Ihre Eingaben: Ein Wert hat nicht das erwartete Format.',
     pending: 'Ihre Nachricht wird noch verarbeitet. Bitte senden Sie sie nicht erneut.',
     check: 'Erneut prüfen',
     completed: 'Vielen Dank, Ihre Nachricht wurde gesendet.',
@@ -275,6 +277,12 @@ class TcaForm extends HTMLElement {
           // Another tab sent this interaction meanwhile: show where it stands.
           const state = this.interaction.state;
           await this.resume(state).then((current) => this.handle(current, values), () => this.pending(state, values));
+          return;
+        }
+        if (answer.code === 'invalid_values' && this.interaction !== null) {
+          // Nothing ran, e.g. for a date not written in its format: the page stays to correct it, without its old errors.
+          this.notice = this.texts.invalid;
+          this.render({ ...this.interaction, values: keep(this.interaction.values, values), fieldErrors: [], formErrors: [] });
           return;
         }
         this.status(`${this.texts.failed} (${answer.code})`, 'failed');
@@ -439,13 +447,23 @@ class TcaForm extends HTMLElement {
         control.value = typeof value === 'string' ? value : '';
       } else {
         control = document.createElement('input');
-        if (element.placeholder !== null) control.placeholder = element.placeholder;
         if (element.type === 'Number') {
           // A number input sends "" for what the browser can't parse (e.g. "1,5" in English):
           // a text input sends what was typed, and EXT:form's Number validator judges it.
           control.inputMode = 'decimal';
+          if (element.placeholder !== null) control.placeholder = element.placeholder;
+        } else if (element.type === 'Date') {
+          // The browser's date input sends YYYY-MM-DD, the value of a Date field.
+          control.type = 'date';
+          if (element.minimum !== null) control.min = element.minimum;
+          if (element.maximum !== null) control.max = element.maximum;
+          if (element.step !== null) control.step = element.step;
+        } else if (element.type === 'DatePicker') {
+          // Typed in the field's format, which the placeholder shows; the server rejects any other.
+          control.placeholder = element.placeholder;
         } else {
           control.type = { Email: 'email', Telephone: 'tel', Url: 'url', Text: 'text' }[element.type];
+          if (element.placeholder !== null) control.placeholder = element.placeholder;
           if (element.minLength !== null) control.minLength = element.minLength;
           if (element.maxLength !== null) control.maxLength = element.maxLength;
         }

@@ -116,3 +116,37 @@ test('sends the code of the chosen country', async ({ page }) => {
   await form.getByRole('button', { name: 'Submit' }).click();
   await expect(form.locator('.completed')).toHaveText('We ship there.');
 });
+
+// The appointment form (tt_content 1656): a Date is the browser's date input,
+// a DatePicker a text input written in its format.
+test('sends dates as the date input and the format write them', async ({ page }) => {
+  await page.goto('/form-probes');
+  const form = page.locator('tca-form[data-uid="1656"]');
+  const birthday = form.getByLabel('Birthday *');
+  await expect(birthday).toHaveAttribute('type', 'date');
+  await expect(birthday).toHaveAttribute('max', '2026-12-31');
+  await expect(form.getByLabel('Visit *')).toHaveValue('2027-03-28');
+  await expect(form.getByLabel('Pick-up *')).toHaveAttribute('placeholder', 'd.m.Y');
+  await expect(form.getByLabel('Delivery')).toHaveValue('2027-01-15 10:30');
+
+  await birthday.fill('2027-01-01');
+  await form.getByLabel('Pick-up *').fill('15.06.2027');
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(birthday).toBeFocused();
+  await expect(birthday).toHaveValue('2027-01-01');
+  await expect(form.locator('.error')).toHaveText('Born by 2026-12-31 at the latest');
+
+  await birthday.fill('1990-05-17');
+  await form.getByLabel('Pick-up *').fill('31.02.2027');
+  await form.getByRole('button', { name: 'Submit' }).click();
+  // No such day: the server rejects the values before anything runs, the page stays without the old errors.
+  await expect(form.locator('.notice')).toHaveText('Please check your entries: a value is not in the expected format.');
+  await expect(form.locator('.notice')).toBeFocused();
+  await expect(form.locator('.error')).toHaveCount(0);
+  await expect(birthday).toHaveValue('1990-05-17');
+  await expect(form.getByLabel('Pick-up *')).toHaveValue('31.02.2027');
+
+  await form.getByLabel('Pick-up *').fill('15.06.2027');
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(form.locator('.completed')).toHaveText('See you then.');
+});

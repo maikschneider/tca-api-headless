@@ -202,6 +202,7 @@ Supported forms
 Forms of one or more pages (type ``Page``) with these elements:
 
 *   Text, Email, Telephone, Url, Number, Textarea, Hidden
+*   Date, DatePicker
 *   Checkbox, RadioButton, SingleSelect, CountrySelect, MultiCheckbox,
     MultiSelect
 *   Fieldset, GridRow, GridColumn
@@ -214,7 +215,7 @@ Confirmation, Redirect.
 
 Every other form answers ``501`` ``unsupported_form_configuration`` before
 anything runs, on ``GET`` and ``POST``: a summary page, other elements
-(uploads, passwords, dates, static texts …), other finishers, and the
+(uploads, passwords, static texts …), other finishers, and the
 variants and hooks listed in `Variants, conditions and hooks`_.
 
 Fields
@@ -270,6 +271,30 @@ Hidden
     input of the frontend does: it is client input, not trusted server state,
     and its validators apply like those of any field (``fieldErrors`` at its
     ``valuePath``; the frontend renders the page again without showing them).
+Date
+    Its value is an RFC 3339 full-date (``"2026-03-29"``), like a browser's
+    ``<input type="date">`` sends it; ``""`` is no date. ``minimum``,
+    ``maximum`` and ``step`` are the ``min``, ``max`` and ``step`` attributes
+    the frontend renders (TYPO3 14 resolves relative ones such as ``today``
+    first; on TYPO3 13 they are no date and answered as ``null``). EXT:form's
+    DateRange validators judge on the server. After a submission the page
+    shows the date as it was sent, like the frontend.
+DatePicker
+    Its value is a string in ``format``: the element's ``dateFormat`` (a PHP
+    date format), with ``" H:i"`` when it shows time selectors (hour and
+    minute join the value, ``"2027-02-03 04:05"``). The API sends the format
+    along like the native hidden input; the client never chooses it.
+    ``placeholder`` is the rendered one, else the ``dateFormat``. Before a
+    submission the value is the date the frontend shows, such as the
+    ``initialDate``. EXT:form deprecates the DatePicker in TYPO3 14 and
+    removes it in 15: use Date. The API drops it with the TYPO3 version that
+    removes it.
+
+Dates are transported as written, never converted between time zones: the
+server reads and writes them in its own time zone, so a date never moves to
+another day. A value must be a date that exists, written exactly in the
+field's format (``"2026-02-30"``, ``"2026-2-3"`` or a date with time zone
+are ``invalid_values``), so check the format in the client.
 
 Limits
 ======

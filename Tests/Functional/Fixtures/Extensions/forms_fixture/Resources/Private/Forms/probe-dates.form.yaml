@@ -1,0 +1,92 @@
+renderingOptions:
+  translation:
+    translationFiles:
+      100: 'EXT:forms_fixture/Resources/Private/Language/forms.xlf'
+type: Form
+identifier: probe-dates
+label: Appointment
+prototypeName: standard
+finishers:
+  -
+    identifier: SaveToDatabase
+    options:
+      table: tx_formsfixture_submission
+      mode: insert
+      databaseColumnMappings:
+        pid:
+          value: 1
+      elements:
+        birthday:
+          mapOnDatabaseColumn: name
+          dateFormat: Y-m-d
+        visit:
+          mapOnDatabaseColumn: email
+          dateFormat: Y-m-d
+        pickup:
+          mapOnDatabaseColumn: topic
+          dateFormat: Y-m-d
+        delivery:
+          mapOnDatabaseColumn: message
+          dateFormat: 'Y-m-d H:i'
+  -
+    identifier: Confirmation
+    options:
+      message: 'See you then.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Appointment
+    renderables:
+      -
+        type: Date
+        identifier: birthday
+        label: Birthday
+        properties:
+          fluidAdditionalAttributes:
+            min: '1900-01-01'
+            max: '2026-12-31'
+            step: 1
+        validators:
+          -
+            identifier: NotEmpty
+          -
+            identifier: DateRange
+            options:
+              minimum: '1900-01-01'
+              maximum: '2026-12-31'
+      -
+        type: Date
+        identifier: visit
+        label: Visit
+        defaultValue: '2027-03-28'
+        properties:
+          fluidAdditionalAttributes:
+            min: today
+        validators:
+          -
+            identifier: NotEmpty
+      -
+        type: DatePicker
+        identifier: pickup
+        label: Pick-up
+        properties:
+          dateFormat: d.m.Y
+        validators:
+          -
+            identifier: NotEmpty
+          -
+            identifier: DateRange
+            options:
+              minimum: '2027-01-01'
+              maximum: '2027-12-31'
+      -
+        type: DatePicker
+        identifier: delivery
+        label: Delivery
+        properties:
+          dateFormat: Y-m-d
+          displayTimeSelector: true
+          initialDate: '2027-01-15 10:30'
+          fluidAdditionalAttributes:
+            placeholder: YYYY-MM-DD
