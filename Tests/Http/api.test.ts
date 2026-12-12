@@ -651,6 +651,21 @@ describe('forms', () => {
     expect(completed.completion.message.text).toBe('We will call you back.');
   });
 
+  test('takes options as values and lists for several choices', async () => {
+    const begun = await form('get', '/_api/headless_forms/1652', 200);
+    expect(begun.definition.elements.map((element: Json) => element.type)).toEqual(['Checkbox', 'Checkbox', 'RadioButton', 'MultiCheckbox', 'MultiSelect']);
+    expect(begun.values).toEqual({ newsletter: null, terms: null, contact: null, interests: null, channels: null });
+
+    const values = { newsletter: '', terms: '1', contact: 'email', interests: [], channels: [] };
+    const rejected = await post(submission(begun, values, `http-${crypto.randomUUID()}`, 1652), 422);
+    expect(rejected.fieldErrors.map((error: Json) => error.path)).toEqual([['channels']]);
+    expect(rejected.values).toEqual(values);
+    expect((await post(submission(rejected, { ...values, channels: ['Radio'] }, `http-${crypto.randomUUID()}`, 1652), 400)).code).toBe('invalid_values');
+
+    const completed = await post(submission(rejected, { ...values, channels: ['web', '10'] }, `http-${crypto.randomUUID()}`, 1652), 200);
+    expect(completed.completion.message.text).toBe('Your preferences are saved.');
+  });
+
   test('rejects other origins, other media types and unsupported forms', async () => {
     const begun = await form('get', '/_api/headless_forms/1600', 200);
     expect((await post(submission(begun, valid, `http-${crypto.randomUUID()}`), 403, { Origin: 'https://evil.example' })).code).toBe('origin_not_allowed');

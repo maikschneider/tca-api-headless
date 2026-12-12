@@ -28,6 +28,6 @@ renderables:
           -
             identifier: NotEmpty
       -
-        type: Checkbox
+        type: StaticText
         identifier: consent
         label: Consent

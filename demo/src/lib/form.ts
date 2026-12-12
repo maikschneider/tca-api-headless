@@ -18,6 +18,23 @@ import type {
 
 type Answer = HeadlessFormsInteraction | HeadlessFormsCompleted | HeadlessFormsFailed | HeadlessFormsProcessing | HeadlessFormsError;
 
+type Field = Exclude<HeadlessFormsElement, { type: 'Fieldset' | 'GridRow' | 'GridColumn' }>;
+
+// What a field sends, like its native inputs: an unchecked checkbox an empty
+// string, a radio group without choice nothing, a list each chosen option.
+function fieldValue(field: Field, data: FormData): string | string[] | null {
+  const value = data.get(field.id);
+  switch (field.type) {
+    case 'MultiCheckbox':
+    case 'MultiSelect':
+      return data.getAll(field.id).map(String);
+    case 'RadioButton':
+      return value === null ? null : String(value);
+    default:
+      return value === null ? '' : String(value);
+  }
+}
+
 // Values are nested along the valuePath of each field. Segments are own data
 // properties only: a segment such as "__proto__" must never reach the prototype.
 function own<T extends object>(node: T, key: string): T[keyof T] | undefined {
@@ -28,20 +45,26 @@ function put(node: object, key: string, value: unknown): void {
   Object.defineProperty(node, key, { value, enumerable: true, writable: true, configurable: true });
 }
 
-function valueAt(values: HeadlessFormsValues | HeadlessFormsSubmittedValues, path: string[]): string | null {
-  let node: HeadlessFormsValues[string] | undefined = values;
-  for (const segment of path) {
-    node = typeof node === 'object' && node !== null ? own(node, segment) : undefined;
-  }
+type Value = string | string[];
 
-  return typeof node === 'string' ? node : null;
+function isGroup(node: HeadlessFormsValues[string] | undefined): node is HeadlessFormsValues {
+  return typeof node === 'object' && node !== null && !Array.isArray(node);
 }
 
-function setValueAt(values: HeadlessFormsSubmittedValues, path: string[], value: string): void {
+function valueAt(values: HeadlessFormsValues | HeadlessFormsSubmittedValues, path: string[]): Value | null {
+  let node: HeadlessFormsValues[string] | undefined = values;
+  for (const segment of path) {
+    node = isGroup(node) ? own(node, segment) : undefined;
+  }
+
+  return typeof node === 'string' || Array.isArray(node) ? node : null;
+}
+
+function setValueAt(values: HeadlessFormsSubmittedValues, path: string[], value: Value): void {
   let node = values;
   for (const segment of path.slice(0, -1)) {
     const child = own(node, segment);
-    if (typeof child === 'object') {
+    if (isGroup(child)) {
       node = child;
     } else {
       const group: HeadlessFormsSubmittedValues = {};
@@ -59,7 +82,9 @@ function keep(values: HeadlessFormsValues, kept: HeadlessFormsSubmittedValues): 
     const current = own(merged, key);
     if (typeof value === 'string' && (current === null || typeof current === 'string')) {
       put(merged, key, value);
-    } else if (typeof value === 'object' && typeof current === 'object' && current !== null) {
+    } else if (Array.isArray(value) && (current === null || Array.isArray(current))) {
+      put(merged, key, value);
+    } else if (isGroup(value) && isGroup(current)) {
       put(merged, key, keep(current, value));
     }
   }
@@ -102,7 +127,8 @@ class TcaForm extends HTMLElement {
   private texts = texts.en;
   private interaction: HeadlessFormsInteraction | null = null;
   private notice = '';
-  private paths = new Map<string, string[]>();
+  // The fields of the current page.
+  private fields: Field[] = [];
 
   connectedCallback(): void {
     const language = document.documentElement.lang === 'de' ? 'de' : 'en';
@@ -130,8 +156,12 @@ class TcaForm extends HTMLElement {
       return;
     }
     const values: HeadlessFormsSubmittedValues = {};
-    for (const [name, value] of new FormData(form)) {
-      setValueAt(values, this.paths.get(name) ?? [name], String(value));
+    const data = new FormData(form);
+    for (const field of this.fields) {
+      const value = fieldValue(field, data);
+      if (value !== null) {
+        setValueAt(values, field.valuePath, value);
+      }
     }
     if (interaction.definition.honeypot !== null) {
       values[interaction.definition.honeypot] = '';
@@ -266,6 +296,7 @@ class TcaForm extends HTMLElement {
   private render(interaction: HeadlessFormsInteraction): void {
     const previousStep = this.interaction?.definition.step.id ?? null;
     this.interaction = interaction;
+    this.fields = [];
     const form = document.createElement('form');
     form.noValidate = true;
     const step = document.createElement('h3');
@@ -319,8 +350,9 @@ class TcaForm extends HTMLElement {
       return container;
     }
 
+    this.fields.push(element);
     const id = `form-${this.uid}-${element.id}`;
-    this.paths.set(element.id, element.valuePath);
+    const value = valueAt(interaction.values, element.valuePath);
     const errors = interaction.fieldErrors.filter((error) => error.path.join('.') === element.valuePath.join('.'));
     if (element.type === 'Hidden') {
       // Sent back as it came: client input, validated on the server like any field.
@@ -329,7 +361,7 @@ class TcaForm extends HTMLElement {
       const input = document.createElement('input');
       input.type = 'hidden';
       input.name = element.id;
-      input.value = valueAt(interaction.values, element.valuePath) ?? '';
+      input.value = typeof value === 'string' ? value : '';
       hidden.append(input);
       if (errors.length > 0) {
         hidden.append(this.paragraph(errors.map((fieldError) => fieldError.message).join(' '), 'error'));
@@ -338,44 +370,93 @@ class TcaForm extends HTMLElement {
       return hidden;
     }
 
-    const wrapper = document.createElement('div');
-    wrapper.className = 'field';
-    const label = document.createElement('label');
-    label.htmlFor = id;
-    label.textContent = element.label + (element.required ? ' *' : '');
-    wrapper.append(label);
-
-    let control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
-    if (element.type === 'SingleSelect') {
-      control = document.createElement('select');
-      const options = element.prompt === null ? [] : [{ value: '', label: element.prompt }];
-      for (const option of [...options, ...element.options]) {
-        control.append(new Option(option.label, option.value));
-      }
-    } else if (element.type === 'Textarea') {
-      control = document.createElement('textarea');
-      if (element.placeholder !== null) control.placeholder = element.placeholder;
-      if (element.minLength !== null) control.minLength = element.minLength;
-      if (element.maxLength !== null) control.maxLength = element.maxLength;
+    const text = element.label + (element.required ? ' *' : '');
+    const label = (forId: string, content: string): HTMLLabelElement => {
+      const label = document.createElement('label');
+      label.htmlFor = forId;
+      label.textContent = content;
+      return label;
+    };
+    let wrapper: HTMLElement;
+    const controls: (HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement)[] = [];
+    if (element.type === 'RadioButton' || element.type === 'MultiCheckbox') {
+      // A group of inputs, named by its legend.
+      wrapper = document.createElement('fieldset');
+      const legend = document.createElement('legend');
+      legend.textContent = text;
+      wrapper.append(legend);
+      element.options.forEach((option, index) => {
+        const input = document.createElement('input');
+        input.type = element.type === 'RadioButton' ? 'radio' : 'checkbox';
+        input.id = `${id}-${index}`;
+        input.name = element.id;
+        input.value = option.value;
+        input.checked = Array.isArray(value) ? value.includes(option.value) : value === option.value;
+        input.required = element.type === 'RadioButton' && element.required;
+        const choice = document.createElement('div');
+        choice.className = 'choice';
+        choice.append(input, label(input.id, option.label));
+        wrapper.append(choice);
+        controls.push(input);
+      });
+    } else if (element.type === 'Checkbox') {
+      wrapper = document.createElement('div');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.id = id;
+      input.name = element.id;
+      input.value = element.value;
+      input.checked = value === element.value;
+      input.required = element.required;
+      wrapper.append(input, label(id, text));
+      wrapper.classList.add('choice');
+      controls.push(input);
     } else {
-      control = document.createElement('input');
-      if (element.placeholder !== null) control.placeholder = element.placeholder;
-      if (element.type === 'Number') {
-        // A number input sends "" for what the browser can't parse (e.g. "1,5" in English):
-        // a text input sends what was typed, and EXT:form's Number validator judges it.
-        control.inputMode = 'decimal';
-      } else {
-        control.type = { Email: 'email', Telephone: 'tel', Url: 'url', Text: 'text' }[element.type];
+      wrapper = document.createElement('div');
+      wrapper.append(label(id, text));
+      let control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+      if (element.type === 'SingleSelect' || element.type === 'MultiSelect') {
+        control = document.createElement('select');
+        if (element.type === 'MultiSelect') {
+          control.multiple = true;
+          for (const option of element.options) {
+            control.append(new Option(option.label, option.value, false, Array.isArray(value) && value.includes(option.value)));
+          }
+        } else {
+          for (const option of [...(element.prompt === null ? [] : [{ value: '', label: element.prompt }]), ...element.options]) {
+            control.append(new Option(option.label, option.value));
+          }
+          control.value = typeof value === 'string' ? value : '';
+        }
+      } else if (element.type === 'Textarea') {
+        control = document.createElement('textarea');
+        if (element.placeholder !== null) control.placeholder = element.placeholder;
         if (element.minLength !== null) control.minLength = element.minLength;
         if (element.maxLength !== null) control.maxLength = element.maxLength;
+        control.value = typeof value === 'string' ? value : '';
+      } else {
+        control = document.createElement('input');
+        if (element.placeholder !== null) control.placeholder = element.placeholder;
+        if (element.type === 'Number') {
+          // A number input sends "" for what the browser can't parse (e.g. "1,5" in English):
+          // a text input sends what was typed, and EXT:form's Number validator judges it.
+          control.inputMode = 'decimal';
+        } else {
+          control.type = { Email: 'email', Telephone: 'tel', Url: 'url', Text: 'text' }[element.type];
+          if (element.minLength !== null) control.minLength = element.minLength;
+          if (element.maxLength !== null) control.maxLength = element.maxLength;
+        }
+        control.value = typeof value === 'string' ? value : '';
       }
+      control.id = id;
+      control.name = element.id;
+      control.required = element.required;
+      wrapper.append(control);
+      controls.push(control);
     }
-    control.id = id;
-    control.name = element.id;
-    control.required = element.required;
-    control.value = valueAt(interaction.values, element.valuePath) ?? '';
-    wrapper.append(control);
+    wrapper.classList.add('field');
 
+    // Every input of the field refers to its description and errors.
     const describedBy: string[] = [];
     if (element.description !== null) {
       const description = this.paragraph(element.description, 'description');
@@ -387,11 +468,15 @@ class TcaForm extends HTMLElement {
       const error = this.paragraph(errors.map((fieldError) => fieldError.message).join(' '), 'error');
       error.id = `${id}-error`;
       describedBy.push(error.id);
-      control.setAttribute('aria-invalid', 'true');
       wrapper.append(error);
     }
-    if (describedBy.length > 0) {
-      control.setAttribute('aria-describedby', describedBy.join(' '));
+    for (const control of controls) {
+      if (errors.length > 0) {
+        control.setAttribute('aria-invalid', 'true');
+      }
+      if (describedBy.length > 0) {
+        control.setAttribute('aria-describedby', describedBy.join(' '));
+      }
     }
 
     return wrapper;

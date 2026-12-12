@@ -150,6 +150,88 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
     }
 
     /**
+     * A probe form rendered in the frontend, with the cookies of the response.
+     *
+     * @return array{\DOMXPath, \DOMElement, list<string>}
+     */
+    protected function nativePage(string $formId): array
+    {
+        $this->setUpFrontendRootPage(1, ['EXT:form/Configuration/Sets/Form/setup.typoscript', 'EXT:tca_api_headless/Tests/Functional/Fixtures/TypoScript/form.typoscript']);
+        $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost/form-probes'));
+        $xpath = $this->html($response);
+        $form = self::element($xpath, sprintf('//form[@id="%s"]', $formId));
+        $cookies = array_map(static fn (string $cookie): string => explode(';', $cookie)[0], $response->getHeader('Set-Cookie'));
+
+        return [$xpath, $form, array_values($cookies)];
+    }
+
+    /**
+     * Submits a native probe form like a browser: with its hidden inputs, an
+     * empty honeypot and the values by identifier, a list for several
+     * choices and null for a field that sends nothing (a radio group
+     * without choice).
+     *
+     * @param array<string, string|list<string>|null> $values
+     */
+    protected function nativeSubmit(string $formId, array $values): \DOMXPath
+    {
+        [$xpath, $form, $cookies] = $this->nativePage($formId);
+        $fields = [];
+        foreach (self::nodes($xpath, './/input[not(@type="checkbox" or @type="radio")]|.//button', $form) as $input) {
+            \assert($input instanceof \DOMElement);
+            $fields[$input->getAttribute('name')] = $input->getAttribute('value');
+        }
+        foreach ($values as $identifier => $value) {
+            $name = sprintf('tx_form_formframework[%s][%s]', $formId, $identifier);
+            if ($value === null) {
+                unset($fields[$name]);
+            } else {
+                $fields[$name] = $value;
+            }
+        }
+        $body = new Stream('php://temp', 'rw');
+        $body->write(http_build_query($fields));
+        $body->rewind();
+        $request = (new InternalRequest('http://localhost' . $form->getAttribute('action')))
+            ->withMethod('POST')
+            ->withHeader('Content-Type', 'application/x-www-form-urlencoded')
+            ->withBody($body);
+        if ($cookies !== []) {
+            $request = $request->withHeader('Cookie', implode('; ', $cookies));
+        }
+
+        return $this->html($this->executeFrontendSubRequest($request));
+    }
+
+    protected function html(ResponseInterface $response): \DOMXPath
+    {
+        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        $document = new \DOMDocument();
+        $document->loadHTML((string)$response->getBody(), LIBXML_NOERROR);
+
+        return new \DOMXPath($document);
+    }
+
+    /**
+     * @return list<\DOMNode|\DOMNameSpaceNode>
+     */
+    protected static function nodes(\DOMXPath $xpath, string $expression, ?\DOMNode $context = null): array
+    {
+        $nodes = $xpath->query($expression, $context);
+        self::assertInstanceOf(\DOMNodeList::class, $nodes, $expression);
+
+        return iterator_to_array($nodes, false);
+    }
+
+    protected static function element(\DOMXPath $xpath, string $expression): \DOMElement
+    {
+        $element = self::nodes($xpath, $expression)[0] ?? null;
+        self::assertInstanceOf(\DOMElement::class, $element, $expression);
+
+        return $element;
+    }
+
+    /**
      * Asserts a JSON response that must never be cached and returns its body.
      *
      * @return array<string, mixed>

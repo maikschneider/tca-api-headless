@@ -1,9 +1,9 @@
-# The callback form (tt_content 1651) as EXT:form renders it in the frontend, without fluid_styled_content.
+# The callback (1651) and preferences (1652) forms as EXT:form renders them in the frontend, without fluid_styled_content.
 page = PAGE
 page.10 = RECORDS
 page.10 {
   tables = tt_content
-  source = 1651
+  source = 1651,1652
   dontCheckPid = 1
   conf.tt_content = EXTBASEPLUGIN
   conf.tt_content {

@@ -105,13 +105,13 @@ abstract class AbstractApiTestCase extends FunctionalTestCase
     }
 
     /**
-     * Asserts a 200 response whose body is valid against a schema of an OpenAPI document.
+     * Asserts a response of the status whose body is valid against a schema of an OpenAPI document.
      *
      * @param array<string, mixed> $document
      */
-    protected static function assertMatchesSchema(array $document, string $schema, ResponseInterface $response): void
+    protected static function assertMatchesSchema(array $document, string $schema, ResponseInterface $response, int $status = 200): void
     {
-        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        self::assertSame($status, $response->getStatusCode(), (string)$response->getBody());
         $root = json_decode((string)json_encode(['$ref' => '#/components/schemas/' . $schema, 'components' => $document['components']]));
         $body = json_decode((string)$response->getBody());
 

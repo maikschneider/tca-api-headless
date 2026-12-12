@@ -1,0 +1,87 @@
+renderingOptions:
+  translation:
+    translationFiles:
+      100: 'EXT:forms_fixture/Resources/Private/Language/forms.xlf'
+type: Form
+identifier: probe-choices
+label: Preferences
+prototypeName: standard
+finishers:
+  -
+    identifier: SaveToDatabase
+    options:
+      table: tx_formsfixture_submission
+      mode: insert
+      databaseColumnMappings:
+        pid:
+          value: 1
+      elements:
+        newsletter:
+          mapOnDatabaseColumn: name
+        contact:
+          mapOnDatabaseColumn: email
+        interests:
+          mapOnDatabaseColumn: topic
+        channels:
+          mapOnDatabaseColumn: message
+  -
+    identifier: Confirmation
+    options:
+      message: 'Your preferences are saved.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Preferences
+    renderables:
+      -
+        type: Checkbox
+        identifier: newsletter
+        label: 'Send me the newsletter'
+        properties:
+          value: 'yes'
+      -
+        type: Checkbox
+        identifier: terms
+        label: 'I accept the <strong>terms</strong>'
+        validators:
+          -
+            identifier: NotEmpty
+      -
+        type: RadioButton
+        identifier: contact
+        label: 'Contact me'
+        properties:
+          options:
+            email: 'By email'
+            phone: 'By phone'
+        validators:
+          -
+            identifier: NotEmpty
+      -
+        type: MultiCheckbox
+        identifier: interests
+        label: Interests
+        properties:
+          options:
+            news: News
+            events: Events
+            jobs: Jobs
+        validators:
+          -
+            identifier: Count
+            options:
+              minimum: 1
+              maximum: 2
+      -
+        type: MultiSelect
+        identifier: channels
+        label: Channels
+        properties:
+          options:
+            web: Web
+            print: Print
+            10: Radio
+        validators:
+          -
+            identifier: NotEmpty

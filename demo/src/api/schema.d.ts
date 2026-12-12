@@ -1473,6 +1473,30 @@ export interface components {
             minLength: number | null;
             maxLength: number | null;
         };
+        HeadlessFormsCheckboxElement: {
+            id: string;
+            /** @constant */
+            type: "Checkbox";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            /** @description The value of the checked checkbox; an empty string unchecks it. */
+            value: string;
+        };
+        HeadlessFormsRadioButtonElement: {
+            id: string;
+            /** @constant */
+            type: "RadioButton";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            /** @description The choices: a value must be one of their values. */
+            options: components["schemas"]["HeadlessFormsOption"][];
+        };
         HeadlessFormsSingleSelectElement: {
             id: string;
             /** @constant */
@@ -1483,6 +1507,31 @@ export interface components {
             /** @description Where the value of the field is in values: its identifier split at the dots. */
             valuePath: string[];
             prompt: string | null;
+            /** @description The choices: a value must be one of their values. */
+            options: components["schemas"]["HeadlessFormsOption"][];
+        };
+        HeadlessFormsMultiCheckboxElement: {
+            id: string;
+            /** @constant */
+            type: "MultiCheckbox";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            /** @description The choices: a value must be one of their values. */
+            options: components["schemas"]["HeadlessFormsOption"][];
+        };
+        HeadlessFormsMultiSelectElement: {
+            id: string;
+            /** @constant */
+            type: "MultiSelect";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            /** @description The choices: a value must be one of their values. */
             options: components["schemas"]["HeadlessFormsOption"][];
         };
         HeadlessFormsHiddenElement: {
@@ -1519,18 +1568,18 @@ export interface components {
             description: string | null;
             children: components["schemas"]["HeadlessFormsElement"][];
         };
-        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"];
+        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"];
         HeadlessFormsOption: {
             value: string;
             label: string;
         };
-        /** @description The values of the fields along their valuePath; null for a field without value. */
+        /** @description The values of the fields along their valuePath: a string, a list of options for MultiCheckbox and MultiSelect, null for a field without value. */
         HeadlessFormsValues: {
-            [key: string]: (string | null) | components["schemas"]["HeadlessFormsValues"];
+            [key: string]: (string | null) | string[] | components["schemas"]["HeadlessFormsValues"];
         };
-        /** @description The values of the fields of the current page along their valuePath, nested 8 objects deep and 100 properties in total at most. A field left out has no value, an empty string clears it. */
+        /** @description The values of the fields of the current page along their valuePath, nested 8 objects deep and 100 properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once. */
         HeadlessFormsSubmittedValues: {
-            [key: string]: string | components["schemas"]["HeadlessFormsSubmittedValues"];
+            [key: string]: string | string[] | components["schemas"]["HeadlessFormsSubmittedValues"];
         };
         HeadlessFormsFieldError: {
             /** @description The valuePath of the field. */
@@ -2018,7 +2067,11 @@ export type HeadlessFormsTelephoneElement = components['schemas']['HeadlessForms
 export type HeadlessFormsUrlElement = components['schemas']['HeadlessFormsUrlElement'];
 export type HeadlessFormsNumberElement = components['schemas']['HeadlessFormsNumberElement'];
 export type HeadlessFormsTextareaElement = components['schemas']['HeadlessFormsTextareaElement'];
+export type HeadlessFormsCheckboxElement = components['schemas']['HeadlessFormsCheckboxElement'];
+export type HeadlessFormsRadioButtonElement = components['schemas']['HeadlessFormsRadioButtonElement'];
 export type HeadlessFormsSingleSelectElement = components['schemas']['HeadlessFormsSingleSelectElement'];
+export type HeadlessFormsMultiCheckboxElement = components['schemas']['HeadlessFormsMultiCheckboxElement'];
+export type HeadlessFormsMultiSelectElement = components['schemas']['HeadlessFormsMultiSelectElement'];
 export type HeadlessFormsHiddenElement = components['schemas']['HeadlessFormsHiddenElement'];
 export type HeadlessFormsFieldsetElement = components['schemas']['HeadlessFormsFieldsetElement'];
 export type HeadlessFormsGridRowElement = components['schemas']['HeadlessFormsGridRowElement'];
@@ -2104,7 +2157,7 @@ export interface operations {
                     "application/json": components["schemas"]["HeadlessFormsProcessing"];
                 };
             };
-            /** @description Malformed request, values of unknown fields or of another shape than their field, or a state of another form or language */
+            /** @description Malformed request, values of unknown fields, of another shape than their field or no option of it, or a state of another form or language */
             400: {
                 headers: {
                     [name: string]: unknown;
