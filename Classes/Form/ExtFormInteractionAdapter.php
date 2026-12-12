@@ -9,6 +9,7 @@ use MaikSchneider\TcaApiHeadless\Form\Finisher\OwnershipLost;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
+use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
@@ -36,6 +37,7 @@ final readonly class ExtFormInteractionAdapter
         private InteractionStore $store,
         private FormSupport $formSupport,
         private FrontendBase $frontendBase,
+        private HashService $hashService,
     ) {
     }
 
@@ -95,7 +97,7 @@ final readonly class ExtFormInteractionAdapter
         $now = time();
         $handle = $submission['state'];
         $requestId = $submission['requestId'];
-        $fingerprint = self::fingerprint($interaction, $submission);
+        $fingerprint = $this->fingerprint($interaction, $submission);
         $uid = (int)$interaction['uid'];
 
         if (self::isExpired($interaction, $now)) {
@@ -129,7 +131,7 @@ final readonly class ExtFormInteractionAdapter
                 (string)$interaction['honeypot'],
                 [
                     'definition' => (string)$interaction['definition'],
-                    'formState' => (string)$interaction['form_state'],
+                    'formState' => $this->store->formState($interaction),
                     'values' => $submission['values'],
                     'fields' => self::fields((array)($current['definition']['elements'] ?? [])),
                     'page' => (int)($current['definition']['step']['position'] ?? 0),
@@ -373,6 +375,7 @@ final readonly class ExtFormInteractionAdapter
                     \in_array($element['type'], FormSupport::LISTS, true) => FieldShape::list($choices),
                     $element['type'] === 'Date' => FieldShape::date(FormSupport::DATE_FORMAT, false),
                     $element['type'] === 'DatePicker' => FieldShape::date((string)$element['format'], true),
+                    $element['type'] === 'AdvancedPassword' => FieldShape::confirmedPassword(),
                     default => FieldShape::string($choices),
                 };
             }
@@ -383,16 +386,17 @@ final readonly class ExtFormInteractionAdapter
     }
 
     /**
-     * fp-v1: what a retry must repeat exactly. Object keys sorted, everything
-     * else (list order, strings, missing vs. empty) as sent.
+     * fp-v2: what a retry must repeat exactly. Object keys sorted, everything
+     * else (list order, strings, missing vs. empty) as sent. Keyed, as the
+     * values can hold a password.
      *
      * @param array<string, mixed> $interaction
      * @param array{expectedRevision: int, action: string, values: \stdClass} $submission
      */
-    private static function fingerprint(array $interaction, array $submission): string
+    private function fingerprint(array $interaction, array $submission): string
     {
-        return hash('sha256', json_encode([
-            'fp' => 'v1',
+        return $this->hashService->hmac(json_encode([
+            'fp' => 'v2',
             'protocolVersion' => InteractionResponse::PROTOCOL_VERSION,
             'form' => (int)$interaction['form'],
             'site' => (string)$interaction['site'],
@@ -400,7 +404,7 @@ final readonly class ExtFormInteractionAdapter
             'expectedRevision' => $submission['expectedRevision'],
             'action' => $submission['action'],
             'values' => FormValues::canonical($submission['values']),
-        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), self::class);
     }
 
     /**

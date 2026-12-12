@@ -65,7 +65,7 @@ final class FormContractTest extends AbstractFormTestCase
             self::assertSame(array_keys($element['properties']), $element['required']);
             $types[] = $element['properties']['type']['const'];
         }
-        self::assertSame(['Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden', 'Fieldset', 'GridRow', 'GridColumn'], $types);
+        self::assertSame(['Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden', 'Fieldset', 'GridRow', 'GridColumn'], $types);
         self::assertTrue($schemas['HeadlessFormsDatePickerElement']['deprecated']);
         self::assertSame(['$ref' => '#/components/schemas/HeadlessFormsElement'], $schemas['HeadlessFormsFieldsetElement']['properties']['children']['items']);
         foreach (['Interaction' => 'active', 'Completed' => 'completed', 'Failed' => 'failed', 'Processing' => 'processing', 'Error' => 'error'] as $name => $status) {

@@ -21,10 +21,13 @@ use TYPO3\CMS\Form\Domain\Model\FormDefinition;
  */
 final readonly class FormSupport
 {
-    public const ELEMENTS = ['Fieldset', 'GridRow', 'GridColumn', 'Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden', 'Honeypot'];
+    public const ELEMENTS = ['Fieldset', 'GridRow', 'GridColumn', 'Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden', 'Honeypot'];
 
     /** The element types that carry a value. */
-    public const FIELDS = ['Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden'];
+    public const FIELDS = ['Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden'];
+
+    /** The fields whose value no response carries. */
+    public const SECRETS = ['Password', 'AdvancedPassword'];
 
     /** The format of a Date value: an RFC 3339 full-date, like the native date input sends it. */
     public const DATE_FORMAT = 'Y-m-d';
@@ -93,7 +96,8 @@ final readonly class FormSupport
             $this->assertElements($page['renderables'] ?? []);
         }
         // Values of all pages are one tree: a path must be unique across the pages.
-        self::assertValuePaths(self::fields($pages));
+        $passwords = array_column(array_filter(self::renderables($pages), static fn (array $renderable): bool => ($renderable['type'] ?? null) === 'AdvancedPassword'), 'identifier');
+        self::assertValuePaths(self::fields($pages), $passwords);
 
         $finishersDefinition = (array)($prototype['finishersDefinition'] ?? []);
         foreach (self::finishers($definition, $prototype) as $finisher) {
@@ -288,15 +292,17 @@ final readonly class FormSupport
      * every field needs a path of its own that no other field's runs through.
      *
      * @param list<string> $identifiers
+     * @param array<array-key, mixed> $objects the identifiers of fields whose value is an object, one level deeper
      * @throws UnsupportedFormConfiguration
      */
-    private static function assertValuePaths(array $identifiers): void
+    private static function assertValuePaths(array $identifiers, array $objects): void
     {
         $paths = [];
         foreach ($identifiers as $identifier) {
             $path = FormValues::path($identifier);
+            $depth = \in_array($identifier, $objects, true) ? FormValues::MAX_DEPTH - 1 : FormValues::MAX_DEPTH;
             // A first segment of two underscores is an argument of EXT:form itself, like __state.
-            if (\in_array('', $path, true) || \count($path) > FormValues::MAX_DEPTH || str_starts_with($path[0], '__')
+            if (\in_array('', $path, true) || \count($path) > $depth || str_starts_with($path[0], '__')
                 // EXT:form reads quoted segments like CSV fields.
                 || str_getcsv($identifier, '.', '"', '\\') !== $path
             ) {

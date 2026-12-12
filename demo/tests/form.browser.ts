@@ -150,3 +150,32 @@ test('sends dates as the date input and the format write them', async ({ page })
   await form.getByRole('button', { name: 'Submit' }).click();
   await expect(form.locator('.completed')).toHaveText('See you then.');
 });
+
+// The account form (tt_content 1658): a password with its confirmation on the
+// first page, a PIN on the second. Password inputs always start empty.
+test('sends a password with its confirmation and never shows it again', async ({ page }) => {
+  await page.goto('/form-probes');
+  const form = page.locator('tca-form[data-uid="1658"]');
+  const password = form.getByLabel('Password *', { exact: true });
+  const confirmation = form.getByLabel('Repeat password *');
+  await expect(password).toHaveAttribute('type', 'password');
+  await expect(confirmation).toHaveAttribute('type', 'password');
+
+  await form.getByLabel('Name *').fill('Jane');
+  await password.fill('Corr3ct-Horse-Battery');
+  await confirmation.fill('Another-Password');
+  await form.getByRole('button').click();
+  await expect(password).toBeFocused();
+  await expect(form.locator('.error')).toHaveCount(1);
+  await expect(password).toHaveValue('');
+  await expect(form.getByLabel('Name *')).toHaveValue('Jane');
+
+  await password.fill('Corr3ct-Horse-Battery');
+  await confirmation.fill('Corr3ct-Horse-Battery');
+  await form.getByRole('button').click();
+  await expect(form.locator('h3.step')).toHaveText('PIN');
+  await expect(form.getByLabel('PIN *')).toHaveAttribute('type', 'password');
+  await form.getByLabel('PIN *').fill('S3cr3t-P1n!');
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(form.locator('.completed')).toHaveText('Account created for Jane.');
+});

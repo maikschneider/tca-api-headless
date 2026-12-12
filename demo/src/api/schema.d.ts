@@ -1513,6 +1513,34 @@ export interface components {
             minLength: number | null;
             maxLength: number | null;
         };
+        HeadlessFormsPasswordElement: {
+            id: string;
+            /** @constant */
+            type: "Password";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            placeholder: string | null;
+            minLength: number | null;
+            maxLength: number | null;
+        };
+        HeadlessFormsAdvancedPasswordElement: {
+            id: string;
+            /** @constant */
+            type: "AdvancedPassword";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            placeholder: string | null;
+            minLength: number | null;
+            maxLength: number | null;
+            /** @description The label of the input that repeats the password. */
+            confirmationLabel: string | null;
+        };
         HeadlessFormsCheckboxElement: {
             id: string;
             /** @constant */
@@ -1623,16 +1651,16 @@ export interface components {
             description: string | null;
             children: components["schemas"]["HeadlessFormsElement"][];
         };
-        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsDateElement"] | components["schemas"]["HeadlessFormsDatePickerElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"];
+        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsDateElement"] | components["schemas"]["HeadlessFormsDatePickerElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsPasswordElement"] | components["schemas"]["HeadlessFormsAdvancedPasswordElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"];
         HeadlessFormsOption: {
             value: string;
             label: string;
         };
-        /** @description The values of the fields along their valuePath: a string (a Date as YYYY-MM-DD, a DatePicker in its format), a list of options for MultiCheckbox and MultiSelect, null for a field without value. */
+        /** @description The values of the fields along their valuePath: a string (a Date as YYYY-MM-DD, a DatePicker in its format), a list of options for MultiCheckbox and MultiSelect, null for a field without value. Password and AdvancedPassword are always null: a password is never sent back. */
         HeadlessFormsValues: {
             [key: string]: (string | null) | string[] | components["schemas"]["HeadlessFormsValues"];
         };
-        /** @description The values of the fields of the current page along their valuePath, nested 8 objects deep and 100 properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once; date fields only existing dates in their format. */
+        /** @description The values of the fields of the current page along their valuePath, nested 8 objects deep and 100 properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once; date fields only existing dates in their format; an AdvancedPassword an object of the strings "password" and "confirmation". */
         HeadlessFormsSubmittedValues: {
             [key: string]: string | string[] | components["schemas"]["HeadlessFormsSubmittedValues"];
         };
@@ -2124,6 +2152,8 @@ export type HeadlessFormsNumberElement = components['schemas']['HeadlessFormsNum
 export type HeadlessFormsDateElement = components['schemas']['HeadlessFormsDateElement'];
 export type HeadlessFormsDatePickerElement = components['schemas']['HeadlessFormsDatePickerElement'];
 export type HeadlessFormsTextareaElement = components['schemas']['HeadlessFormsTextareaElement'];
+export type HeadlessFormsPasswordElement = components['schemas']['HeadlessFormsPasswordElement'];
+export type HeadlessFormsAdvancedPasswordElement = components['schemas']['HeadlessFormsAdvancedPasswordElement'];
 export type HeadlessFormsCheckboxElement = components['schemas']['HeadlessFormsCheckboxElement'];
 export type HeadlessFormsRadioButtonElement = components['schemas']['HeadlessFormsRadioButtonElement'];
 export type HeadlessFormsSingleSelectElement = components['schemas']['HeadlessFormsSingleSelectElement'];

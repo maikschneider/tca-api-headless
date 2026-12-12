@@ -175,7 +175,10 @@ final class InteractionRenderer implements RendererInterface
         }
 
         $this->fields[$element->getIdentifier()] = $element;
-        $values[$element->getIdentifier()] = self::value($this->formRuntime[$element->getIdentifier()], \in_array($element->getType(), FormSupport::LISTS, true));
+        // A password is never answered, not even the one just sent.
+        $values[$element->getIdentifier()] = \in_array($element->getType(), FormSupport::SECRETS, true)
+            ? null
+            : self::value($this->formRuntime[$element->getIdentifier()], \in_array($element->getType(), FormSupport::LISTS, true));
         $data['required'] = $element->isRequired();
         $data['valuePath'] = FormValues::path($element->getIdentifier());
         if (\in_array($element->getType(), FormSupport::OPTIONS, true)) {
@@ -235,6 +238,9 @@ final class InteractionRenderer implements RendererInterface
             return $data;
         }
         [$data['minLength'], $data['maxLength']] = $this->lengthLimits($element);
+        if ($element->getType() === 'AdvancedPassword') {
+            $data['confirmationLabel'] = $this->text($element, 'confirmationLabel');
+        }
 
         return $data;
     }
@@ -409,7 +415,7 @@ final class InteractionRenderer implements RendererInterface
             }
         }
 
-        return [$minimum, $maximum];
+        return [$minimum, $maximum === PHP_INT_MAX ? null : $maximum];
     }
 
     /**

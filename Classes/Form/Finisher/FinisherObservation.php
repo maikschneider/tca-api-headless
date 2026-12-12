@@ -70,6 +70,17 @@ final class FinisherObservation
     }
 
     /**
+     * Whether the API answers what the finisher produces: a message or a
+     * navigation target.
+     */
+    public function isAnswered(string $identifier): bool
+    {
+        $finisher = $this->formSupport->finisher($identifier);
+
+        return isset($finisher['message']) || isset($finisher['navigation']);
+    }
+
+    /**
      * @return list<string> identifiers of the finishers that took effect
      */
     public function effects(): array

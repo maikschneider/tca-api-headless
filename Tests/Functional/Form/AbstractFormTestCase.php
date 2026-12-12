@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional\Form;
 
+use MaikSchneider\TcaApiHeadless\Command\CleanUpFormInteractionsCommand;
 use MaikSchneider\TcaApiHeadless\Form\InteractionStore;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\AbstractApiTestCase;
 use Psr\Http\Message\ResponseInterface;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\Stream;
@@ -134,6 +137,21 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
     protected function rows(string $table): int
     {
         return (int)$this->connection($table)->count('*', $table, []);
+    }
+
+    /**
+     * Runs the clean-up command.
+     *
+     * @return int the number of ended runs and deleted interactions
+     */
+    protected function cleanUp(): int
+    {
+        $tester = new CommandTester($this->get(CleanUpFormInteractionsCommand::class));
+        self::assertSame(Command::SUCCESS, $tester->execute([]));
+        self::assertMatchesRegularExpression('/^(\d+) abandoned submission\(s\) ended, (\d+) expired interaction\(s\) deleted\.$/', trim($tester->getDisplay()));
+        preg_match('/^(\d+) abandoned submission\(s\) ended, (\d+) expired interaction\(s\) deleted\.$/', trim($tester->getDisplay()), $matches);
+
+        return (int)($matches[1] ?? 0) + (int)($matches[2] ?? 0);
     }
 
     /**

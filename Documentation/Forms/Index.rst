@@ -14,7 +14,9 @@ and keeps track of each interaction.
 Setup
 =====
 
-#.  Require EXT:form: ``composer require typo3/cms-form``.
+#.  Require EXT:form: ``composer require typo3/cms-form``. The extension
+    requires PHP's ``sodium`` extension (TYPO3 14 does too): it encrypts the
+    stored state of form interactions.
 #.  Add the site sets ``typo3/form`` and ``maikschneider/tca-api-headless``
     to the site.
 #.  Set :confval:`tca_api_headless.forms.enabled <tca-api-headless-forms-enabled>`
@@ -147,7 +149,8 @@ object, never a list). The dotted key ``"address.city"`` is no field.
 
 Forms whose fields share a value path (``address`` and ``address.city``) or
 whose identifiers are no value path (an empty or a quoted segment, more
-than eight segments, a first segment starting with ``__``) are unsupported.
+than eight segments or seven for an AdvancedPassword, whose value is an
+object, a first segment starting with ``__``) are unsupported.
 
 Answers
 =======
@@ -203,6 +206,7 @@ Forms of one or more pages (type ``Page``) with these elements:
 
 *   Text, Email, Telephone, Url, Number, Textarea, Hidden
 *   Date, DatePicker
+*   Password, AdvancedPassword
 *   Checkbox, RadioButton, SingleSelect, CountrySelect, MultiCheckbox,
     MultiSelect
 *   Fieldset, GridRow, GridColumn
@@ -215,15 +219,16 @@ Confirmation, Redirect.
 
 Every other form answers ``501`` ``unsupported_form_configuration`` before
 anything runs, on ``GET`` and ``POST``: a summary page, other elements
-(uploads, passwords, static texts …), other finishers, and the
+(uploads, static texts …), other finishers, and the
 variants and hooks listed in `Variants, conditions and hooks`_.
 
 Fields
 ------
 
 Every field carries ``required`` and its ``valuePath``; the validators stay
-on the server. Text, Email, Telephone, Url and Textarea add ``placeholder``,
-``minLength`` and ``maxLength`` (the tightest StringLength validator).
+on the server. Text, Email, Telephone, Url, Textarea, Password and
+AdvancedPassword add ``placeholder``, ``minLength`` and ``maxLength`` (the
+tightest StringLength validator).
 
 Checkbox
     ``value`` is what the checked checkbox sends; send ``""`` when it is
@@ -295,6 +300,45 @@ server reads and writes them in its own time zone, so a date never moves to
 another day. A value must be a date that exists, written exactly in the
 field's format (``"2026-02-30"``, ``"2026-2-3"`` or a date with time zone
 are ``invalid_values``), so check the format in the client.
+
+Password
+    Its value is a string.
+AdvancedPassword
+    Its value is the password with its confirmation, like its two native
+    inputs send them: ``{"password": "…", "confirmation": "…"}``. EXT:form
+    rejects a confirmation that differs (``fieldErrors`` at its
+    ``valuePath``) and hands the password alone to validators and finishers.
+    ``confirmationLabel`` labels the second input. Left out, it counts as
+    two empty inputs.
+
+Passwords
+---------
+
+A password never leaves the server again: ``values`` answers ``null`` for
+both password fields, also after a rejected submission and on the way
+``back`` (the frontend of TYPO3 13 fills them in again, that of TYPO3 14
+doesn't). The finishers get the plain value, also from an earlier page:
+like in the frontend, nobody enters a password twice. To change a password
+after ``back``, send it again; a page sent without it has no password.
+
+Unlike the frontend, which carries all values in a signed but readable
+hidden field, the API keeps them on the server, in the form state of the
+interaction:
+
+*   Encrypted at rest with XChaCha20-Poly1305, with a key derived from the
+    encryption key of the installation (TYPO3 14's ``CipherService``, the
+    same primitives on TYPO3 13) and bound to its interaction.
+*   Deleted when the finishers start, so after a completed or failed run, and
+    deleted with the interaction when the clean-up command removes it after
+    it expired.
+*   Never in an answer, a stored answer for retries or a log entry. The
+    fingerprint that recognises a retry is an HMAC with the encryption key,
+    so a stored fingerprint reveals nothing about the values. Confirmation
+    and Redirect finishers, whose message or target the API answers, see no
+    password: a placeholder such as ``{password}`` resolves empty there.
+
+What the finishers do with a password is theirs: on TYPO3 14, map it with
+``hashed: true`` in SaveToDatabase, and don't put it into mails.
 
 Limits
 ======
