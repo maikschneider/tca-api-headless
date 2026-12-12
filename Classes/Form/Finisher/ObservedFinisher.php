@@ -40,7 +40,7 @@ final readonly class ObservedFinisher implements FinisherInterface
         }
         $wasCancelled = $finisherContext->isCancelled();
         // What the API answers never holds a password: a placeholder of one resolves empty there.
-        $restore = $this->observation->isAnswered($this->identifier) ? self::hidePasswords($finisherContext) : static function (): void {};
+        $restore = self::hidePasswords($finisherContext, $this->observation->isAnswered($this->identifier) ? FormSupport::SECRETS : []);
         try {
             $output = $this->finisher->execute($finisherContext);
         } catch (\Throwable $exception) {
@@ -61,12 +61,13 @@ final readonly class ObservedFinisher implements FinisherInterface
     }
 
     /**
-     * Empties the password fields in the form state and in the arguments of
-     * the request, the two places a placeholder reads values from.
+     * Empties the fields of the given types in the form state and in the
+     * arguments of the request, the two places a placeholder reads values from.
      *
+     * @param list<string> $types
      * @return \Closure(): void puts them back
      */
-    private static function hidePasswords(FinisherContext $finisherContext): \Closure
+    private static function hidePasswords(FinisherContext $finisherContext, array $types): \Closure
     {
         $runtime = $finisherContext->getFormRuntime();
         $state = $runtime->getFormState();
@@ -74,7 +75,7 @@ final readonly class ObservedFinisher implements FinisherInterface
         $arguments = $request->getArguments();
         $values = [];
         foreach ($runtime->getFormDefinition()->getRenderablesRecursively() as $renderable) {
-            if (!\in_array($renderable->getType(), FormSupport::SECRETS, true)) {
+            if (!\in_array($renderable->getType(), $types, true)) {
                 continue;
             }
             $identifier = $renderable->getIdentifier();
