@@ -6,6 +6,7 @@ namespace MaikSchneider\TcaApiHeadless\OperationHandler;
 
 use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\OperationHandler\OperationHandlerInterface;
+use MaikSchneider\TcaApi\Registry\ApiRegistry;
 use MaikSchneider\TcaApiHeadless\Composition\PageDelivery;
 use MaikSchneider\TcaApiHeadless\Http\PrivateJson;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
@@ -51,6 +52,7 @@ final readonly class HeadlessSearchHandler implements OperationHandlerInterface
         private PageDelivery $pageDelivery,
         private FrontendBase $frontendBase,
         private PrivateJson $json,
+        private ApiRegistry $apiRegistry,
     ) {
     }
 
@@ -85,16 +87,20 @@ final readonly class HeadlessSearchHandler implements OperationHandlerInterface
         }
 
         $words = $this->words($query);
-        $found = $words === [] ? ['rows' => [], 'count' => 0] : $this->searchIndex->find(
+        $pages = $this->apiRegistry->get(HeadlessPageHandler::LOOKUP_RESOURCE);
+        $found = $words === [] || $pages === null ? ['rows' => [], 'count' => 0] : $this->searchIndex->find(
             $words,
             $site->getRootPageId(),
             $language->getLanguageId(),
             $section,
             $page,
             $itemsPerPage,
-            fn (int $pageUid): bool => $this->pageDelivery->isServedInRequestLanguage($pageUid, $request),
+            fn (int $pageUid): bool => $this->pageDelivery->isServedInRequestLanguage($pageUid, $request) && $this->hasType($pageUid, $pages->recordTypes),
         );
-        $highlighted = array_values(array_unique(array_column(array_filter($words, static fn (array $word): bool => $word['oper'] !== 'AND NOT'), 'sword')));
+        $highlighted = array_values(array_unique(array_map(
+            mb_strtolower(...),
+            array_column(array_filter($words, static fn (array $word): bool => $word['oper'] !== 'AND NOT'), 'sword'),
+        )));
 
         return $this->json->response(200, [
             'query' => $query,
@@ -145,6 +151,26 @@ final readonly class HeadlessSearchHandler implements OperationHandlerInterface
             'excerpt' => self::excerpt((string)($fullText['fulltextdata'] ?? ''), $words, (string)$row['item_description']),
             'section' => $this->section($pageUid, (int)$row['rl1']),
         ];
+    }
+
+    /**
+     * Whether the page currently has a type that headless_pages delivers: the
+     * index keeps a page that became a folder, for instance.
+     *
+     * @param list<string>|null $recordTypes
+     */
+    private function hasType(int $pageUid, ?array $recordTypes): bool
+    {
+        if ($recordTypes === null) {
+            return true;
+        }
+        foreach (GeneralUtility::makeInstance(RootlineUtility::class, $pageUid)->get() as $page) {
+            if ((int)$page['uid'] === $pageUid) {
+                return \in_array((string)$page['doktype'], $recordTypes, true);
+            }
+        }
+
+        return false;
     }
 
     /**

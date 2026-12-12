@@ -93,8 +93,8 @@ The answer:
     ``excerpt``
         Plain text of up to 200 characters around the first search word in the
         indexed text (which starts with the title), or the start of the
-        indexed description. It contains no markup; highlighting is up to the
-        frontend.
+        indexed description, with "…" where text is left out. It contains no
+        markup; highlighting is up to the frontend.
 
     ``section``
         The page on the first level below the site root that the result is on
@@ -114,9 +114,10 @@ Access and languages
     rendered for the groups of the member. Render protected pages logged in to
     index them.
 *   Pages that are hidden, scheduled, deleted or protected for other groups
-    since they were indexed, below an ancestor that hides its subpages, or no
-    longer available in the request language are left out before paging, so
-    ``totalItems`` and the pages stay exact.
+    since they were indexed, below an ancestor that hides its subpages, no
+    longer available in the request language or of a type headless_pages
+    does not deliver (a page that became a folder) are left out before
+    paging, so ``totalItems`` and the pages stay exact.
 
 Limits
 ======

@@ -140,7 +140,9 @@ final class SearchTest extends AbstractApiTestCase
         self::assertSame(['bicycle'], $data['words']);
         self::assertSame([8101], array_column($data['results'], 'uid'));
 
-        self::assertSame([8101], array_column($this->search('"gravel riding"')['results'], 'uid'));
+        $phrase = $this->search('"Gravel Riding"');
+        self::assertSame(['gravel riding'], $phrase['words']);
+        self::assertSame([8101], array_column($phrase['results'], 'uid'));
         self::assertEqualsCanonicalizing([8101, 8102, 8100, 8110], array_column($this->search('gravel | helmets')['results'], 'uid'));
         self::assertSame(0, $this->search('bicycle gravel helmets')['totalItems']);
     }
@@ -186,10 +188,12 @@ final class SearchTest extends AbstractApiTestCase
         $connection = $this->get(ConnectionPool::class)->getConnectionForTable('pages');
         $connection->update('pages', ['hidden' => 1], ['uid' => 8102]);
         $connection->update('pages', ['hidden' => 1], ['uid' => 8111]);
+        // A folder now: its subpages stay.
+        $connection->update('pages', ['doktype' => 254], ['uid' => 8100]);
 
         $data = $this->search('bicycle', ['itemsPerPage' => '3']);
-        self::assertSame(3, $data['totalItems']);
-        self::assertEqualsCanonicalizing([8100, 8101, 8110], array_column($data['results'], 'uid'));
+        self::assertSame(2, $data['totalItems']);
+        self::assertEqualsCanonicalizing([8101, 8110], array_column($data['results'], 'uid'));
         self::assertSame(0, $this->search('fahrrad', [], 0, 'http://localhost/de')['totalItems']);
     }
 

@@ -1875,7 +1875,7 @@ export interface components {
              * @description Absolute URL of the indexed page in the request language, with the route arguments it was indexed with.
              */
             url: string;
-            /** @description Plain text around the first search word, or the start of the page description. */
+            /** @description Plain text of up to 200 characters around the first search word, or the start of the indexed description, with "…" where text is left out. */
             excerpt: string;
             /** @description The page on the first level below the site root that the result is on or below; null for the site root. */
             section: components["schemas"]["HeadlessSearchSection"] | null;
