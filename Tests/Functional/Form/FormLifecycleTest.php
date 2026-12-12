@@ -141,7 +141,7 @@ final class FormLifecycleTest extends AbstractFormTestCase
         yield 'an unsupported finisher' => [1617];
         yield 'a variant that replaces the finishers' => [1618];
         yield 'an unsupported element' => [1619];
-        yield 'more than one page' => [1620];
+        yield 'a summary page' => [1628];
         yield 'no form selected' => [1622];
     }
 

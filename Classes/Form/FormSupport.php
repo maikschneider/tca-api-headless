@@ -10,8 +10,8 @@ use TYPO3\CMS\Form\Domain\Finishers\RedirectFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\SaveToDatabaseFinisher;
 
 /**
- * What the API serves of EXT:form: single-page forms of the listed element
- * types with a static list of the listed finishers. A form definition is
+ * What the API serves of EXT:form: forms of one or more pages with the listed
+ * element types and a static list of the listed finishers. A form definition is
  * checked before anything is bound or run; anything else is unsupported.
  *
  * @internal
@@ -58,11 +58,18 @@ final readonly class FormSupport
             throw new UnsupportedFormConfiguration('The form definition could not be loaded.', 1796050001);
         }
         $pages = $definition['renderables'] ?? [];
-        if (!\is_array($pages) || \count($pages) !== 1 || ($pages[0]['type'] ?? null) !== 'Page') {
-            throw new UnsupportedFormConfiguration('Only forms with a single page are supported.', 1796050002);
+        if (!\is_array($pages) || $pages === [] || !array_is_list($pages)) {
+            throw new UnsupportedFormConfiguration('A form needs a list of pages.', 1796050002);
         }
-        $this->assertElements($pages[0]['renderables'] ?? []);
-        self::assertValuePaths(self::fields((array)($pages[0]['renderables'] ?? [])));
+        foreach ($pages as $page) {
+            $type = \is_array($page) ? ($page['type'] ?? null) : null;
+            if ($type !== 'Page') {
+                throw new UnsupportedFormConfiguration(sprintf('The page type "%s" is not supported.', \is_string($type) ? $type : '?'), 1796050012);
+            }
+            $this->assertElements($page['renderables'] ?? []);
+        }
+        // Values of all pages are one tree: a path must be unique across the pages.
+        self::assertValuePaths(self::fields($pages));
 
         $finishersDefinition = (array)($prototype['finishersDefinition'] ?? []);
         foreach (self::finishers($definition, $prototype) as $finisher) {

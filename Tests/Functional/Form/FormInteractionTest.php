@@ -327,7 +327,8 @@ final class FormInteractionTest extends AbstractFormTestCase
         yield 'another protocol' => [static fn (array $body): array => ['protocolVersion' => 2] + $body, 400, 'invalid_request'];
         yield 'an unknown key' => [static fn (array $body): array => $body + ['currentPage' => 1], 400, 'invalid_request'];
         yield 'no revision' => [static fn (array $body): array => array_diff_key($body, ['expectedRevision' => true]), 400, 'invalid_request'];
-        yield 'another action' => [static fn (array $body): array => ['action' => 'next'] + $body, 400, 'invalid_request'];
+        yield 'an unknown action' => [static fn (array $body): array => ['action' => 'finish'] + $body, 400, 'invalid_request'];
+        yield 'an action the page does not offer' => [static fn (array $body): array => ['action' => 'next'] + $body, 409, 'action_not_allowed'];
         yield 'a short request id' => [static fn (array $body): array => ['requestId' => 'short'] + $body, 400, 'invalid_request'];
         yield 'a value no string' => [static fn (array $body): array => ['values' => ['name' => ['Jane']] + $body['values']] + $body, 400, 'invalid_values'];
         yield 'a value null' => [static fn (array $body): array => ['values' => ['message' => null] + $body['values']] + $body, 400, 'invalid_values'];

@@ -4,6 +4,7 @@
 // which may be cached.
 import createClient from 'openapi-fetch';
 import type {
+  HeadlessFormsAction,
   HeadlessFormsCompleted,
   HeadlessFormsElement,
   HeadlessFormsError,
@@ -123,7 +124,7 @@ class TcaForm extends HTMLElement {
     this.render({ ...data, values: keep(data.values, values) });
   }
 
-  private async submit(form: HTMLFormElement): Promise<void> {
+  private async submit(form: HTMLFormElement, action: HeadlessFormsAction['action']): Promise<void> {
     const interaction = this.interaction;
     if (interaction === null) {
       return;
@@ -135,7 +136,9 @@ class TcaForm extends HTMLElement {
     if (interaction.definition.honeypot !== null) {
       values[interaction.definition.honeypot] = '';
     }
-    form.querySelector('button')?.setAttribute('disabled', '');
+    for (const button of form.querySelectorAll('button')) {
+      button.setAttribute('disabled', '');
+    }
     this.notice = '';
     this.setAttribute('aria-busy', 'true');
     // One requestId per attempt: a retry after a lost answer gets the stored result.
@@ -145,7 +148,7 @@ class TcaForm extends HTMLElement {
       form: this.uid,
       state: interaction.state,
       expectedRevision: interaction.revision,
-      action: 'submit' as const,
+      action,
       requestId,
       values,
     };
@@ -261,25 +264,45 @@ class TcaForm extends HTMLElement {
   }
 
   private render(interaction: HeadlessFormsInteraction): void {
+    const previousStep = this.interaction?.definition.step.id ?? null;
     this.interaction = interaction;
     const form = document.createElement('form');
     form.noValidate = true;
+    const step = document.createElement('h3');
+    step.className = 'step';
+    step.textContent = interaction.definition.step.label;
+    step.tabIndex = -1;
+    form.append(step);
     if (this.notice !== '') {
       form.append(this.paragraph(this.notice, 'notice'));
     }
     form.append(...interaction.definition.elements.map((element) => this.element(element, interaction)));
-    const button = document.createElement('button');
-    button.type = 'submit';
-    button.textContent = interaction.actions[0]?.label ?? 'Submit';
-    form.append(button);
+    const navigation = document.createElement('div');
+    navigation.className = 'actions';
+    for (const action of interaction.actions) {
+      const button = document.createElement('button');
+      // Enter submits with the submit button: back must not be one.
+      button.type = action.action === 'back' ? 'button' : 'submit';
+      button.textContent = action.label;
+      if (action.action === 'back') {
+        button.addEventListener('click', () => void this.submit(form, 'back'));
+      }
+      navigation.append(button);
+    }
+    form.append(navigation);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      void this.submit(form);
+      const forward = interaction.actions.find((action) => action.action !== 'back');
+      if (forward !== undefined) {
+        void this.submit(form, forward.action);
+      }
     });
     this.replaceChildren(form);
 
+    // Focus the first invalid field, a notice, or the heading of a new step.
     const invalid = form.querySelector<HTMLElement>('[aria-invalid="true"]');
-    (invalid ?? (this.notice !== '' ? form.querySelector<HTMLElement>('.notice') : null))?.focus();
+    const notice = this.notice !== '' ? form.querySelector<HTMLElement>('.notice') : null;
+    (invalid ?? notice ?? (previousStep !== null && previousStep !== interaction.definition.step.id ? step : null))?.focus();
   }
 
   private element(element: HeadlessFormsElement, interaction: HeadlessFormsInteraction): HTMLElement {

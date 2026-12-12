@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Submit or resume an interaction
-         * @description Submits the values of the current page, or reads the current state of an interaction after a lost response. A retry with the same requestId gets the stored result; nothing runs twice. There is no exactly-once guarantee for effects outside TYPO3.
+         * @description Sends the values of the current page with one of the actions it offers (next, back, submit), or reads the current state of an interaction after a lost response. A retry with the same requestId gets the stored result; nothing runs twice. There is no exactly-once guarantee for effects outside TYPO3.
          */
         post: operations["createHeadless_forms"];
         delete?: never;
@@ -1476,7 +1476,7 @@ export interface components {
         HeadlessFormsValues: {
             [key: string]: (string | null) | components["schemas"]["HeadlessFormsValues"];
         };
-        /** @description The values of the fields along their valuePath, nested 8 objects deep and 100 properties in total at most. A field left out has no value, an empty string clears it. */
+        /** @description The values of the fields of the current page along their valuePath, nested 8 objects deep and 100 properties in total at most. A field left out has no value, an empty string clears it. */
         HeadlessFormsSubmittedValues: {
             [key: string]: string | components["schemas"]["HeadlessFormsSubmittedValues"];
         };
@@ -1518,11 +1518,13 @@ export interface components {
             values: components["schemas"]["HeadlessFormsValues"];
             fieldErrors: components["schemas"]["HeadlessFormsFieldError"][];
             formErrors: components["schemas"]["HeadlessFormsFormError"][];
-            actions: {
-                /** @constant */
-                action: "submit";
-                label: string;
-            }[];
+            /** @description The buttons of the page: back to the previous page, next to the following one, submit on the last. */
+            actions: components["schemas"]["HeadlessFormsAction"][];
+        };
+        HeadlessFormsAction: {
+            /** @enum {string} */
+            action: "next" | "back" | "submit";
+            label: string;
         };
         HeadlessFormsCompleted: {
             /** @constant */
@@ -1583,7 +1585,7 @@ export interface components {
             /** @constant */
             status: "error";
             /** @enum {string} */
-            code: "invalid_json" | "invalid_request" | "invalid_state" | "unknown_values" | "invalid_values" | "origin_not_allowed" | "form_not_found" | "request_id_conflict" | "revision_conflict" | "interaction_terminal" | "definition_changed" | "interaction_expired" | "request_too_large" | "unsupported_media_type" | "too_many_attempts" | "unsupported_form_configuration";
+            code: "invalid_json" | "invalid_request" | "invalid_state" | "unknown_values" | "invalid_values" | "origin_not_allowed" | "form_not_found" | "action_not_allowed" | "request_id_conflict" | "revision_conflict" | "interaction_terminal" | "definition_changed" | "interaction_expired" | "request_too_large" | "unsupported_media_type" | "too_many_attempts" | "unsupported_form_configuration";
         };
         HeadlessFormsSubmission: {
             /** @constant */
@@ -1593,8 +1595,11 @@ export interface components {
             /** @description Opaque handle of the interaction. */
             state: string;
             expectedRevision: number;
-            /** @constant */
-            action: "submit";
+            /**
+             * @description One of the actions of the current revision.
+             * @enum {string}
+             */
+            action: "next" | "back" | "submit";
             /** @description New for every attempt, the same for its retries. */
             requestId: string;
             values: components["schemas"]["HeadlessFormsSubmittedValues"];
@@ -1970,6 +1975,7 @@ export type HeadlessFormsFieldError = components['schemas']['HeadlessFormsFieldE
 export type HeadlessFormsFormError = components['schemas']['HeadlessFormsFormError'];
 export type HeadlessFormsDefinition = components['schemas']['HeadlessFormsDefinition'];
 export type HeadlessFormsInteraction = components['schemas']['HeadlessFormsInteraction'];
+export type HeadlessFormsAction = components['schemas']['HeadlessFormsAction'];
 export type HeadlessFormsCompleted = components['schemas']['HeadlessFormsCompleted'];
 export type HeadlessFormsFailed = components['schemas']['HeadlessFormsFailed'];
 export type HeadlessFormsProcessing = components['schemas']['HeadlessFormsProcessing'];
@@ -2022,7 +2028,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The finishers ran, or a resume of an interaction at its first page */
+            /** @description The finishers ran, or the page a next or back action leads to as the next revision (also when resumed) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2069,7 +2075,7 @@ export interface operations {
                     "application/json": components["schemas"]["HeadlessFormsError"];
                 };
             };
-            /** @description Outdated revision, a reused requestId, a finished interaction or a changed form */
+            /** @description Outdated revision, an action the current page does not offer, a reused requestId, a finished interaction or a changed form */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2105,7 +2111,7 @@ export interface operations {
                     "application/json": components["schemas"]["HeadlessFormsError"];
                 };
             };
-            /** @description Invalid values: the next revision with field errors */
+            /** @description Invalid values of the page: the next revision of the same page with errors */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2132,7 +2138,7 @@ export interface operations {
                     "application/json": components["schemas"]["HeadlessFormsFailed"];
                 };
             };
-            /** @description The form uses elements, finishers or steps the API does not support */
+            /** @description The form uses page types, elements or finishers the API does not support */
             501: {
                 headers: {
                     [name: string]: unknown;
@@ -2190,7 +2196,7 @@ export interface operations {
                     "application/ld+json": components["schemas"]["HydraError"];
                 };
             };
-            /** @description The form uses elements, finishers or steps the API does not support */
+            /** @description The form uses page types, elements or finishers the API does not support */
             501: {
                 headers: {
                     [name: string]: unknown;

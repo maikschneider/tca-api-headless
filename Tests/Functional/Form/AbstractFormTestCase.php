@@ -65,13 +65,14 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
     }
 
     /**
-     * A submission of the values (plus the empty honeypot) to the interaction.
+     * A submission of the values (plus the empty honeypot) to the interaction
+     * with one of the actions of its current page.
      *
      * @param array<string, mixed> $interaction a response of the interaction, with the form's uid
      * @param array<string, mixed> $values
      * @param array<string, string> $headers
      */
-    protected function submit(array $interaction, array $values, ?string $requestId = null, array $headers = [], string $base = 'http://localhost'): ResponseInterface
+    protected function submit(array $interaction, array $values, ?string $requestId = null, array $headers = [], string $base = 'http://localhost', string $action = 'submit'): ResponseInterface
     {
         $honeypot = $interaction['definition']['honeypot'] ?? null;
         if (\is_string($honeypot) && !\array_key_exists($honeypot, $values)) {
@@ -83,7 +84,7 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
             'form' => $interaction['uid'],
             'state' => $interaction['state'],
             'expectedRevision' => $interaction['revision'],
-            'action' => 'submit',
+            'action' => $action,
             'requestId' => $requestId ?? bin2hex(random_bytes(8)),
             'values' => (object)$values,
         ], $headers, $base);

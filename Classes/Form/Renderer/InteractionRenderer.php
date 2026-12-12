@@ -12,6 +12,7 @@ use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Extbase\Validation\Validator\StringLengthValidator;
 use TYPO3\CMS\Form\Domain\Model\FormElements\AbstractSection;
 use TYPO3\CMS\Form\Domain\Model\FormElements\FormElementInterface;
+use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
 use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
 use TYPO3\CMS\Form\Domain\Model\Renderable\RootRenderableInterface;
 use TYPO3\CMS\Form\Domain\Renderer\RendererInterface;
@@ -82,8 +83,27 @@ final class InteractionRenderer implements RendererInterface
             'values' => FormValues::tree($values),
             'fieldErrors' => $fieldErrors,
             'formErrors' => $formErrors,
-            'submitLabel' => $this->text($this->formRuntime, 'submitButtonLabel') ?? '',
+            'actions' => $this->actions($page),
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * The buttons of the native navigation: back to the previous enabled
+     * page, next to the following one, submit on the last.
+     *
+     * @return list<array{action: string, label: string}>
+     */
+    private function actions(Page $page): array
+    {
+        $actions = [];
+        if ($this->formRuntime->getPreviousEnabledPage() !== null) {
+            $actions[] = ['action' => 'back', 'label' => $this->text($page, 'previousButtonLabel') ?? ''];
+        }
+        $actions[] = $this->formRuntime->getNextEnabledPage() !== null
+            ? ['action' => 'next', 'label' => $this->text($page, 'nextButtonLabel') ?? '']
+            : ['action' => 'submit', 'label' => $this->text($this->formRuntime, 'submitButtonLabel') ?? ''];
+
+        return $actions;
     }
 
     private function beforeRendering(RootRenderableInterface $renderable): void

@@ -193,3 +193,15 @@ jobs:
           BE_SESSION="$(ddev be-session admin | cut -d= -f2-)"
           export BE_SESSION
           bun test
+
+      - name: Install Chromium for the demo's browser checks
+        timeout-minutes: 3
+        working-directory: demo
+        run: bunx playwright install --with-deps --only-shell chromium
+
+      - name: Check the demo's forms in a browser
+        working-directory: demo
+        run: |
+          export TYPO3_BASE_URL="$(ddev exec printenv DDEV_PRIMARY_URL)"
+          export NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"
+          bun run browser

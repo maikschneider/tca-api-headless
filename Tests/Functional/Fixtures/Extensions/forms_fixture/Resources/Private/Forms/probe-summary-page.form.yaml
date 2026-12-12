@@ -1,0 +1,23 @@
+type: Form
+identifier: probe-summary-page
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      message: 'Thanks.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: First
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+  -
+    type: SummaryPage
+    identifier: summary
+    label: Summary

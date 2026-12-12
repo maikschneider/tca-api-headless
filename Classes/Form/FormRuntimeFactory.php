@@ -64,11 +64,16 @@ final readonly class FormRuntimeFactory
 
     /**
      * The form of a content element, bound to a request without submission
-     * (the first page) or with one.
+     * (the first page) or with one: the values of the page at index $page
+     * and the action the visitor chose there. Only "submit" can lead past the
+     * last page, to the finishers; any other action that would (a hook ending
+     * the form early) stays on the page.
      *
      * @param array<string, mixed> $contentElement the overlaid tt_content row
-     * @param array{formState: string, values: \stdClass}|null $submission
+     * @param array{definition: string, formState: string, values: \stdClass, page: int, action: 'next'|'back'|'submit'}|null $submission
+     *        with the hash of the definition the interaction began with
      * @throws UnsupportedFormConfiguration before anything is bound
+     * @throws FormDefinitionChanged before anything is bound
      * @throws InvalidFormValues before anything is bound
      */
     public function create(array $contentElement, ServerRequestInterface $request, string $honeypot, ?array $submission, FinisherObservation $observation): BoundForm
@@ -82,18 +87,24 @@ final readonly class FormRuntimeFactory
             // What the finishers run with: the definition and the prototype it inherits from.
             $definitionHash = hash('sha256', serialize([$definition, $prototype]));
             $arguments = [];
+            $page = $submission['page'] ?? 0;
             if ($submission !== null) {
-                $fields = array_fill_keys(FormSupport::fields((array)($definition['renderables'] ?? [])), FormValues::STRING);
+                if (!hash_equals($submission['definition'], $definitionHash)) {
+                    throw new FormDefinitionChanged('The form definition changed since the interaction began.', 1796050013);
+                }
+                // EXT:form maps the values of the page the visitor submitted only.
+                $fields = array_fill_keys(FormSupport::fields((array)($definition['renderables'][$page]['renderables'] ?? [])), FormValues::STRING);
                 if ($honeypot !== '') {
                     $fields[$honeypot] = FormValues::STRING;
                 }
-                try {
-                    $values = FormValues::arguments($submission['values'], $fields);
-                } catch (InvalidFormValues $exception) {
-                    throw new InvalidFormValues($exception->unknown, $definitionHash);
-                }
+                $values = FormValues::arguments($submission['values'], $fields);
                 // The server's arguments win over values of the same name.
-                $arguments = ['__state' => $submission['formState'], '__currentPage' => 1] + $values;
+                // The page indexes the native navigation buttons send.
+                $arguments = ['__state' => $submission['formState'], '__currentPage' => match ($submission['action']) {
+                    'next' => $page + 1,
+                    'back' => $page - 1,
+                    'submit' => \count((array)$definition['renderables']),
+                }] + $values;
             }
             $parameters = (new ExtbaseRequestParameters())
                 ->setPluginName('Formframework')
@@ -113,16 +124,30 @@ final readonly class FormRuntimeFactory
                 }
                 $form->addFinisher(new ObservedFinisher($finisher, (string)$identifiers[$index], $observation));
             }
+            $emptyValidator = null;
+            $honeypotElement = null;
             if ((new Typo3Version())->getMajorVersion() < 14) {
                 $emptyValidator = GeneralUtility::makeInstance(ValidatorResolver::class)->createValidator(EmptyValidator::class, [], $frontendRequest);
                 if ($emptyValidator === null) {
                     throw new \LogicException('The honeypot validator could not be created.', 1796050009);
                 }
                 $form->setRenderingOption('honeypot', ['enable' => false]);
-                $form->getPageByIndex(0)->createElement($honeypot, 'Honeypot')->addValidator($emptyValidator);
+                $honeypotElement = $form->getPageByIndex($page)->createElement($honeypot, 'Honeypot');
+                $honeypotElement->addValidator($emptyValidator);
             }
 
-            return new BoundForm($form->bind(new Request($frontendRequest->withAttribute('extbase', $parameters))), $definitionHash);
+            $runtime = $form->bind(new Request($frontendRequest->withAttribute('extbase', $parameters)));
+            if ($runtime->getCurrentPage() === null && $submission !== null && $submission['action'] !== 'submit') {
+                $runtime->overrideCurrentPage($page);
+            }
+            $currentPage = $runtime->getCurrentPage();
+            if ($honeypotElement !== null && $currentPage !== null && $currentPage->getIndex() !== $page) {
+                // Validated on the submitted page, rendered on the current one, like TYPO3 14 does it.
+                $form->getPageByIndex($page)->removeElement($honeypotElement);
+                $currentPage->createElement($honeypot, 'Honeypot')->addValidator($emptyValidator);
+            }
+
+            return new BoundForm($runtime, $definitionHash);
         });
     }
 
