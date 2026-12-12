@@ -89,6 +89,8 @@ final class FormSupportTest extends UnitTestCase
         yield 'an empty segment' => [['address..city'], 1796050007];
         yield 'a trailing dot' => [['address.'], 1796050007];
         yield 'an argument of EXT:form' => [['__state'], 1796050007];
+        yield 'a quoted segment' => [['person."name"'], 1796050007];
+        yield 'a quoted dot' => [['"person.name"'], 1796050007];
         yield 'a field below a field' => [['address', 'address.city'], 1796050011];
         yield 'a field above a field' => [['address.city.zip', 'name', 'address.city'], 1796050011];
         yield 'the same field twice' => [['name', 'name'], 1796050011];

@@ -156,7 +156,10 @@ final readonly class FormSupport
         foreach ($identifiers as $identifier) {
             $path = FormValues::path($identifier);
             // A first segment of two underscores is an argument of EXT:form itself, like __state.
-            if (\in_array('', $path, true) || \count($path) > FormValues::MAX_DEPTH || str_starts_with($path[0], '__')) {
+            if (\in_array('', $path, true) || \count($path) > FormValues::MAX_DEPTH || str_starts_with($path[0], '__')
+                // EXT:form reads quoted segments like CSV fields.
+                || str_getcsv($identifier, '.', '"', '\\') !== $path
+            ) {
                 throw new UnsupportedFormConfiguration(sprintf('The identifier "%s" is no value path.', $identifier), 1796050007);
             }
             $paths[] = $identifier . '.';

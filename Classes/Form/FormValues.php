@@ -100,14 +100,21 @@ final class FormValues
         return $tree;
     }
 
-    private static function bounded(\stdClass $object, int $depth, int &$entries): bool
+    /**
+     * Counts every property and list item, at any level, and the levels of objects.
+     *
+     * @param \stdClass|array<array-key, mixed> $container
+     */
+    private static function bounded(\stdClass|array $container, int $depth, int &$entries): bool
     {
         if ($depth > self::MAX_DEPTH) {
             return false;
         }
-        foreach (get_object_vars($object) as $value) {
-            $entries += \is_array($value) ? 1 + \count($value) : 1;
-            if ($entries > self::MAX_ENTRIES || ($value instanceof \stdClass && !self::bounded($value, $depth + 1, $entries))) {
+        foreach (\is_array($container) ? $container : get_object_vars($container) as $value) {
+            if (++$entries > self::MAX_ENTRIES) {
+                return false;
+            }
+            if (($value instanceof \stdClass || \is_array($value)) && !self::bounded($value, $value instanceof \stdClass ? $depth + 1 : $depth, $entries)) {
                 return false;
             }
         }

@@ -17,11 +17,20 @@ import type {
 
 type Answer = HeadlessFormsInteraction | HeadlessFormsCompleted | HeadlessFormsFailed | HeadlessFormsProcessing | HeadlessFormsError;
 
-// Values are nested along the valuePath of each field.
+// Values are nested along the valuePath of each field. Segments are own data
+// properties only: a segment such as "__proto__" must never reach the prototype.
+function own<T extends object>(node: T, key: string): T[keyof T] | undefined {
+  return Object.hasOwn(node, key) ? node[key as keyof T] : undefined;
+}
+
+function put(node: object, key: string, value: unknown): void {
+  Object.defineProperty(node, key, { value, enumerable: true, writable: true, configurable: true });
+}
+
 function valueAt(values: HeadlessFormsValues | HeadlessFormsSubmittedValues, path: string[]): string | null {
   let node: HeadlessFormsValues[string] | undefined = values;
   for (const segment of path) {
-    node = typeof node === 'object' && node !== null ? node[segment] : undefined;
+    node = typeof node === 'object' && node !== null ? own(node, segment) : undefined;
   }
 
   return typeof node === 'string' ? node : null;
@@ -30,21 +39,27 @@ function valueAt(values: HeadlessFormsValues | HeadlessFormsSubmittedValues, pat
 function setValueAt(values: HeadlessFormsSubmittedValues, path: string[], value: string): void {
   let node = values;
   for (const segment of path.slice(0, -1)) {
-    const child = node[segment];
-    node = typeof child === 'object' ? child : (node[segment] = {});
+    const child = own(node, segment);
+    if (typeof child === 'object') {
+      node = child;
+    } else {
+      const group: HeadlessFormsSubmittedValues = {};
+      put(node, segment, group);
+      node = group;
+    }
   }
-  node[path[path.length - 1]] = value;
+  put(node, path[path.length - 1], value);
 }
 
 // The values of the fields that are still part of the form, e.g. after it was reloaded.
 function keep(values: HeadlessFormsValues, kept: HeadlessFormsSubmittedValues): HeadlessFormsValues {
   const merged = structuredClone(values);
   for (const [key, value] of Object.entries(kept)) {
-    const current = merged[key];
+    const current = own(merged, key);
     if (typeof value === 'string' && (current === null || typeof current === 'string')) {
-      merged[key] = value;
+      put(merged, key, value);
     } else if (typeof value === 'object' && typeof current === 'object' && current !== null) {
-      merged[key] = keep(current, value);
+      put(merged, key, keep(current, value));
     }
   }
 

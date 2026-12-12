@@ -71,8 +71,8 @@ object, never a list). The dotted key ``"address.city"`` is no field.
     like a filled honeypot, are ``formErrors``.
 
 Forms whose fields share a value path (``address`` and ``address.city``) or
-whose identifiers are no value path (an empty segment, more than eight
-segments, a first segment starting with ``__``) are unsupported.
+whose identifiers are no value path (an empty or a quoted segment, more
+than eight segments, a first segment starting with ``__``) are unsupported.
 
 Answers
 =======

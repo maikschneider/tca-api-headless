@@ -80,6 +80,8 @@ final class FormValuesTest extends UnitTestCase
         self::assertTrue(FormValues::isBounded((object)array_fill_keys(range(1, FormValues::MAX_ENTRIES), 'x')));
         self::assertFalse(FormValues::isBounded((object)array_fill_keys(range(1, FormValues::MAX_ENTRIES + 1), 'x')));
         self::assertFalse(FormValues::isBounded((object)['topics' => array_fill(0, FormValues::MAX_ENTRIES, 'x')]), 'list items count');
+        self::assertFalse(FormValues::isBounded((object)['topics' => [(object)array_fill_keys(range(1, FormValues::MAX_ENTRIES), 'x')]]), 'objects in lists count');
+        self::assertFalse(FormValues::isBounded((object)['topics' => [$nested(FormValues::MAX_DEPTH)]]), 'objects in lists are levels');
         self::assertFalse(FormValues::isBounded([]), 'a list is no object');
         self::assertFalse(FormValues::isBounded('x'));
     }
