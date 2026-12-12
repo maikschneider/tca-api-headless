@@ -14,7 +14,9 @@ and keeps track of each interaction.
 Setup
 =====
 
-#.  Require EXT:form: ``composer require typo3/cms-form``.
+#.  Require EXT:form: ``composer require typo3/cms-form``. The extension
+    requires PHP's ``sodium`` extension (TYPO3 14 does too): it encrypts the
+    stored state of form interactions.
 #.  Add the site sets ``typo3/form`` and ``maikschneider/tca-api-headless``
     to the site.
 #.  Set :confval:`tca_api_headless.forms.enabled <tca-api-headless-forms-enabled>`
