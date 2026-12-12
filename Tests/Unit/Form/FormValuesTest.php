@@ -87,6 +87,7 @@ final class FormValuesTest extends UnitTestCase
         yield 'trailing text' => ['2026-03-29 ', 'Y-m-d', false];
         yield 'a date without its time' => ['29.03.2026', 'd.m.Y H:i', false];
         yield 'the 24th hour' => ['29.03.2026 24:00', 'd.m.Y H:i', false];
+        yield 'a NUL byte' => ["2026-03-29\0", 'Y-m-d', false];
     }
 
     #[Test]

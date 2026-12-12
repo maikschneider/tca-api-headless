@@ -195,6 +195,7 @@ final class FormDateFieldsTest extends AbstractFormTestCase
         yield 'a DatePicker date without its time' => [['delivery' => '2027-02-03']];
         yield 'a time that does not exist' => [['delivery' => '2027-02-03 25:00']];
         yield 'the parts of the native inputs' => [['delivery' => ['date' => '2027-02-03', 'dateFormat' => 'Y-m-d']]];
+        yield 'a NUL byte' => [['visit' => "2027-03-28\0"]];
     }
 
     /**

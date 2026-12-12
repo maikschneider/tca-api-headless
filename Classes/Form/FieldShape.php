@@ -53,6 +53,10 @@ final readonly class FieldShape
      */
     public static function isDate(string $value, string $format): bool
     {
+        // PHP throws for a NUL byte instead of failing to parse.
+        if (str_contains($value, "\0")) {
+            return false;
+        }
         $date = \DateTimeImmutable::createFromFormat('!' . $format, $value);
 
         return $date !== false && $date->format($format) === $value;
