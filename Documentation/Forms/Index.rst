@@ -331,7 +331,9 @@ interaction:
     it expired.
 *   Never in an answer, a stored answer for retries or a log entry. The
     fingerprint that recognises a retry is an HMAC with the encryption key,
-    so a stored fingerprint reveals nothing about the values.
+    so a stored fingerprint reveals nothing about the values. Confirmation
+    and Redirect finishers, whose message or target the API answers, see no
+    password: a placeholder such as ``{password}`` resolves empty there.
 
 What the finishers do with a password is theirs: on TYPO3 14, map it with
 ``hashed: true`` in SaveToDatabase, and don't put it into mails.

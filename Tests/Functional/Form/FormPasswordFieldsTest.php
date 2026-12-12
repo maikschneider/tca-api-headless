@@ -79,12 +79,12 @@ final class FormPasswordFieldsTest extends AbstractFormTestCase
         $wrongPin = $this->answer($this->submit($pinPage + ['uid' => 1658], ['pin' => 'short']), 422);
         self::assertSame(['pin' => null], $wrongPin['values']);
         $completed = $this->answer($this->submit($wrongPin + ['uid' => 1658], ['pin' => self::PIN], 'account-step-3'), 200);
-        self::assertSame('Account created.', $completed['completion']['message']['text']);
+        self::assertSame('Account created for Jane.', $completed['completion']['message']['text']);
         self::assertSame($completed, $this->answer($this->submit($wrongPin + ['uid' => 1658], ['pin' => self::PIN], 'account-step-3'), 200), 'a replay of the completion');
 
         $row = $this->connection(self::SUBMISSIONS)->select(['name', 'topic', 'message'], self::SUBMISSIONS, [])->fetchAssociative();
         self::assertIsArray($row);
-        self::assertSame(['Jane', self::PIN, self::PASSWORD], [$row['name'], $row['topic'], $row['message']], 'the finisher gets the plain values, the password of the first page too');
+        self::assertSame(['Jane', self::PIN, self::PASSWORD], [$row['name'], $row['topic'], $row['message']], 'the finisher after the confirmation gets the plain values, the password of the first page too');
         self::assertSame('', $this->interactionRow($pinPage['state'])['form_state'], 'gone after completion');
         $this->assertNoSecretOutsideTheFinisher();
     }

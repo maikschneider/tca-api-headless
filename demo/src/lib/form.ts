@@ -22,8 +22,8 @@ type Field = Exclude<HeadlessFormsElement, { type: 'Fieldset' | 'GridRow' | 'Gri
 
 // What a field sends, like its native inputs: an unchecked checkbox an empty
 // string, a radio group without choice nothing, a list each chosen option, an
-// AdvancedPassword both of its inputs.
-function fieldValue(field: Field, data: FormData): Sent | null {
+// AdvancedPassword its password with the confirmation.
+function fieldValue(field: Field, data: FormData, confirmation: string): Sent | null {
   const value = data.get(field.id);
   switch (field.type) {
     case 'MultiCheckbox':
@@ -32,7 +32,7 @@ function fieldValue(field: Field, data: FormData): Sent | null {
     case 'RadioButton':
       return value === null ? null : String(value);
     case 'AdvancedPassword':
-      return { password: String(value ?? ''), confirmation: String(data.get(`${field.id}[confirmation]`) ?? '') };
+      return { password: String(value ?? ''), confirmation };
     default:
       return value === null ? '' : String(value);
   }
@@ -140,6 +140,9 @@ class TcaForm extends HTMLElement {
   // The fields of the current page.
   private fields: Field[] = [];
 
+  // The confirmation input of each AdvancedPassword; unnamed, so no other field's name can match it.
+  private confirmations = new Map<Field, HTMLInputElement>();
+
   connectedCallback(): void {
     const language = document.documentElement.lang === 'de' ? 'de' : 'en';
     this.texts = texts[language];
@@ -168,7 +171,7 @@ class TcaForm extends HTMLElement {
     const values: HeadlessFormsSubmittedValues = {};
     const data = new FormData(form);
     for (const field of this.fields) {
-      const value = fieldValue(field, data);
+      const value = fieldValue(field, data, this.confirmations.get(field)?.value ?? '');
       if (value !== null) {
         setValueAt(values, field.valuePath, value);
       }
@@ -313,6 +316,7 @@ class TcaForm extends HTMLElement {
     const previousStep = this.interaction?.definition.step.id ?? null;
     this.interaction = interaction;
     this.fields = [];
+    this.confirmations = new Map();
     const form = document.createElement('form');
     form.noValidate = true;
     const step = document.createElement('h3');
@@ -484,16 +488,15 @@ class TcaForm extends HTMLElement {
       wrapper.append(control);
       controls.push(control);
       if (element.type === 'AdvancedPassword') {
-        // The second native input, named like EXT:form's.
         const confirmation = document.createElement('input');
         confirmation.type = 'password';
         confirmation.autocomplete = 'new-password';
         confirmation.id = `${id}-confirmation`;
-        confirmation.name = `${element.id}[confirmation]`;
         confirmation.required = element.required;
         if (control instanceof HTMLInputElement) control.autocomplete = 'new-password';
         wrapper.append(label(confirmation.id, (element.confirmationLabel ?? this.texts.confirmation) + (element.required ? ' *' : '')), confirmation);
         controls.push(confirmation);
+        this.confirmations.set(element, confirmation);
       }
     }
     wrapper.classList.add('field');

@@ -177,5 +177,5 @@ test('sends a password with its confirmation and never shows it again', async ({
   await expect(form.getByLabel('PIN *')).toHaveAttribute('type', 'password');
   await form.getByLabel('PIN *').fill('S3cr3t-P1n!');
   await form.getByRole('button', { name: 'Submit' }).click();
-  await expect(form.locator('.completed')).toHaveText('Account created.');
+  await expect(form.locator('.completed')).toHaveText('Account created for Jane.');
 });

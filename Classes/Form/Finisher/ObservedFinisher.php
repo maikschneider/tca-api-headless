@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Form\Finisher;
 
+use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use Psr\Log\LoggerAwareInterface;
 use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -35,11 +36,17 @@ final readonly class ObservedFinisher implements FinisherInterface
             $this->finisher->setLogger($logger);
         }
         $wasCancelled = $finisherContext->isCancelled();
+        // What the API answers never holds a password: a placeholder of one resolves empty there.
+        $passwords = $this->observation->isAnswered($this->identifier) ? self::hidePasswords($finisherContext) : [];
         try {
             $output = $this->finisher->execute($finisherContext);
         } catch (\Throwable $exception) {
             $this->observation->threw($record, $exception);
             throw $exception;
+        } finally {
+            foreach ($passwords as $identifier => $value) {
+                $finisherContext->getFormRuntime()->getFormState()?->setFormValue($identifier, $value);
+            }
         }
         $this->observation->returned(
             $record,
@@ -50,6 +57,26 @@ final readonly class ObservedFinisher implements FinisherInterface
         );
 
         return $output;
+    }
+
+    /**
+     * Empties the values of the password fields in the form state.
+     *
+     * @return array<string, mixed> the values by identifier, to put back
+     */
+    private static function hidePasswords(FinisherContext $finisherContext): array
+    {
+        $runtime = $finisherContext->getFormRuntime();
+        $state = $runtime->getFormState();
+        $passwords = [];
+        foreach ($runtime->getFormDefinition()->getRenderablesRecursively() as $renderable) {
+            if ($state !== null && \in_array($renderable->getType(), FormSupport::SECRETS, true)) {
+                $passwords[$renderable->getIdentifier()] = $state->getFormValue($renderable->getIdentifier());
+                $state->setFormValue($renderable->getIdentifier(), '');
+            }
+        }
+
+        return $passwords;
     }
 
     /**

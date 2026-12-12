@@ -709,7 +709,7 @@ describe('forms', () => {
     const pinPage = await post(submission(mismatch, { name: 'Jane', password: { password: secret, confirmation: secret } }, `http-${crypto.randomUUID()}`, 1658, 'next'), 200);
     expect(pinPage.values).toEqual({ pin: null });
     const completed = await post(submission(pinPage, { pin: 'S3cr3t-P1n!' }, `http-${crypto.randomUUID()}`, 1658), 200);
-    expect(completed.completion.message.text).toBe('Account created.');
+    expect(completed.completion.message.text).toBe('Account created for Jane.');
     expect(JSON.stringify([begun, mismatch, pinPage, completed])).not.toContain(secret);
   });
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\Form;
 
 use TYPO3\CMS\Core\Crypto\Cipher\CipherService;
+use TYPO3\CMS\Core\Crypto\Cipher\CipherValue;
+use TYPO3\CMS\Core\Crypto\Cipher\KeyFactory;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\StringUtility;
@@ -27,8 +29,8 @@ final readonly class StateCipher
     public function encrypt(#[\SensitiveParameter] string $state, int $interaction): string
     {
         if ((new Typo3Version())->getMajorVersion() >= 14) {
-            // @phpstan-ignore class.notFound, class.notFound (TYPO3 14 brings the cipher)
-            return GeneralUtility::makeInstance(CipherService::class)->encryptToSerialized($state, self::SEED, (string)$interaction);
+            // @phpstan-ignore class.notFound, class.notFound, class.notFound, class.notFound (TYPO3 14 brings the cipher)
+            return GeneralUtility::makeInstance(CipherService::class)->encrypt($state, (new KeyFactory())->deriveSharedKeyFromEncryptionKey(self::SEED), (string)$interaction)->encode();
         }
         $nonce = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
         $cipher = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($state, (string)$interaction, $nonce, self::key());
@@ -45,8 +47,8 @@ final readonly class StateCipher
     public function decrypt(string $encrypted, int $interaction): string
     {
         if ((new Typo3Version())->getMajorVersion() >= 14) {
-            // @phpstan-ignore class.notFound, class.notFound (TYPO3 14 brings the cipher)
-            return GeneralUtility::makeInstance(CipherService::class)->decryptFromSerialized($encrypted, self::SEED, (string)$interaction);
+            // @phpstan-ignore class.notFound, class.notFound, class.notFound, class.notFound, class.notFound (TYPO3 14 brings the cipher)
+            return GeneralUtility::makeInstance(CipherService::class)->decrypt(CipherValue::fromSerialized($encrypted), (new KeyFactory())->deriveSharedKeyFromEncryptionKey(self::SEED), (string)$interaction);
         }
         $decode = static fn (mixed $value): string => \is_string($value) ? (StringUtility::base64urlDecode($value) ?: '') : '';
         $data = json_decode($decode($encrypted), true);
