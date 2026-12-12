@@ -96,7 +96,7 @@ final class FormVariantsTest extends AbstractFormTestCase
         $kind = $this->back($details, ['country' => 'AT', 'nickname' => 'Nick', 'hobby' => ['name' => 'Chess']]);
         $company = $this->next($kind, ['kind' => 'company', 'vat' => '']);
         $details = $this->next($company, ['company' => 'ACME']);
-        self::assertSame(['country'], array_column($details['definition']['elements'], 'id'));
+        self::assertSame(['country', 'phone'], array_column($details['definition']['elements'], 'id'));
 
         $completed = $this->uncached($this->submit($details, ['country' => 'AT']), 200);
 
@@ -122,10 +122,24 @@ final class FormVariantsTest extends AbstractFormTestCase
         self::assertSame([], $this->mails());
 
         $details = $this->next($reopened, ['kind' => 'private', 'vat' => 'DE123']);
-        self::assertSame(['country' => 'DE', 'nickname' => '', 'hobby' => ['name' => '']], $details['values']);
-        $completed = $this->uncached($this->submit($details, ['country' => 'DE', 'nickname' => '', 'hobby' => ['name' => '']]), 200);
+        self::assertSame(['country' => 'DE', 'phone' => null, 'nickname' => '', 'hobby' => ['name' => '']], $details['values']);
+        $completed = $this->uncached($this->submit($details, ['country' => 'DE', 'phone' => '0351', 'nickname' => '', 'hobby' => ['name' => '']]), 200);
         self::assertSame('completed', $completed['status']);
         self::assertSame([['name' => 'private', 'email' => 'DE123']], $this->submissions(['name', 'email']));
+    }
+
+    #[Test]
+    public function aConditionOnAValueOfTheSubmittedPageAppliesToItsOwnFields(): void
+    {
+        $details = $this->next($this->begin(self::CONDITIONAL), ['kind' => 'private', 'vat' => 'DE123']);
+        $rejected = $this->uncached($this->submit($details, ['country' => 'DE']), 422) + ['uid' => self::CONDITIONAL];
+
+        self::assertSame('page-details', $rejected['definition']['step']['id']);
+        self::assertSame([['phone']], array_column($rejected['fieldErrors'], 'path'));
+        self::assertTrue($rejected['definition']['elements'][1]['required']);
+        self::assertSame(0, $this->rows(self::SUBMISSIONS));
+
+        self::assertSame('completed', $this->uncached($this->submit($rejected, ['country' => 'DE', 'phone' => '0351']), 200)['status']);
     }
 
     #[Test]

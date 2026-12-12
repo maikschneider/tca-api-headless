@@ -103,9 +103,10 @@ the finishers get (EXT:form does so before each finisher; while binding, it
 applies them before the submitted values enter the form state) and adds
 three rules to EXT:form, which only validates the page that was submitted:
 
-*   Every enabled page must still be valid: a later answer can make a field
-    of an earlier page required. The first page that no longer is answers
-    ``submit`` with ``422`` and its ``fieldErrors``; nothing runs.
+*   Every enabled page must still be valid, the submitted one included: a
+    later answer can make a field of an earlier page required. The first page
+    that no longer is answers ``submit`` with ``422`` and its
+    ``fieldErrors``; nothing runs.
 *   The finishers get the values of enabled fields only. Values of disabled
     pages, sections and fields stay out of the database, mails and finisher
     placeholders, even if they were sent before a ``back``; so do their

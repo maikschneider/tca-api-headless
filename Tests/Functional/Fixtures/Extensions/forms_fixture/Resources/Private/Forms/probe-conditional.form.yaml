@@ -89,6 +89,17 @@ renderables:
         label: Country
       -
         type: Text
+        identifier: phone
+        label: Phone
+        variants:
+          -
+            identifier: required-in-germany
+            condition: 'formRuntime["country"] == "DE"'
+            validators:
+              -
+                identifier: NotEmpty
+      -
+        type: Text
         identifier: nickname
         label: Nickname
         defaultValue: Anonymous

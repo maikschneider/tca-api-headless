@@ -51,11 +51,11 @@ final readonly class FormCompletion
             }
         }
 
-        $submittedPage = $form->getPageByIndex($state->getLastDisplayedPageIndex());
         foreach ($form->getPages() as $page) {
-            if ($page === $submittedPage || !$page->isEnabled()) {
+            if (!$page->isEnabled()) {
                 continue;
             }
+            // The submitted page too: the variants applied again can add validators to it.
             $result = self::validate($runtime, $state, $page);
             if ($result->hasErrors()) {
                 self::reopen($runtime, $page, $result);
