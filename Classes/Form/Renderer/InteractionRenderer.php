@@ -18,9 +18,11 @@ use TYPO3\CMS\Extbase\Reflection\ObjectAccess;
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
 use TYPO3\CMS\Extbase\Validation\Validator\NumberRangeValidator;
 use TYPO3\CMS\Extbase\Validation\Validator\StringLengthValidator;
+use TYPO3\CMS\Form\Domain\Model\FormDefinition;
 use TYPO3\CMS\Form\Domain\Model\FormElements\AbstractSection;
 use TYPO3\CMS\Form\Domain\Model\FormElements\FormElementInterface;
 use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
+use TYPO3\CMS\Form\Domain\Model\FormElements\StringableFormElementInterface;
 use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
 use TYPO3\CMS\Form\Domain\Model\Renderable\RootRenderableInterface;
 use TYPO3\CMS\Form\Domain\Renderer\RendererInterface;
@@ -85,8 +87,9 @@ final class InteractionRenderer implements RendererInterface
             'definition' => [
                 'id' => $form->getRenderingOptions()['_originalIdentifier'] ?? $form->getIdentifier(),
                 'label' => $this->text($this->formRuntime, 'label') ?? '',
-                'step' => ['id' => $page->getIdentifier(), 'position' => $page->getIndex(), 'label' => $this->text($page, 'label') ?? ''],
+                'step' => ['id' => $page->getIdentifier(), 'type' => $page->getType(), 'position' => $page->getIndex(), 'label' => $this->text($page, 'label') ?? ''],
                 'elements' => $elements,
+                'summary' => $page->getType() === FormSupport::SUMMARY_PAGE ? $this->summary($form) : null,
                 'honeypot' => $this->honeypot,
             ],
             'values' => FormValues::tree($values),
@@ -164,7 +167,7 @@ final class InteractionRenderer implements RendererInterface
         $data = [
             'id' => $element->getIdentifier(),
             'type' => $element->getType(),
-            'label' => $this->text($element, 'label') ?? '',
+            'label' => $this->label($element),
             'description' => $this->text($element, 'elementDescription'),
         ];
         if ($element instanceof AbstractSection) {
@@ -197,10 +200,6 @@ final class InteractionRenderer implements RendererInterface
             return $data;
         }
         if ($element->getType() === 'Checkbox') {
-            if ((new Typo3Version())->getMajorVersion() >= 14) {
-                // TYPO3 14 renders the label as rich text; its markup is not part of the plain label.
-                $data['label'] = trim(html_entity_decode(strip_tags($data['label']), ENT_QUOTES | ENT_HTML5));
-            }
             $value = $element->getProperties()['value'] ?? '';
             $data['value'] = \is_scalar($value) ? (string)$value : '';
 
@@ -450,6 +449,93 @@ final class InteractionRenderer implements RendererInterface
         }
 
         return [$fieldErrors, $formErrors];
+    }
+
+    /**
+     * The values of the active fields of all pages, like the native summary
+     * page lists them: in their order, a Fieldset by its label before its
+     * fields, the value as it is displayed. The prototype's variants hide
+     * Hidden fields on a SummaryPage; secrets are never listed.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function summary(FormDefinition $form): array
+    {
+        $entries = [];
+        foreach ($form->getRenderablesRecursively() as $element) {
+            if (!$element instanceof FormElementInterface || !FormSupport::isActive($element)) {
+                continue;
+            }
+            $entry = ['id' => $element->getIdentifier(), 'type' => $element->getType(), 'label' => $this->label($element), 'section' => self::section($element)];
+            if ($element->getRenderingOptions()['_isSection'] ?? false) {
+                $entries[] = ['kind' => 'section'] + $entry;
+            } elseif (\in_array($element->getType(), FormSupport::FIELDS, true) && !\in_array($element->getType(), FormSupport::SECRETS, true)) {
+                $entries[] = ['kind' => 'field'] + $entry + ['valuePath' => FormValues::path($element->getIdentifier()), 'value' => $this->displayValue($element)];
+            }
+        }
+
+        return $entries;
+    }
+
+    /**
+     * The identifier of the Fieldset an element is part of; null outside any.
+     */
+    private static function section(RenderableInterface $element): ?string
+    {
+        for ($parent = $element->getParentRenderable(); $parent instanceof RenderableInterface; $parent = $parent->getParentRenderable()) {
+            if ($parent->getRenderingOptions()['_isSection'] ?? false) {
+                return $parent->getIdentifier();
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The value of a field as the native summary page displays it: an option
+     * or a country by its label, a date in its display format. A string, a
+     * list of strings for a field of several choices, or null for no value.
+     *
+     * @return string|list<string>|null
+     */
+    private function displayValue(FormElementInterface $element): string|array|null
+    {
+        $value = $this->formRuntime[$element->getIdentifier()];
+        $options = $element->getProperties()['options'] ?? null;
+        $country = $element->getType() === 'CountrySelect' && \is_string($value) && $value !== ''
+            ? GeneralUtility::makeInstance(CountryProvider::class)->getByIsoCode($value)
+            : null;
+        if ($country !== null) {
+            $value = (string)LocalizationUtility::translate($country->getLocalizedNameLabel());
+        } elseif (\is_array($options)) {
+            $labels = (array)$this->translationService->translateFormElementValue($element, ['options'], $this->formRuntime);
+            $label = static fn (mixed $item): mixed => \is_int($item) || \is_string($item) ? $labels[$item] ?? $item : $item;
+            $value = \is_array($value) ? array_map($label, $value) : $label($value);
+        } elseif ($value instanceof \DateTimeInterface) {
+            $value = $element instanceof StringableFormElementInterface ? $element->valueToString($value) : $value->format(\DateTimeInterface::W3C);
+        }
+
+        if (\is_array($value)) {
+            $value = array_values(array_map(static fn (mixed $item): string => \is_scalar($item) ? (string)$item : '', $value));
+
+            return $value === [] ? null : $value;
+        }
+
+        return \is_scalar($value) && (string)$value !== '' ? (string)$value : null;
+    }
+
+    /**
+     * The label as plain text: TYPO3 14 renders that of a Checkbox as rich
+     * text, its markup is not part of the label.
+     */
+    private function label(RenderableInterface $element): string
+    {
+        $label = $this->text($element, 'label') ?? '';
+        if ($element->getType() === 'Checkbox' && (new Typo3Version())->getMajorVersion() >= 14) {
+            return trim(html_entity_decode(strip_tags($label), ENT_QUOTES | ENT_HTML5));
+        }
+
+        return $label;
     }
 
     private function text(RootRenderableInterface $renderable, string ...$propertyParts): ?string

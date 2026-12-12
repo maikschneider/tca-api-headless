@@ -80,6 +80,14 @@ final class FormHooksTest extends AbstractFormTestCase
         self::assertSame('unsupported_form_configuration', $this->uncached($response, 501)['code']);
     }
 
+    #[Test]
+    public function aSummaryPageAHookAddsAnElementToIsUnsupported(): void
+    {
+        $response = $this->request('http://localhost/_api/headless_forms/1661');
+
+        self::assertSame('unsupported_form_configuration', $this->uncached($response, 501)['code']);
+    }
+
     /**
      * A new interaction at its second page.
      *

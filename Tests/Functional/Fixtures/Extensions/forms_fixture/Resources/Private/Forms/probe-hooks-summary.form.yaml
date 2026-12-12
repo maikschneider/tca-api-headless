@@ -1,0 +1,18 @@
+type: Form
+identifier: probe-hooks-summary
+label: Probe
+prototypeName: standard
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: hook-name
+        label: Name
+  -
+    type: SummaryPage
+    identifier: summary
+    label: Summary

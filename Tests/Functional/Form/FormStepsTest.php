@@ -21,7 +21,7 @@ final class FormStepsTest extends AbstractFormTestCase
     {
         $begin = $this->begin(self::FORM);
 
-        self::assertSame(['id' => 'step-person', 'position' => 0, 'label' => 'About you'], $begin['definition']['step']);
+        self::assertSame(['id' => 'step-person', 'type' => 'Page', 'position' => 0, 'label' => 'About you'], $begin['definition']['step']);
         self::assertSame(['name'], array_column($begin['definition']['elements'], 'id'));
         self::assertSame(['name' => null], $begin['values']);
         self::assertSame([['action' => 'next', 'label' => 'Continue']], $begin['actions']);
@@ -47,14 +47,14 @@ final class FormStepsTest extends AbstractFormTestCase
 
         self::assertSame('active', $place['status']);
         self::assertSame(2, $place['revision']);
-        self::assertSame(['id' => 'step-place', 'position' => 1, 'label' => 'Where you live'], $place['definition']['step']);
+        self::assertSame(['id' => 'step-place', 'type' => 'Page', 'position' => 1, 'label' => 'Where you live'], $place['definition']['step']);
         self::assertSame(['city'], array_column($place['definition']['elements'], 'id'));
         self::assertSame(['city' => null], $place['values']);
         self::assertSame([], $place['fieldErrors']);
         self::assertSame([['action' => 'back', 'label' => 'Go back'], ['action' => 'next', 'label' => 'Continue']], $place['actions']);
 
         $last = $this->uncached($this->next($place + ['uid' => self::FORM], ['city' => 'Dresden']), 200);
-        self::assertSame(['id' => 'step-message', 'position' => 3, 'label' => 'Your message'], $last['definition']['step']);
+        self::assertSame(['id' => 'step-message', 'type' => 'Page', 'position' => 3, 'label' => 'Your message'], $last['definition']['step']);
         self::assertSame([['action' => 'back', 'label' => 'Go back'], ['action' => 'submit', 'label' => 'Apply']], $last['actions']);
         $this->assertNothingRan();
     }

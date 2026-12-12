@@ -64,7 +64,7 @@ final readonly class ExtFormInteractionAdapter
             'language' => self::languageId($request),
             'definition' => $form->definitionHash,
             'formState' => $this->formRuntimeFactory->signState($form->runtime->getFormState() ?? throw new \LogicException('A rendered form has a state.', 1796050201)),
-            'honeypot' => (string)($rendered['definition']->honeypot ?? ''),
+            'honeypot' => self::honeypot($rendered, $honeypot),
             'httpStatus' => 200,
             'response' => $body,
         ], $now);
@@ -133,7 +133,7 @@ final readonly class ExtFormInteractionAdapter
                     'definition' => (string)$interaction['definition'],
                     'formState' => $this->store->formState($interaction),
                     'values' => $submission['values'],
-                    'fields' => self::fields((array)($current['definition']['elements'] ?? [])),
+                    'fields' => self::fields((array)($current['definition']['elements'] ?? []), $current['definition']['honeypot'] ?? null),
                     'page' => (int)($current['definition']['step']['position'] ?? 0),
                     'action' => $submission['action'],
                 ],
@@ -218,7 +218,7 @@ final readonly class ExtFormInteractionAdapter
             (int)$interaction['uid'],
             $revision,
             $this->formRuntimeFactory->signState($form->runtime->getFormState() ?? throw new \LogicException('A rendered form has a state.', 1796050204)),
-            (string)($rendered['definition']->honeypot ?? ''),
+            self::honeypot($rendered, (string)$interaction['honeypot']),
             $requestId,
             $fingerprint,
             $httpStatus,
@@ -326,6 +326,18 @@ final readonly class ExtFormInteractionAdapter
     }
 
     /**
+     * The name of the honeypot the next submission is checked with: the one
+     * the page rendered. TYPO3 13 keeps the name of the interaction also past
+     * a page whose honeypot a variant disables, like a summary page.
+     *
+     * @param array{definition: \stdClass, values: \stdClass, fieldErrors: list<\stdClass>, formErrors: list<\stdClass>, actions: list<\stdClass>} $rendered
+     */
+    private static function honeypot(array $rendered, string $name): string
+    {
+        return (string)($rendered['definition']->honeypot ?? ((new Typo3Version())->getMajorVersion() < 14 ? $name : ''));
+    }
+
+    /**
      * The frontend URL of a redirect target below the site base or a language
      * base of the site; null for any other target.
      */
@@ -353,12 +365,13 @@ final readonly class ExtFormInteractionAdapter
     /**
      * The fields a page showed, elements with a value path, with what they
      * accept: the options shown, the value of a checkbox, a list for fields
-     * of several choices, dates in their format.
+     * of several choices, dates in their format; and its honeypot, if it
+     * showed one.
      *
      * @param array<array-key, mixed> $elements
      * @return array<string, FieldShape>
      */
-    private static function fields(array $elements): array
+    private static function fields(array $elements, mixed $honeypot = null): array
     {
         $fields = [];
         foreach ($elements as $element) {
@@ -380,6 +393,9 @@ final readonly class ExtFormInteractionAdapter
                 };
             }
             $fields += self::fields((array)($element['children'] ?? []));
+        }
+        if (\is_string($honeypot) && $honeypot !== '') {
+            $fields[$honeypot] = FieldShape::string();
         }
 
         return $fields;

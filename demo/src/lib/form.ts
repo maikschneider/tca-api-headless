@@ -12,6 +12,7 @@ import type {
   HeadlessFormsInteraction,
   HeadlessFormsProcessing,
   HeadlessFormsSubmittedValues,
+  HeadlessFormsSummaryEntry,
   HeadlessFormsValues,
   paths,
 } from '../api/schema';
@@ -328,6 +329,9 @@ class TcaForm extends HTMLElement {
       form.append(this.paragraph(this.notice, 'notice'));
     }
     form.append(...interaction.definition.elements.map((element) => this.element(element, interaction)));
+    if (interaction.definition.summary !== null) {
+      form.append(this.summary(interaction.definition.summary));
+    }
     const navigation = document.createElement('div');
     navigation.className = 'actions';
     for (const action of interaction.actions) {
@@ -525,6 +529,47 @@ class TcaForm extends HTMLElement {
     }
 
     return wrapper;
+  }
+
+  // The values to review on a summary page: description lists, those of a section inside its own group.
+  private summary(entries: HeadlessFormsSummaryEntry[]): HTMLElement {
+    const summary = document.createElement('div');
+    summary.className = 'summary';
+    const groups = new Map<string, HTMLElement>();
+    for (const entry of entries) {
+      const parent = (entry.section === null ? undefined : groups.get(entry.section)) ?? summary;
+      if (entry.kind === 'section') {
+        const group = document.createElement('section');
+        const heading = document.createElement('h4');
+        heading.textContent = entry.label;
+        group.append(heading);
+        parent.append(group);
+        groups.set(entry.id, group);
+        continue;
+      }
+      let list = parent.lastElementChild;
+      if (!(list instanceof HTMLDListElement)) {
+        list = document.createElement('dl');
+        parent.append(list);
+      }
+      const term = document.createElement('dt');
+      term.textContent = entry.label;
+      const description = document.createElement('dd');
+      if (Array.isArray(entry.value)) {
+        const items = document.createElement('ul');
+        for (const value of entry.value) {
+          const item = document.createElement('li');
+          item.textContent = value;
+          items.append(item);
+        }
+        description.append(items);
+      } else {
+        description.textContent = entry.value ?? '–';
+      }
+      list.append(term, description);
+    }
+
+    return summary;
   }
 
   private status(text: string, kind = 'status'): void {

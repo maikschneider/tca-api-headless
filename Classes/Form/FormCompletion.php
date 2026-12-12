@@ -70,7 +70,7 @@ final readonly class FormCompletion
         $inactive = [];
         foreach ($form->getPages() as $page) {
             foreach (self::fields($page) as $field) {
-                if (!self::isActive($field)) {
+                if (!FormSupport::isActive($field)) {
                     $inactive[] = $field->getIdentifier();
                     $values = self::remove($values, $field->getIdentifier());
                     $arguments = self::remove($arguments, $field->getIdentifier());
@@ -102,7 +102,7 @@ final readonly class FormCompletion
         // Like FormRuntime::mapAndValidatePage(): every enabled element with a processing rule, sections too.
         foreach ($page->getElementsRecursively() as $element) {
             $identifier = $element->getIdentifier();
-            if (!self::isActive($element) || !isset($processingRules[$identifier])) {
+            if (!FormSupport::isActive($element) || !isset($processingRules[$identifier])) {
                 continue;
             }
             $processingRules[$identifier]->process($state->getFormValue($identifier));
@@ -220,20 +220,6 @@ final readonly class FormCompletion
             $page->getElementsRecursively(),
             static fn (RenderableInterface $element): bool => \in_array($element->getType(), FormSupport::FIELDS, true),
         ));
-    }
-
-    /**
-     * Enabled, and so are its sections and its page.
-     */
-    private static function isActive(RenderableInterface $renderable): bool
-    {
-        for ($current = $renderable; $current instanceof RenderableInterface; $current = $current->getParentRenderable()) {
-            if (!$current->isEnabled()) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /**

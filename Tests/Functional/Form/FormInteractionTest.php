@@ -28,7 +28,7 @@ final class FormInteractionTest extends AbstractFormTestCase
         self::assertSame('application/json', $response->getHeaderLine('Content-Type'));
         self::assertSame(['protocolVersion', 'status', 'state', 'revision', 'expiresAt', 'definition', 'values', 'fieldErrors', 'formErrors', 'actions'], array_keys($data));
         self::assertSame([1, 'active', 1], [$data['protocolVersion'], $data['status'], $data['revision']]);
-        self::assertSame(['contact', 'Contact', ['id' => 'page-1', 'position' => 0, 'label' => 'Your request']], [$data['definition']['id'], $data['definition']['label'], $data['definition']['step']]);
+        self::assertSame(['contact', 'Contact', ['id' => 'page-1', 'type' => 'Page', 'position' => 0, 'label' => 'Your request']], [$data['definition']['id'], $data['definition']['label'], $data['definition']['step']]);
         self::assertSame([
             ['id' => 'name', 'type' => 'Text', 'label' => 'Your name', 'description' => 'First and last name', 'required' => true, 'valuePath' => ['name'], 'placeholder' => 'Jane Doe', 'minLength' => null, 'maxLength' => null],
             ['id' => 'email', 'type' => 'Email', 'label' => 'Email', 'description' => null, 'required' => true, 'valuePath' => ['email'], 'placeholder' => null, 'minLength' => null, 'maxLength' => null],

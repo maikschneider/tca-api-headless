@@ -26,7 +26,7 @@ use TYPO3\CMS\Form\Mvc\Persistence\Event\AfterFormDefinitionLoadedEvent;
  * Every frontend hook of EXT:form 13 and every frontend event of EXT:form 14,
  * for the forms "probe-hooks*": each records that it ran, some leave a
  * visible effect. The form "probe-hooks-unsupported" gets an unsupported
- * element when it is built.
+ * element when it is built, "probe-hooks-summary" a field on its summary page.
  */
 final class HookProbe implements AfterFormStateInitializedInterface
 {
@@ -149,6 +149,9 @@ final class HookProbe implements AfterFormStateInitializedInterface
         $form->setRenderingOption('submitButtonLabel', 'Built');
         if (str_starts_with($form->getIdentifier(), 'probe-hooks-unsupported') && $form->getElementByIdentifier('hook-text') === null) {
             $form->getPageByIndex(0)->createElement('hook-text', 'StaticText');
+        }
+        if (str_starts_with($form->getIdentifier(), 'probe-hooks-summary') && $form->getElementByIdentifier('hook-note') === null) {
+            $form->getPageByIndex(1)->createElement('hook-note', 'Text');
         }
     }
 

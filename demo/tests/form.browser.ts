@@ -179,3 +179,40 @@ test('sends a password with its confirmation and never shows it again', async ({
   await form.getByRole('button', { name: 'Submit' }).click();
   await expect(form.locator('.completed')).toHaveText('Account created for Jane.');
 });
+
+// The registration form (tt_content 1628): two pages, then a summary page that
+// lists the entries by their labels, without the PIN.
+test('shows the entries on the summary page and edits them from there', async ({ page }) => {
+  await page.goto('/form-probes');
+  const form = page.locator('tca-form[data-uid="1628"]');
+  const step = form.locator('h3.step');
+  await form.getByLabel('Name *').fill('Jane');
+  await form.getByLabel('By phone').check();
+  await form.getByLabel('Events').check();
+  await form.getByLabel('Country').selectOption({ label: 'Germany' });
+  await form.getByLabel('PIN').fill('S3cr3t-P1n!');
+  await form.getByRole('button', { name: 'Continue' }).click();
+  await expect(step).toHaveText('Details');
+  await form.getByLabel('Phone').fill('+49 351 123456');
+  await form.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(step).toHaveText('Check your entries');
+  await expect(step).toBeFocused();
+  const summary = form.locator('.summary');
+  await expect(summary.locator('dt')).toHaveText(['Name', 'Contact me', 'Interests', 'Country', 'Visit', 'Send me the newsletter', 'City', 'Phone', 'Message']);
+  await expect(summary.locator('dd')).toHaveText(['Jane', 'By phone', 'Events', 'Germany', '–', '–', '–', '+49 351 123456', '–']);
+  await expect(summary.locator('section h4')).toHaveText('Address');
+  // Phone and Message follow the Address section but are not part of it.
+  await expect(summary.locator('section dt')).toHaveText(['City']);
+  await expect(summary).not.toContainText('S3cr3t-P1n!');
+  await expect(form.getByRole('button')).toHaveText(['Edit', 'Send']);
+
+  await form.getByRole('button', { name: 'Edit' }).click();
+  await expect(step).toHaveText('Details');
+  await form.getByLabel('Message').fill('Hello there');
+  await form.getByRole('button', { name: 'Continue' }).click();
+  await expect(summary.locator('dd').last()).toHaveText('Hello there');
+
+  await form.getByRole('button', { name: 'Send' }).click();
+  await expect(form.locator('.completed')).toHaveText('Registration received.');
+});
