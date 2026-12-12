@@ -666,6 +666,22 @@ describe('forms', () => {
     expect(completed.completion.message.text).toBe('Your preferences are saved.');
   });
 
+  test('offers the countries of a CountrySelect by their codes', async () => {
+    const begun = await form('get', '/_api/headless_forms/1654', 200);
+    const [country, origin] = begun.definition.elements;
+    expect(country.prompt).toBe('Please choose');
+    expect(country.options.slice(0, 3)).toEqual([{ value: 'CH', label: 'Switzerland' }, { value: 'AT', label: 'Austria' }, { value: 'DE', label: 'Germany' }]);
+    expect(origin.options.map((option: Json) => option.value)).toEqual(['AT', 'FR', 'DE', 'IT', 'ES']);
+    expect((await form('get', '/de/_api/headless_forms/1654', 200)).definition.elements[0].options[0].label).toBe('Schweiz');
+
+    const rejected = await post(submission(begun, { country: '', origin: 'FR' }, `http-${crypto.randomUUID()}`, 1654), 422);
+    expect(rejected.fieldErrors.map((error: Json) => error.path)).toEqual([['country']]);
+    expect((await post(submission(rejected, { country: 'Germany', origin: 'FR' }, `http-${crypto.randomUUID()}`, 1654), 400)).code).toBe('invalid_values');
+
+    const completed = await post(submission(rejected, { country: 'DE', origin: 'FR' }, `http-${crypto.randomUUID()}`, 1654), 200);
+    expect(completed.completion.message.text).toBe('We ship there.');
+  });
+
   test('rejects other origins, other media types and unsupported forms', async () => {
     const begun = await form('get', '/_api/headless_forms/1600', 200);
     expect((await post(submission(begun, valid, `http-${crypto.randomUUID()}`), 403, { Origin: 'https://evil.example' })).code).toBe('origin_not_allowed');

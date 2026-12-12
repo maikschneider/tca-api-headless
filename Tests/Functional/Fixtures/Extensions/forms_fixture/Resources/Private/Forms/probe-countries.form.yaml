@@ -1,0 +1,58 @@
+renderingOptions:
+  translation:
+    translationFiles:
+      100: 'EXT:forms_fixture/Resources/Private/Language/forms.xlf'
+type: Form
+identifier: probe-countries
+label: Shipping
+prototypeName: standard
+finishers:
+  -
+    identifier: SaveToDatabase
+    options:
+      table: tx_formsfixture_submission
+      mode: insert
+      databaseColumnMappings:
+        pid:
+          value: 1
+      elements:
+        country:
+          mapOnDatabaseColumn: name
+        origin:
+          mapOnDatabaseColumn: email
+  -
+    identifier: Confirmation
+    options:
+      message: 'We ship there.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Shipping
+    renderables:
+      -
+        type: CountrySelect
+        identifier: country
+        label: Country
+        properties:
+          prependOptionLabel: 'Please choose'
+          prioritizedCountries:
+            - CH
+            - AT
+            - DE
+          excludeCountries:
+            - AQ
+        validators:
+          -
+            identifier: NotEmpty
+      -
+        type: CountrySelect
+        identifier: origin
+        label: 'Made in'
+        properties:
+          onlyCountries:
+            - FR
+            - DE
+            - IT
+            - AT
+            - ES

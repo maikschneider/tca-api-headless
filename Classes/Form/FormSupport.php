@@ -21,16 +21,19 @@ use TYPO3\CMS\Form\Domain\Model\FormDefinition;
  */
 final readonly class FormSupport
 {
-    public const ELEMENTS = ['Fieldset', 'GridRow', 'GridColumn', 'Text', 'Email', 'Telephone', 'Url', 'Number', 'Textarea', 'Checkbox', 'RadioButton', 'SingleSelect', 'MultiCheckbox', 'MultiSelect', 'Hidden', 'Honeypot'];
+    public const ELEMENTS = ['Fieldset', 'GridRow', 'GridColumn', 'Text', 'Email', 'Telephone', 'Url', 'Number', 'Textarea', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden', 'Honeypot'];
 
     /** The element types that carry a value. */
-    public const FIELDS = ['Text', 'Email', 'Telephone', 'Url', 'Number', 'Textarea', 'Checkbox', 'RadioButton', 'SingleSelect', 'MultiCheckbox', 'MultiSelect', 'Hidden'];
+    public const FIELDS = ['Text', 'Email', 'Telephone', 'Url', 'Number', 'Textarea', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden'];
 
     /** The fields whose value is a list of their options. */
     public const LISTS = ['MultiCheckbox', 'MultiSelect'];
 
+    /** The fields of one choice that may offer a prompt for no choice. */
+    public const SELECTS = ['SingleSelect', 'CountrySelect'];
+
     /** The fields that offer options to choose from. */
-    public const OPTIONS = ['RadioButton', 'SingleSelect', ...self::LISTS];
+    public const OPTIONS = ['RadioButton', ...self::SELECTS, ...self::LISTS];
 
     /**
      * What a variant of the form may set: neither another renderer nor other

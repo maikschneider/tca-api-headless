@@ -96,3 +96,23 @@ test('sends choices as options and lists with errors on their group', async ({ p
   await form.getByRole('button', { name: 'Submit' }).click();
   await expect(form.locator('.completed')).toHaveText('Your preferences are saved.');
 });
+
+// The shipping form (tt_content 1654): country selects send the code of the
+// chosen country; a select without prompt starts on its first country.
+test('sends the code of the chosen country', async ({ page }) => {
+  await page.goto('/form-probes');
+  const form = page.locator('tca-form[data-uid="1654"]');
+  const country = form.getByLabel('Country *');
+  await expect(country.locator('option').first()).toHaveText('Please choose');
+  await expect(country.locator('option').nth(1)).toHaveText('Switzerland');
+  await expect(form.getByLabel('Made in')).toHaveValue('AT');
+
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(country).toBeFocused();
+  await expect(form.locator('.error')).toHaveText('This field is mandatory.');
+
+  await country.selectOption({ label: 'Germany' });
+  await expect(country).toHaveValue('DE');
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(form.locator('.completed')).toHaveText('We ship there.');
+});
