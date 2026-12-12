@@ -21,10 +21,10 @@ use TYPO3\CMS\Form\Domain\Model\FormDefinition;
  */
 final readonly class FormSupport
 {
-    public const ELEMENTS = ['Fieldset', 'GridRow', 'GridColumn', 'Text', 'Email', 'Textarea', 'SingleSelect', 'Honeypot'];
+    public const ELEMENTS = ['Fieldset', 'GridRow', 'GridColumn', 'Text', 'Email', 'Telephone', 'Url', 'Number', 'Textarea', 'SingleSelect', 'Hidden', 'Honeypot'];
 
     /** The element types that carry a value. */
-    public const FIELDS = ['Text', 'Email', 'Textarea', 'SingleSelect'];
+    public const FIELDS = ['Text', 'Email', 'Telephone', 'Url', 'Number', 'Textarea', 'SingleSelect', 'Hidden'];
 
     /**
      * What a variant of the form may set: neither another renderer nor other

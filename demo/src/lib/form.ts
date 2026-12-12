@@ -320,6 +320,24 @@ class TcaForm extends HTMLElement {
     }
 
     const id = `form-${this.uid}-${element.id}`;
+    this.paths.set(element.id, element.valuePath);
+    const errors = interaction.fieldErrors.filter((error) => error.path.join('.') === element.valuePath.join('.'));
+    if (element.type === 'Hidden') {
+      // Sent back as it came: client input, validated on the server like any field.
+      const hidden = document.createElement('div');
+      hidden.className = 'hidden';
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = element.id;
+      input.value = valueAt(interaction.values, element.valuePath) ?? '';
+      hidden.append(input);
+      if (errors.length > 0) {
+        hidden.append(this.paragraph(errors.map((fieldError) => fieldError.message).join(' '), 'error'));
+      }
+
+      return hidden;
+    }
+
     const wrapper = document.createElement('div');
     wrapper.className = 'field';
     const label = document.createElement('label');
@@ -334,18 +352,26 @@ class TcaForm extends HTMLElement {
       for (const option of [...options, ...element.options]) {
         control.append(new Option(option.label, option.value));
       }
-    } else {
-      control = document.createElement(element.type === 'Textarea' ? 'textarea' : 'input');
-      if (control instanceof HTMLInputElement) {
-        control.type = element.type === 'Email' ? 'email' : 'text';
-      }
+    } else if (element.type === 'Textarea') {
+      control = document.createElement('textarea');
       if (element.placeholder !== null) control.placeholder = element.placeholder;
       if (element.minLength !== null) control.minLength = element.minLength;
       if (element.maxLength !== null) control.maxLength = element.maxLength;
+    } else {
+      control = document.createElement('input');
+      if (element.placeholder !== null) control.placeholder = element.placeholder;
+      if (element.type === 'Number') {
+        // A number input sends "" for what the browser can't parse (e.g. "1,5" in English):
+        // a text input sends what was typed, and EXT:form's Number validator judges it.
+        control.inputMode = 'decimal';
+      } else {
+        control.type = { Email: 'email', Telephone: 'tel', Url: 'url', Text: 'text' }[element.type];
+        if (element.minLength !== null) control.minLength = element.minLength;
+        if (element.maxLength !== null) control.maxLength = element.maxLength;
+      }
     }
     control.id = id;
     control.name = element.id;
-    this.paths.set(element.id, element.valuePath);
     control.required = element.required;
     control.value = valueAt(interaction.values, element.valuePath) ?? '';
     wrapper.append(control);
@@ -357,7 +383,6 @@ class TcaForm extends HTMLElement {
       describedBy.push(description.id);
       wrapper.append(description);
     }
-    const errors = interaction.fieldErrors.filter((error) => error.path.join('.') === element.valuePath.join('.'));
     if (errors.length > 0) {
       const error = this.paragraph(errors.map((fieldError) => fieldError.message).join(' '), 'error');
       error.id = `${id}-error`;

@@ -123,9 +123,17 @@ final class DescribeForms
                     'maxItems' => FormValues::MAX_DEPTH,
                     'description' => 'Where the value of the field is in values: its identifier split at the dots.',
                 ],
-            ] + ($type === 'SingleSelect'
-                ? ['prompt' => $nullable('string'), 'options' => ['type' => 'array', 'items' => $ref('Option')]]
-                : ['placeholder' => $nullable('string'), 'minLength' => $nullable('integer'), 'maxLength' => $nullable('integer')]));
+            ] + match ($type) {
+                'SingleSelect' => ['prompt' => $nullable('string'), 'options' => ['type' => 'array', 'items' => $ref('Option')]],
+                'Hidden' => [],
+                'Number' => [
+                    'placeholder' => $nullable('string'),
+                    'minimum' => $nullable('number') + ['description' => 'The tightest range of its NumberRange validators.'],
+                    'maximum' => $nullable('number'),
+                    'step' => $nullable('string') + ['description' => 'The step attribute of the native input; not validated on the server.'],
+                ],
+                default => ['placeholder' => $nullable('string'), 'minLength' => $nullable('integer'), 'maxLength' => $nullable('integer')],
+            });
             $elements[] = $ref($type . 'Element');
         }
         foreach (self::CONTAINERS as $type) {

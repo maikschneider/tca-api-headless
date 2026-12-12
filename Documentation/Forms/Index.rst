@@ -200,7 +200,7 @@ Supported forms
 
 Forms of one or more pages (type ``Page``) with these elements:
 
-*   Text, Email, Textarea, SingleSelect
+*   Text, Email, Telephone, Url, Number, Textarea, SingleSelect, Hidden
 *   Fieldset, GridRow, GridColumn
 *   Honeypot (EXT:form's spam protection, sent as ``definition.honeypot``:
     a field to send empty and never show; its name can change with every
@@ -213,6 +213,36 @@ Every other form answers ``501`` ``unsupported_form_configuration`` before
 anything runs, on ``GET`` and ``POST``: a summary page, other elements
 (uploads, passwords, dates, checkboxes …), other finishers, and the variants
 and hooks listed in `Variants, conditions and hooks`_.
+
+Fields
+------
+
+Every field carries ``required`` and its ``valuePath``; the validators stay
+on the server. Text, Email, Telephone, Url and Textarea add ``placeholder``,
+``minLength`` and ``maxLength`` (the tightest StringLength validator), a
+SingleSelect its ``prompt`` and ``options``.
+
+Number
+    Its value is a string, sent and answered as typed (``"1.50"`` stays
+    ``"1.50"``, a JSON number is ``invalid_values``). EXT:form's Number
+    validator of the element type and any NumberRange validator judge it:
+    ``"0"`` is a number, ``""`` is no value (an error only for a required
+    field), ``"1,5"`` is no number in any language. ``minimum`` and
+    ``maximum`` are the tightest NumberRange (a NumberRange without a
+    minimum allows nothing below 0), ``step`` is the step attribute the
+    frontend renders; the server doesn't check it. A browser's
+    ``<input type="number">`` sends ``""`` for input it can't parse, so
+    such input would pass as empty: render a text input with
+    ``inputmode="decimal"``, or check ``validity.badInput`` before sending.
+Telephone, Url
+    Only their validators apply. EXT:form's own Telephone and Url elements
+    accept any text (their prototype's expression matches anything); a
+    pattern is a RegularExpression validator of the form.
+Hidden
+    Its default value is in ``values``. Send the value back like the hidden
+    input of the frontend does: it is client input, not trusted server state,
+    and its validators apply like those of any field (``fieldErrors`` at its
+    ``valuePath``; the frontend renders the page again without showing them).
 
 Limits
 ======

@@ -1418,6 +1418,48 @@ export interface components {
             minLength: number | null;
             maxLength: number | null;
         };
+        HeadlessFormsTelephoneElement: {
+            id: string;
+            /** @constant */
+            type: "Telephone";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            placeholder: string | null;
+            minLength: number | null;
+            maxLength: number | null;
+        };
+        HeadlessFormsUrlElement: {
+            id: string;
+            /** @constant */
+            type: "Url";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            placeholder: string | null;
+            minLength: number | null;
+            maxLength: number | null;
+        };
+        HeadlessFormsNumberElement: {
+            id: string;
+            /** @constant */
+            type: "Number";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            placeholder: string | null;
+            /** @description The tightest range of its NumberRange validators. */
+            minimum: number | null;
+            maximum: number | null;
+            /** @description The step attribute of the native input; not validated on the server. */
+            step: string | null;
+        };
         HeadlessFormsTextareaElement: {
             id: string;
             /** @constant */
@@ -1443,6 +1485,16 @@ export interface components {
             prompt: string | null;
             options: components["schemas"]["HeadlessFormsOption"][];
         };
+        HeadlessFormsHiddenElement: {
+            id: string;
+            /** @constant */
+            type: "Hidden";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+        };
         HeadlessFormsFieldsetElement: {
             id: string;
             /** @constant */
@@ -1467,7 +1519,7 @@ export interface components {
             description: string | null;
             children: components["schemas"]["HeadlessFormsElement"][];
         };
-        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"];
+        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"];
         HeadlessFormsOption: {
             value: string;
             label: string;
@@ -1962,8 +2014,12 @@ export type HeadlessPagesBreadcrumb = components['schemas']['HeadlessPagesBreadc
 export type HeadlessPagesNotFound = components['schemas']['HeadlessPagesNotFound'];
 export type HeadlessFormsTextElement = components['schemas']['HeadlessFormsTextElement'];
 export type HeadlessFormsEmailElement = components['schemas']['HeadlessFormsEmailElement'];
+export type HeadlessFormsTelephoneElement = components['schemas']['HeadlessFormsTelephoneElement'];
+export type HeadlessFormsUrlElement = components['schemas']['HeadlessFormsUrlElement'];
+export type HeadlessFormsNumberElement = components['schemas']['HeadlessFormsNumberElement'];
 export type HeadlessFormsTextareaElement = components['schemas']['HeadlessFormsTextareaElement'];
 export type HeadlessFormsSingleSelectElement = components['schemas']['HeadlessFormsSingleSelectElement'];
+export type HeadlessFormsHiddenElement = components['schemas']['HeadlessFormsHiddenElement'];
 export type HeadlessFormsFieldsetElement = components['schemas']['HeadlessFormsFieldsetElement'];
 export type HeadlessFormsGridRowElement = components['schemas']['HeadlessFormsGridRowElement'];
 export type HeadlessFormsGridColumnElement = components['schemas']['HeadlessFormsGridColumnElement'];

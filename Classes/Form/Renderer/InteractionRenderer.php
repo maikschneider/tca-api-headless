@@ -9,6 +9,7 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
+use TYPO3\CMS\Extbase\Validation\Validator\NumberRangeValidator;
 use TYPO3\CMS\Extbase\Validation\Validator\StringLengthValidator;
 use TYPO3\CMS\Form\Domain\Model\FormElements\AbstractSection;
 use TYPO3\CMS\Form\Domain\Model\FormElements\FormElementInterface;
@@ -179,16 +180,52 @@ final class InteractionRenderer implements RendererInterface
 
             return $data;
         }
+        if ($element->getType() === 'Hidden') {
+            return $data;
+        }
 
-        [$minLength, $maxLength] = $this->lengthLimits($element);
         // Translated like the native templates: the whole attributes array, keyed "properties.<attribute>".
         $attributes = $this->translationService->translateFormElementValue($element, ['fluidAdditionalAttributes'], $this->formRuntime);
-        $placeholder = \is_array($attributes) ? ($attributes['placeholder'] ?? null) : null;
+        $attributes = \is_array($attributes) ? $attributes : [];
+        $placeholder = $attributes['placeholder'] ?? null;
         $data['placeholder'] = \is_string($placeholder) && $placeholder !== '' ? $placeholder : null;
-        $data['minLength'] = $minLength;
-        $data['maxLength'] = $maxLength;
+        if ($element->getType() === 'Number') {
+            [$data['minimum'], $data['maximum']] = $this->numberRange($element);
+            $step = $attributes['step'] ?? null;
+            $data['step'] = \is_scalar($step) && (string)$step !== '' ? (string)$step : null;
+
+            return $data;
+        }
+        [$data['minLength'], $data['maxLength']] = $this->lengthLimits($element);
 
         return $data;
+    }
+
+    /**
+     * The tightest range of the element's NumberRange validators, with their
+     * defaults: a validator without a minimum allows nothing below 0.
+     *
+     * @return array{int|float|null, int|float|null}
+     */
+    private function numberRange(FormElementInterface $element): array
+    {
+        $minimum = null;
+        $maximum = null;
+        foreach ($element->getValidators() as $validator) {
+            if (!$validator instanceof NumberRangeValidator) {
+                continue;
+            }
+            $options = $validator->getOptions();
+            if (!is_numeric($options['minimum'] ?? null) || !is_numeric($options['maximum'] ?? null)) {
+                continue;
+            }
+            // The validator swaps a minimum above the maximum.
+            [$low, $high] = [min(+$options['minimum'], +$options['maximum']), max(+$options['minimum'], +$options['maximum'])];
+            $minimum = $minimum === null ? $low : max($minimum, $low);
+            $maximum = $maximum === null ? $high : min($maximum, $high);
+        }
+
+        return [$minimum, $maximum === PHP_INT_MAX ? null : $maximum];
     }
 
     /**

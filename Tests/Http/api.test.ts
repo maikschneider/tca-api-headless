@@ -636,6 +636,21 @@ describe('forms', () => {
     expect(completed.completion.message.text).toBe('Application received.');
   });
 
+  test('keeps numbers and the hidden value as strings', async () => {
+    const begun = await form('get', '/_api/headless_forms/1651', 200);
+    expect(begun.definition.elements.map((element: Json) => element.type)).toEqual(['Telephone', 'Url', 'Number', 'Hidden']);
+    expect(begun.values).toEqual({ phone: null, website: null, amount: null, source: 'newsletter' });
+
+    const values = { phone: '+49 351 123456', website: 'https://example.com', amount: '1,5', source: 'newsletter' };
+    const rejected = await post(submission(begun, values, `http-${crypto.randomUUID()}`, 1651), 422);
+    expect(rejected.fieldErrors.map((error: Json) => error.path)).toEqual([['amount'], ['amount']]);
+    expect(rejected.values.amount).toBe('1,5');
+    expect((await post(submission(rejected, { ...values, amount: 1.5 }, `http-${crypto.randomUUID()}`, 1651), 400)).code).toBe('invalid_values');
+
+    const completed = await post(submission(rejected, { ...values, amount: '0' }, `http-${crypto.randomUUID()}`, 1651), 200);
+    expect(completed.completion.message.text).toBe('We will call you back.');
+  });
+
   test('rejects other origins, other media types and unsupported forms', async () => {
     const begun = await form('get', '/_api/headless_forms/1600', 200);
     expect((await post(submission(begun, valid, `http-${crypto.randomUUID()}`), 403, { Origin: 'https://evil.example' })).code).toBe('origin_not_allowed');
