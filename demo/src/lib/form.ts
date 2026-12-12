@@ -280,9 +280,9 @@ class TcaForm extends HTMLElement {
           return;
         }
         if (answer.code === 'invalid_values' && this.interaction !== null) {
-          // Nothing ran, e.g. for a date not written in its format: the page stays to correct it.
+          // Nothing ran, e.g. for a date not written in its format: the page stays to correct it, without its old errors.
           this.notice = this.texts.invalid;
-          this.render({ ...this.interaction, values: keep(this.interaction.values, values) });
+          this.render({ ...this.interaction, values: keep(this.interaction.values, values), fieldErrors: [], formErrors: [] });
           return;
         }
         this.status(`${this.texts.failed} (${answer.code})`, 'failed');
