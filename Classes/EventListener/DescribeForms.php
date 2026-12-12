@@ -188,10 +188,37 @@ final class DescribeForms
             'Definition' => $object([
                 'id' => ['type' => 'string'],
                 'label' => ['type' => 'string'],
-                'step' => $object(['id' => ['type' => 'string'], 'position' => ['type' => 'integer'], 'label' => ['type' => 'string']]),
+                'step' => $object([
+                    'id' => ['type' => 'string'],
+                    'type' => ['type' => 'string', 'enum' => ['Page', FormSupport::SUMMARY_PAGE], 'description' => 'A SummaryPage has no fields; it lists the values of the other pages in summary.'],
+                    'position' => ['type' => 'integer'],
+                    'label' => ['type' => 'string'],
+                ]),
                 'elements' => ['type' => 'array', 'items' => $ref('Element')],
+                'summary' => [
+                    'oneOf' => [['type' => 'array', 'items' => $ref('SummaryEntry')], ['type' => 'null']],
+                    'description' => 'On a SummaryPage, the values of the active fields of all pages as the native summary page displays them; null on any other page.',
+                ],
                 'honeypot' => ['type' => ['string', 'null'], 'description' => 'Name of a field to send empty and never show. It can change with every revision.'],
             ]),
+            'SummaryEntry' => ['oneOf' => [$ref('SummarySection'), $ref('SummaryField')]],
+            'SummarySection' => $object([
+                'kind' => ['const' => 'section'],
+                'id' => ['type' => 'string'],
+                'type' => ['const' => 'Fieldset'],
+                'label' => ['type' => 'string'],
+            ]) + ['description' => 'A Fieldset: the fields that follow are part of it.'],
+            'SummaryField' => $object([
+                'kind' => ['const' => 'field'],
+                'id' => ['type' => 'string'],
+                'type' => ['type' => 'string', 'enum' => array_values(array_diff(FormSupport::FIELDS, FormSupport::SECRETS))],
+                'label' => ['type' => 'string'],
+                'valuePath' => ['type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 1, 'maxItems' => FormValues::MAX_DEPTH],
+                'value' => [
+                    'anyOf' => [['type' => 'string'], $strings, ['type' => 'null']],
+                    'description' => 'The value as displayed: options and countries by their label, a Date in its displayFormat; a list for MultiCheckbox and MultiSelect; null for no value.',
+                ],
+            ]) + ['description' => 'An active field and its value. Password and AdvancedPassword are never listed; the native variants of the prototype hide Hidden fields on a SummaryPage.'],
             'Interaction' => $object([
                 'protocolVersion' => $protocol,
                 'status' => ['const' => 'active'],

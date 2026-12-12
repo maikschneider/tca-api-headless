@@ -190,38 +190,52 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
      * Submits a native probe form like a browser: with its hidden inputs, an
      * empty honeypot and the values by identifier, a list for several
      * choices and null for a field that sends nothing (a radio group
-     * without choice).
+     * without choice). The values of later pages continue on the page each
+     * submission leads to, with its next button.
      *
      * @param array<string, string|list<string>|null> $values
+     * @param list<array<string, string|list<string>|null>> $nextPages
      */
-    protected function nativeSubmit(string $formId, array $values, string $url = 'http://localhost/form-probes'): \DOMXPath
+    protected function nativeSubmit(string $formId, array $values, string $url = 'http://localhost/form-probes', array $nextPages = []): \DOMXPath
     {
         [$xpath, $form, $cookies] = $this->nativePage($formId, $url);
-        $fields = [];
-        foreach (self::nodes($xpath, './/input[not(@type="checkbox" or @type="radio")]|.//button', $form) as $input) {
-            \assert($input instanceof \DOMElement);
-            $fields[$input->getAttribute('name')] = $input->getAttribute('value');
-        }
-        foreach ($values as $identifier => $value) {
-            $name = sprintf('tx_form_formframework[%s][%s]', $formId, $identifier);
-            if ($value === null) {
-                unset($fields[$name]);
-            } else {
-                $fields[$name] = $value;
+        foreach ([$values, ...$nextPages] as $index => $pageValues) {
+            if ($index > 0) {
+                $form = self::element($xpath, sprintf('//form[@id="%s"]', $formId));
             }
-        }
-        $body = new Stream('php://temp', 'rw');
-        $body->write(http_build_query($fields));
-        $body->rewind();
-        $request = (new InternalRequest('http://localhost' . $form->getAttribute('action')))
-            ->withMethod('POST')
-            ->withHeader('Content-Type', 'application/x-www-form-urlencoded')
-            ->withBody($body);
-        if ($cookies !== []) {
-            $request = $request->withHeader('Cookie', implode('; ', $cookies));
+            $fields = [];
+            // The next button comes after the previous one and wins.
+            foreach (self::nodes($xpath, './/input[not(@type="checkbox" or @type="radio")]|.//button', $form) as $input) {
+                \assert($input instanceof \DOMElement);
+                $fields[$input->getAttribute('name')] = $input->getAttribute('value');
+            }
+            foreach ($pageValues as $identifier => $value) {
+                $name = sprintf('tx_form_formframework[%s][%s]', $formId, $identifier);
+                if ($value === null) {
+                    unset($fields[$name]);
+                } else {
+                    $fields[$name] = $value;
+                }
+            }
+            $body = new Stream('php://temp', 'rw');
+            $body->write(http_build_query($fields));
+            $body->rewind();
+            $request = (new InternalRequest('http://localhost' . $form->getAttribute('action')))
+                ->withMethod('POST')
+                ->withHeader('Content-Type', 'application/x-www-form-urlencoded')
+                ->withBody($body);
+            if ($cookies !== []) {
+                $request = $request->withHeader('Cookie', implode('; ', $cookies));
+            }
+            $response = $this->executeFrontendSubRequest($request);
+            foreach ($response->getHeader('Set-Cookie') as $cookie) {
+                $cookie = explode(';', $cookie)[0];
+                $cookies = [...array_filter($cookies, static fn (string $kept): bool => explode('=', $kept)[0] !== explode('=', $cookie)[0]), $cookie];
+            }
+            $xpath = $this->html($response);
         }
 
-        return $this->html($this->executeFrontendSubRequest($request));
+        return $xpath;
     }
 
     protected function html(ResponseInterface $response): \DOMXPath

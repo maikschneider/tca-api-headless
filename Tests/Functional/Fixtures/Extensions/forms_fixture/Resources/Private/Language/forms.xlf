@@ -51,6 +51,21 @@
 			<trans-unit id="probe-dates.validation.error.birthday.1521293686">
 				<source>Born by %s at the latest</source>
 			</trans-unit>
+			<trans-unit id="probe-summary-page.element.summary.properties.label">
+				<source>Check your entries</source>
+			</trans-unit>
+			<trans-unit id="probe-summary-page.element.contact.properties.label">
+				<source>Contact me</source>
+			</trans-unit>
+			<trans-unit id="probe-summary-page.element.contact.properties.options.email">
+				<source>By email</source>
+			</trans-unit>
+			<trans-unit id="probe-summary-page.element.interests.properties.options.events">
+				<source>Events</source>
+			</trans-unit>
+			<trans-unit id="probe-summary-page.element.address.properties.label">
+				<source>Address</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

@@ -10,12 +10,13 @@ use TYPO3\CMS\Form\Domain\Finishers\FinisherInterface;
 use TYPO3\CMS\Form\Domain\Finishers\RedirectFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\SaveToDatabaseFinisher;
 use TYPO3\CMS\Form\Domain\Model\FormDefinition;
+use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
 
 /**
- * What the API serves of EXT:form: forms of one or more pages with the listed
- * element types, a static list of the listed finishers and variants that set
- * what EXT:form allows. A form definition is checked before anything is bound
- * or run; anything else is unsupported.
+ * What the API serves of EXT:form: forms of one or more pages, summary pages
+ * among them, with the listed element types, a static list of the listed
+ * finishers and variants that set what EXT:form allows. A form definition is
+ * checked before anything is bound or run; anything else is unsupported.
  *
  * @internal
  */
@@ -28,6 +29,9 @@ final readonly class FormSupport
 
     /** The fields whose value no response carries. */
     public const SECRETS = ['Password', 'AdvancedPassword'];
+
+    /** A SummaryPage shows the values of the other pages and has no elements of its own. */
+    public const SUMMARY_PAGE = 'SummaryPage';
 
     /** The format of a Date value: an RFC 3339 full-date, like the native date input sends it. */
     public const DATE_FORMAT = 'Y-m-d';
@@ -90,8 +94,11 @@ final readonly class FormSupport
         }
         foreach ($pages as $page) {
             $type = \is_array($page) ? ($page['type'] ?? null) : null;
-            if ($type !== 'Page') {
+            if ($type !== 'Page' && $type !== self::SUMMARY_PAGE) {
                 throw new UnsupportedFormConfiguration(sprintf('The page type "%s" is not supported.', \is_string($type) ? $type : '?'), 1796050012);
+            }
+            if ($type === self::SUMMARY_PAGE && ($page['renderables'] ?? []) !== []) {
+                throw new UnsupportedFormConfiguration('A summary page has no elements.', 1796050020);
             }
             $this->assertElements($page['renderables'] ?? []);
         }
@@ -119,7 +126,7 @@ final readonly class FormSupport
     public function assertBuilt(FormDefinition $form): void
     {
         foreach ($form->getPages() as $page) {
-            if ($page->getType() !== 'Page') {
+            if ($page->getType() !== 'Page' && $page->getType() !== self::SUMMARY_PAGE) {
                 throw new UnsupportedFormConfiguration(sprintf('The page type "%s" is not supported.', $page->getType()), 1796050012);
             }
             foreach ($page->getElementsRecursively() as $element) {
@@ -245,6 +252,20 @@ final readonly class FormSupport
         }
 
         return array_map(static fn (mixed $variant): array => [$variant, $options], array_values($variants));
+    }
+
+    /**
+     * Enabled, and so are its sections and its page.
+     */
+    public static function isActive(RenderableInterface $renderable): bool
+    {
+        for ($current = $renderable; $current instanceof RenderableInterface; $current = $current->getParentRenderable()) {
+            if (!$current->isEnabled()) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

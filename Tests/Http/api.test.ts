@@ -574,7 +574,7 @@ describe('forms', () => {
       expectedRevision: interaction.revision,
       action,
       requestId,
-      values: { ...values, [interaction.definition.honeypot]: '' },
+      values: interaction.definition.honeypot === null ? values : { ...values, [interaction.definition.honeypot]: '' },
     };
   }
 
@@ -629,11 +629,39 @@ describe('forms', () => {
     expect(person.values).toEqual({ name: 'Jane' });
     const again = await post(submission(person, { name: 'Jane' }, id(), 1620, 'next'), 200);
     const last = await post(submission(again, { city: 'Dresden' }, id(), 1620, 'next'), 200);
-    expect(last.definition.step).toEqual({ id: 'step-message', position: 3, label: 'Your message' });
+    expect(last.definition.step).toEqual({ id: 'step-message', type: 'Page', position: 3, label: 'Your message' });
     expect(last.actions.map((action: Json) => action.action)).toEqual(['back', 'submit']);
 
     const completed = await post(submission(last, { message: 'Hello there' }, id(), 1620), 200);
     expect(completed.completion.message.text).toBe('Application received.');
+  });
+
+  test('lists the entries of all pages on a summary page', async () => {
+    const id = () => `http-${crypto.randomUUID()}`;
+    const german = (body: Json, status: number): Promise<Json> =>
+      form('post', '/de/_api/headless_forms', status, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const begun = await form('get', '/de/_api/headless_forms/1628', 200);
+    expect(begun.definition.summary).toBeNull();
+    const person = { name: 'Jane', contact: 'email', interests: ['events'], country: 'DE', visit: '2027-03-28', newsletter: 'yes', pin: 'S3cr3t-P1n!', source: 'summary', address: { city: 'Dresden' } };
+    const details = await german(submission(begun, person, id(), 1628, 'next'), 200);
+    const summary = await german(submission(details, { message: 'Hallo' }, id(), 1628, 'next'), 200);
+
+    expect(summary.definition.step).toEqual({ id: 'summary', type: 'SummaryPage', position: 2, label: 'Prüfen Sie Ihre Angaben' });
+    expect(summary.definition.summary.map((entry: Json) => [entry.kind, entry.label, entry.value ?? null])).toEqual([
+      ['field', 'Name', 'Jane'],
+      ['field', 'Kontakt', 'Per E-Mail'],
+      ['field', 'Interests', ['Veranstaltungen']],
+      ['field', 'Country', 'Deutschland'],
+      ['field', 'Visit', '28.03.2027'],
+      ['field', 'Send me the newsletter', 'yes'],
+      ['section', 'Adresse', null],
+      ['field', 'City', 'Dresden'],
+      ['field', 'Message', 'Hallo'],
+    ]);
+    expect(JSON.stringify(summary)).not.toContain('S3cr3t-P1n!');
+
+    const completed = await german(submission(summary, {}, id(), 1628), 200);
+    expect(completed.status).toBe('completed');
   });
 
   test('keeps numbers and the hidden value as strings', async () => {

@@ -1681,12 +1681,41 @@ export interface components {
             label: string;
             step: {
                 id: string;
+                /**
+                 * @description A SummaryPage has no fields; it lists the values of the other pages in summary.
+                 * @enum {string}
+                 */
+                type: "Page" | "SummaryPage";
                 position: number;
                 label: string;
             };
             elements: components["schemas"]["HeadlessFormsElement"][];
+            /** @description On a SummaryPage, the values of the active fields of all pages as the native summary page displays them; null on any other page. */
+            summary: components["schemas"]["HeadlessFormsSummaryEntry"][] | null;
             /** @description Name of a field to send empty and never show. It can change with every revision. */
             honeypot: string | null;
+        };
+        HeadlessFormsSummaryEntry: components["schemas"]["HeadlessFormsSummarySection"] | components["schemas"]["HeadlessFormsSummaryField"];
+        /** @description A Fieldset: the fields that follow are part of it. */
+        HeadlessFormsSummarySection: {
+            /** @constant */
+            kind: "section";
+            id: string;
+            /** @constant */
+            type: "Fieldset";
+            label: string;
+        };
+        /** @description An active field and its value. Password and AdvancedPassword are never listed; the native variants of the prototype hide Hidden fields on a SummaryPage. */
+        HeadlessFormsSummaryField: {
+            /** @constant */
+            kind: "field";
+            id: string;
+            /** @enum {string} */
+            type: "Text" | "Email" | "Telephone" | "Url" | "Number" | "Date" | "DatePicker" | "Textarea" | "Checkbox" | "RadioButton" | "SingleSelect" | "CountrySelect" | "MultiCheckbox" | "MultiSelect" | "Hidden";
+            label: string;
+            valuePath: string[];
+            /** @description The value as displayed: options and countries by their label, a Date in its displayFormat; a list for MultiCheckbox and MultiSelect; null for no value. */
+            value: string | string[] | null;
         };
         HeadlessFormsInteraction: {
             /** @constant */
@@ -2171,6 +2200,9 @@ export type HeadlessFormsSubmittedValues = components['schemas']['HeadlessFormsS
 export type HeadlessFormsFieldError = components['schemas']['HeadlessFormsFieldError'];
 export type HeadlessFormsFormError = components['schemas']['HeadlessFormsFormError'];
 export type HeadlessFormsDefinition = components['schemas']['HeadlessFormsDefinition'];
+export type HeadlessFormsSummaryEntry = components['schemas']['HeadlessFormsSummaryEntry'];
+export type HeadlessFormsSummarySection = components['schemas']['HeadlessFormsSummarySection'];
+export type HeadlessFormsSummaryField = components['schemas']['HeadlessFormsSummaryField'];
 export type HeadlessFormsInteraction = components['schemas']['HeadlessFormsInteraction'];
 export type HeadlessFormsAction = components['schemas']['HeadlessFormsAction'];
 export type HeadlessFormsCompleted = components['schemas']['HeadlessFormsCompleted'];

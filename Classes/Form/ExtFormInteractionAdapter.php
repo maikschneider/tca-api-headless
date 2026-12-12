@@ -64,7 +64,7 @@ final readonly class ExtFormInteractionAdapter
             'language' => self::languageId($request),
             'definition' => $form->definitionHash,
             'formState' => $this->formRuntimeFactory->signState($form->runtime->getFormState() ?? throw new \LogicException('A rendered form has a state.', 1796050201)),
-            'honeypot' => (string)($rendered['definition']->honeypot ?? ''),
+            'honeypot' => self::honeypot($rendered, $honeypot),
             'httpStatus' => 200,
             'response' => $body,
         ], $now);
@@ -218,7 +218,7 @@ final readonly class ExtFormInteractionAdapter
             (int)$interaction['uid'],
             $revision,
             $this->formRuntimeFactory->signState($form->runtime->getFormState() ?? throw new \LogicException('A rendered form has a state.', 1796050204)),
-            (string)($rendered['definition']->honeypot ?? ''),
+            self::honeypot($rendered, (string)$interaction['honeypot']),
             $requestId,
             $fingerprint,
             $httpStatus,
@@ -323,6 +323,18 @@ final readonly class ExtFormInteractionAdapter
             'formErrors' => $rendered['formErrors'],
             'actions' => $rendered['actions'],
         ];
+    }
+
+    /**
+     * The name of the honeypot the next submission is checked with: the one
+     * the page rendered. TYPO3 13 keeps the name of the interaction also past
+     * a page whose honeypot a variant disables, like a summary page.
+     *
+     * @param array{definition: \stdClass, values: \stdClass, fieldErrors: list<\stdClass>, formErrors: list<\stdClass>, actions: list<\stdClass>} $rendered
+     */
+    private static function honeypot(array $rendered, string $name): string
+    {
+        return (string)($rendered['definition']->honeypot ?? ((new Typo3Version())->getMajorVersion() < 14 ? $name : ''));
     }
 
     /**

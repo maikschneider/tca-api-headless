@@ -1,23 +1,134 @@
+renderingOptions:
+  translation:
+    translationFiles:
+      100: 'EXT:forms_fixture/Resources/Private/Language/forms.xlf'
+  submitButtonLabel: Send
 type: Form
 identifier: probe-summary-page
-label: Probe
+label: Registration
 prototypeName: standard
 finishers:
   -
+    identifier: SaveToDatabase
+    options:
+      table: tx_formsfixture_submission
+      mode: insert
+      databaseColumnMappings:
+        pid:
+          value: 1
+      elements:
+        name:
+          mapOnDatabaseColumn: name
+        contact:
+          mapOnDatabaseColumn: email
+        phone:
+          mapOnDatabaseColumn: topic
+        message:
+          mapOnDatabaseColumn: message
+  -
     identifier: Confirmation
     options:
-      message: 'Thanks.'
+      message: 'Registration received.'
 renderables:
   -
     type: Page
-    identifier: page-1
-    label: First
+    identifier: page-person
+    label: 'About you'
+    renderingOptions:
+      nextButtonLabel: Continue
     renderables:
       -
         type: Text
         identifier: name
         label: Name
+        validators:
+          -
+            identifier: NotEmpty
+      -
+        type: RadioButton
+        identifier: contact
+        label: 'Contact me'
+        properties:
+          options:
+            email: 'By email'
+            phone: 'By phone'
+        validators:
+          -
+            identifier: NotEmpty
+      -
+        type: MultiCheckbox
+        identifier: interests
+        label: Interests
+        properties:
+          options:
+            news: News
+            events: Events
+            jobs: Jobs
+      -
+        type: CountrySelect
+        identifier: country
+        label: Country
+        properties:
+          prependOptionLabel: 'Please choose'
+          onlyCountries:
+            - AT
+            - CH
+            - DE
+      -
+        type: Date
+        identifier: visit
+        label: Visit
+        properties:
+          displayFormat: d.m.Y
+      -
+        type: Checkbox
+        identifier: newsletter
+        label: 'Send me the newsletter'
+        properties:
+          value: 'yes'
+      -
+        type: Password
+        identifier: pin
+        label: PIN
+      -
+        type: Hidden
+        identifier: source
+        label: Source
+        defaultValue: summary
+      -
+        type: Fieldset
+        identifier: address
+        label: Address
+        renderables:
+          -
+            type: Text
+            identifier: address.city
+            label: City
+  -
+    type: Page
+    identifier: page-details
+    label: Details
+    renderingOptions:
+      previousButtonLabel: 'Go back'
+      nextButtonLabel: Continue
+    renderables:
+      -
+        type: Text
+        identifier: phone
+        label: Phone
+        variants:
+          -
+            identifier: phone-only
+            condition: 'getFormValue("contact") != "phone"'
+            renderingOptions:
+              enabled: false
+      -
+        type: Textarea
+        identifier: message
+        label: Message
   -
     type: SummaryPage
     identifier: summary
-    label: Summary
+    label: 'Check your entries'
+    renderingOptions:
+      previousButtonLabel: Edit

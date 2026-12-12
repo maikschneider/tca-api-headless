@@ -57,9 +57,9 @@ Steps
 =====
 
 A form of several pages is answered one page at a time, the current one in
-``definition.step`` (``id``, ``position`` = index of the page, ``label``).
-``actions`` lists the buttons of the native form navigation with their
-labels, in this order:
+``definition.step`` (``id``, ``type``, ``position`` = index of the page,
+``label``). ``actions`` lists the buttons of the native form navigation with
+their labels, in this order:
 
 ``back``
     Back to the previous enabled page. The values sent along are kept but
@@ -81,6 +81,35 @@ action the current revision doesn't offer is rejected with ``409``
 only, with what was sent on an earlier visit; values of fields the page
 doesn't show (fields of other pages, disabled fields) are ``unknown_values``.
 Clients follow ``actions``, not the number of pages.
+
+Summary page
+------------
+
+A page of type ``SummaryPage`` (``definition.step.type``) has no fields: it
+lists what was entered for review before ``submit``. Its
+``definition.summary`` is a list of entries, in the order of the form; on
+every other page it is ``null``.
+
+``{"kind": "field"}``
+    A field with its ``id``, ``type``, localized ``label``, ``valuePath`` and
+    ``value`` as the native summary page displays it: options and countries
+    by their localized label, a Date in its ``displayFormat``, a list for
+    MultiCheckbox and MultiSelect, ``null`` for no value.
+``{"kind": "section"}``
+    A Fieldset by its ``label``; the fields after it are part of it.
+
+The summary is built on the server from the state of the interaction, like
+the frontend builds it: only enabled fields on enabled pages and sections
+are listed, so an answer that a later change disabled (a page, a section or
+a field after ``back``) is not. Password and AdvancedPassword are never
+listed, although the native summary page shows a Password in plain text.
+Hidden fields are hidden by the prototype's variants, like in the frontend.
+To edit a value, go ``back`` to its page; the page is validated again on
+``next``, and ``submit`` on the summary page validates all enabled pages
+again before the finishers run (see `Variants, conditions and hooks`_). A
+summary page takes no values and has no honeypot (``definition.honeypot`` is
+``null``, like in the frontend): anything sent with its actions is
+``unknown_values``.
 
 Variants, conditions and hooks
 ==============================
@@ -202,7 +231,8 @@ such a run is reported as ``partial`` or ``unknown``.
 Supported forms
 ===============
 
-Forms of one or more pages (type ``Page``) with these elements:
+Forms of one or more pages (type ``Page``, and ``SummaryPage`` without
+elements) with these elements:
 
 *   Text, Email, Telephone, Url, Number, Textarea, Hidden
 *   Date, DatePicker
@@ -218,7 +248,7 @@ And these finishers: SaveToDatabase, EmailToReceiver, EmailToSender,
 Confirmation, Redirect.
 
 Every other form answers ``501`` ``unsupported_form_configuration`` before
-anything runs, on ``GET`` and ``POST``: a summary page, other elements
+anything runs, on ``GET`` and ``POST``: other page types, other elements
 (uploads, static texts …), other finishers, and the
 variants and hooks listed in `Variants, conditions and hooks`_.
 
@@ -343,7 +373,7 @@ What the finishers do with a password is theirs: on TYPO3 14, map it with
 Limits
 ======
 
-*   No summary pages and no file uploads yet.
+*   No file uploads yet.
 *   No exactly-once guarantee, see `Retries`_.
 *   Rate limiting is the job of the deployment (web server, proxy or WAF).
     The API caps the attempts per interaction and the size of a submission.

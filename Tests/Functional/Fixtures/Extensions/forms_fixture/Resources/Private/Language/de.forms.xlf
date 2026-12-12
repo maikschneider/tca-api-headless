@@ -63,6 +63,26 @@
 				<source>Born by %s at the latest</source>
 				<target>Geboren spätestens am %s</target>
 			</trans-unit>
+			<trans-unit id="probe-summary-page.element.summary.properties.label">
+				<source>Check your entries</source>
+				<target>Prüfen Sie Ihre Angaben</target>
+			</trans-unit>
+			<trans-unit id="probe-summary-page.element.contact.properties.label">
+				<source>Contact me</source>
+				<target>Kontakt</target>
+			</trans-unit>
+			<trans-unit id="probe-summary-page.element.contact.properties.options.email">
+				<source>By email</source>
+				<target>Per E-Mail</target>
+			</trans-unit>
+			<trans-unit id="probe-summary-page.element.interests.properties.options.events">
+				<source>Events</source>
+				<target>Veranstaltungen</target>
+			</trans-unit>
+			<trans-unit id="probe-summary-page.element.address.properties.label">
+				<source>Address</source>
+				<target>Adresse</target>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>
