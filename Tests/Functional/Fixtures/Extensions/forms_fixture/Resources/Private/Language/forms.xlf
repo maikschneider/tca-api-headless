@@ -42,6 +42,15 @@
 			<trans-unit id="element.CountrySelect.properties.prependOptionLabel">
 				<source>Choose a country</source>
 			</trans-unit>
+			<trans-unit id="probe-dates.element.birthday.properties.label">
+				<source>Birthday</source>
+			</trans-unit>
+			<trans-unit id="probe-dates.element.delivery.properties.placeholder">
+				<source>YYYY-MM-DD</source>
+			</trans-unit>
+			<trans-unit id="probe-dates.validation.error.birthday.1521293686">
+				<source>Born by %s at the latest</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

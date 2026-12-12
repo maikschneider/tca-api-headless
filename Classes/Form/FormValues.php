@@ -9,8 +9,9 @@ use TYPO3\CMS\Core\Utility\ArrayUtility;
 /**
  * The values of a form as JSON: one object along the value paths of the
  * fields, an identifier split at its dots like EXT:form reads it. A field
- * holds a string or a list of strings. A field left out has no value, an
- * empty string or list clears it, and null is the value of no field.
+ * holds a string, a date as a string in its format, or a list of strings.
+ * A field left out has no value, an empty string or list clears it, and
+ * null is the value of no field.
  *
  * @internal
  */
@@ -138,8 +139,7 @@ final class FormValues
             if (!$node instanceof FieldShape || !$node->accepts($value)) {
                 throw new InvalidFormValues(false);
             }
-            // The native inputs of a list send an empty string when nothing is chosen.
-            $arguments[$key] = $value === [] ? '' : $value;
+            $arguments[$key] = $node->argument($value);
         }
 
         return $arguments;

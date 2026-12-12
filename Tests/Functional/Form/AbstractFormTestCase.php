@@ -25,6 +25,9 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
 
     protected const SUBMISSIONS = 'tx_formsfixture_submission';
 
+    /** The TypoScript of the frontend page that renders the probe forms. */
+    protected const NATIVE_TYPOSCRIPT = 'EXT:tca_api_headless/Tests/Functional/Fixtures/TypoScript/form.typoscript';
+
     protected const CONTACT_VALUES = ['name' => 'Jane', 'email' => 'jane@example.com', 'topic' => 'support', 'message' => 'Hello there'];
 
     protected array $testExtensionsToLoad = [
@@ -156,7 +159,7 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
      */
     protected function nativePage(string $formId, string $url = 'http://localhost/form-probes'): array
     {
-        $this->setUpFrontendRootPage(1, ['EXT:form/Configuration/Sets/Form/setup.typoscript', 'EXT:tca_api_headless/Tests/Functional/Fixtures/TypoScript/form.typoscript']);
+        $this->setUpFrontendRootPage(1, ['EXT:form/Configuration/Sets/Form/setup.typoscript', static::NATIVE_TYPOSCRIPT]);
         $response = $this->executeFrontendSubRequest(new InternalRequest($url));
         $xpath = $this->html($response);
         $form = self::element($xpath, sprintf('//form[@id="%s"]', $formId));
@@ -173,9 +176,9 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
      *
      * @param array<string, string|list<string>|null> $values
      */
-    protected function nativeSubmit(string $formId, array $values): \DOMXPath
+    protected function nativeSubmit(string $formId, array $values, string $url = 'http://localhost/form-probes'): \DOMXPath
     {
-        [$xpath, $form, $cookies] = $this->nativePage($formId);
+        [$xpath, $form, $cookies] = $this->nativePage($formId, $url);
         $fields = [];
         foreach (self::nodes($xpath, './/input[not(@type="checkbox" or @type="radio")]|.//button', $form) as $input) {
             \assert($input instanceof \DOMElement);

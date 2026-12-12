@@ -682,6 +682,22 @@ describe('forms', () => {
     expect(completed.completion.message.text).toBe('We ship there.');
   });
 
+  test('keeps dates as written in the format of their field', async () => {
+    const begun = await form('get', '/_api/headless_forms/1656', 200);
+    expect(begun.definition.elements.map((element: Json) => [element.type, element.format ?? null])).toEqual([['Date', null], ['Date', null], ['DatePicker', 'd.m.Y'], ['DatePicker', 'Y-m-d H:i']]);
+    expect(begun.values).toEqual({ birthday: null, visit: '2027-03-28', pickup: null, delivery: '2027-01-15 10:30' });
+
+    const values = { birthday: '2027-01-01', visit: '2027-03-28', pickup: '15.06.2027', delivery: '2027-02-03 04:05' };
+    const rejected = await post(submission(begun, values, `http-${crypto.randomUUID()}`, 1656), 422);
+    expect(rejected.fieldErrors.map((error: Json) => [error.path, error.message])).toEqual([[['birthday'], 'Born by 2026-12-31 at the latest']]);
+    expect(rejected.values).toEqual(values);
+    expect((await post(submission(rejected, { ...values, birthday: '2026-02-30' }, `http-${crypto.randomUUID()}`, 1656), 400)).code).toBe('invalid_values');
+    expect((await post(submission(rejected, { ...values, pickup: '2027-06-15' }, `http-${crypto.randomUUID()}`, 1656), 400)).code).toBe('invalid_values');
+
+    const completed = await post(submission(rejected, { ...values, birthday: '1990-05-17' }, `http-${crypto.randomUUID()}`, 1656), 200);
+    expect(completed.completion.message.text).toBe('See you then.');
+  });
+
   test('rejects other origins, other media types and unsupported forms', async () => {
     const begun = await form('get', '/_api/headless_forms/1600', 200);
     expect((await post(submission(begun, valid, `http-${crypto.randomUUID()}`), 403, { Origin: 'https://evil.example' })).code).toBe('origin_not_allowed');

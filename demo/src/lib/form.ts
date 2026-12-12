@@ -439,13 +439,23 @@ class TcaForm extends HTMLElement {
         control.value = typeof value === 'string' ? value : '';
       } else {
         control = document.createElement('input');
-        if (element.placeholder !== null) control.placeholder = element.placeholder;
         if (element.type === 'Number') {
           // A number input sends "" for what the browser can't parse (e.g. "1,5" in English):
           // a text input sends what was typed, and EXT:form's Number validator judges it.
           control.inputMode = 'decimal';
+          if (element.placeholder !== null) control.placeholder = element.placeholder;
+        } else if (element.type === 'Date') {
+          // The browser's date input sends YYYY-MM-DD, the value of a Date field.
+          control.type = 'date';
+          if (element.minimum !== null) control.min = element.minimum;
+          if (element.maximum !== null) control.max = element.maximum;
+          if (element.step !== null) control.step = element.step;
+        } else if (element.type === 'DatePicker') {
+          // Typed in the field's format, which the placeholder shows; the server rejects any other.
+          control.placeholder = element.placeholder;
         } else {
           control.type = { Email: 'email', Telephone: 'tel', Url: 'url', Text: 'text' }[element.type];
+          if (element.placeholder !== null) control.placeholder = element.placeholder;
           if (element.minLength !== null) control.minLength = element.minLength;
           if (element.maxLength !== null) control.maxLength = element.maxLength;
         }

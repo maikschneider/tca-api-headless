@@ -1460,6 +1460,46 @@ export interface components {
             /** @description The step attribute of the native input; not validated on the server. */
             step: string | null;
         };
+        HeadlessFormsDateElement: {
+            id: string;
+            /** @constant */
+            type: "Date";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            /**
+             * Format: date
+             * @description The min attribute of the native date input; its DateRange validators judge on the server.
+             */
+            minimum: string | null;
+            /**
+             * Format: date
+             * @description The max attribute of the native date input.
+             */
+            maximum: string | null;
+            /** @description The step attribute of the native date input, in days; not validated on the server. */
+            step: string | null;
+        };
+        /**
+         * @deprecated
+         * @description EXT:form deprecates the DatePicker in TYPO3 14 and removes it in 15; use Date.
+         */
+        HeadlessFormsDatePickerElement: {
+            id: string;
+            /** @constant */
+            type: "DatePicker";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            /** @description The PHP date format of the value: the dateFormat of the element, with " H:i" if it shows time selectors. */
+            format: string;
+            /** @description The placeholder of the native input, else its dateFormat. */
+            placeholder: string;
+        };
         HeadlessFormsTextareaElement: {
             id: string;
             /** @constant */
@@ -1583,16 +1623,16 @@ export interface components {
             description: string | null;
             children: components["schemas"]["HeadlessFormsElement"][];
         };
-        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"];
+        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsDateElement"] | components["schemas"]["HeadlessFormsDatePickerElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"];
         HeadlessFormsOption: {
             value: string;
             label: string;
         };
-        /** @description The values of the fields along their valuePath: a string, a list of options for MultiCheckbox and MultiSelect, null for a field without value. */
+        /** @description The values of the fields along their valuePath: a string (a Date as YYYY-MM-DD, a DatePicker in its format), a list of options for MultiCheckbox and MultiSelect, null for a field without value. */
         HeadlessFormsValues: {
             [key: string]: (string | null) | string[] | components["schemas"]["HeadlessFormsValues"];
         };
-        /** @description The values of the fields of the current page along their valuePath, nested 8 objects deep and 100 properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once. */
+        /** @description The values of the fields of the current page along their valuePath, nested 8 objects deep and 100 properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once; date fields only existing dates in their format. */
         HeadlessFormsSubmittedValues: {
             [key: string]: string | string[] | components["schemas"]["HeadlessFormsSubmittedValues"];
         };
@@ -2081,6 +2121,8 @@ export type HeadlessFormsEmailElement = components['schemas']['HeadlessFormsEmai
 export type HeadlessFormsTelephoneElement = components['schemas']['HeadlessFormsTelephoneElement'];
 export type HeadlessFormsUrlElement = components['schemas']['HeadlessFormsUrlElement'];
 export type HeadlessFormsNumberElement = components['schemas']['HeadlessFormsNumberElement'];
+export type HeadlessFormsDateElement = components['schemas']['HeadlessFormsDateElement'];
+export type HeadlessFormsDatePickerElement = components['schemas']['HeadlessFormsDatePickerElement'];
 export type HeadlessFormsTextareaElement = components['schemas']['HeadlessFormsTextareaElement'];
 export type HeadlessFormsCheckboxElement = components['schemas']['HeadlessFormsCheckboxElement'];
 export type HeadlessFormsRadioButtonElement = components['schemas']['HeadlessFormsRadioButtonElement'];
