@@ -50,8 +50,8 @@ final readonly class FormCompletion
             }
         }
 
-        $values = $state->getFormValues();
-        $projected = $values;
+        $conditions = self::conditions($runtime);
+        $projected = $state->getFormValues();
         foreach ($form->getPages() as $page) {
             foreach (self::fields($page) as $field) {
                 if (!self::isActive($field)) {
@@ -61,10 +61,6 @@ final readonly class FormCompletion
                 }
             }
         }
-        if ($projected === $values) {
-            return;
-        }
-        $conditions = self::conditions($runtime);
         // FormState offers no way to remove a value; null would be a value the finishers write.
         (new \ReflectionProperty(FormState::class, 'formValues'))->setValue($state, $projected);
         if (self::conditions($runtime) !== $conditions) {

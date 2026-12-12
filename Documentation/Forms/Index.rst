@@ -114,10 +114,12 @@ validates the page that was submitted:
 
 Forms are unsupported (``501`` before anything runs) when a variant replaces
 the finishers or the renderer, sets an option EXT:form doesn't know, adds an
-unknown validator or has no identifier, when a condition is invalid, when a
-variant disables the first page, and when a hook adds an unsupported element
-or finisher. A condition that fails to evaluate only while one finisher runs
-fails that run (``500`` ``failed``).
+unknown validator or has no identifier, when a condition doesn't parse
+(unknown variables or functions too), when a variant disables the first page,
+and when a hook adds an unsupported element or finisher. A condition that
+parses but fails while it is evaluated is an error of the site, like in the
+frontend: the request fails, and while the finishers run the run fails
+(``500`` ``failed``).
 
 Values
 ======
