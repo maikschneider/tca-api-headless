@@ -201,6 +201,17 @@ final class FormVariantsTest extends AbstractFormTestCase
         self::assertSame('completed', $this->uncached($this->submit($second, ['toggle' => '', 'b' => 'B']), 200)['status'], 'A stays enabled.');
     }
 
+    #[Test]
+    public function aVariantThatSetsTheDefaultValueOfADisabledFieldFailsBeforeAnyEffect(): void
+    {
+        $begin = $this->begin(1648);
+
+        self::assertSame('unsupported_form_configuration', $this->uncached($this->submit($begin, ['toggle' => 'off']), 501)['code']);
+        self::assertSame(0, $this->rows(self::SUBMISSIONS));
+
+        self::assertSame('completed', $this->uncached($this->submit($begin, ['toggle' => 'on', 'a' => 'A']), 200)['status']);
+    }
+
     /**
      * @return array<string, array{int}>
      */

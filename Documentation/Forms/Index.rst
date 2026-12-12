@@ -113,7 +113,8 @@ three rules to EXT:form, which only validates the page that was submitted:
     default values.
 *   A condition must not depend on such a value: leaving it out would change
     which fields are enabled while the finishers run. Such a form answers
-    ``501`` ``unsupported_form_configuration`` and nothing runs.
+    ``501`` ``unsupported_form_configuration`` and nothing runs, and so does
+    a form whose variants give a disabled field a default value.
 
 Forms are unsupported (``501`` before anything runs) when a variant replaces
 the finishers or the renderer, sets an option EXT:form doesn't know, adds an

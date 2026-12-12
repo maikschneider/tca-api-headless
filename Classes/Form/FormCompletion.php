@@ -66,9 +66,11 @@ final readonly class FormCompletion
         $conditions = self::conditions($runtime);
         $values = $state->getFormValues();
         $arguments = $runtime->getRequest()->getArguments();
+        $inactive = [];
         foreach ($form->getPages() as $page) {
             foreach (self::fields($page) as $field) {
                 if (!self::isActive($field)) {
+                    $inactive[] = $field->getIdentifier();
                     $values = self::remove($values, $field->getIdentifier());
                     $arguments = self::remove($arguments, $field->getIdentifier());
                     // Finisher placeholders fall back to the default value of a field without value.
@@ -82,6 +84,9 @@ final readonly class FormCompletion
         (new \ReflectionProperty(FormRuntime::class, 'request'))->setValue($runtime, $runtime->getRequest()->withArguments($arguments));
         if (self::conditions($runtime) !== $conditions) {
             throw new UnsupportedFormConfiguration('A condition depends on the value of a disabled field.', 1796050602);
+        }
+        if (self::defaultsReturn($runtime, $inactive)) {
+            throw new UnsupportedFormConfiguration('A variant sets the default value of a disabled field.', 1796050605);
         }
     }
 
@@ -127,18 +132,51 @@ final readonly class FormCompletion
      */
     private static function conditions(FormRuntime $runtime): array
     {
-        $currentFinisher = new \ReflectionProperty(FormRuntime::class, 'currentFinisher');
         $outcomes = [];
-        foreach ([null, ...$runtime->getFormDefinition()->getFinishers()] as $finisher) {
-            $currentFinisher->setValue($runtime, $finisher);
-            $resolver = self::resolver($runtime);
+        self::inFinisherContexts($runtime, static function (Resolver $resolver) use ($runtime, &$outcomes): void {
             foreach (self::variants($runtime) as $variant) {
                 $outcomes[] = $variant->conditionMatches($resolver);
             }
-        }
-        $currentFinisher->setValue($runtime, null);
+        });
 
         return $outcomes;
+    }
+
+    /**
+     * Whether a variant FormRuntime applies before a finisher gives a disabled
+     * field a default value again.
+     *
+     * @param list<string> $identifiers
+     */
+    private static function defaultsReturn(FormRuntime $runtime, array $identifiers): bool
+    {
+        $form = $runtime->getFormDefinition();
+        $returns = false;
+        self::inFinisherContexts($runtime, static function (Resolver $resolver) use ($runtime, $form, $identifiers, &$returns): void {
+            foreach (self::variants($runtime) as $variant) {
+                if ($variant->conditionMatches($resolver)) {
+                    $variant->apply();
+                }
+            }
+            foreach ($identifiers as $identifier) {
+                $returns = $returns || $form->getElementDefaultValueByIdentifier($identifier) !== null;
+            }
+        });
+
+        return $returns;
+    }
+
+    /**
+     * @param callable(Resolver): void $evaluate called with no current finisher, then for each finisher
+     */
+    private static function inFinisherContexts(FormRuntime $runtime, callable $evaluate): void
+    {
+        $currentFinisher = new \ReflectionProperty(FormRuntime::class, 'currentFinisher');
+        foreach ([null, ...$runtime->getFormDefinition()->getFinishers()] as $finisher) {
+            $currentFinisher->setValue($runtime, $finisher);
+            $evaluate(self::resolver($runtime));
+        }
+        $currentFinisher->setValue($runtime, null);
     }
 
     /**
