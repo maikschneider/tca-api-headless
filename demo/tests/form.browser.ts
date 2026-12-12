@@ -67,9 +67,11 @@ test('sends choices as options and lists with errors on their group', async ({ p
   await page.goto('/form-probes');
   const form = page.locator('tca-form[data-uid="1652"]');
   const interests = form.getByRole('group', { name: 'Interests' });
+  // TYPO3 13 shows the markup of this label as text, TYPO3 14 renders it.
+  const terms = form.getByRole('checkbox', { name: /^I accept the .*terms.* \*$/ });
   await expect(form.getByRole('group', { name: 'Contact me *' })).toBeVisible();
 
-  await form.getByLabel('I accept the terms *').check();
+  await terms.check();
   await form.getByLabel('By phone').check();
   for (const interest of ['News', 'Events', 'Jobs']) {
     await interests.getByLabel(interest).check();
@@ -86,7 +88,7 @@ test('sends choices as options and lists with errors on their group', async ({ p
   }
   // The answers as they were sent.
   await expect(form.getByLabel('By phone')).toBeChecked();
-  await expect(form.getByLabel('I accept the terms *')).toBeChecked();
+  await expect(terms).toBeChecked();
   await expect(form.getByLabel('Send me the newsletter')).not.toBeChecked();
   await expect(form.getByLabel('Channels *')).toHaveValues(['web', '10']);
 
