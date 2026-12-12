@@ -39,6 +39,9 @@
 			<trans-unit id="probe-countries.element.country.properties.prependOptionLabel">
 				<source>Please choose</source>
 			</trans-unit>
+			<trans-unit id="element.CountrySelect.properties.prependOptionLabel">
+				<source>Choose a country</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

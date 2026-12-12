@@ -176,7 +176,8 @@ final class InteractionRenderer implements RendererInterface
         $data['valuePath'] = FormValues::path($element->getIdentifier());
         if (\in_array($element->getType(), FormSupport::OPTIONS, true)) {
             if (\in_array($element->getType(), FormSupport::SELECTS, true)) {
-                $data['prompt'] = $this->text($element, 'prependOptionLabel');
+                // Like the native templates: translated, but only if configured.
+                $data['prompt'] = empty($element->getProperties()['prependOptionLabel']) ? null : $this->text($element, 'prependOptionLabel');
             }
             $options = $element->getType() === 'CountrySelect'
                 ? self::countries($element->getProperties())

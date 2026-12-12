@@ -11,7 +11,8 @@ use PHPUnit\Framework\Attributes\Test;
  * CountrySelect fields of the shipping form (tt_content 1654): the countries
  * of the native select, by localized name, with their alpha-2 codes as
  * values; the API answers like the form rendered and submitted in the
- * frontend.
+ * frontend. The fixture translates a type-level prompt that only fields with
+ * a prependOptionLabel show.
  */
 final class FormCountrySelectTest extends AbstractFormTestCase
 {
