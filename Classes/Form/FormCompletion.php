@@ -10,6 +10,7 @@ use TYPO3\CMS\Extbase\Error\Result;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
 use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
+use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableVariant;
 use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableVariantInterface;
 use TYPO3\CMS\Form\Domain\Model\Renderable\VariableRenderableInterface;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
@@ -97,14 +98,15 @@ final readonly class FormCompletion
     private static function validate(FormRuntime $runtime, FormState $state, Page $page): Result
     {
         $result = new Result();
-        foreach (self::fields($page) as $field) {
-            if (!self::isActive($field)) {
+        $processingRules = $runtime->getFormDefinition()->getProcessingRules();
+        // Like FormRuntime::mapAndValidatePage(): every enabled element with a processing rule, sections too.
+        foreach ($page->getElementsRecursively() as $element) {
+            $identifier = $element->getIdentifier();
+            if (!self::isActive($element) || !isset($processingRules[$identifier])) {
                 continue;
             }
-            $identifier = $field->getIdentifier();
-            $processingRule = $runtime->getFormDefinition()->getProcessingRule($identifier);
-            $processingRule->process($state->getFormValue($identifier));
-            $result->forProperty($runtime->getIdentifier() . '.' . $identifier)->merge($processingRule->getProcessingMessages());
+            $processingRules[$identifier]->process($state->getFormValue($identifier));
+            $result->forProperty($runtime->getIdentifier() . '.' . $identifier)->merge($processingRules[$identifier]->getProcessingMessages());
         }
 
         return $result;
@@ -143,23 +145,25 @@ final readonly class FormCompletion
     }
 
     /**
-     * Whether a variant FormRuntime applies before a finisher gives a disabled
-     * field a default value again.
+     * Whether a variant FormRuntime applies before a finisher would give a
+     * disabled field a default value again; nothing is applied.
      *
      * @param list<string> $identifiers
      */
     private static function defaultsReturn(FormRuntime $runtime, array $identifiers): bool
     {
-        $form = $runtime->getFormDefinition();
+        $options = new \ReflectionProperty(RenderableVariant::class, 'options');
         $returns = false;
-        self::inFinisherContexts($runtime, static function (Resolver $resolver) use ($runtime, $form, $identifiers, &$returns): void {
-            foreach (self::variants($runtime) as $variant) {
-                if ($variant->conditionMatches($resolver)) {
-                    $variant->apply();
+        self::inFinisherContexts($runtime, static function (Resolver $resolver) use ($runtime, $identifiers, $options, &$returns): void {
+            foreach ($runtime->getFormDefinition()->getRenderablesRecursively() as $renderable) {
+                if (!$renderable instanceof VariableRenderableInterface || !\in_array($renderable->getIdentifier(), $identifiers, true)) {
+                    continue;
                 }
-            }
-            foreach ($identifiers as $identifier) {
-                $returns = $returns || $form->getElementDefaultValueByIdentifier($identifier) !== null;
+                foreach ($renderable->getVariants() as $variant) {
+                    $returns = $returns || ($variant instanceof RenderableVariant
+                        && $variant->conditionMatches($resolver)
+                        && \array_key_exists('defaultValue', (array)$options->getValue($variant)));
+                }
             }
         });
 

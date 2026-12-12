@@ -212,6 +212,26 @@ final class FormVariantsTest extends AbstractFormTestCase
         self::assertSame('completed', $this->uncached($this->submit($begin, ['toggle' => 'on', 'a' => 'A']), 200)['status']);
     }
 
+    #[Test]
+    public function finisherVariantsApplyOnlyWhileTheirFinisherRuns(): void
+    {
+        self::assertSame('completed', $this->uncached($this->submit($this->begin(1649), []), 200)['status']);
+
+        $mail = (string)file_get_contents(self::MAILBOX);
+        self::assertStringContainsString('Receiver [BASE]', $mail);
+        self::assertStringContainsString('Sender [SENDER]', $mail);
+    }
+
+    #[Test]
+    public function aLaterAnswerThatMakesAnEarlierSectionInvalidOpensItsPageAgain(): void
+    {
+        $second = $this->next($this->begin(1650) + ['uid' => 1650], ['g' => '']);
+        $rejected = $this->uncached($this->submit($second, ['country' => 'DE']), 422);
+
+        self::assertSame('page-1', $rejected['definition']['step']['id']);
+        self::assertSame(0, $this->rows(self::SUBMISSIONS));
+    }
+
     /**
      * @return array<string, array{int}>
      */
