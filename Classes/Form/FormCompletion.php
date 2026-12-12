@@ -120,15 +120,25 @@ final readonly class FormCompletion
 
     /**
      * The outcome of every condition, evaluated the way FormRuntime evaluates
-     * them before each finisher.
+     * them before the finishers and before each of them: conditions can read
+     * the identifier of the finisher.
      *
      * @return list<bool>
      */
     private static function conditions(FormRuntime $runtime): array
     {
-        $resolver = self::resolver($runtime);
+        $currentFinisher = new \ReflectionProperty(FormRuntime::class, 'currentFinisher');
+        $outcomes = [];
+        foreach ([null, ...$runtime->getFormDefinition()->getFinishers()] as $finisher) {
+            $currentFinisher->setValue($runtime, $finisher);
+            $resolver = self::resolver($runtime);
+            foreach (self::variants($runtime) as $variant) {
+                $outcomes[] = $variant->conditionMatches($resolver);
+            }
+        }
+        $currentFinisher->setValue($runtime, null);
 
-        return array_map(static fn (RenderableVariantInterface $variant): bool => $variant->conditionMatches($resolver), self::variants($runtime));
+        return $outcomes;
     }
 
     /**

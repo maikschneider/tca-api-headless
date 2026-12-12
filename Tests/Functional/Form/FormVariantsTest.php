@@ -190,6 +190,17 @@ final class FormVariantsTest extends AbstractFormTestCase
         self::assertSame('completed', $this->uncached($this->submit($begin, ['toggle' => '', 'x' => 'X']), 200)['status'], 'X itself stays enabled.');
     }
 
+    #[Test]
+    public function aConditionOfAFinisherOnAValueThatIsLeftOutFailsBeforeAnyEffect(): void
+    {
+        $second = $this->uncached($this->submit($this->begin(1647), ['a' => 'A'], action: 'next'), 200) + ['uid' => 1647];
+
+        self::assertSame('unsupported_form_configuration', $this->uncached($this->submit($second, ['toggle' => 'on', 'b' => 'B']), 501)['code']);
+        self::assertSame(0, $this->rows(self::SUBMISSIONS));
+
+        self::assertSame('completed', $this->uncached($this->submit($second, ['toggle' => '', 'b' => 'B']), 200)['status'], 'A stays enabled.');
+    }
+
     /**
      * @return array<string, array{int}>
      */
