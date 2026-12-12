@@ -74,6 +74,7 @@ renderables:
         type: Text
         identifier: company
         label: Company
+        defaultValue: 'No company'
         validators:
           -
             identifier: NotEmpty
@@ -90,6 +91,7 @@ renderables:
         type: Text
         identifier: nickname
         label: Nickname
+        defaultValue: Anonymous
         variants:
           -
             identifier: not-for-companies

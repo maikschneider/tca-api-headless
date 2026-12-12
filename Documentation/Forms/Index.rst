@@ -106,7 +106,8 @@ validates the page that was submitted:
     ``submit`` with ``422`` and its ``fieldErrors``; nothing runs.
 *   The finishers get the values of enabled fields only. Values of disabled
     pages, sections and fields stay out of the database, mails and finisher
-    placeholders, even if they were sent before a ``back``.
+    placeholders, even if they were sent before a ``back``; so do their
+    default values.
 *   A condition must not depend on such a value: leaving it out would change
     which fields are enabled while the finishers run. Such a form answers
     ``501`` ``unsupported_form_configuration`` and nothing runs.

@@ -22,7 +22,8 @@ use TYPO3\CMS\Form\Domain\Runtime\FormState;
  *   enable fields or validators on an earlier page. The first page that is no
  *   longer valid becomes the current page again, with its errors.
  * - The finishers get the values of active fields only: those of disabled
- *   pages, sections and fields are removed from the form state.
+ *   pages, sections and fields are removed from the form state, and so are
+ *   their default values.
  * - No condition may depend on a removed value, or the active fields would
  *   change while the finishers run: such a form is unsupported.
  *
@@ -55,6 +56,8 @@ final readonly class FormCompletion
             foreach (self::fields($page) as $field) {
                 if (!self::isActive($field)) {
                     $projected = self::remove($projected, $field->getIdentifier());
+                    // Finisher placeholders fall back to the default value of a field without value.
+                    $form->addElementDefaultValue($field->getIdentifier(), null);
                 }
             }
         }
