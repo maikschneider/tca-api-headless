@@ -8,6 +8,7 @@ use MaikSchneider\TcaApiHeadless\Form\FieldShape;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use MaikSchneider\TcaApiHeadless\Form\FormValues;
 use MaikSchneider\TcaApiHeadless\Form\InvalidFormValues;
+use MaikSchneider\TcaApiHeadless\Form\UnsupportedFormConfiguration;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Information\Typo3Version;
@@ -263,8 +264,15 @@ final readonly class FormUploads
      */
     public function release(FormRuntime $runtime, Uploads $uploads, \Closure $guard): void
     {
+        $fields = $this->enabledFields($runtime);
+        // Variants may have moved an upload folder since the form was bound.
+        foreach ($fields as [, $field]) {
+            if ($uploads->quarantine === null || !$this->canRelease($field, $uploads->quarantine)) {
+                throw new UnsupportedFormConfiguration('Upload fields need an upload folder outside the quarantine, which no recycler may keep files of.', 1796050024);
+            }
+        }
         $name = $this->folderName($uploads->seed);
-        foreach ($this->enabledFields($runtime) as [, $field]) {
+        foreach ($fields as [, $field]) {
             $target = null;
             foreach (self::files($runtime->getFormState()?->getFormValue($field->getIdentifier())) as $file) {
                 $guard();

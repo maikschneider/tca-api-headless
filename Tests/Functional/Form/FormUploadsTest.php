@@ -301,10 +301,15 @@ final class FormUploadsTest extends AbstractFormTestCase
     #[Test]
     public function filesLeaveTheQuarantineForGood(): void
     {
+        $this->requireStoredUploads();
         $quarantine = Environment::getPublicPath() . '/' . self::QUARANTINE;
         GeneralUtility::mkdir_deep($quarantine . 'kept/');
-        self::assertSame('unsupported_form_configuration', $this->error($this->request('http://localhost/_api/headless_forms/1699'), 501), 'an upload folder inside the quarantine');
-        self::assertSame([], $this->files(self::QUARANTINE));
+        $begun = $this->begin(1699);
+        $failed = $this->answer($this->submitMultipart($begun, ['name' => 'inside', 'document' => [['part' => 'a']]], ['a' => ['inside.txt', self::TEXT, 'text/plain']]), 500);
+        self::assertSame('failed', $failed['status'], 'a variant that moves the upload folder inside the quarantine');
+        self::assertSame(['inside.txt'], $this->files(self::QUARANTINE), 'the file stays where the clean-up reaches it');
+        self::assertSame([], glob($quarantine . 'kept/*') ?: []);
+        self::assertSame([], $this->files(self::UPLOADS));
 
         $begun = $this->begin(1696);
         GeneralUtility::mkdir(Environment::getPublicPath() . '/typo3temp/var/form-quarantine/_recycler_');
