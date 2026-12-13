@@ -113,6 +113,23 @@ final readonly class FieldShape
         return $date !== false && $date->format($format) === $value;
     }
 
+    /**
+     * A submitted value as the argument EXT:form maps; that of an adapted
+     * field converted once, by its adapter.
+     *
+     * @throws InvalidFormValues if the field doesn't accept it
+     */
+    public function map(mixed $value): mixed
+    {
+        $argument = match (true) {
+            $this->adapter !== null => $this->adapter->argument($value, $this->element),
+            $this->accepts($value) => $this->argument($value),
+            default => null,
+        };
+
+        return $argument ?? throw new InvalidFormValues(false);
+    }
+
     public function accepts(mixed $value): bool
     {
         if ($this->adapter !== null) {
@@ -145,14 +162,13 @@ final readonly class FieldShape
     /**
      * An accepted value as the native inputs send it: the empty string for
      * no choice of a list, a DatePicker's date with its format, a password
-     * with its confirmation; the files of an upload field as arrays; the
-     * value of an adapted field as its adapter maps it.
+     * with its confirmation; the files of an upload field as arrays.
+     *
+     * @param string|list<string|\stdClass>|\stdClass $value
+     * @return string|list<string>|list<array{id: string}|array{part: string}>|array{date: string, dateFormat: string}|array{password: mixed, confirmation: mixed}
      */
-    public function argument(mixed $value): mixed
+    public function argument(string|array|\stdClass $value): string|array
     {
-        if ($this->adapter !== null) {
-            return $this->adapter->argument($value, $this->element);
-        }
         if ($this->upload && \is_array($value)) {
             return array_map(static fn (mixed $file): array => (array)$file, $value);
         }

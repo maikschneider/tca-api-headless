@@ -9,7 +9,7 @@ use TYPO3\CMS\Form\Domain\Finishers\FinisherContext;
 
 /**
  * Finisher adapter of "AcmeCrm": a case filed is an effect, its reference
- * the result.
+ * the result; the reference of the city "Fail" makes the adapter throw.
  */
 final class AcmeCrmAdapter implements FormFinisherAdapter
 {
@@ -30,7 +30,12 @@ final class AcmeCrmAdapter implements FormFinisherAdapter
 
     public function result(FinisherContext $finisherContext): array
     {
-        return ['reference' => (string)$finisherContext->getFinisherVariableProvider()->get('AcmeCrm', 'reference')];
+        $reference = (string)$finisherContext->getFinisherVariableProvider()->get('AcmeCrm', 'reference');
+        if ($reference === 'ACME-FAIL') {
+            throw new \RuntimeException('The case has no reference.', 1796059004);
+        }
+
+        return ['reference' => $reference];
     }
 
     public function resultSchema(): array

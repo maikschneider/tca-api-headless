@@ -597,7 +597,8 @@ Finishers
     run that returned, typically from the finisher variables, and
     ``resultSchema()`` its JSON Schema. Never answer secrets or raw responses
     of other systems. A cancelled chain, a FinisherException and any other
-    exception still fail the interaction.
+    exception still fail the interaction; an exception of ``result()`` fails
+    it as ``internal_error``, the finisher's effect counting.
 
     ..  code-block:: json
         :caption: completion of a form with the AcmeCrm finisher (shortened)

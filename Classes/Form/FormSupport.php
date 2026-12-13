@@ -283,6 +283,10 @@ final class FormSupport
                 if (!$this->isElement($element->getType())) {
                     throw new UnsupportedFormConfiguration(sprintf('The element type "%s" is not supported.', $element->getType()), 1796050006);
                 }
+                // A hook can add an element of a type the definition doesn't name.
+                if ($this->elementAdapter($element->getType()) !== null && $element instanceof AbstractSection) {
+                    throw new UnsupportedFormConfiguration(sprintf('The element type "%s" of an adapter is no field.', $element->getType()), 1796050025);
+                }
             }
         }
         $this->assertFinishers($form->getFinishers());

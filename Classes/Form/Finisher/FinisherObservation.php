@@ -53,9 +53,8 @@ final class FinisherObservation
 
     /**
      * @param mixed $contentElement the content element a confirmation shows instead of its output, as configured
-     * @param array<string, mixed>|null $result what the finisher's adapter answers of the run
      */
-    public function returned(int $record, bool $enabled, bool $cancelled, bool $finisherException, string $output, mixed $contentElement = null, ?array $result = null): void
+    public function returned(int $record, bool $enabled, bool $cancelled, bool $finisherException, string $output, mixed $contentElement = null): void
     {
         $this->records[$record] = [
             'state' => 'returned',
@@ -64,7 +63,6 @@ final class FinisherObservation
             'finisherException' => $finisherException,
             'output' => $output,
             'contentElement' => $contentElement,
-            'result' => $result,
         ] + $this->records[$record];
         if ($this->isEffect($this->records[$record])) {
             ($this->guard)?->__invoke($this->effects());
@@ -72,20 +70,19 @@ final class FinisherObservation
     }
 
     /**
-     * What the adapter of a finisher answers of a run that returned; null
-     * for a finisher without adapter or result.
+     * Records what the adapter of a finisher that returned answers of its
+     * run. What the adapter throws is a failure between finishers: the run
+     * of the finisher still counts.
      *
-     * @return array<string, mixed>|null
      * @throws \JsonException if the result is no JSON
      */
-    public function resultOf(string $identifier, FinisherContext $finisherContext): ?array
+    public function answer(int $record, FinisherContext $finisherContext): void
     {
-        $result = ($this->formSupport->finisher($identifier)['adapter'] ?? null)?->result($finisherContext);
+        $result = ($this->formSupport->finisher($this->records[$record]['identifier'])['adapter'] ?? null)?->result($finisherContext);
         if ($result !== null) {
             json_encode($result, JSON_THROW_ON_ERROR);
         }
-
-        return $result;
+        $this->records[$record]['result'] = $result;
     }
 
     public function threw(int $record, \Throwable $exception): void

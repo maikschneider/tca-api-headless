@@ -109,6 +109,17 @@ final class FormAdaptersTest extends AbstractFormTestCase
     }
 
     #[Test]
+    public function aFailingFinisherAdapterKeepsTheEffectOfItsFinisher(): void
+    {
+        $begun = $this->begin(1686);
+        $method = $this->uncached($this->submit($begun, ['delivery' => ['address' => ['city' => 'Fail'] + self::ADDRESS]], action: 'next'), 200) + ['uid' => 1686];
+
+        $failed = $this->uncached($this->submit($method, ['method' => 'post']), 500);
+
+        self::assertSame(['internal_error', 'partial'], [$failed['code'], $failed['outcome']]);
+    }
+
+    #[Test]
     public function aFinisherAdapterJudgesItsRunAsAnEffect(): void
     {
         $begun = $this->begin(1685);

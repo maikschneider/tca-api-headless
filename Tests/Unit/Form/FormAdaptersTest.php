@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Tests\Unit\Form;
 
+use MaikSchneider\TcaApiHeadless\Form\FieldShape;
 use MaikSchneider\TcaApiHeadless\Form\FormElementAdapter;
 use MaikSchneider\TcaApiHeadless\Form\FormFinisherAdapter;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
+use MaikSchneider\TcaApiHeadless\Form\FormValues;
 use MaikSchneider\TcaApiHeadless\Form\UnsupportedFormConfiguration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Form\Domain\Finishers\FinisherContext;
 use TYPO3\CMS\Form\Domain\Finishers\SaveToDatabaseFinisher;
+use TYPO3\CMS\Form\Domain\Model\FormDefinition;
 use TYPO3\CMS\Form\Domain\Model\FormElements\FormElementInterface;
 use TYPO3\CMS\Form\Domain\Model\FormElements\GenericFormElement;
+use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
 use TYPO3\CMS\Form\Domain\Model\FormElements\Section;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
@@ -44,6 +48,43 @@ final class FormAdaptersTest extends UnitTestCase
         $this->expectExceptionCode(1796050025);
 
         (new FormSupport([self::elementAdapter('AcmeAddress')]))->assertSupported(self::form('AcmeAddress'), self::prototype(Section::class));
+    }
+
+    #[Test]
+    public function anElementAdapterServesBuiltFieldsOnly(): void
+    {
+        $section = $this->createMock(Section::class);
+        $section->method('getType')->willReturn('AcmeAddress');
+        $page = $this->createMock(Page::class);
+        $page->method('getType')->willReturn('Page');
+        $page->method('getElementsRecursively')->willReturn([$section]);
+        $form = $this->createMock(FormDefinition::class);
+        $form->method('getPages')->willReturn([$page]);
+
+        $this->expectException(UnsupportedFormConfiguration::class);
+        $this->expectExceptionCode(1796050025);
+
+        (new FormSupport([self::elementAdapter('AcmeAddress')]))->assertBuilt($form);
+    }
+
+    #[Test]
+    public function anAdapterConvertsASubmittedValueOnce(): void
+    {
+        // Takes the value apart while it converts it: a second call would reject it.
+        $converting = self::elementAdapter('AcmeAddress', static function (mixed $value): mixed {
+            if (!$value instanceof \stdClass || !isset($value->city)) {
+                return null;
+            }
+            $city = $value->city;
+            unset($value->city);
+
+            return ['city' => $city];
+        });
+
+        self::assertSame(
+            ['address' => ['city' => 'Dresden']],
+            FormValues::arguments((object)['address' => (object)['city' => 'Dresden']], ['address' => FieldShape::adapted($converting, [])]),
+        );
     }
 
     #[Test]
@@ -132,10 +173,16 @@ final class FormAdaptersTest extends UnitTestCase
         return ['formElementsDefinition' => ['AcmeAddress' => ['implementationClassName' => $implementation]]];
     }
 
-    private static function elementAdapter(string $type): FormElementAdapter
+    /**
+     * @param (\Closure(mixed): mixed)|null $argument converts a submitted value; else it is taken as it is
+     */
+    private static function elementAdapter(string $type, ?\Closure $argument = null): FormElementAdapter
     {
-        return new class($type) implements FormElementAdapter {
-            public function __construct(private readonly string $type)
+        return new class($type, $argument) implements FormElementAdapter {
+            /**
+             * @param (\Closure(mixed): mixed)|null $argument
+             */
+            public function __construct(private readonly string $type, private readonly ?\Closure $argument)
             {
             }
 
@@ -166,7 +213,7 @@ final class FormAdaptersTest extends UnitTestCase
 
             public function argument(mixed $value, array $element): mixed
             {
-                return $value;
+                return $this->argument !== null ? ($this->argument)($value) : $value;
             }
         };
     }

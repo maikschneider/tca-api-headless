@@ -143,10 +143,10 @@ final class FormValues
                 $arguments[$key] = $value instanceof \stdClass ? self::match($value, $node) : throw new InvalidFormValues(false);
                 continue;
             }
-            if (!$node instanceof FieldShape || !$node->accepts($value)) {
+            if (!$node instanceof FieldShape) {
                 throw new InvalidFormValues(false);
             }
-            $arguments[$key] = $node->argument($value);
+            $arguments[$key] = $node->map($value);
         }
 
         return $arguments;
