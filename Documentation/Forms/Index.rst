@@ -201,8 +201,9 @@ Answers
 
 ``200`` ``completed``
     The finishers ran. ``completion`` holds the message of a
-    :guilabel:`Confirmation` finisher or the ``navigation`` target of a
-    :guilabel:`Redirect` finisher.
+    :guilabel:`Confirmation` finisher, the ``content`` elements
+    Confirmation finishers show (see `Content elements`_) or the
+    ``navigation`` target of a :guilabel:`Redirect` finisher.
 ``200`` ``active``
     The page a ``next`` or ``back`` led to. Resuming an interaction answers
     its latest revision: ``200`` ``active`` for a new interaction or after
@@ -255,7 +256,7 @@ elements) with these elements:
 *   Checkbox, RadioButton, SingleSelect, CountrySelect, MultiCheckbox,
     MultiSelect
 *   Fieldset, GridRow, GridColumn
-*   StaticText
+*   StaticText, ContentElement
 *   Honeypot (EXT:form's spam protection, sent as ``definition.honeypot``:
     a field to send empty and never show; its name can change with every
     revision, so take it from the latest answer)
@@ -265,8 +266,8 @@ Confirmation, Redirect, also where a variant replaces the finishers.
 
 Every other form answers ``501`` ``unsupported_form_configuration`` before
 anything runs, on ``GET`` and ``POST``: other page types, other elements
-(uploads, content elements …), other finishers, and the
-variants and hooks listed in `Variants, conditions and hooks`_.
+(uploads …), other finishers, a form that shows its own content element,
+and the variants and hooks listed in `Variants, conditions and hooks`_.
 
 Fields
 ------
@@ -382,6 +383,33 @@ API never sends markup, so a client renders the text without inserting
 editor HTML. TYPO3 13 renders both as plain text, its markup visible as
 text, and so does the API: one paragraph, with the line breaks of a
 StaticText.
+
+Content elements
+----------------
+
+A ContentElement element and a :guilabel:`Confirmation` finisher with a
+content element show it composed like page content, never rendered: the
+same object a page shows in its ``regions`` (a content type the site
+delivers with its columns, or a fallback type as ``uid``, ``CType`` and
+``header``), with the records of a shortcut, the regions of a container and
+the items of a menu. A ContentElement element carries it as ``content``; the
+Confirmation finishers that show one answer it in ``completion.content``,
+in their order, instead of a message (``completion.message`` keeps the
+messages of the others).
+
+It is shown only if the visitor may see it as on a page of the site: in the
+request language (its translation, or as it is in free mode), visible, for
+their frontend user groups, on a page they may access, also through the
+restrictions of its ancestors, and of a type the site delivers. Otherwise a
+ContentElement answers ``content: null`` and a confirmation leaves it out.
+Unlike the frontend, which renders whatever ``contentElementUid`` names, the
+page of the content element counts too.
+
+A form never shows itself: a ``contentElementUid`` of the form's own content
+element, also in a variant or a finisher of the prototype, answers ``501``,
+and nested content leaves the form out. A content element counts as nested
+in a shortcut already, so its own shortcuts get one level less of records
+than on a page.
 
 Passwords
 ---------

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Form;
 
+use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiConfirmationFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiRedirectFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\FinisherObservation;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ObservedFinisher;
@@ -29,6 +30,7 @@ use TYPO3\CMS\Form\Domain\Configuration\ConfigurationService;
 use TYPO3\CMS\Form\Domain\Configuration\FormDefinition\Converters\FinisherOptionsFlexFormOverridesConverter;
 use TYPO3\CMS\Form\Domain\Configuration\FormDefinition\Converters\FlexFormFinisherOverridesConverterDto;
 use TYPO3\CMS\Form\Domain\Factory\ArrayFormFactory;
+use TYPO3\CMS\Form\Domain\Finishers\ConfirmationFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\RedirectFinisher;
 use TYPO3\CMS\Form\Domain\Model\FormDefinition;
 use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
@@ -92,6 +94,7 @@ final readonly class FormRuntimeFactory
             $definition = $this->definition($contentElement, $frontendRequest);
             $prototype = GeneralUtility::makeInstance(ConfigurationService::class)->getPrototypeConfiguration((string)($definition['prototypeName'] ?? 'standard'));
             $this->formSupport->assertSupported($definition, $prototype);
+            FormSupport::assertNoSelfEmbedding($definition, $prototype, EmbeddedContent::identities($contentElement));
             // What the finishers run with: the definition and the prototype it inherits from.
             $definitionHash = hash('sha256', serialize([$definition, $prototype]));
             $arguments = [];
@@ -185,6 +188,9 @@ final readonly class FormRuntimeFactory
             $identifier = FormSupport::finisherIdentifier($finisher);
             if ($finisher instanceof RedirectFinisher && (new Typo3Version())->getMajorVersion() < 14) {
                 $finisher = ApiRedirectFinisher::of($finisher);
+            }
+            if ($finisher::class === ConfirmationFinisher::class) {
+                $finisher = ApiConfirmationFinisher::of($finisher);
             }
             $form->addFinisher(new ObservedFinisher($finisher, $identifier, $observation));
         }

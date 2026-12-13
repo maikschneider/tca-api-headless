@@ -28,6 +28,6 @@ renderables:
           -
             identifier: NotEmpty
       -
-        type: ContentElement
+        type: FileUpload
         identifier: consent
         label: Consent

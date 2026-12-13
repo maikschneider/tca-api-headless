@@ -703,6 +703,17 @@ describe('forms', () => {
     expect(begun.values).toEqual({ consent: null });
   });
 
+  test('composes the content elements of a form and its confirmation', async () => {
+    const begun = await form('get', '/_api/headless_forms/1668', 200);
+    const contents = Object.fromEntries(begun.definition.elements.filter((element: { type: string }) => element.type === 'ContentElement').map((element: { id: string; content: unknown }) => [element.id, element.content]));
+    expect(contents.privacy).toMatchObject({ uid: 1670, CType: 'text', header: 'Privacy' });
+    expect([contents.hidden, contents['member-note'], contents.none]).toEqual([null, null, null]);
+
+    const completed = await post(submission(begun, { name: 'Jane' }, `http-${crypto.randomUUID()}`, 1668), 200);
+    expect(completed.completion.message.text).toBe('Request received.');
+    expect(completed.completion.content.map((content: { uid: number }) => content.uid)).toEqual([1678]);
+  });
+
   test('offers the countries of a CountrySelect by their codes', async () => {
     const begun = await form('get', '/_api/headless_forms/1654', 200);
     const [country, origin] = begun.definition.elements;

@@ -1,0 +1,28 @@
+type: Form
+identifier: probe-confirmation-self
+label: 'Confirmation of itself'
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      message: 'Sent.'
+variants:
+  -
+    identifier: confirm-self
+    condition: 'formValues["name"] == "self"'
+    finishers:
+      -
+        identifier: Confirmation
+        options:
+          contentElementUid: 1691
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Page
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name

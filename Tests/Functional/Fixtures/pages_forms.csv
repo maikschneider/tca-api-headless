@@ -11,3 +11,6 @@
 ,1652,1650,"Thanks","/thanks",1,256,0,0,"",0
 ,1653,1650,"Danke","/danke",1,256,1,1652,"",0
 ,1660,0,"API prefix","/",1,256,0,0,"",0
+,1606,1,"Form snippets","/form-snippets",1,17152,0,0,"",1
+,1607,1,"Formularbausteine","/formularbausteine",1,17152,1,1606,"",1
+,1608,1,"Member snippets","/member-snippets",1,17408,0,0,"1",1

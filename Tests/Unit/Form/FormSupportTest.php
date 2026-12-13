@@ -31,6 +31,40 @@ final class FormSupportTest extends UnitTestCase
         (new FormSupport())->assertSupported(self::DEFINITION, self::PROTOTYPE);
     }
 
+    /**
+     * @return iterable<string, array{array<string, mixed>, array<string, mixed>, bool}>
+     */
+    public static function embeddedContentElements(): iterable
+    {
+        $element = static fn (mixed $uid): array => ['renderables' => [['type' => 'Page', 'identifier' => 'page-1', 'renderables' => [['type' => 'ContentElement', 'identifier' => 'note', 'properties' => ['contentElementUid' => $uid]]]]]];
+        $confirmation = static fn (mixed $uid): array => [['identifier' => 'Confirmation', 'options' => ['contentElementUid' => $uid]]];
+
+        yield 'another content element' => [$element(5), [], false];
+        yield 'none' => [$element(''), [], false];
+        yield 'the form' => [$element(7), [], true];
+        yield 'the form as a string' => [$element('7'), [], true];
+        yield 'the translation of the form' => [$element(8), [], true];
+        yield 'the form in a variant' => [['variants' => [['identifier' => 'v', 'condition' => 'true', 'finishers' => $confirmation(7)]]], [], true];
+        yield 'the form in a finisher of the prototype' => [[], ['formElementsDefinition' => ['Form' => ['finishers' => $confirmation(7)]]], true];
+    }
+
+    /**
+     * @param array<string, mixed> $definition
+     * @param array<string, mixed> $prototype
+     */
+    #[Test]
+    #[DataProvider('embeddedContentElements')]
+    public function aFormMustNotShowItself(array $definition, array $prototype, bool $rejected): void
+    {
+        if ($rejected) {
+            $this->expectExceptionCode(1796050022);
+        } else {
+            $this->expectNotToPerformAssertions();
+        }
+
+        FormSupport::assertNoSelfEmbedding($definition, $prototype, [7, 8]);
+    }
+
     #[Test]
     public function aVariantOfThePrototypeThatReplacesTheFinishersBySupportedOnesIsSupported(): void
     {
@@ -154,7 +188,7 @@ final class FormSupportTest extends UnitTestCase
         yield 'a summary page with elements' => [[$page('page-1', 'name'), $page('summary', 'city', 'SummaryPage')], 1796050020];
         yield 'another page type' => [[$page('page-1', 'name'), $page('custom', 'city', 'CustomPage')], 1796050012];
         yield 'an element instead of a page' => [[['type' => 'Text', 'identifier' => 'name']], 1796050012];
-        yield 'an unsupported element on a later page' => [[$page('page-1', 'name'), ['type' => 'Page', 'identifier' => 'page-2', 'renderables' => [['type' => 'ContentElement', 'identifier' => 'note']]]], 1796050006];
+        yield 'an unsupported element on a later page' => [[$page('page-1', 'name'), ['type' => 'Page', 'identifier' => 'page-2', 'renderables' => [['type' => 'FileUpload', 'identifier' => 'note']]]], 1796050006];
     }
 
     #[Test]

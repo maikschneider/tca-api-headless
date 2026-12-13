@@ -21,7 +21,7 @@ use TYPO3\CMS\Form\Domain\Finishers\Exception\FinisherException;
  */
 final class FinisherObservation
 {
-    /** @var list<array{identifier: string, state: 'started'|'returned'|'threw', enabled?: bool, cancelled?: bool, finisherException?: bool, output?: string, exception?: \Throwable}> */
+    /** @var list<array{identifier: string, state: 'started'|'returned'|'threw', enabled?: bool, cancelled?: bool, finisherException?: bool, output?: string, contentElement?: mixed, exception?: \Throwable}> */
     private array $records = [];
 
     /** @var (\Closure(list<string>): void)|null */
@@ -50,7 +50,10 @@ final class FinisherObservation
         return \count($this->records) - 1;
     }
 
-    public function returned(int $record, bool $enabled, bool $cancelled, bool $finisherException, string $output): void
+    /**
+     * @param mixed $contentElement the content element a confirmation shows instead of its output, as configured
+     */
+    public function returned(int $record, bool $enabled, bool $cancelled, bool $finisherException, string $output, mixed $contentElement = null): void
     {
         $this->records[$record] = [
             'state' => 'returned',
@@ -58,6 +61,7 @@ final class FinisherObservation
             'cancelled' => $cancelled,
             'finisherException' => $finisherException,
             'output' => $output,
+            'contentElement' => $contentElement,
         ] + $this->records[$record];
         if ($this->isEffect($this->records[$record])) {
             ($this->guard)?->__invoke($this->effects());
@@ -94,9 +98,10 @@ final class FinisherObservation
     /**
      * @param \Throwable|null $thrown what the run threw
      * @param \Closure(string): ?string $navigation the frontend URL of a redirect target, null if not on the site
+     * @param \Closure(list<mixed>): list<array<string, mixed>> $content the content elements of their configured uids a visitor may see
      * @return array{status: 'completed'|'failed', http: int, body: array<string, mixed>}
      */
-    public function result(?\Throwable $thrown, \Closure $navigation): array
+    public function result(?\Throwable $thrown, \Closure $navigation, \Closure $content): array
     {
         if ($thrown !== null) {
             $failing = null;
@@ -113,7 +118,7 @@ final class FinisherObservation
                 $url = $navigation($thrown->getResponse()->getHeaderLine('Location'));
 
                 return $url !== null
-                    ? $this->completed(null, ['url' => $url, 'mode' => 'replace'])
+                    ? $this->completed(null, [], ['url' => $url, 'mode' => 'replace'])
                     : $this->failed('navigation_rejected', $this->outcome($failing));
             }
 
@@ -121,6 +126,7 @@ final class FinisherObservation
         }
 
         $message = '';
+        $contentElements = [];
         foreach ($this->records as $record) {
             if ($record['finisherException'] ?? false) {
                 return $this->failed('finisher_exception', $this->outcome($record));
@@ -128,12 +134,17 @@ final class FinisherObservation
             if ($record['cancelled'] ?? false) {
                 return $this->failed('finisher_cancelled', $this->outcome($record));
             }
-            if (($record['enabled'] ?? false) && ($this->formSupport->finisher($record['identifier'])['message'] ?? false)) {
+            if (!($record['enabled'] ?? false) || !($this->formSupport->finisher($record['identifier'])['message'] ?? false)) {
+                continue;
+            }
+            if (($record['contentElement'] ?? null) !== null) {
+                $contentElements[] = $record['contentElement'];
+            } else {
                 $message = trim($message . "\n" . self::plainText($record['output'] ?? ''));
             }
         }
 
-        return $this->completed($message === '' ? null : ['format' => 'plain', 'text' => $message], null);
+        return $this->completed($message === '' ? null : ['format' => 'plain', 'text' => $message], $contentElements === [] ? [] : $content($contentElements), null);
     }
 
     /**
@@ -172,12 +183,13 @@ final class FinisherObservation
 
     /**
      * @param array{format: 'plain', text: string}|null $message
+     * @param list<array<string, mixed>> $content
      * @param array{url: string, mode: 'replace'}|null $navigation
      * @return array{status: 'completed', http: int, body: array<string, mixed>}
      */
-    private function completed(?array $message, ?array $navigation): array
+    private function completed(?array $message, array $content, ?array $navigation): array
     {
-        return ['status' => 'completed', 'http' => 200, 'body' => ['completion' => ['message' => $message, 'navigation' => $navigation]]];
+        return ['status' => 'completed', 'http' => 200, 'body' => ['completion' => ['message' => $message, 'content' => $content, 'navigation' => $navigation]]];
     }
 
     /**

@@ -55,6 +55,7 @@ final readonly class ObservedFinisher implements FinisherInterface
             !$wasCancelled && $finisherContext->isCancelled(),
             $logger?->finisherException !== null,
             \is_string($output) ? $output : '',
+            $this->finisher instanceof ApiConfirmationFinisher ? $this->finisher->getContentElementUid() : null,
         );
 
         return $output;

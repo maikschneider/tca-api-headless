@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use MaikSchneider\TcaApiHeadless\Command\CleanUpFormInteractionsCommand;
+use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiConfirmationFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiRedirectFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Renderer\InteractionRenderer;
 use MaikSchneider\TcaApiHeadless\Login\PasswordRecovery;
@@ -48,4 +49,5 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(InteractionRenderer::class)->public()->share(false);
     // Finishers are created with GeneralUtility::makeInstance() and get their dependencies injected.
     $services->set(ApiRedirectFinisher::class)->public()->share(false);
+    $services->set(ApiConfirmationFinisher::class)->public()->share(false);
 };

@@ -38,6 +38,7 @@ final readonly class ExtFormInteractionAdapter
         private FormSupport $formSupport,
         private FrontendBase $frontendBase,
         private HashService $hashService,
+        private EmbeddedContent $embeddedContent,
     ) {
     }
 
@@ -177,6 +178,7 @@ final readonly class ExtFormInteractionAdapter
         $result = $observation->result(
             $thrown,
             fn (string $url): ?string => $this->navigationTarget($url, $request),
+            fn (array $uids): array => array_values(array_filter($this->embeddedContent->read($uids, $contentElement, $request), static fn (?array $content): bool => $content !== null)),
         );
         $body = ['protocolVersion' => InteractionResponse::PROTOCOL_VERSION, 'status' => $result['status'], 'requestId' => $requestId] + $result['body'];
         if (!$this->store->complete($uid, $owner, $result['status'], $result['http'], $body, time())) {

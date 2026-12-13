@@ -7,6 +7,11 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 
 - StaticText form elements and rich Checkbox labels as Portable Text. A StaticText carries its plain `label` and its `text`, a Checkbox its `richLabel` next to the plain `label`, with the markup of the RTE presets of TYPO3 14's EXT:form: `form-label` (bold, italic, links, line breaks) and `form-content` (also paragraphs and lists); any other markup keeps only its text. Links resolve in the request language like those of rich text columns. TYPO3 13 renders both as plain text, and so does the API. The OpenAPI document types both; the demo builds them from the Portable Text without inserting editor HTML.
+- ContentElement form elements: `content` is the content element composed like page content (the same object a page shows in its regions, with nested shortcut records, container regions and menus), or `null` if the visitor may not see it: hidden, not in the request language, of their frontend user groups, on a page they may not access or of a type the site doesn't deliver. A form that shows its own content element, also through a variant or a Confirmation finisher, answers `501`; nested content leaves the form out. The OpenAPI document types the element with the site's content schema; the demo renders the header and text.
+
+### Changed
+
+- **Breaking:** A Confirmation finisher with a `contentElementUid` answers the content element composed like page content in the new `completion.content` list instead of the plain text of its TypoScript rendering in `completion.message`; the API no longer renders it through TypoScript. Content elements the visitor may not see are left out.
 
 ## [0.5.0] - 2026-12-13
 

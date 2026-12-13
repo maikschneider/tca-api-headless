@@ -1392,6 +1392,14 @@ export interface components {
             /** @description The page the site configures for a 404 in its errorHandling (handler "Page"), in the request language, as its show answers it. Absent when none is configured, or it is of another site, not visible or not served in the request language. */
             errorPage?: components["schemas"]["HeadlessPagesRead"];
         } & components["schemas"]["HydraError"];
+        /** @description A content type the site allows without its columns. */
+        HeadlessContentFallbackRead: {
+            uid: number;
+            /** @enum {string} */
+            CType: "div" | "form_formframework";
+            header: string;
+            previewState?: components["schemas"]["PreviewState"];
+        };
         HeadlessFormsTextElement: {
             id: string;
             /** @constant */
@@ -1663,7 +1671,17 @@ export interface components {
             /** @description The text with the markup of the RTE preset form-content: that of form-label, paragraphs and lists. */
             text: components["schemas"]["PortableText"];
         };
-        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsDateElement"] | components["schemas"]["HeadlessFormsDatePickerElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsPasswordElement"] | components["schemas"]["HeadlessFormsAdvancedPasswordElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"] | components["schemas"]["HeadlessFormsStaticTextElement"];
+        /** @description A content element to show; no field. */
+        HeadlessFormsContentElementElement: {
+            id: string;
+            /** @constant */
+            type: "ContentElement";
+            label: string;
+            description: string | null;
+            /** @description The content element, composed like page content; null if the visitor may not see it (hidden, not in the request language, on a page they may not access, of a type the site does not deliver) or it is the form itself. */
+            content: (components["schemas"]["HeadlessContentRead"] | components["schemas"]["HeadlessContentFallbackRead"]) | null;
+        };
+        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsDateElement"] | components["schemas"]["HeadlessFormsDatePickerElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsPasswordElement"] | components["schemas"]["HeadlessFormsAdvancedPasswordElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"] | components["schemas"]["HeadlessFormsStaticTextElement"] | components["schemas"]["HeadlessFormsContentElementElement"];
         HeadlessFormsOption: {
             value: string;
             label: string;
@@ -1769,6 +1787,8 @@ export interface components {
                     format: "plain";
                     text: string;
                 } | null;
+                /** @description The content elements Confirmation finishers show instead of a message, composed like page content, in their order; those the visitor may not see are left out. */
+                content: (components["schemas"]["HeadlessContentRead"] | components["schemas"]["HeadlessContentFallbackRead"])[];
                 navigation: {
                     /** Format: uri */
                     url: string;
@@ -2007,14 +2027,6 @@ export interface components {
             /** @description HTTP status code of the redirect, e.g. 301. */
             statusCode: number;
         };
-        /** @description A content type the site allows without its columns. */
-        HeadlessContentFallbackRead: {
-            uid: number;
-            /** @enum {string} */
-            CType: "div" | "form_formframework";
-            header: string;
-            previewState?: components["schemas"]["PreviewState"];
-        };
         /** @description A page of a menu with its abstract. */
         HeadlessMenuAbstractPage: {
             uid: number;
@@ -2189,6 +2201,7 @@ export type HeadlessBulletList = components['schemas']['HeadlessBulletList'];
 export type HeadlessTable = components['schemas']['HeadlessTable'];
 export type HeadlessPagesBreadcrumb = components['schemas']['HeadlessPagesBreadcrumb'];
 export type HeadlessPagesNotFound = components['schemas']['HeadlessPagesNotFound'];
+export type HeadlessContentFallbackRead = components['schemas']['HeadlessContentFallbackRead'];
 export type HeadlessFormsTextElement = components['schemas']['HeadlessFormsTextElement'];
 export type HeadlessFormsEmailElement = components['schemas']['HeadlessFormsEmailElement'];
 export type HeadlessFormsTelephoneElement = components['schemas']['HeadlessFormsTelephoneElement'];
@@ -2210,6 +2223,7 @@ export type HeadlessFormsFieldsetElement = components['schemas']['HeadlessFormsF
 export type HeadlessFormsGridRowElement = components['schemas']['HeadlessFormsGridRowElement'];
 export type HeadlessFormsGridColumnElement = components['schemas']['HeadlessFormsGridColumnElement'];
 export type HeadlessFormsStaticTextElement = components['schemas']['HeadlessFormsStaticTextElement'];
+export type HeadlessFormsContentElementElement = components['schemas']['HeadlessFormsContentElementElement'];
 export type HeadlessFormsElement = components['schemas']['HeadlessFormsElement'];
 export type HeadlessFormsOption = components['schemas']['HeadlessFormsOption'];
 export type HeadlessFormsValues = components['schemas']['HeadlessFormsValues'];
@@ -2247,7 +2261,6 @@ export type HeadlessPagesMeta = components['schemas']['HeadlessPagesMeta'];
 export type HeadlessPagesTarget = components['schemas']['HeadlessPagesTarget'];
 export type HeadlessPagesLookup = components['schemas']['HeadlessPagesLookup'];
 export type HeadlessPagesRedirect = components['schemas']['HeadlessPagesRedirect'];
-export type HeadlessContentFallbackRead = components['schemas']['HeadlessContentFallbackRead'];
 export type HeadlessMenuAbstractPage = components['schemas']['HeadlessMenuAbstractPage'];
 export type HeadlessMenuTarget = components['schemas']['HeadlessMenuTarget'];
 export type HeadlessMenuContent = components['schemas']['HeadlessMenuContent'];

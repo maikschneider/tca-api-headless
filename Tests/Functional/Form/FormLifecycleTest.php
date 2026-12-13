@@ -46,7 +46,7 @@ final class FormLifecycleTest extends AbstractFormTestCase
     {
         $data = $this->uncached($this->submit($this->begin(1613), ['name' => 'Jane']), 200);
 
-        self::assertSame(['message' => null, 'navigation' => ['url' => 'http://localhost/contact/thanks', 'mode' => 'replace']], $data['completion']);
+        self::assertSame(['message' => null, 'content' => [], 'navigation' => ['url' => 'http://localhost/contact/thanks', 'mode' => 'replace']], $data['completion']);
         self::assertSame([], $this->mails(), 'nothing runs after the redirect');
     }
 
@@ -56,7 +56,7 @@ final class FormLifecycleTest extends AbstractFormTestCase
         $base = 'http://hosts.example.de';
         $data = $this->uncached($this->submit($this->begin(1630, $base), ['name' => 'Jane'], null, [], $base), 200);
 
-        self::assertSame(['message' => null, 'navigation' => ['url' => 'http://hosts.example.de/danke', 'mode' => 'replace']], $data['completion']);
+        self::assertSame(['message' => null, 'content' => [], 'navigation' => ['url' => 'http://hosts.example.de/danke', 'mode' => 'replace']], $data['completion']);
     }
 
     #[Test]

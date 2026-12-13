@@ -6,6 +6,7 @@ namespace MaikSchneider\TcaApiHeadless\EventListener;
 
 use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
 use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
+use MaikSchneider\TcaApiHeadless\Composition\PageContentReader;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use MaikSchneider\TcaApiHeadless\Form\FormValues;
 use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessFormHandler;
@@ -35,15 +36,17 @@ final class DescribeForms
     {
         $resources = $event->getResources();
         $forms = $resources[HeadlessFormHandler::RESOURCE] ?? null;
+        $content = $resources[PageContentReader::RESOURCE] ?? null;
         $document = $event->getDocument();
         $showPath = $event->getContext()->prefix . '/' . HeadlessFormHandler::RESOURCE . '/{uid}';
         $createPath = $event->getContext()->prefix . '/' . HeadlessFormHandler::RESOURCE;
-        if ($forms === null || !isset($document['paths'][$showPath]['get'], $document['paths'][$createPath]['post'])) {
+        if ($forms === null || $content === null || !isset($document['paths'][$showPath]['get'], $document['paths'][$createPath]['post'])) {
             return;
         }
-        $prefix = (new OpenApiSchemaNames($resources))->of($forms);
+        $schemaNames = new OpenApiSchemaNames($resources);
+        $prefix = $schemaNames->of($forms);
         $ref = static fn (string $name): array => ['$ref' => '#/components/schemas/' . $prefix . $name];
-        $schemas = $this->schemas($ref);
+        $schemas = $this->schemas($ref, DescribeRegions::contentItem($document['components']['schemas'], $content, $schemaNames, $event->getContext()->settings));
         foreach (['Read', 'Write', 'Collection'] as $generic) {
             unset($document['components']['schemas'][$prefix . $generic]);
         }
@@ -92,9 +95,10 @@ final class DescribeForms
 
     /**
      * @param \Closure(string): array<string, string> $ref
+     * @param array<string, mixed> $content the schema of a composed content element
      * @return array<string, array<string, mixed>>
      */
-    private function schemas(\Closure $ref): array
+    private function schemas(\Closure $ref, array $content): array
     {
         $object = static fn (array $properties): array => [
             'type' => 'object',
@@ -168,6 +172,13 @@ final class DescribeForms
             'text' => $portableText + ['description' => 'The text with the markup of the RTE preset form-content: that of form-label, paragraphs and lists.'],
         ]) + ['description' => 'Text to show, with its label as a heading; no field.'];
         $elements[] = $ref('StaticTextElement');
+        $schemas['ContentElementElement'] = $object($base('ContentElement') + [
+            'content' => [
+                'oneOf' => [$content, ['type' => 'null']],
+                'description' => 'The content element, composed like page content; null if the visitor may not see it (hidden, not in the request language, on a page they may not access, of a type the site does not deliver) or it is the form itself.',
+            ],
+        ]) + ['description' => 'A content element to show; no field.'];
+        $elements[] = $ref('ContentElementElement');
 
         return $schemas + [
             'Element' => ['oneOf' => $elements],
@@ -256,6 +267,11 @@ final class DescribeForms
                 'requestId' => ['type' => 'string'],
                 'completion' => $object([
                     'message' => ['oneOf' => [$object(['format' => ['const' => 'plain'], 'text' => ['type' => 'string']]), ['type' => 'null']]],
+                    'content' => [
+                        'type' => 'array',
+                        'items' => $content,
+                        'description' => 'The content elements Confirmation finishers show instead of a message, composed like page content, in their order; those the visitor may not see are left out.',
+                    ],
                     'navigation' => ['oneOf' => [$object(['url' => ['type' => 'string', 'format' => 'uri'], 'mode' => ['const' => 'replace']]), ['type' => 'null']]],
                 ]),
             ]),
