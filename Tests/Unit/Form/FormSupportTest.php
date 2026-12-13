@@ -154,7 +154,7 @@ final class FormSupportTest extends UnitTestCase
         yield 'a summary page with elements' => [[$page('page-1', 'name'), $page('summary', 'city', 'SummaryPage')], 1796050020];
         yield 'another page type' => [[$page('page-1', 'name'), $page('custom', 'city', 'CustomPage')], 1796050012];
         yield 'an element instead of a page' => [[['type' => 'Text', 'identifier' => 'name']], 1796050012];
-        yield 'an unsupported element on a later page' => [[$page('page-1', 'name'), ['type' => 'Page', 'identifier' => 'page-2', 'renderables' => [['type' => 'StaticText', 'identifier' => 'note']]]], 1796050006];
+        yield 'an unsupported element on a later page' => [[$page('page-1', 'name'), ['type' => 'Page', 'identifier' => 'page-2', 'renderables' => [['type' => 'ContentElement', 'identifier' => 'note']]]], 1796050006];
     }
 
     #[Test]

@@ -150,7 +150,7 @@ final class HookProbe implements AfterFormStateInitializedInterface
         }
         $form->setRenderingOption('submitButtonLabel', 'Built');
         if (str_starts_with($form->getIdentifier(), 'probe-hooks-unsupported') && $form->getElementByIdentifier('hook-text') === null) {
-            $form->getPageByIndex(0)->createElement('hook-text', 'StaticText');
+            $form->getPageByIndex(0)->createElement('hook-text', 'ContentElement');
         }
         if (str_starts_with($form->getIdentifier(), 'probe-hooks-summary') && $form->getElementByIdentifier('hook-note') === null) {
             $form->getPageByIndex(1)->createElement('hook-note', 'Text');

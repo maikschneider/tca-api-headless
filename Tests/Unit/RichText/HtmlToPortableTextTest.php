@@ -258,6 +258,36 @@ final class HtmlToPortableTextTest extends UnitTestCase
     }
 
     #[Test]
+    public function tagsOutsideTheListKeepOnlyTheirText(): void
+    {
+        $result = $this->subject->convert(
+            '<h2>Title</h2><blockquote>Quote</blockquote><ul><li>One</li></ul><p><strong>a</strong> <u>b</u> <a href="https://example.org">c</a><br>d</p><pre>e  f</pre>',
+            null,
+            ['p', 'strong', 'br'],
+        );
+
+        self::assertSame(['normal'], array_values(array_unique(array_column($result, 'style'))));
+        self::assertSame([], array_column($result, 'listItem'));
+        self::assertSame([[[], 'Title']], $this->spans($result[0]));
+        self::assertSame([[[], 'Quote']], $this->spans($result[1]));
+        self::assertSame([[[], 'One']], $this->spans($result[2]));
+        self::assertSame([[['strong'], 'a'], [[], " b c\nd"]], $this->spans($result[3]));
+        self::assertSame([], $result[3]['markDefs']);
+        self::assertSame([[[], 'e f']], $this->spans($result[4]));
+        self::assertSame([[[], 'a b']], $this->spans($this->subject->convert('<p>a<br>b</p>', null, ['p'])[0]));
+    }
+
+    #[Test]
+    public function aNestedListOutsideTheListIsTextOfItsItem(): void
+    {
+        $result = $this->subject->convert('<ul><li>a<ol><li>b</li></ol></li></ul>', null, ['ul', 'li']);
+
+        self::assertCount(1, $result);
+        self::assertSame(['bullet', 1], [$result[0]['listItem'], $result[0]['level']]);
+        self::assertSame([[[], "a\nb"]], $this->spans($result[0]));
+    }
+
+    #[Test]
     public function keysAreUniqueAndRestartPerConversion(): void
     {
         $first = $this->subject->convert('<p>a <a href="https://example.org">b</a></p><p>c</p>');

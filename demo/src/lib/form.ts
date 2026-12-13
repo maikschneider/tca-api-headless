@@ -16,10 +16,11 @@ import type {
   HeadlessFormsValues,
   paths,
 } from '../api/schema';
+import { portableText, spans } from './portable-text';
 
 type Answer = HeadlessFormsInteraction | HeadlessFormsCompleted | HeadlessFormsFailed | HeadlessFormsProcessing | HeadlessFormsError;
 
-type Field = Exclude<HeadlessFormsElement, { type: 'Fieldset' | 'GridRow' | 'GridColumn' }>;
+type Field = Exclude<HeadlessFormsElement, { type: 'Fieldset' | 'GridRow' | 'GridColumn' | 'StaticText' }>;
 
 // What a field sends, like its native inputs: an unchecked checkbox an empty
 // string, a radio group without choice nothing, a list each chosen option, an
@@ -373,6 +374,18 @@ class TcaForm extends HTMLElement {
 
       return container;
     }
+    if (element.type === 'StaticText') {
+      const text = document.createElement('div');
+      text.className = 'static-text';
+      if (element.label !== '') {
+        const heading = document.createElement('h4');
+        heading.textContent = element.label;
+        text.append(heading);
+      }
+      text.append(...portableText(element.text));
+
+      return text;
+    }
 
     this.fields.push(element);
     // Numbered: IDs from identifiers could collide, e.g. a field "contact-0"
@@ -434,7 +447,15 @@ class TcaForm extends HTMLElement {
       input.value = element.value;
       input.checked = value === element.value;
       input.required = element.required;
-      wrapper.append(input, label(id, text));
+      // The rich label as phrasing content: its paragraphs as lines.
+      const rich = document.createElement('label');
+      rich.htmlFor = id;
+      element.richLabel.forEach((block, index) => {
+        if (index > 0) rich.append(document.createElement('br'));
+        rich.append(...spans(block));
+      });
+      rich.append(element.required ? ' *' : '');
+      wrapper.append(input, rich);
       wrapper.classList.add('choice');
       controls.push(input);
     } else {

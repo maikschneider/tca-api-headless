@@ -83,6 +83,14 @@
 				<source>Address</source>
 				<target>Adresse</target>
 			</trans-unit>
+			<trans-unit id="probe-static-text.element.intro.properties.label">
+				<source>Before you subscribe</source>
+				<target>Bevor Sie sich anmelden</target>
+			</trans-unit>
+			<trans-unit id="probe-static-text.element.intro.properties.text">
+				<source>&lt;p&gt;Read our &lt;strong&gt;privacy notes&lt;/strong&gt; or &lt;a href="t3://page?uid=1600"&gt;contact us&lt;/a&gt;, &lt;a href="t3://page?uid=1603"&gt;thanks&lt;/a&gt;.&lt;/p&gt;</source>
+				<target>&lt;p&gt;Lesen Sie unsere &lt;strong&gt;Datenschutzhinweise&lt;/strong&gt; oder &lt;a href="t3://page?uid=1600"&gt;schreiben Sie uns&lt;/a&gt;, &lt;a href="t3://page?uid=1603"&gt;danke&lt;/a&gt;.&lt;/p&gt;</target>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- StaticText form elements and rich Checkbox labels as Portable Text. A StaticText carries its plain `label` and its `text`, a Checkbox its `richLabel` next to the plain `label`, with the markup of the RTE presets of TYPO3 14's EXT:form: `form-label` (bold, italic, links, line breaks) and `form-content` (also paragraphs and lists); any other markup keeps only its text. Links resolve in the request language like those of rich text columns. TYPO3 13 renders both as plain text, and so does the API. The OpenAPI document types both; the demo builds them from the Portable Text without inserting editor HTML.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

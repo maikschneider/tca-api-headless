@@ -23,7 +23,13 @@ use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
  */
 final readonly class FormSupport
 {
-    public const ELEMENTS = ['Fieldset', 'GridRow', 'GridColumn', 'Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden', 'Honeypot'];
+    public const ELEMENTS = ['Fieldset', 'GridRow', 'GridColumn', 'StaticText', 'Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden', 'Honeypot'];
+
+    /** The markup of the RTE preset form-label of EXT:form, which a Checkbox label is edited with. */
+    public const LABEL_MARKUP = ['a', 'br', 'i', 'strong'];
+
+    /** The markup of the RTE preset form-content, which the text of a StaticText is edited with. */
+    public const CONTENT_MARKUP = [...self::LABEL_MARKUP, 'p', 'ul', 'ol', 'li'];
 
     /** The element types that carry a value. */
     public const FIELDS = ['Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden'];

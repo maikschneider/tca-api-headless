@@ -255,6 +255,7 @@ elements) with these elements:
 *   Checkbox, RadioButton, SingleSelect, CountrySelect, MultiCheckbox,
     MultiSelect
 *   Fieldset, GridRow, GridColumn
+*   StaticText
 *   Honeypot (EXT:form's spam protection, sent as ``definition.honeypot``:
     a field to send empty and never show; its name can change with every
     revision, so take it from the latest answer)
@@ -264,7 +265,7 @@ Confirmation, Redirect, also where a variant replaces the finishers.
 
 Every other form answers ``501`` ``unsupported_form_configuration`` before
 anything runs, on ``GET`` and ``POST``: other page types, other elements
-(uploads, static texts …), other finishers, and the
+(uploads, content elements …), other finishers, and the
 variants and hooks listed in `Variants, conditions and hooks`_.
 
 Fields
@@ -278,8 +279,8 @@ tightest StringLength validator).
 Checkbox
     ``value`` is what the checked checkbox sends; send ``""`` when it is
     unchecked, like the hidden input of the frontend does. Any other value is
-    ``invalid_values``. TYPO3 14 renders its label as rich text; the API
-    answers the text without markup.
+    ``invalid_values``. ``label`` is the plain text of the label,
+    ``richLabel`` the label as Portable Text, see `Rich text`_.
 RadioButton, SingleSelect
     ``options`` (``value`` and the localized ``label``); send one ``value``,
     or ``""`` for no choice. A SingleSelect adds its ``prompt`` (its
@@ -355,6 +356,32 @@ AdvancedPassword
     ``valuePath``) and hands the password alone to validators and finishers.
     ``confirmationLabel`` labels the second input. Left out, it counts as
     two empty inputs.
+
+Rich text
+---------
+
+A StaticText is no field: it carries its ``label`` (plain text, shown as a
+heading in the frontend) and its ``text``. The ``text`` of a StaticText and
+the ``richLabel`` of a Checkbox are Portable Text (``PortableText``, like
+rich text columns), with the markup of the RTE preset TYPO3 14's form editor
+edits them with:
+
+*   ``form-label`` (Checkbox label): bold (``strong``), italic (``em``),
+    links and line breaks.
+*   ``form-content`` (StaticText): the same, paragraphs, and bulleted and
+    numbered lists (``listItem`` with ``level``).
+
+Any other markup keeps only its text: a heading, quote or ``div`` becomes a
+paragraph, other inline markup plain text. What the HTML sanitizer of
+TYPO3 14's EXT:form encodes, such as a ``<script>`` tag, is text, as in the
+frontend.
+Links resolve like those of rich text columns (pages in the request
+language, absolute http(s), mailto and tel URLs); a link that doesn't
+resolve, such as one to a page without translation, keeps its text. The
+API never sends markup, so a client renders the text without inserting
+editor HTML. TYPO3 13 renders both as plain text, its markup visible as
+text, and so does the API: one paragraph, with the line breaks of a
+StaticText.
 
 Passwords
 ---------

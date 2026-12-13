@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Form\Renderer;
 
+use MaikSchneider\TcaApi\Configuration\ColumnDefinition;
 use MaikSchneider\TcaApiHeadless\Form\FieldShape;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use MaikSchneider\TcaApiHeadless\Form\FormValues;
+use MaikSchneider\TcaApiHeadless\Processing\LinkProcessor;
+use MaikSchneider\TcaApiHeadless\RichText\HtmlToPortableText;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Country\CountryFilter;
 use TYPO3\CMS\Core\Country\CountryProvider;
@@ -55,6 +58,8 @@ final class InteractionRenderer implements RendererInterface
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly TranslationService $translationService,
         private readonly PropertyMapper $propertyMapper,
+        private readonly HtmlToPortableText $htmlToPortableText,
+        private readonly LinkProcessor $linkProcessor,
     ) {
     }
 
@@ -173,6 +178,9 @@ final class InteractionRenderer implements RendererInterface
         if ($element instanceof AbstractSection) {
             return $data + ['children' => $this->elements($element, $values)];
         }
+        if ($element->getType() === 'StaticText') {
+            return $data + ['text' => $this->richText($element, 'text', FormSupport::CONTENT_MARKUP)];
+        }
         if (!$element instanceof FormElementInterface) {
             return $data;
         }
@@ -202,6 +210,7 @@ final class InteractionRenderer implements RendererInterface
         if ($element->getType() === 'Checkbox') {
             $value = $element->getProperties()['value'] ?? '';
             $data['value'] = \is_scalar($value) ? (string)$value : '';
+            $data['richLabel'] = $this->richText($element, 'label', FormSupport::LABEL_MARKUP);
 
             return $data;
         }
@@ -536,6 +545,31 @@ final class InteractionRenderer implements RendererInterface
         }
 
         return $label;
+    }
+
+    /**
+     * A text TYPO3 14 edits and renders as rich text, as Portable Text of
+     * the markup of its RTE preset, links resolved like those of rich text
+     * columns. TYPO3 13 renders it as plain text, that of a StaticText with
+     * its line breaks.
+     *
+     * @param list<string> $tags
+     * @return list<array<string, mixed>>
+     */
+    private function richText(RenderableInterface $element, string $property, array $tags): array
+    {
+        $html = $this->text($element, $property) ?? '';
+        if ((new Typo3Version())->getMajorVersion() < 14) {
+            $html = htmlspecialchars($html);
+            $html = $element->getType() === 'StaticText' ? nl2br($html) : $html;
+        }
+        $context = ['request' => $this->formRuntime->getRequest()];
+
+        return $this->htmlToPortableText->convert(
+            $html,
+            fn (string $href): ?string => $this->linkProcessor->url($href, new ColumnDefinition(null), $context),
+            $tags,
+        );
     }
 
     private function text(RootRenderableInterface $renderable, string ...$propertyParts): ?string

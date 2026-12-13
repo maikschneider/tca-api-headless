@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { HeadlessFormsCheckboxElement, HeadlessFormsStaticTextElement } from '../src/api/schema';
 
 // The application form (tt_content 1620) has the pages "About you", "Where you
 // live" and "Your message". Keyboard and screen reader users land on what
@@ -215,4 +216,39 @@ test('shows the entries on the summary page and edits them from there', async ({
 
   await form.getByRole('button', { name: 'Send' }).click();
   await expect(form.locator('.completed')).toHaveText('Registration received.');
+});
+
+// The newsletter form (tt_content 1666): StaticText and the rich Checkbox
+// label are built from the Portable Text of the API alone. Its marks and links
+// become elements; markup of the editor (TYPO3 13 sends it as text) stays
+// text and never runs.
+test('renders static text and rich labels from their Portable Text', async ({ page }) => {
+  const begun = page.waitForResponse((response) => response.request().method() === 'GET' && response.url().includes('/_api/headless_forms/1666'));
+  await page.goto('/form-probes');
+  const [intro, consent] = (await (await begun).json()).definition.elements as [HeadlessFormsStaticTextElement, HeadlessFormsCheckboxElement];
+  const form = page.locator('tca-form[data-uid="1666"]');
+  const text = form.locator('.static-text');
+  await expect(text.getByRole('heading', { name: intro.label })).toBeVisible();
+
+  const label = form.locator('label', { has: page.getByText(consent.richLabel[0].children[0].text) });
+  for (const [container, blocks] of [[text, intro.text], [label, consent.richLabel]] as const) {
+    const shown = await container.innerText();
+    const spans = blocks.flatMap((block) => block.children.map((span) => ({ ...span, link: block.markDefs.find((link) => span.marks.includes(link._key)) })));
+    for (const line of spans.flatMap((span) => span.text.split('\n'))) {
+      expect(shown).toContain(line.trim());
+    }
+    for (const span of spans.filter((span) => span.link !== undefined)) {
+      await expect(container.getByRole('link', { name: span.text })).toHaveAttribute('href', span.link?.href ?? '');
+    }
+    await expect(container.locator('a')).toHaveCount(spans.filter((span) => span.link !== undefined).length);
+    await expect(container.locator('strong')).toHaveCount(spans.filter((span) => span.marks.includes('strong')).length);
+    await expect(container.locator('em')).toHaveCount(spans.filter((span) => span.marks.includes('em')).length);
+  }
+  await expect(text.locator('ul ul li')).toHaveCount(intro.text.filter((block) => block.level === 2).length);
+  await expect(form.locator('script, img')).toHaveCount(0);
+  expect(await page.evaluate(() => 'injected' in window)).toBe(false);
+
+  await form.getByRole('checkbox', { name: `${consent.label} *` }).check();
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(form.locator('.completed')).toHaveText('You are subscribed.');
 });
