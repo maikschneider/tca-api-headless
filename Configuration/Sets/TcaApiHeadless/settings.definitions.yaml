@@ -113,3 +113,8 @@ settings:
     category: TcaApiHeadless
     type: bool
     default: false
+
+  tca_api_headless.sitemap.itemsPerPage:
+    category: TcaApiHeadless
+    type: int
+    default: 1000

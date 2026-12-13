@@ -232,6 +232,14 @@ The site set defines these site settings. Change them in the backend module
     :ref:`search`. Needs EXT:indexed_search (``typo3/cms-indexed-search``)
     and an index filled by the TYPO3 frontend.
 
+..  confval:: tca_api_headless.sitemap.itemsPerPage
+    :name: tca-api-headless-sitemap-itemsperpage
+    :type: int
+    :default: 1000
+
+    URLs per page of a sitemap, see :ref:`sitemap`. The sitemap index lists
+    every page.
+
 ..  _configuration-urls:
 
 URLs
@@ -274,7 +282,8 @@ With :confval:`tca-api-headless-cache-enabled` set on a site, TCA API's
 response cache stores its composed pages, path lookups and navigation trees
 (default lifetime: one day). Sites without the setting are not cached.
 
-*   The lookup is cached per ``path``, the navigation per ``depth``.
+*   The lookup is cached per ``path``, the navigation per ``depth``, the
+    JSON sitemap per ``sitemap`` and ``page``.
 *   Editing a record in the backend flushes every response it is part of:
     content elements created on, moved to or from, changed on or deleted from
     a page, edits of pages and their translations, new, moved or hidden
@@ -293,8 +302,9 @@ response cache stores its composed pages, path lookups and navigation trees
 *   Changes outside records, such as site configuration, backend layouts
     defined in records or file metadata, need a cache flush.
 *   Only successful responses are stored. Forms (:ref:`forms`), the login
-    resources (:ref:`login`) and search (:ref:`search`) are never cached, nor
-    are the responses of a site whose base has no host: their
+    resources (:ref:`login`), search (:ref:`search`) and XML sitemaps
+    (:ref:`sitemap`) are never cached, nor are the responses of a site whose
+    base has no host: their
     URLs depend on the host of the request (:ref:`configuration-urls`). After
     updating from 0.1.0, flush the response cache of such sites.
 *   On TYPO3 13.4, a shortcut page to a random subpage keeps the target of the

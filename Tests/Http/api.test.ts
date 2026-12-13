@@ -1,5 +1,6 @@
 // Real HTTP against the DDEV site set up by `ddev init-typo3`: path lookup,
-// composed pages, meta, navigation, forms, login and search in English and German. Every body is
+// composed pages, meta, navigation, forms, login, search and sitemaps in
+// English and German. Every body is
 // validated against the OpenAPI document written by `tca-api:openapi`, which
 // must also equal the one served over HTTP.
 //
@@ -1005,5 +1006,33 @@ describe('search', () => {
     expect((await search('/de/_api/headless_search?q=fahrrad', 200)).words).toEqual(['fahrrad']);
     expect(await search('/_api/headless_search?q=bicycle&itemsPerPage=51', 400)).toEqual({ error: 'invalid_request' });
     expect(await search('/_api/headless_search', 400)).toEqual({ error: 'invalid_request' });
+  });
+});
+
+describe('sitemap', () => {
+  test('lists the same page URLs as JSON and as XML in every language', async () => {
+    for (const language of ['', '/de']) {
+      const index = await get(`${language}/_api/headless_sitemap`);
+      expect(index.sitemaps.map((entry: Json) => `${entry.sitemap}:${entry.page}`)).toEqual(['pages:1']);
+
+      const page = await get(`${language}/_api/headless_sitemap?sitemap=pages`);
+      const urls = page.urls.map((url: Json) => url.loc);
+      expect(urls).toContain(language === '' ? `${base}/about` : `${base}/de/ueber-uns`);
+      expect(urls).not.toContain(`${base}/access/members`);
+
+      const response = await fetch(`${base}${language}/_api/headless_sitemap?sitemap=pages&format=xml`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe('application/xml; charset=utf-8');
+      const xml = await response.text();
+      expect([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, loc]) => loc.replaceAll('&amp;', '&'))).toEqual(urls);
+
+      const xmlIndex = await (await fetch(`${base}${language}/_api/headless_sitemap?format=xml`)).text();
+      expect(xmlIndex).toContain(`<loc>${base}${language}/sitemap.xml?sitemap=pages&amp;page=1</loc>`);
+    }
+  });
+
+  test('rejects invalid parameters and unknown sitemaps', async () => {
+    await get('/_api/headless_sitemap?format=json', 400);
+    await get('/_api/headless_sitemap?sitemap=news', 404);
   });
 });

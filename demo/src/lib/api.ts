@@ -151,3 +151,29 @@ async function lookUp(path: string, options: ReturnType<typeof requestOptions>):
 
   return { uid: hydraItems(data)[0]?.uid ?? null, redirect: data?.redirect, errorPage: data?.errorPage };
 }
+
+const xmlEntities: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" };
+
+// A sitemap XML document of the site in the language: the index, or with the
+// parameters "sitemap" and "page" of the search one page of a sitemap. The site
+// has no frontend base, so its page URLs become URLs of the demo at the origin,
+// like every link; the index then links to the demo's own sitemap.xml.
+export async function sitemapXml(language: Language, search: URLSearchParams, origin: string): Promise<{ status: number; xml: string }> {
+  const query = new URLSearchParams({ format: 'xml' });
+  for (const name of ['sitemap', 'page']) {
+    const value = search.get(name);
+    if (value !== null) {
+      query.set(name, value);
+    }
+  }
+  const response = await fetch(`${typo3Origin}${languages[language].prefix}/_api/headless_sitemap?${query}`);
+  if (!response.ok) {
+    return { status: response.status, xml: '' };
+  }
+  const xml = (await response.text()).replace(/<loc>([^<]*)<\/loc>/g, (_, loc: string) => {
+    const url = new URL(demoHref(loc.replace(/&(amp|lt|gt|quot|apos);/g, (entity) => xmlEntities[entity] ?? entity)), origin).href;
+    return `<loc>${url.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</loc>`;
+  });
+
+  return { status: 200, xml };
+}

@@ -214,3 +214,43 @@ describe('forms', () => {
     expect(contact.html).not.toContain('honeypot');
   });
 });
+
+describe('sitemap', () => {
+  /** The locations of a sitemap XML document of the demo, as paths of the demo. */
+  async function locations(path: string): Promise<string[]> {
+    const response = await fetch(demo + path);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('application/xml; charset=utf-8');
+    const xml = await response.text();
+    expect(xml).toContain('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
+
+    return [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(([, loc]) => {
+      const url = new URL(loc.replaceAll('&amp;', '&'));
+      return url.pathname + url.search;
+    });
+  }
+
+  // Like a crawler: from the index of each language to every page it lists.
+  test('the index of each language leads to its pages, each of which renders', async () => {
+    for (const prefix of ['', '/de']) {
+      const sitemaps = await locations(`${prefix}/sitemap.xml`);
+      expect(sitemaps).toEqual([`${prefix}/sitemap.xml?sitemap=pages&page=1`]);
+
+      const pages = await locations(sitemaps[0]);
+      expect(pages).toContain(prefix === '' ? '/about' : '/de/ueber-uns');
+      expect(pages).not.toContain(prefix === '' ? '/access/members' : '/de/zugang/mitglieder');
+      for (const page of pages) {
+        expect(page.startsWith(`${prefix}/`)).toBe(true);
+        // A page that EXT:redirects redirects stays listed, like in EXT:seo.
+        const rendered = await fetch(demo + page, { redirect: 'manual' });
+        expect(`${page}: ${rendered.status === 307 && rendered.headers.has('location') ? 'redirect' : rendered.status}`).toBe(page === '/shortcuts/moved' ? `${page}: redirect` : `${page}: 200`);
+      }
+    }
+    // Every page renders for real: a minute for all of them.
+  }, 60_000);
+
+  test('an unknown sitemap or language is not found', async () => {
+    expect((await fetch(`${demo}/sitemap.xml?sitemap=news`)).status).toBe(404);
+    expect((await fetch(`${demo}/xx/sitemap.xml`)).status).toBe(404);
+  });
+});

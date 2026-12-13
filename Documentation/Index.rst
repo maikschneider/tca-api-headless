@@ -82,6 +82,10 @@ OpenAPI document describes every response.
 
         Search results of EXT:indexed_search with frontend URLs.
 
+    ..  card:: :ref:`Sitemap <sitemap>`
+
+        XML and JSON sitemaps of pages and records with frontend URLs.
+
     ..  card:: :ref:`Editor preview <preview>`
 
         Hidden, scheduled and workspace content in the frontend; backend "View".
@@ -109,6 +113,7 @@ OpenAPI document describes every response.
     Forms/Index
     Login/Index
     Search/Index
+    Sitemap/Index
     Preview/Index
     ExtensionPoints/Index
     ExtbaseRecords/Index
