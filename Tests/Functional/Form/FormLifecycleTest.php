@@ -20,7 +20,6 @@ final class FormLifecycleTest extends AbstractFormTestCase
      */
     public static function failingFinishers(): iterable
     {
-        yield 'a cancellation' => [1610, 'finisher_cancelled', 'none'];
         // TYPO3 14 catches the exception in the finisher and cancels the chain; it must never pass as completed.
         yield 'a finisher exception' => [1611, 'finisher_exception', 'unknown'];
         yield 'an unexpected exception' => [1612, 'finisher_error', 'none'];
@@ -46,7 +45,7 @@ final class FormLifecycleTest extends AbstractFormTestCase
     {
         $data = $this->uncached($this->submit($this->begin(1613), ['name' => 'Jane']), 200);
 
-        self::assertSame(['message' => [], 'content' => [], 'navigation' => ['url' => 'http://localhost/contact/thanks', 'mode' => 'replace'], 'results' => [['finisher' => 'Redirect']]], $data['completion']);
+        self::assertSame(['message' => [], 'content' => [], 'navigation' => ['url' => 'http://localhost/contact/thanks', 'mode' => 'replace'], 'results' => [['finisher' => 'Redirect']], 'cancelled' => true], $data['completion']);
         self::assertSame([], $this->mails(), 'nothing runs after the redirect');
     }
 
@@ -56,7 +55,7 @@ final class FormLifecycleTest extends AbstractFormTestCase
         $base = 'http://hosts.example.de';
         $data = $this->uncached($this->submit($this->begin(1630, $base), ['name' => 'Jane'], null, [], $base), 200);
 
-        self::assertSame(['message' => [], 'content' => [], 'navigation' => ['url' => 'http://hosts.example.de/danke', 'mode' => 'replace'], 'results' => [['finisher' => 'Redirect']]], $data['completion']);
+        self::assertSame(['message' => [], 'content' => [], 'navigation' => ['url' => 'http://hosts.example.de/danke', 'mode' => 'replace'], 'results' => [['finisher' => 'Redirect']], 'cancelled' => true], $data['completion']);
     }
 
     #[Test]

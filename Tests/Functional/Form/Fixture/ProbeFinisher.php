@@ -27,6 +27,10 @@ final class ProbeFinisher extends AbstractFinisher
             case 'cancel':
                 $this->finisherContext->cancel();
                 break;
+            case 'cancelResultException':
+                $this->finisherContext->cancel();
+                $this->finisherContext->getFinisherVariableProvider()->add($this->shortFinisherIdentifier, 'failResult', true);
+                break;
             case 'runtimeException':
                 throw new \RuntimeException('The probe finisher failed unexpectedly.', 1796050401);
             case 'resultException':
