@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional\Form;
 
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
+use TYPO3\TestingFramework\Core\Testbase;
 
 /**
  * Content elements in the callback request form (tt_content 1668): its
@@ -16,9 +18,17 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
  */
 final class FormContentElementTest extends AbstractFormTestCase
 {
+    // Copied for every test instead of linked, so a test can change the settings of a site.
+    protected array $pathsToLinkInTestInstance = [];
+
     protected function setUp(): void
     {
         parent::setUp();
+        (new Testbase())->providePathsInTestInstance($this->instancePath, [
+            'typo3conf/ext/tca_api_headless/Tests/Functional/Fixtures/Sites' => 'typo3conf/sites',
+        ]);
+        // The instance is reused for every test: undo the settings an earlier test wrote.
+        $this->writeMainSettings((string)file_get_contents(__DIR__ . '/../Fixtures/Sites/main/settings.yaml'));
         $this->importCSVDataSet(__DIR__ . '/../Fixtures/tt_content_form_content.csv');
     }
 
@@ -120,6 +130,25 @@ final class FormContentElementTest extends AbstractFormTestCase
         $response = $this->submit($this->begin(1668, 'http://localhost/de'), ['name' => 'Jane'], null, [], 'http://localhost/de');
 
         self::assertSame(['Danke'], array_column($this->uncached($response, 200)['completion']['content'], 'header'));
+    }
+
+    #[Test]
+    public function aConfirmationWhoseContentFailsEndsTheInteraction(): void
+    {
+        $begun = $this->begin(1668);
+        // A content type the catalog doesn't describe makes reading content fail.
+        $this->writeMainSettings(str_replace("tca_api_headless:\n", "tca_api_headless:\n  contentTypes:\n    - unknown\n", (string)file_get_contents(__DIR__ . '/../Fixtures/Sites/main/settings.yaml')));
+
+        $failed = $this->uncached($this->submit($begun, ['name' => 'Jane']), 500);
+        self::assertSame(['failed', 'internal_error', 'unknown'], [$failed['status'], $failed['code'], $failed['outcome']]);
+        self::assertSame($failed, $this->uncached($this->resume(1668, $begun['state']), 500));
+    }
+
+    private function writeMainSettings(string $yaml): void
+    {
+        file_put_contents($this->instancePath . '/typo3conf/sites/main/settings.yaml', $yaml);
+        // The site configuration of an earlier request is cached.
+        $this->get(CacheManager::class)->getCache('core')->flush();
     }
 
     /**

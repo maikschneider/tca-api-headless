@@ -175,11 +175,14 @@ final readonly class ExtFormInteractionAdapter
         } catch (\Throwable $exception) {
             $thrown = $exception;
         }
-        $result = $observation->result(
-            $thrown,
-            fn (string $url): ?string => $this->navigationTarget($url, $request),
-            fn (array $uids): array => array_values(array_filter($this->embeddedContent->read($uids, $contentElement, $request), static fn (?array $content): bool => $content !== null)),
-        );
+        $navigation = fn (string $url): ?string => $this->navigationTarget($url, $request);
+        $content = fn (array $uids): array => array_values(array_filter($this->embeddedContent->read(array_values($uids), $contentElement, $request), static fn (?array $composed): bool => $composed !== null));
+        try {
+            $result = $observation->result($thrown, $navigation, $content);
+        } catch (\Throwable $exception) {
+            // The finishers ran, composing what a confirmation shows failed: still a final result.
+            $result = $observation->result($exception, $navigation, $content);
+        }
         $body = ['protocolVersion' => InteractionResponse::PROTOCOL_VERSION, 'status' => $result['status'], 'requestId' => $requestId] + $result['body'];
         if (!$this->store->complete($uid, $owner, $result['status'], $result['http'], $body, time())) {
             return $this->reloaded($handle, $requestId, $fingerprint);
