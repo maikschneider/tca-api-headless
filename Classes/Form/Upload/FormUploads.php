@@ -88,18 +88,13 @@ final readonly class FormUploads
         if ($storage === null || $storage->isPublic() || !$storage->isOnline() || !$storage->isWritable() || !$storage->hasFolder($path)) {
             return null;
         }
-        $folder = $storage->getFolder($path);
-        $root = $storage->getRootLevelFolder(false)->getIdentifier();
-        for ($current = $folder; ; $current = $current->getParentFolder()) {
-            if ($storage->hasFolderInFolder(self::RECYCLER, $current)) {
+        for ($ancestor = $path; $ancestor !== null; $ancestor = $ancestor === '/' ? null : rtrim(\dirname($ancestor), '/') . '/') {
+            if ($storage->hasFolder($ancestor . self::RECYCLER)) {
                 return null;
-            }
-            if ($current->getIdentifier() === $root) {
-                break;
             }
         }
 
-        return $folder->getCombinedIdentifier();
+        return $storage->getFolder($path)->getCombinedIdentifier();
     }
 
     /**
