@@ -32,16 +32,14 @@ final class FormSupportTest extends UnitTestCase
     }
 
     #[Test]
-    public function aVariantOfThePrototypeThatReplacesTheFinishersIsUnsupported(): void
+    public function aVariantOfThePrototypeThatReplacesTheFinishersBySupportedOnesIsSupported(): void
     {
+        $this->expectNotToPerformAssertions();
         $prototype = self::PROTOTYPE;
         $prototype['formElementsDefinition']['Form']['variants'] = [
             ['identifier' => 'label-only', 'condition' => 'true', 'label' => 'Other label'],
             ['identifier' => 'replace-finishers', 'condition' => 'true', 'finishers' => [['identifier' => 'SaveToDatabase']]],
         ];
-
-        $this->expectException(UnsupportedFormConfiguration::class);
-        $this->expectExceptionCode(1796050004);
 
         (new FormSupport())->assertSupported(self::DEFINITION, $prototype);
     }
@@ -190,10 +188,18 @@ final class FormSupportTest extends UnitTestCase
         yield 'another type' => ['element', [['identifier' => 'other', 'condition' => 'true', 'type' => 'Checkbox']], 1796050015];
         yield 'finishers of an element' => ['element', [['identifier' => 'other', 'condition' => 'true', 'finishers' => []]], 1796050015];
         yield 'another renderer' => ['form', [['identifier' => 'other', 'condition' => 'true', 'rendererClassName' => 'Other']], 1796050015];
-        yield 'other finishers' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => []]], 1796050004];
+        yield 'no finishers' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => []]], null];
+        yield 'supported finishers' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'SaveToDatabase', 'options' => []]]]], null];
+        yield 'an unsupported finisher' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'SaveToDatabase'], ['identifier' => 'DeleteUploads']]]], 1796050003];
+        yield 'an unknown finisher' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'Unknown']]]], 1796050003];
+        yield 'a finisher without identifier' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['options' => []]]]], 1796050003];
+        yield 'finishers that are no list' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => 'SaveToDatabase']], 1796050021];
+        yield 'an unsupported finisher of a nested variant' => ['form', [['identifier' => 'outer', 'condition' => 'true', 'variants' => [['identifier' => 'inner', 'condition' => 'true', 'finishers' => [['identifier' => 'DeleteUploads']]]]]], 1796050003];
+        yield 'an unknown option of a nested variant' => ['element', [['identifier' => 'outer', 'condition' => 'true', 'variants' => [['identifier' => 'inner', 'condition' => 'true', 'type' => 'Checkbox']]]], 1796050015];
         yield 'an unknown validator' => ['element', [['identifier' => 'required', 'condition' => 'true', 'validators' => [['identifier' => 'Unknown']]]], 1796050016];
         yield 'another type by the type of the element' => ['Text', [['identifier' => 'other', 'condition' => 'true', 'type' => 'Checkbox']], 1796050015];
-        yield 'other finishers by the prototype of the form' => ['Form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => []]], 1796050004];
+        yield 'supported finishers by the prototype of the form' => ['Form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'SaveToDatabase']]]], null];
+        yield 'an unsupported finisher by the prototype of the form' => ['Form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'DeleteUploads']]]], 1796050003];
     }
 
     /**
@@ -207,6 +213,7 @@ final class FormSupportTest extends UnitTestCase
     {
         $definition = self::DEFINITION;
         $prototype = self::PROTOTYPE + ['validatorsDefinition' => ['NotEmpty' => ['implementationClassName' => 'NotEmpty']]];
+        $prototype['finishersDefinition']['DeleteUploads'] = ['implementationClassName' => DeleteUploadsFinisher::class];
         match ($owner) {
             'form' => $definition['variants'] = $variants,
             'page' => $definition['renderables'][0]['variants'] = $variants,

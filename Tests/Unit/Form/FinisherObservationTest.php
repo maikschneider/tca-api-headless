@@ -17,7 +17,7 @@ final class FinisherObservationTest extends UnitTestCase
         $observation = new FinisherObservation(new FormSupport());
         $observation->returned($observation->started('SaveToDatabase'), true, false, false, '');
 
-        $result = $observation->result(new \RuntimeException('A variant condition failed.', 1796050501), [], static fn (): ?string => null);
+        $result = $observation->result(new \RuntimeException('A variant condition failed.', 1796050501), static fn (): ?string => null);
 
         self::assertSame(['status' => 'failed', 'http' => 500, 'body' => ['code' => 'internal_error', 'outcome' => 'partial', 'retryAllowed' => false]], $result);
     }
@@ -26,9 +26,9 @@ final class FinisherObservationTest extends UnitTestCase
     public function anExceptionBetweenFinishersWithoutEffectsIsUnknownAfterProgressAndNoneBefore(): void
     {
         $observation = new FinisherObservation(new FormSupport());
-        self::assertSame('none', $observation->result(new \RuntimeException('', 1796050502), [], static fn (): ?string => null)['body']['outcome']);
+        self::assertSame('none', $observation->result(new \RuntimeException('', 1796050502), static fn (): ?string => null)['body']['outcome']);
 
         $observation->returned($observation->started('Confirmation'), true, false, false, 'Thanks');
-        self::assertSame('unknown', $observation->result(new \RuntimeException('', 1796050503), [], static fn (): ?string => null)['body']['outcome']);
+        self::assertSame('unknown', $observation->result(new \RuntimeException('', 1796050503), static fn (): ?string => null)['body']['outcome']);
     }
 }

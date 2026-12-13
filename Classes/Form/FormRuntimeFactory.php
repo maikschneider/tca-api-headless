@@ -30,6 +30,7 @@ use TYPO3\CMS\Form\Domain\Configuration\FormDefinition\Converters\FinisherOption
 use TYPO3\CMS\Form\Domain\Configuration\FormDefinition\Converters\FlexFormFinisherOverridesConverterDto;
 use TYPO3\CMS\Form\Domain\Factory\ArrayFormFactory;
 use TYPO3\CMS\Form\Domain\Finishers\RedirectFinisher;
+use TYPO3\CMS\Form\Domain\Model\FormDefinition;
 use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 use TYPO3\CMS\Form\Domain\Runtime\FormState;
@@ -120,15 +121,6 @@ final readonly class FormRuntimeFactory
             $form = GeneralUtility::makeInstance(ArrayFormFactory::class)->build($definition, null, $frontendRequest);
             $this->formSupport->assertBuilt($form);
             $form->setRendererClassName(InteractionRenderer::class);
-            $finishers = $form->getFinishers();
-            $form->setOptions(['finishers' => []], true);
-            foreach ($finishers as $finisher) {
-                $identifier = FormSupport::finisherIdentifier($finisher);
-                if ($finisher instanceof RedirectFinisher && (new Typo3Version())->getMajorVersion() < 14) {
-                    $finisher = ApiRedirectFinisher::of($finisher);
-                }
-                $form->addFinisher(new ObservedFinisher($finisher, $identifier, $observation));
-            }
             $emptyValidator = null;
             $honeypotElement = null;
             if ((new Typo3Version())->getMajorVersion() < 14) {
@@ -159,6 +151,9 @@ final readonly class FormRuntimeFactory
                     $runtime->overrideCurrentPage($page);
                 }
             }
+            if ($runtime->getCurrentPage() === null) {
+                $this->observe($form, $observation);
+            }
             $currentPage = $runtime->getCurrentPage();
             if ($currentPage !== null && $currentPage->getIndex() !== $page) {
                 if ($honeypotElement !== null) {
@@ -172,6 +167,27 @@ final readonly class FormRuntimeFactory
 
             return new BoundForm($runtime, $definitionHash);
         });
+    }
+
+    /**
+     * Wraps the finishers FormRuntime runs next, in their order, each in an
+     * ObservedFinisher: those of the definition or of the variants that
+     * replaced them while the form was bound.
+     *
+     * @throws UnsupportedFormConfiguration before any finisher runs
+     */
+    private function observe(FormDefinition $form, FinisherObservation $observation): void
+    {
+        $finishers = $form->getFinishers();
+        $this->formSupport->assertFinishers($finishers);
+        $form->setOptions(['finishers' => []], true);
+        foreach ($finishers as $finisher) {
+            $identifier = FormSupport::finisherIdentifier($finisher);
+            if ($finisher instanceof RedirectFinisher && (new Typo3Version())->getMajorVersion() < 14) {
+                $finisher = ApiRedirectFinisher::of($finisher);
+            }
+            $form->addFinisher(new ObservedFinisher($finisher, $identifier, $observation));
+        }
     }
 
     /**

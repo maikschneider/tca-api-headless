@@ -152,13 +152,24 @@ three rules to EXT:form, which only validates the page that was submitted:
     a form whose variants give a disabled field a default value.
 
 Forms are unsupported (``501`` before anything runs) when a variant replaces
-the finishers or the renderer, sets an option EXT:form doesn't know, adds an
-unknown validator or has no identifier, when a condition doesn't parse
-(unknown variables or functions too), when a variant disables the first page,
-and when a hook adds an unsupported element or finisher. A condition that
-parses but fails while it is evaluated is an error of the site, like in the
-frontend: the request fails, and while the finishers run the run fails
-(``500`` ``failed``).
+the renderer, sets an option EXT:form doesn't know, adds an unknown validator
+or has no identifier, when a condition doesn't parse (unknown variables or
+functions too), when a variant disables the first page, and when a hook adds
+an unsupported element or finisher. A condition that parses but fails while
+it is evaluated is an error of the site, like in the frontend: the request
+fails, and while the finishers run the run fails (``500`` ``failed``).
+
+Variants of the form and of the prototype's ``Form`` type may replace the
+finishers, like in the frontend: the finishers that run are those the
+variants left when the form was bound with the submitted values. A variant
+whose condition matches only later, while a finisher runs (a
+``finisherIdentifier`` condition) or on values only the form state holds
+(``formRuntime[…]`` of the last page), replaces nothing that runs. The
+replacing finishers must be supported ones: a variant with others answers
+``501`` before anything runs, on ``GET`` already when the definition or the
+prototype holds it, on ``submit`` when a hook added it. Replacing finishers
+run, fail and are owned like the others; their variables (such as
+``{SaveToDatabase.insertedUids.0}``) reach the later ones.
 
 Values
 ======
@@ -249,7 +260,7 @@ elements) with these elements:
     revision, so take it from the latest answer)
 
 And these finishers: SaveToDatabase, EmailToReceiver, EmailToSender,
-Confirmation, Redirect.
+Confirmation, Redirect, also where a variant replaces the finishers.
 
 Every other form answers ``501`` ``unsupported_form_configuration`` before
 anything runs, on ``GET`` and ``POST``: other page types, other elements

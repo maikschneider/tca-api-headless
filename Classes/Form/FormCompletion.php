@@ -45,11 +45,18 @@ final readonly class FormCompletion
         $state = $runtime->getFormState() ?? throw new \LogicException('A bound form has a state.', 1796050601);
         // EXT:form applied the variants before the submitted values entered the state: apply them
         // again on the values the finishers get, like FormRuntime does before each finisher.
+        // The finishers stay those of binding: FormRuntime runs those, while a variant applied
+        // again creates new ones that never run.
+        $finishers = $form->getFinishers();
         $resolver = self::resolver($runtime);
         foreach (self::variants($runtime) as $variant) {
             if ($variant->conditionMatches($resolver)) {
                 $variant->apply();
             }
+        }
+        $form->setOptions(['finishers' => []], true);
+        foreach ($finishers as $finisher) {
+            $form->addFinisher($finisher);
         }
 
         foreach ($form->getPages() as $page) {

@@ -1,0 +1,13 @@
+# The forms whose variants replace the finishers (tt_content 1662, 1663) as EXT:form renders them in the frontend, without fluid_styled_content.
+page = PAGE
+page.10 = RECORDS
+page.10 {
+  tables = tt_content
+  source = 1662,1663
+  dontCheckPid = 1
+  conf.tt_content = EXTBASEPLUGIN
+  conf.tt_content {
+    extensionName = Form
+    pluginName = Formframework
+  }
+}

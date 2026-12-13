@@ -26,7 +26,9 @@ use TYPO3\CMS\Form\Mvc\Persistence\Event\AfterFormDefinitionLoadedEvent;
  * Every frontend hook of EXT:form 13 and every frontend event of EXT:form 14,
  * for the forms "probe-hooks*": each records that it ran, some leave a
  * visible effect. The form "probe-hooks-unsupported" gets an unsupported
- * element when it is built, "probe-hooks-summary" a field on its summary page.
+ * element when it is built, "probe-hooks-summary" a field on its summary page,
+ * "probe-hooks-variant" a variant that replaces its finishers by an
+ * unsupported one for the name "unsupported".
  */
 final class HookProbe implements AfterFormStateInitializedInterface
 {
@@ -152,6 +154,9 @@ final class HookProbe implements AfterFormStateInitializedInterface
         }
         if (str_starts_with($form->getIdentifier(), 'probe-hooks-summary') && $form->getElementByIdentifier('hook-note') === null) {
             $form->getPageByIndex(1)->createElement('hook-note', 'Text');
+        }
+        if (str_starts_with($form->getIdentifier(), 'probe-hooks-variant')) {
+            $form->createVariant(['identifier' => 'hook-finishers', 'condition' => 'traverse(formValues, "name") == "unsupported"', 'finishers' => [['identifier' => 'DeleteUploads']]]);
         }
     }
 

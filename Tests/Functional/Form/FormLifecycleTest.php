@@ -136,7 +136,7 @@ final class FormLifecycleTest extends AbstractFormTestCase
     public static function unsupportedForms(): iterable
     {
         yield 'an unsupported finisher' => [1617];
-        yield 'a variant that replaces the finishers' => [1618];
+        yield 'a variant that replaces the finishers by an unsupported one' => [1618];
         yield 'an unsupported element' => [1619];
         yield 'no form selected' => [1622];
     }
