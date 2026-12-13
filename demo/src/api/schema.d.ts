@@ -1778,6 +1778,10 @@ export interface components {
                 reference: string;
             };
         };
+        HeadlessFormsAuditConfirmationFinisherResult: {
+            /** @constant */
+            finisher: "AuditConfirmation";
+        };
         HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsDateElement"] | components["schemas"]["HeadlessFormsDatePickerElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsPasswordElement"] | components["schemas"]["HeadlessFormsAdvancedPasswordElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsFileUploadElement"] | components["schemas"]["HeadlessFormsImageUploadElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"] | components["schemas"]["HeadlessFormsStaticTextElement"] | components["schemas"]["HeadlessFormsContentElementElement"] | components["schemas"]["HeadlessFormsAcmeAddressElement"];
         HeadlessFormsOption: {
             value: string;
@@ -1918,7 +1922,7 @@ export interface components {
                     mode: "replace";
                 } | null;
                 /** @description The finishers that ran, in their order (a disabled one did not), each with its result if it answers one: the message of a FlashMessage finisher, what the adapter of a finisher answers of its run. */
-                results: (components["schemas"]["HeadlessFormsSaveToDatabaseFinisherResult"] | components["schemas"]["HeadlessFormsEmailToReceiverFinisherResult"] | components["schemas"]["HeadlessFormsEmailToSenderFinisherResult"] | components["schemas"]["HeadlessFormsConfirmationFinisherResult"] | components["schemas"]["HeadlessFormsRedirectFinisherResult"] | components["schemas"]["HeadlessFormsDeleteUploadsFinisherResult"] | components["schemas"]["HeadlessFormsFlashMessageFinisherResult"] | components["schemas"]["HeadlessFormsClosureFinisherResult"] | components["schemas"]["HeadlessFormsProbeFinisherResult"] | components["schemas"]["HeadlessFormsAcmeCrmFinisherResult"])[];
+                results: (components["schemas"]["HeadlessFormsSaveToDatabaseFinisherResult"] | components["schemas"]["HeadlessFormsEmailToReceiverFinisherResult"] | components["schemas"]["HeadlessFormsEmailToSenderFinisherResult"] | components["schemas"]["HeadlessFormsConfirmationFinisherResult"] | components["schemas"]["HeadlessFormsRedirectFinisherResult"] | components["schemas"]["HeadlessFormsDeleteUploadsFinisherResult"] | components["schemas"]["HeadlessFormsFlashMessageFinisherResult"] | components["schemas"]["HeadlessFormsClosureFinisherResult"] | components["schemas"]["HeadlessFormsProbeFinisherResult"] | components["schemas"]["HeadlessFormsAcmeCrmFinisherResult"] | components["schemas"]["HeadlessFormsAuditConfirmationFinisherResult"])[];
             };
         };
         HeadlessFormsFailed: {
@@ -2361,6 +2365,7 @@ export type HeadlessFormsFlashMessageFinisherResult = components['schemas']['Hea
 export type HeadlessFormsClosureFinisherResult = components['schemas']['HeadlessFormsClosureFinisherResult'];
 export type HeadlessFormsProbeFinisherResult = components['schemas']['HeadlessFormsProbeFinisherResult'];
 export type HeadlessFormsAcmeCrmFinisherResult = components['schemas']['HeadlessFormsAcmeCrmFinisherResult'];
+export type HeadlessFormsAuditConfirmationFinisherResult = components['schemas']['HeadlessFormsAuditConfirmationFinisherResult'];
 export type HeadlessFormsElement = components['schemas']['HeadlessFormsElement'];
 export type HeadlessFormsOption = components['schemas']['HeadlessFormsOption'];
 export type HeadlessFormsUpload = components['schemas']['HeadlessFormsUpload'];

@@ -12,7 +12,8 @@ use PHPUnit\Framework\Attributes\Test;
  * in their order, the message of FlashMessage finishers (1720), the rich
  * messages of Confirmation finishers (1721) and Closure finishers (1722,
  * whose closure ClosureProbe sets; 1723 without closure, a no-op, before a
- * failing finisher), which count as an effect of unknown kind.
+ * failing finisher), which count as an effect of unknown kind. The message
+ * of 1725 resolves to a number.
  */
 final class FormFinisherResultsTest extends AbstractFormTestCase
 {
@@ -90,6 +91,14 @@ final class FormFinisherResultsTest extends AbstractFormTestCase
         $nativeText = implode('', array_map(static fn (\DOMNode|\DOMNameSpaceNode $node): string => (string)$node->nodeValue, $confirmations));
 
         self::assertSame($text($nativeText), $text(implode('', self::outline($message, false))));
+    }
+
+    #[Test]
+    public function aMessageThatResolvesToANumberIsItsText(): void
+    {
+        $message = $this->uncached($this->submit($this->begin(1725), ['name' => 'Jane']), 200)['completion']['message'];
+
+        self::assertMatchesRegularExpression('/^\d{10}$/', self::plain($message));
     }
 
     #[Test]

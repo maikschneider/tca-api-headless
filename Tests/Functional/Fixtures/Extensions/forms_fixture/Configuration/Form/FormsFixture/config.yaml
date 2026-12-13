@@ -46,6 +46,8 @@ prototypes:
       # A finisher of another extension without adapter.
       Unadapted:
         implementationClassName: MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ProbeFinisher
+      AuditConfirmation:
+        implementationClassName: MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AuditConfirmationFinisher
     validatorsDefinition:
       AcmeAddress:
         implementationClassName: MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AcmeAddressValidator

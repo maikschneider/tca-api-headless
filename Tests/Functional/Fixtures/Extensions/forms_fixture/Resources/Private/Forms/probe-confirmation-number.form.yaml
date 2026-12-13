@@ -1,0 +1,22 @@
+type: Form
+identifier: probe-confirmation-number
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      message: '{__currentTimestamp}'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty

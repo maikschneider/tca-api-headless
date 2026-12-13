@@ -223,10 +223,11 @@ final readonly class FormRuntimeFactory
             if ($finisher instanceof RedirectFinisher && (new Typo3Version())->getMajorVersion() < 14) {
                 $finisher = ApiRedirectFinisher::of($finisher);
             }
-            if ($finisher instanceof ConfirmationFinisher) {
+            // Only EXT:form's own: an adapter's subclass runs as it is.
+            if ($finisher::class === ConfirmationFinisher::class) {
                 $finisher = ApiConfirmationFinisher::of($finisher);
             }
-            if ($finisher instanceof FlashMessageFinisher) {
+            if ($finisher::class === FlashMessageFinisher::class) {
                 $finisher = ApiFlashMessageFinisher::of($finisher);
             }
             $form->addFinisher(new ObservedFinisher($finisher, $identifier, $observation));

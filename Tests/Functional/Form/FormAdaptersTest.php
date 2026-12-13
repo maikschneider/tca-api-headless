@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional\Form;
 
+use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AuditConfirmationFinisher;
 use PHPUnit\Framework\Attributes\Test;
 use Psr\Http\Message\ResponseInterface;
 
@@ -15,7 +16,8 @@ use Psr\Http\Message\ResponseInterface;
  * Confirmation names it. The failure probe (1685) runs AcmeCrm, then a
  * finisher that throws. The pickup probe (1686) disables the address when
  * the delivery method of its second page is "pickup". The adapter of the
- * finisher of 1687 fails to read its result.
+ * finisher of 1687 fails to read its result. The adapted finisher of 1724
+ * extends the ConfirmationFinisher of EXT:form.
  */
 final class FormAdaptersTest extends AbstractFormTestCase
 {
@@ -150,6 +152,18 @@ final class FormAdaptersTest extends AbstractFormTestCase
             [['finisher' => 'SaveToDatabase'], ['finisher' => 'Probe'], ['finisher' => 'EmailToReceiver']],
             $this->uncached($response, 200)['completion']['results'],
         );
+    }
+
+    #[Test]
+    public function anAdaptedSubclassOfACoreFinisherRunsAsItIs(): void
+    {
+        AuditConfirmationFinisher::$names = [];
+
+        $completed = $this->uncached($this->submit($this->begin(1724), ['name' => 'Jane']), 200);
+
+        self::assertSame(['Jane'], AuditConfirmationFinisher::$names);
+        self::assertSame([['finisher' => 'AuditConfirmation'], ['finisher' => 'Confirmation']], $completed['completion']['results']);
+        self::assertSame('Audited Jane.', self::plain($completed['completion']['message']), 'only the Confirmation answers a message');
     }
 
     #[Test]

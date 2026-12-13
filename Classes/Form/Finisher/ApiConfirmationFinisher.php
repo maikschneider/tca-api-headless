@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Form\Finisher;
 
-use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Form\Domain\Finishers\ConfirmationFinisher;
 
@@ -58,12 +57,13 @@ final class ApiConfirmationFinisher extends ConfirmationFinisher
             return '';
         }
         $this->contentElementUid = null;
-        // Like the native finisher: TYPO3 14 resolves placeholders to display values.
-        $message = (new Typo3Version())->getMajorVersion() >= 14
-            // @phpstan-ignore method.notFound (a method of TYPO3 14)
+        // Like the native finisher: since TYPO3 14.3.7 it resolves placeholders to display values.
+        // @phpstan-ignore function.alreadyNarrowedType (absent before TYPO3 14.3.7)
+        $message = method_exists($this, 'parseOptionAsDisplayValue')
             ? $this->parseOptionAsDisplayValue('message')
             : $this->parseOption('message');
-        $this->message = \is_string($message) ? $message : '';
+        // The template renders a placeholder that resolved to a number as text.
+        $this->message = \is_scalar($message) ? (string)$message : '';
 
         return '';
     }
