@@ -17,7 +17,8 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
  * session, fixture Preview/forms.csv: the four pages of the application form
  * (tt_content 1620, its third page disabled), the hidden contact form 1604,
  * contact form 1750 on hidden page 1750 and, in workspace 1, the contact form
- * 1600 changed to the application form and the new application form 1752.
+ * 1600 changed to the application form and the new application form 1752;
+ * form 1753 with a Honeypot element and a variant enabling the native honeypot.
  */
 final class FormPreviewTest extends AbstractFormTestCase
 {
@@ -83,6 +84,26 @@ final class FormPreviewTest extends AbstractFormTestCase
     {
         self::assertSame('Marker [bR]', $this->begin(1605)['definition']['label']);
         self::assertSame('Marker [bR] [preview]', $this->json($this->preview('http://localhost/_api/headless_forms/1605'))['definition']['label']);
+    }
+
+    #[Test]
+    public function aPreviewHasNoHoneypotAndNoSession(): void
+    {
+        self::assertNotNull($this->begin(1753)['definition']['honeypot'], 'live');
+
+        $response = $this->preview('http://localhost/_api/headless_forms/1753');
+        self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        self::assertSame([], $response->getHeader('Set-Cookie'));
+        $preview = $this->json($response);
+        self::assertNull($preview['definition']['honeypot'], 'neither the honeypot of the definition nor that of a variant');
+        self::assertSame(['name'], array_column($preview['definition']['elements'], 'id'));
+
+        // TYPO3 13 would keep the name of its honeypot in the data of a logged-in frontend user.
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/fe_users.csv');
+        foreach ([1620, 1753] as $uid) {
+            self::assertSame(200, $this->preview('http://localhost/_api/headless_forms/' . $uid, 0, self::ADMIN, 1)->getStatusCode());
+        }
+        self::assertEmpty($this->connection('fe_users')->select(['uc'], 'fe_users', ['uid' => 1])->fetchOne(), 'nothing in the data of the frontend user');
     }
 
     #[Test]
@@ -153,9 +174,12 @@ final class FormPreviewTest extends AbstractFormTestCase
         self::assertSame(0, $this->rows(InteractionStore::INTERACTIONS));
     }
 
-    private function preview(string $url, int $workspace = 0, int $user = self::ADMIN): ResponseInterface
+    private function preview(string $url, int $workspace = 0, int $user = self::ADMIN, ?int $frontendUser = null): ResponseInterface
     {
         $context = (new InternalRequestContext())->withBackendUserId($user)->withWorkspaceId($workspace);
+        if ($frontendUser !== null) {
+            $context = $context->withFrontendUserId($frontendUser);
+        }
 
         return $this->executeFrontendSubRequest((new InternalRequest($url))->withAddedHeader('X-TCA-API-Preview', '1'), $context);
     }

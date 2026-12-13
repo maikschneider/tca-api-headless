@@ -116,6 +116,8 @@ final readonly class ExtFormInteractionAdapter
             return InteractionResponse::error(404, 'page_not_found');
         }
         $rendered = $this->render($runtime);
+        // Nothing is submitted: no field to send empty, also not one the definition or a variant adds.
+        $rendered['definition']->honeypot = null;
 
         return new InteractionResponse(200, [
             'protocolVersion' => InteractionResponse::PROTOCOL_VERSION,
