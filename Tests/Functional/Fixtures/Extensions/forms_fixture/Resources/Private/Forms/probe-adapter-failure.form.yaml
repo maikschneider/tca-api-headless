@@ -1,0 +1,19 @@
+type: Form
+identifier: probe-adapter-failure
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: Probe
+    options:
+      mode: resultException
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name

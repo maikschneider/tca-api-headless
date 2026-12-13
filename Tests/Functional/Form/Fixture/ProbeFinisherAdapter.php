@@ -8,7 +8,8 @@ use MaikSchneider\TcaApiHeadless\Form\FormFinisherAdapter;
 use TYPO3\CMS\Form\Domain\Finishers\FinisherContext;
 
 /**
- * Finisher adapter of "Probe": no effect, no result.
+ * Finisher adapter of "Probe": no effect, no result; it fails to read the
+ * result of a probe in mode "resultException".
  */
 final class ProbeFinisherAdapter implements FormFinisherAdapter
 {
@@ -29,6 +30,10 @@ final class ProbeFinisherAdapter implements FormFinisherAdapter
 
     public function result(FinisherContext $finisherContext): ?array
     {
+        if ($finisherContext->getFinisherVariableProvider()->exists('Probe', 'failResult')) {
+            throw new \RuntimeException('The probe has no result.', 1796059005);
+        }
+
         return null;
     }
 

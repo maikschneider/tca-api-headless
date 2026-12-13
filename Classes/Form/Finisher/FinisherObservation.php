@@ -22,7 +22,7 @@ use TYPO3\CMS\Form\Domain\Finishers\FinisherContext;
  */
 final class FinisherObservation
 {
-    /** @var list<array{identifier: string, state: 'started'|'returned'|'threw', enabled?: bool, cancelled?: bool, finisherException?: bool, output?: string, contentElement?: mixed, result?: array<string, mixed>|null, exception?: \Throwable}> */
+    /** @var list<array{identifier: string, state: 'started'|'returned'|'threw', enabled?: bool, cancelled?: bool, finisherException?: bool, output?: string, contentElement?: mixed, result?: array<string, mixed>|null, resultException?: \Throwable, exception?: \Throwable}> */
     private array $records = [];
 
     /** @var (\Closure(list<string>): void)|null */
@@ -71,16 +71,21 @@ final class FinisherObservation
 
     /**
      * Records what the adapter of a finisher that returned answers of its
-     * run. What the adapter throws is a failure between finishers: the run
-     * of the finisher still counts.
+     * run. What the adapter throws fails the run after that finisher: the
+     * run of the finisher still counts.
      *
      * @throws \JsonException if the result is no JSON
      */
     public function answer(int $record, FinisherContext $finisherContext): void
     {
-        $result = ($this->formSupport->finisher($this->records[$record]['identifier'])['adapter'] ?? null)?->result($finisherContext);
-        if ($result !== null) {
-            json_encode($result, JSON_THROW_ON_ERROR);
+        try {
+            $result = ($this->formSupport->finisher($this->records[$record]['identifier'])['adapter'] ?? null)?->result($finisherContext);
+            if ($result !== null) {
+                json_encode($result, JSON_THROW_ON_ERROR);
+            }
+        } catch (\Throwable $exception) {
+            $this->records[$record]['resultException'] = $exception;
+            throw $exception;
         }
         $this->records[$record]['result'] = $result;
     }
@@ -128,6 +133,12 @@ final class FinisherObservation
                 }
             }
             if ($failing === null) {
+                // Thrown by an adapter after its finisher ran: nothing ran since.
+                foreach ($this->records as $record) {
+                    if (($record['resultException'] ?? null) === $thrown) {
+                        return $this->failed('internal_error', $this->effects() !== [] ? 'partial' : 'none');
+                    }
+                }
                 // Thrown between finishers (e.g. by a variant condition): what ran before is all that is known.
                 return $this->failed('internal_error', $this->effects() !== [] ? 'partial' : ($this->records === [] ? 'none' : 'unknown'));
             }

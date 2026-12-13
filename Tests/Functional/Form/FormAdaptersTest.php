@@ -14,7 +14,8 @@ use Psr\Http\Message\ResponseInterface;
  * shows a SummaryPage; on submit AcmeCrm files a case for the city and a
  * Confirmation names it. The failure probe (1685) runs AcmeCrm, then a
  * finisher that throws. The pickup probe (1686) disables the address when
- * the delivery method of its second page is "pickup".
+ * the delivery method of its second page is "pickup". The adapter of the
+ * finisher of 1687 fails to read its result.
  */
 final class FormAdaptersTest extends AbstractFormTestCase
 {
@@ -117,6 +118,14 @@ final class FormAdaptersTest extends AbstractFormTestCase
         $failed = $this->uncached($this->submit($method, ['method' => 'post']), 500);
 
         self::assertSame(['internal_error', 'partial'], [$failed['code'], $failed['outcome']]);
+    }
+
+    #[Test]
+    public function aFailingAdapterOfAFinisherWithoutEffectTookNoEffect(): void
+    {
+        $failed = $this->uncached($this->submit($this->begin(1687), ['name' => 'Jane']), 500);
+
+        self::assertSame(['internal_error', 'none'], [$failed['code'], $failed['outcome']]);
     }
 
     #[Test]
