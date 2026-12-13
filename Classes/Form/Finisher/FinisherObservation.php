@@ -7,6 +7,7 @@ namespace MaikSchneider\TcaApiHeadless\Form\Finisher;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use TYPO3\CMS\Core\Http\PropagateResponseException;
 use TYPO3\CMS\Form\Domain\Finishers\Exception\FinisherException;
+use TYPO3\CMS\Form\Domain\Finishers\FinisherContext;
 
 /**
  * What happened to the finishers of one run, recorded by their
@@ -21,7 +22,7 @@ use TYPO3\CMS\Form\Domain\Finishers\Exception\FinisherException;
  */
 final class FinisherObservation
 {
-    /** @var list<array{identifier: string, state: 'started'|'returned'|'threw', enabled?: bool, cancelled?: bool, finisherException?: bool, output?: string, contentElement?: mixed, exception?: \Throwable}> */
+    /** @var list<array{identifier: string, state: 'started'|'returned'|'threw', enabled?: bool, cancelled?: bool, finisherException?: bool, output?: string, contentElement?: mixed, result?: array<string, mixed>|null, exception?: \Throwable}> */
     private array $records = [];
 
     /** @var (\Closure(list<string>): void)|null */
@@ -52,8 +53,9 @@ final class FinisherObservation
 
     /**
      * @param mixed $contentElement the content element a confirmation shows instead of its output, as configured
+     * @param array<string, mixed>|null $result what the finisher's adapter answers of the run
      */
-    public function returned(int $record, bool $enabled, bool $cancelled, bool $finisherException, string $output, mixed $contentElement = null): void
+    public function returned(int $record, bool $enabled, bool $cancelled, bool $finisherException, string $output, mixed $contentElement = null, ?array $result = null): void
     {
         $this->records[$record] = [
             'state' => 'returned',
@@ -62,10 +64,28 @@ final class FinisherObservation
             'finisherException' => $finisherException,
             'output' => $output,
             'contentElement' => $contentElement,
+            'result' => $result,
         ] + $this->records[$record];
         if ($this->isEffect($this->records[$record])) {
             ($this->guard)?->__invoke($this->effects());
         }
+    }
+
+    /**
+     * What the adapter of a finisher answers of a run that returned; null
+     * for a finisher without adapter or result.
+     *
+     * @return array<string, mixed>|null
+     * @throws \JsonException if the result is no JSON
+     */
+    public function resultOf(string $identifier, FinisherContext $finisherContext): ?array
+    {
+        $result = ($this->formSupport->finisher($identifier)['adapter'] ?? null)?->result($finisherContext);
+        if ($result !== null) {
+            json_encode($result, JSON_THROW_ON_ERROR);
+        }
+
+        return $result;
     }
 
     public function threw(int $record, \Throwable $exception): void
@@ -118,7 +138,7 @@ final class FinisherObservation
                 $url = $navigation($thrown->getResponse()->getHeaderLine('Location'));
 
                 return $url !== null
-                    ? $this->completed(null, [], ['url' => $url, 'mode' => 'replace'])
+                    ? $this->completed(null, [], ['url' => $url, 'mode' => 'replace'], $this->results())
                     : $this->failed('navigation_rejected', $this->outcome($failing));
             }
 
@@ -144,7 +164,24 @@ final class FinisherObservation
             }
         }
 
-        return $this->completed($message === '' ? null : ['format' => 'plain', 'text' => $message], $contentElements === [] ? [] : $content($contentElements), null);
+        return $this->completed($message === '' ? null : ['format' => 'plain', 'text' => $message], $contentElements === [] ? [] : $content($contentElements), null, $this->results());
+    }
+
+    /**
+     * What the adapters answered of the finishers that ran, in their order.
+     *
+     * @return list<array{finisher: string, result: object}>
+     */
+    private function results(): array
+    {
+        $results = [];
+        foreach ($this->records as $record) {
+            if (($record['result'] ?? null) !== null) {
+                $results[] = ['finisher' => $record['identifier'], 'result' => (object)$record['result']];
+            }
+        }
+
+        return $results;
     }
 
     /**
@@ -185,11 +222,12 @@ final class FinisherObservation
      * @param array{format: 'plain', text: string}|null $message
      * @param list<array<string, mixed>> $content
      * @param array{url: string, mode: 'replace'}|null $navigation
+     * @param list<array{finisher: string, result: object}> $results
      * @return array{status: 'completed', http: int, body: array<string, mixed>}
      */
-    private function completed(?array $message, array $content, ?array $navigation): array
+    private function completed(?array $message, array $content, ?array $navigation, array $results): array
     {
-        return ['status' => 'completed', 'http' => 200, 'body' => ['completion' => ['message' => $message, 'content' => $content, 'navigation' => $navigation]]];
+        return ['status' => 'completed', 'http' => 200, 'body' => ['completion' => ['message' => $message, 'content' => $content, 'navigation' => $navigation, 'results' => $results]]];
     }
 
     /**

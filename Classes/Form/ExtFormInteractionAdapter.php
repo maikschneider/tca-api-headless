@@ -151,7 +151,7 @@ final readonly class ExtFormInteractionAdapter
                     'definition' => (string)$interaction['definition'],
                     'formState' => $this->store->formState($interaction),
                     'values' => $submission['values'],
-                    'fields' => self::fields((array)($current['definition']['elements'] ?? []), (array)($current['values'] ?? []), $current['definition']['honeypot'] ?? null),
+                    'fields' => $this->fields((array)($current['definition']['elements'] ?? []), (array)($current['values'] ?? []), $current['definition']['honeypot'] ?? null),
                     'page' => (int)($current['definition']['step']['position'] ?? 0),
                     'action' => $submission['action'],
                 ],
@@ -395,20 +395,24 @@ final readonly class ExtFormInteractionAdapter
      * The fields a page showed, elements with a value path, with what they
      * accept: the options shown, the value of a checkbox, a list for fields
      * of several choices, dates in their format, the files an upload field
-     * holds; and its honeypot, if it showed one.
+     * holds; and its honeypot, if it showed one. A field of an element adapter
+     * accepts what its adapter does.
      *
      * @param array<array-key, mixed> $elements
      * @param array<array-key, mixed> $values the values the page showed
      * @return array<string, FieldShape>
      */
-    private static function fields(array $elements, array $values, mixed $honeypot = null): array
+    private function fields(array $elements, array $values, mixed $honeypot = null): array
     {
         $fields = [];
         foreach ($elements as $element) {
             if (!\is_array($element)) {
                 continue;
             }
-            if (isset($element['valuePath'])) {
+            $adapter = $this->formSupport->elementAdapter((string)($element['type'] ?? ''));
+            if ($adapter !== null) {
+                $fields[(string)$element['id']] = FieldShape::adapted($adapter, $element);
+            } elseif (isset($element['valuePath'])) {
                 $choices = match (true) {
                     \is_array($element['options'] ?? null) => array_values(array_map(static fn (array $option): string => (string)$option['value'], $element['options'])),
                     $element['type'] === 'Checkbox' => [(string)$element['value']],
@@ -427,7 +431,7 @@ final readonly class ExtFormInteractionAdapter
                     default => FieldShape::string($choices),
                 };
             }
-            $fields += self::fields((array)($element['children'] ?? []), $values);
+            $fields += $this->fields((array)($element['children'] ?? []), $values);
         }
         if (\is_string($honeypot) && $honeypot !== '') {
             $fields[$honeypot] = FieldShape::string();

@@ -62,14 +62,24 @@ Public extension points
             ``MaikSchneider\TcaApiHeadless\Form\Upload\BeforeUploadLeavesQuarantineEvent``
             rejects uploaded files of forms before they leave the quarantine,
             see :ref:`extension-points-upload-scan`.
+    *   -   Form element adapters
+        -   A class implementing
+            ``MaikSchneider\TcaApiHeadless\Form\FormElementAdapter`` serves
+            a form element type of another extension as a field, typed in the
+            OpenAPI document, see :ref:`forms-custom`.
+    *   -   Form finisher adapters
+        -   A class implementing
+            ``MaikSchneider\TcaApiHeadless\Form\FormFinisherAdapter`` serves
+            a finisher of another extension with its effect and typed result,
+            see :ref:`forms-custom`. Validators of other extensions need no
+            adapter.
 
 The responses and the OpenAPI document are a contract of their own, see
 :ref:`contract`; the site settings in :ref:`configuration` are public as well.
 Everything else is internal: the PHP classes of the extension marked
 ``@internal``, their services, and the identifiers and order of its event
-listeners. Further extension points arrive with their features: adapters for
-custom form elements, validators and finishers, online media providers and
-page title providers.
+listeners. Further extension points arrive with their features: online media
+providers and page title providers.
 
 ..  _extension-points-upload-scan:
 

@@ -1713,7 +1713,27 @@ export interface components {
             /** @description The content element, composed like page content; null if the visitor may not see it (hidden, not in the request language, on a page they may not access, of a type the site does not deliver) or it is the form itself. */
             content: (components["schemas"]["HeadlessContentRead"] | components["schemas"]["HeadlessContentFallbackRead"]) | null;
         };
-        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsDateElement"] | components["schemas"]["HeadlessFormsDatePickerElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsPasswordElement"] | components["schemas"]["HeadlessFormsAdvancedPasswordElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsFileUploadElement"] | components["schemas"]["HeadlessFormsImageUploadElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"] | components["schemas"]["HeadlessFormsStaticTextElement"] | components["schemas"]["HeadlessFormsContentElementElement"];
+        /** @description A field of an element adapter. */
+        HeadlessFormsAcmeAddressElement: {
+            id: string;
+            /** @constant */
+            type: "AcmeAddress";
+            label: string;
+            description: string | null;
+            required: boolean;
+            valuePath: string[];
+            /** @description The countries to choose from, as ISO 3166-1 alpha-2 codes. */
+            countries: string[];
+        };
+        HeadlessFormsAcmeCrmFinisherResult: {
+            /** @constant */
+            finisher: "AcmeCrm";
+            result: {
+                /** @description The reference of the case filed. */
+                reference: string;
+            };
+        };
+        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsDateElement"] | components["schemas"]["HeadlessFormsDatePickerElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsPasswordElement"] | components["schemas"]["HeadlessFormsAdvancedPasswordElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsFileUploadElement"] | components["schemas"]["HeadlessFormsImageUploadElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"] | components["schemas"]["HeadlessFormsStaticTextElement"] | components["schemas"]["HeadlessFormsContentElementElement"] | components["schemas"]["HeadlessFormsAcmeAddressElement"];
         HeadlessFormsOption: {
             value: string;
             label: string;
@@ -1738,11 +1758,21 @@ export interface components {
         };
         /** @description The values of the fields along their valuePath: a string (a Date as YYYY-MM-DD, a DatePicker in its format), a list of options for MultiCheckbox and MultiSelect, a list of files for FileUpload and ImageUpload, null for a field without value. Password and AdvancedPassword are always null: a password is never sent back. */
         HeadlessFormsValues: {
-            [key: string]: (string | null) | string[] | components["schemas"]["HeadlessFormsUpload"][] | components["schemas"]["HeadlessFormsValues"];
+            [key: string]: (string | null) | string[] | components["schemas"]["HeadlessFormsUpload"][] | components["schemas"]["HeadlessFormsValues"] | {
+                street: string;
+                postalCode: string;
+                city: string;
+                country: string;
+            };
         };
         /** @description The values of the fields of the current page along their valuePath, nested 8 objects deep and 100 properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once; date fields only existing dates in their format; an AdvancedPassword an object of the strings "password" and "confirmation"; an upload field the list of its files, those it keeps and new ones (left out, it keeps its files). */
         HeadlessFormsSubmittedValues: {
-            [key: string]: string | string[] | components["schemas"]["HeadlessFormsSubmittedUpload"][] | components["schemas"]["HeadlessFormsSubmittedValues"];
+            [key: string]: string | string[] | components["schemas"]["HeadlessFormsSubmittedUpload"][] | components["schemas"]["HeadlessFormsSubmittedValues"] | {
+                street: string;
+                postalCode: string;
+                city: string;
+                country: string;
+            };
         };
         HeadlessFormsFieldError: {
             /** @description The valuePath of the field. */
@@ -1793,7 +1823,7 @@ export interface components {
             kind: "field";
             id: string;
             /** @enum {string} */
-            type: "Text" | "Email" | "Telephone" | "Url" | "Number" | "Date" | "DatePicker" | "Textarea" | "Checkbox" | "RadioButton" | "SingleSelect" | "CountrySelect" | "MultiCheckbox" | "MultiSelect" | "FileUpload" | "ImageUpload" | "Hidden";
+            type: "Text" | "Email" | "Telephone" | "Url" | "Number" | "Date" | "DatePicker" | "Textarea" | "Checkbox" | "RadioButton" | "SingleSelect" | "CountrySelect" | "MultiCheckbox" | "MultiSelect" | "FileUpload" | "ImageUpload" | "Hidden" | "AcmeAddress";
             label: string;
             /** @description The id of the Fieldset the entry is part of; null outside any. */
             section: string | null;
@@ -1845,6 +1875,8 @@ export interface components {
                     /** @constant */
                     mode: "replace";
                 } | null;
+                /** @description What the adapters of the finishers that ran answer of them, in their order. */
+                results: components["schemas"]["HeadlessFormsAcmeCrmFinisherResult"][];
             };
         };
         HeadlessFormsFailed: {
@@ -2276,6 +2308,8 @@ export type HeadlessFormsGridRowElement = components['schemas']['HeadlessFormsGr
 export type HeadlessFormsGridColumnElement = components['schemas']['HeadlessFormsGridColumnElement'];
 export type HeadlessFormsStaticTextElement = components['schemas']['HeadlessFormsStaticTextElement'];
 export type HeadlessFormsContentElementElement = components['schemas']['HeadlessFormsContentElementElement'];
+export type HeadlessFormsAcmeAddressElement = components['schemas']['HeadlessFormsAcmeAddressElement'];
+export type HeadlessFormsAcmeCrmFinisherResult = components['schemas']['HeadlessFormsAcmeCrmFinisherResult'];
 export type HeadlessFormsElement = components['schemas']['HeadlessFormsElement'];
 export type HeadlessFormsOption = components['schemas']['HeadlessFormsOption'];
 export type HeadlessFormsUpload = components['schemas']['HeadlessFormsUpload'];

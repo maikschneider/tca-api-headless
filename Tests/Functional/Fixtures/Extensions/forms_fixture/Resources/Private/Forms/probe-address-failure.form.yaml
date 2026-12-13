@@ -1,0 +1,23 @@
+type: Form
+identifier: probe-address-failure
+label: Delivery
+prototypeName: standard
+finishers:
+  -
+    identifier: AcmeCrm
+    options:
+      city: '{city}'
+  -
+    identifier: Probe
+    options:
+      mode: runtimeException
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Delivery
+    renderables:
+      -
+        type: Text
+        identifier: city
+        label: City

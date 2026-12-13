@@ -49,6 +49,6 @@ final class FinisherObservationTest extends UnitTestCase
         });
 
         self::assertSame(['12', 14], $configured);
-        self::assertSame(['message' => ['format' => 'plain', 'text' => 'Thanks'], 'content' => [['uid' => 12]], 'navigation' => null], $result['body']['completion']);
+        self::assertSame(['message' => ['format' => 'plain', 'text' => 'Thanks'], 'content' => [['uid' => 12]], 'navigation' => null, 'results' => []], $result['body']['completion']);
     }
 }

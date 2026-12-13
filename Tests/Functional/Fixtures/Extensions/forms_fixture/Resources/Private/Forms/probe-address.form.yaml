@@ -1,0 +1,34 @@
+type: Form
+identifier: probe-address
+label: Delivery
+prototypeName: standard
+finishers:
+  -
+    identifier: AcmeCrm
+    options:
+      city: '{delivery.address.city}'
+  -
+    identifier: Confirmation
+    options:
+      message: 'Shipping to {delivery.address.city}'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Delivery
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+      -
+        type: AcmeAddress
+        identifier: delivery.address
+        label: 'Shipping address'
+        validators:
+          -
+            identifier: AcmeAddress
+  -
+    type: SummaryPage
+    identifier: summary
+    label: Summary

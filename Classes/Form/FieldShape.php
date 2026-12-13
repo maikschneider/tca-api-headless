@@ -8,7 +8,8 @@ namespace MaikSchneider\TcaApiHeadless\Form;
  * What a field accepts as its value: a string or a list of strings, and if
  * it offers choices, only those; a date field only dates in its format, an
  * AdvancedPassword a password with its confirmation, an upload field a list
- * of files. An empty string or list is no choice.
+ * of files, a field of an element adapter what its adapter accepts. An empty
+ * string or list is no choice.
  *
  * @internal
  */
@@ -22,6 +23,8 @@ final readonly class FieldShape
      * @param bool $upload whether the value is a list of files
      * @param bool $multiple whether an upload field takes several files
      * @param bool $removable whether a file an upload field holds may be removed
+     * @param FormElementAdapter|null $adapter the adapter of the field's element type
+     * @param array<string, mixed> $element the element as the page showed it, for its adapter
      */
     private function __construct(
         public bool $list,
@@ -32,7 +35,19 @@ final readonly class FieldShape
         public bool $upload = false,
         public bool $multiple = false,
         private bool $removable = false,
+        private ?FormElementAdapter $adapter = null,
+        private array $element = [],
     ) {
+    }
+
+    /**
+     * A field of an element adapter: its adapter judges the value.
+     *
+     * @param array<string, mixed> $element the element as the page showed it
+     */
+    public static function adapted(FormElementAdapter $adapter, array $element): self
+    {
+        return new self(false, null, adapter: $adapter, element: $element);
     }
 
     /**
@@ -100,6 +115,9 @@ final readonly class FieldShape
 
     public function accepts(mixed $value): bool
     {
+        if ($this->adapter !== null) {
+            return $this->adapter->argument($value, $this->element) !== null;
+        }
         if ($this->confirmed) {
             $parts = $value instanceof \stdClass ? get_object_vars($value) : [];
 
@@ -127,13 +145,14 @@ final readonly class FieldShape
     /**
      * An accepted value as the native inputs send it: the empty string for
      * no choice of a list, a DatePicker's date with its format, a password
-     * with its confirmation; the files of an upload field as arrays.
-     *
-     * @param string|list<string|\stdClass>|\stdClass $value
-     * @return string|list<string>|list<array{id: string}|array{part: string}>|array{date: string, dateFormat: string}|array{password: mixed, confirmation: mixed}
+     * with its confirmation; the files of an upload field as arrays; the
+     * value of an adapted field as its adapter maps it.
      */
-    public function argument(string|array|\stdClass $value): string|array
+    public function argument(mixed $value): mixed
     {
+        if ($this->adapter !== null) {
+            return $this->adapter->argument($value, $this->element);
+        }
         if ($this->upload && \is_array($value)) {
             return array_map(static fn (mixed $file): array => (array)$file, $value);
         }

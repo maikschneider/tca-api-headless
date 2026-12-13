@@ -14,6 +14,7 @@ services:
     resource: '../Classes/*'
     exclude:
       - '../Classes/Command/'
+      - '../Classes/EventListener/DescribeForms.php'
       - '../Classes/Form/'
       - '../Classes/Login/'
       - '../Classes/Search/'

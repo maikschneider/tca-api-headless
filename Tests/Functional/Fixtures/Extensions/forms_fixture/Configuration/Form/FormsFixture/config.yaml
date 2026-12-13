@@ -11,6 +11,10 @@ prototypes:
     formElementsDefinition:
       Rating:
         implementationClassName: TYPO3\CMS\Form\Domain\Model\FormElements\GenericFormElement
+      AcmeAddress:
+        implementationClassName: TYPO3\CMS\Form\Domain\Model\FormElements\GenericFormElement
+        properties:
+          countries: [DE, AT]
       Form:
         variants:
           -
@@ -37,3 +41,8 @@ prototypes:
     finishersDefinition:
       Probe:
         implementationClassName: MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ProbeFinisher
+      AcmeCrm:
+        implementationClassName: MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AcmeCrmFinisher
+    validatorsDefinition:
+      AcmeAddress:
+        implementationClassName: MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AcmeAddressValidator

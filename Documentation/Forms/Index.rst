@@ -188,8 +188,9 @@ object, never a list). The dotted key ``"address.city"`` is no field.
     string) or no option of it with ``400`` ``invalid_values``. Nothing runs.
 *   A submission nests objects eight levels deep and carries 100 properties
     and list items in total at most (``400`` ``invalid_request``).
-*   ``fieldErrors`` name their field by its ``valuePath``. Errors of no field,
-    like a filled honeypot, are ``formErrors``.
+*   ``fieldErrors`` name their field by its ``valuePath``, or a part of its
+    value below it. Errors of no field, like a filled honeypot, are
+    ``formErrors``.
 
 Forms whose fields share a value path (``address`` and ``address.city``) or
 whose identifiers are no value path (an empty or a quoted segment, more
@@ -202,8 +203,10 @@ Answers
 ``200`` ``completed``
     The finishers ran. ``completion`` holds the message of a
     :guilabel:`Confirmation` finisher, the ``content`` elements
-    Confirmation finishers show (see `Content elements`_) or the
-    ``navigation`` target of a :guilabel:`Redirect` finisher.
+    Confirmation finishers show (see `Content elements`_), the
+    ``navigation`` target of a :guilabel:`Redirect` finisher and the
+    ``results`` of finisher adapters (see `Custom elements, validators and
+    finishers`_).
 ``200`` ``active``
     The page a ``next`` or ``back`` led to. Resuming an interaction answers
     its latest revision: ``200`` ``active`` for a new interaction or after
@@ -264,7 +267,8 @@ elements) with these elements:
 
 And these finishers: SaveToDatabase, EmailToReceiver, EmailToSender,
 Confirmation, Redirect, DeleteUploads, also where a variant replaces the
-finishers.
+finishers. Elements and finishers of other extensions are supported through
+adapters, see `Custom elements, validators and finishers`_.
 
 Every other form answers ``501`` ``unsupported_form_configuration`` before
 anything runs, on ``GET`` and ``POST``: other page types, other elements,
@@ -493,6 +497,128 @@ storage that is not public, one subfolder per interaction:
     interaction's folder.
 *   The clean-up command deletes the folder of an expired interaction, and
     folders in the quarantine that no interaction owns.
+
+..  _forms-custom:
+
+Custom elements, validators and finishers
+=========================================
+
+Forms of supported elements and finishers need no code, whatever their
+YAML. For an element type or a finisher of another extension, that extension
+adds an adapter; everything else stays EXT:form: the prototype registers the
+type, validator or finisher, and EXT:form maps, validates and runs them.
+Without an adapter such a form answers ``501`` before anything runs. A
+complete example is the address element, validator and CRM finisher of the
+`forms_fixture <https://github.com/maikschneider/tca-api-headless/tree/main/Tests/Functional/Fixtures/Extensions/forms_fixture>`__
+test extension.
+
+Validators
+    Need no adapter. A validator in the prototype's ``validatorsDefinition``
+    runs on the server like in the frontend; its errors answer in
+    ``fieldErrors`` at the field's ``valuePath``. Errors it adds to a
+    property of the value (``addErrorForProperty('postalCode', …)``) answer at
+    that path below it, e.g. ``["delivery", "address", "postalCode"]``.
+
+Elements
+    A class implementing ``MaikSchneider\TcaApiHeadless\Form\FormElementAdapter``
+    (registered as a service automatically) serves one element type as a
+    field: the type must be a field (no section) of a type the API doesn't
+    support itself.
+
+    ..  code-block:: php
+        :caption: EXT:my_shop/Classes/Form/AddressAdapter.php
+
+        use MaikSchneider\TcaApiHeadless\Form\FormElementAdapter;
+        use TYPO3\CMS\Form\Domain\Model\FormElements\FormElementInterface;
+        use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
+
+        final class AddressAdapter implements FormElementAdapter
+        {
+            private const PARTS = ['street', 'postalCode', 'city', 'country'];
+
+            public function type(): string
+            {
+                return 'AcmeAddress';
+            }
+
+            // Sent besides id, type, label, description, required and valuePath
+            public function describe(FormElementInterface $element, FormRuntime $runtime): array
+            {
+                return ['countries' => (array)($element->getProperties()['countries'] ?? [])];
+            }
+
+            // Their JSON Schema, for the OpenAPI document
+            public function schema(): array
+            {
+                return ['countries' => ['type' => 'array', 'items' => ['type' => 'string']]];
+            }
+
+            public function valueSchema(): array
+            {
+                return [
+                    'type' => 'object',
+                    'properties' => array_fill_keys(self::PARTS, ['type' => 'string']),
+                    'required' => self::PARTS,
+                    'additionalProperties' => false,
+                ];
+            }
+
+            // The value EXT:form holds, as answered in values
+            public function value(mixed $value): mixed
+            {
+                return is_array($value) ? $value : null;
+            }
+
+            // The submitted value as EXT:form maps it; null rejects it
+            public function argument(mixed $value, array $element): mixed
+            {
+                $parts = $value instanceof \stdClass ? get_object_vars($value) : [];
+                ksort($parts);
+                $expected = self::PARTS;
+                sort($expected);
+
+                return array_keys($parts) === $expected && array_filter($parts, is_string(...)) === $parts
+                    && in_array($parts['country'], ['', ...(array)($element['countries'] ?? [])], true) ? $parts : null;
+            }
+        }
+
+    ``argument()`` gets the decoded JSON (objects as ``\stdClass``) and the
+    element as the page showed it; ``null`` answers ``400``
+    ``invalid_values`` and nothing is bound. A value may be an object one
+    level deep, so its identifier has seven segments at most. On a summary
+    page the value is listed as the element turns it into a string
+    (``StringableFormElementInterface``), else as a list of its strings.
+
+Finishers
+    A class implementing ``MaikSchneider\TcaApiHeadless\Form\FormFinisherAdapter``
+    serves one finisher identifier with its implementation class:
+    ``hasEffect()`` tells whether a run leaves an effect (a later failure is
+    then ``partial``), ``result()`` what ``completion.results`` answers of a
+    run that returned, typically from the finisher variables, and
+    ``resultSchema()`` its JSON Schema. Never answer secrets or raw responses
+    of other systems. A cancelled chain, a FinisherException and any other
+    exception still fail the interaction.
+
+    ..  code-block:: json
+        :caption: completion of a form with the AcmeCrm finisher (shortened)
+
+        {
+            "message": {"format": "plain", "text": "Shipping to Dresden"},
+            "content": [],
+            "navigation": null,
+            "results": [{"finisher": "AcmeCrm", "result": {"reference": "ACME-DRESDEN"}}]
+        }
+
+The OpenAPI document adds each adapted element to the ``Element`` union
+(``<type>Element``, with a constant ``type``), its value schema to ``Values``
+and ``SubmittedValues``, its type to ``SummaryField``, and each result as
+``<identifier>FinisherResult`` with a constant ``finisher`` to
+``completion.results``. A frontend renders an element it knows; an unknown
+``type`` should show that the form is not supported rather than half a form.
+An adapter with a name that is no letters and digits, a supported type or
+finisher, or a type or identifier of two adapters makes forms and the OpenAPI
+document fail. A finisher whose prototype implementation is another class than
+its adapter names answers ``501`` like any unsupported finisher.
 
 Limits
 ======

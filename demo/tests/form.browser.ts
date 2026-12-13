@@ -270,6 +270,29 @@ test('shows the content elements of a form and its confirmation', async ({ page 
   await expect(form.locator('.content-element')).toHaveText(['ThanksThanks, we will call you back.']);
 });
 
+// The delivery form (tt_content 1684): the AcmeAddress element of the forms
+// fixture, served by its element adapter, renders as one input per part; an
+// error of a part sits at that input. Its CRM finisher answers a reference.
+test('sends an address of an element adapter and shows the result of a finisher adapter', async ({ page }) => {
+  await page.goto('/form-probes');
+  const form = page.locator('tca-form[data-uid="1684"]');
+  await form.getByLabel('Name').fill('Jane');
+  await form.getByLabel('Street').fill('Hauptstraße 1');
+  await form.getByLabel('Postal code').fill('1099');
+  await form.getByLabel('City').fill('Dresden');
+  await form.getByLabel('Country').selectOption('DE');
+  await form.getByRole('button', { name: 'next Page' }).click();
+  await expect(form.getByLabel('Postal code')).toBeFocused();
+  await expect(form.locator('.error')).toHaveText('Enter a postal code of five digits.');
+
+  await form.getByLabel('Postal code').fill('01099');
+  await form.getByRole('button', { name: 'next Page' }).click();
+  await expect(form.locator('.summary dd').nth(1)).toContainText('01099');
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(form.locator('.completed')).toHaveText('Shipping to Dresden');
+  await expect(form.locator('.reference')).toHaveText('AcmeCrm: ACME-DRESDEN');
+});
+
 // The upload form (tt_content 1696): new files go as parts of a multipart
 // request, a file the field holds is shown by name and kept.
 test('sends files and keeps those the field holds', async ({ page }) => {

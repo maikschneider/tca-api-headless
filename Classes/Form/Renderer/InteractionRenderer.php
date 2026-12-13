@@ -68,6 +68,7 @@ final class InteractionRenderer implements RendererInterface
         private readonly LinkProcessor $linkProcessor,
         private readonly EmbeddedContent $embeddedContent,
         private readonly FormUploads $formUploads,
+        private readonly FormSupport $formSupport,
     ) {
     }
 
@@ -150,7 +151,7 @@ final class InteractionRenderer implements RendererInterface
     }
 
     /**
-     * @param array<string, string|list<string>|list<array{id: string, name: string, size: int, mediaType: string}>|null> $values collects the current values of the rendered fields
+     * @param array<string, mixed> $values collects the current values of the rendered fields
      * @return list<array<string, mixed>>
      */
     private function elements(AbstractSection $parent, array &$values): array
@@ -172,7 +173,7 @@ final class InteractionRenderer implements RendererInterface
     }
 
     /**
-     * @param array<string, string|list<string>|list<array{id: string, name: string, size: int, mediaType: string}>|null> $values
+     * @param array<string, mixed> $values
      * @return array<string, mixed>
      */
     private function element(RenderableInterface $element, array &$values): array
@@ -199,6 +200,12 @@ final class InteractionRenderer implements RendererInterface
         $this->fields[$element->getIdentifier()] = $element;
         $data['required'] = $element->isRequired();
         $data['valuePath'] = FormValues::path($element->getIdentifier());
+        $adapter = $this->formSupport->elementAdapter($element->getType());
+        if ($adapter !== null) {
+            $values[$element->getIdentifier()] = $adapter->value($this->formRuntime[$element->getIdentifier()]);
+
+            return $data + $adapter->describe($element, $this->formRuntime);
+        }
         if ($element instanceof FileUpload) {
             $values[$element->getIdentifier()] = $this->uploads($element);
             $allowedMimeTypes = $element->getProperties()['allowedMimeTypes'] ?? [];
@@ -464,7 +471,8 @@ final class InteractionRenderer implements RendererInterface
     }
 
     /**
-     * The errors of the fields at their value paths, and those of no field.
+     * The errors of the fields at their value paths, those a validator adds
+     * to a property of a field's value below it, and those of no field.
      *
      * @return array{list<array{path: list<string>, code: string, message: string}>, list<array{code: string, message: string}>}
      */
@@ -478,14 +486,23 @@ final class InteractionRenderer implements RendererInterface
         $flattened = $parameters->getOriginalRequestMappingResults()->getFlattenedErrors();
         $fieldErrors = [];
         foreach ($this->fields as $identifier => $element) {
-            foreach ($flattened[$prefix . $identifier] ?? [] as $error) {
-                $message = $error->render();
-                if ($error->getCode() !== 0) {
-                    $message = $this->translationService->translateFormElementError($element, $error->getCode(), $error->getArguments(), $message, $this->formRuntime);
+            $field = $prefix . $identifier;
+            foreach ($flattened as $property => $errors) {
+                $property = (string)$property;
+                if ($property !== $field && !str_starts_with($property, $field . '.')) {
+                    continue;
                 }
-                $fieldErrors[] = ['path' => FormValues::path((string)$identifier), 'code' => (string)$error->getCode(), 'message' => $message];
+                // Value paths never overlap: a property below a field's path is part of its value.
+                $path = FormValues::path(substr($property, \strlen($prefix)));
+                foreach ($errors as $error) {
+                    $message = $error->render();
+                    if ($error->getCode() !== 0) {
+                        $message = $this->translationService->translateFormElementError($element, $error->getCode(), $error->getArguments(), $message, $this->formRuntime);
+                    }
+                    $fieldErrors[] = ['path' => $path, 'code' => (string)$error->getCode(), 'message' => $message];
+                }
+                unset($flattened[$property]);
             }
-            unset($flattened[$prefix . $identifier]);
         }
         $formErrors = [];
         foreach ($flattened as $errors) {
@@ -515,7 +532,7 @@ final class InteractionRenderer implements RendererInterface
             $entry = ['id' => $element->getIdentifier(), 'type' => $element->getType(), 'label' => $this->label($element), 'section' => self::section($element)];
             if ($element->getRenderingOptions()['_isSection'] ?? false) {
                 $entries[] = ['kind' => 'section'] + $entry;
-            } elseif (\in_array($element->getType(), FormSupport::FIELDS, true) && !\in_array($element->getType(), FormSupport::SECRETS, true)) {
+            } elseif ($this->formSupport->isField($element->getType()) && !\in_array($element->getType(), FormSupport::SECRETS, true)) {
                 $entries[] = ['kind' => 'field'] + $entry + ['valuePath' => FormValues::path($element->getIdentifier()), 'value' => $this->displayValue($element)];
             }
         }
@@ -540,8 +557,9 @@ final class InteractionRenderer implements RendererInterface
     /**
      * The value of a field as the native summary page displays it: an option
      * or a country by its label, a date in its display format, a file by its
-     * name. A string, a list of strings for a field of several choices or
-     * files, or null for no value.
+     * name; that of an element adapter's field as the element turns it into
+     * a string, if it can. A string, a list of strings for a field of several
+     * choices or files, or null for no value.
      *
      * @return string|list<string>|null
      */
@@ -552,7 +570,9 @@ final class InteractionRenderer implements RendererInterface
         $country = $element->getType() === 'CountrySelect' && \is_string($value) && $value !== ''
             ? GeneralUtility::makeInstance(CountryProvider::class)->getByIsoCode($value)
             : null;
-        if ($element instanceof FileUpload) {
+        if ($this->formSupport->elementAdapter($element->getType()) !== null) {
+            $value = $element instanceof StringableFormElementInterface && $value !== null ? $element->valueToString($value) : $value;
+        } elseif ($element instanceof FileUpload) {
             $names = array_map(static fn (File $file): string => $file->getName(), FormUploads::files($value));
             $value = FormUploads::isMultiple($element) ? $names : ($names[0] ?? null);
         } elseif ($country !== null) {
