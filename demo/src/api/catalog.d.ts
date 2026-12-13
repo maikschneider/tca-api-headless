@@ -62,6 +62,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/_api/headless_sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sitemaps of the site
+         * @description The sitemap index, or with "sitemap" one page of the URLs of a sitemap, in the request language: the pages the frontend serves (EXT:seo's site settings seo.sitemap.pages.*) and the records of the record sitemaps. With format=xml as sitemap XML (sitemaps.org), whose index links to "sitemap.xml" with the same query below the language base on the frontend; XML is never cached.
+         */
+        get: operations["listHeadless_sitemap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -593,6 +613,53 @@ export interface components {
             header: string;
             previewState?: components["schemas"]["PreviewState"];
         };
+        HeadlessSitemapRead: components["schemas"]["HeadlessSitemapIndex"] | components["schemas"]["HeadlessSitemapUrls"];
+        HeadlessSitemapIndex: {
+            /** @description Every page of every sitemap with URLs. */
+            sitemaps: components["schemas"]["HeadlessSitemapIndexEntry"][];
+        };
+        HeadlessSitemapIndexEntry: {
+            /**
+             * @description Name of the sitemap: "pages" or a record sitemap.
+             * @enum {string}
+             */
+            sitemap: "pages";
+            page: number;
+            /**
+             * Format: date-time
+             * @description Last modification of any URL of the sitemap (ISO 8601); null when unknown.
+             */
+            lastModified: string | null;
+        };
+        HeadlessSitemapUrls: {
+            /**
+             * @description Name of the sitemap: "pages" or a record sitemap.
+             * @enum {string}
+             */
+            sitemap: "pages";
+            page: number;
+            totalPages: number;
+            urls: components["schemas"]["HeadlessSitemapUrl"][];
+        };
+        HeadlessSitemapUrl: {
+            /**
+             * Format: uri
+             * @description Absolute URL on the frontend base.
+             */
+            loc: string;
+            /**
+             * Format: date-time
+             * @description Last modification (ISO 8601); null when unknown.
+             */
+            lastModified: string | null;
+            /**
+             * @description Change frequency of a page; null when unset and for records.
+             * @enum {string|null}
+             */
+            changefreq: "always" | "hourly" | "daily" | "weekly" | "monthly" | "yearly" | "never" | null;
+            /** @description Priority of a page; 0.5 for records. */
+            priority: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -631,6 +698,11 @@ export type HeadlessPagesTarget = components['schemas']['HeadlessPagesTarget'];
 export type HeadlessPagesLookup = components['schemas']['HeadlessPagesLookup'];
 export type HeadlessPagesRedirect = components['schemas']['HeadlessPagesRedirect'];
 export type HeadlessContentFallbackRead = components['schemas']['HeadlessContentFallbackRead'];
+export type HeadlessSitemapRead = components['schemas']['HeadlessSitemapRead'];
+export type HeadlessSitemapIndex = components['schemas']['HeadlessSitemapIndex'];
+export type HeadlessSitemapIndexEntry = components['schemas']['HeadlessSitemapIndexEntry'];
+export type HeadlessSitemapUrls = components['schemas']['HeadlessSitemapUrls'];
+export type HeadlessSitemapUrl = components['schemas']['HeadlessSitemapUrl'];
 export type $defs = Record<string, never>;
 export interface operations {
     showHeadless_navigation: {
@@ -800,6 +872,52 @@ export interface operations {
             };
             /** @description Internal server error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+        };
+    };
+    listHeadless_sitemap: {
+        parameters: {
+            query?: {
+                /** @description A sitemap; without it, the index. */
+                sitemap?: "pages";
+                /** @description Page of the sitemap; only with "sitemap". */
+                page?: number;
+                /** @description Sitemap XML instead of JSON. */
+                format?: "xml";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The index or the page of the sitemap */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HeadlessSitemapRead"];
+                    "application/xml": string;
+                };
+            };
+            /** @description A parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+            /** @description The site has no such sitemap or page of it */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

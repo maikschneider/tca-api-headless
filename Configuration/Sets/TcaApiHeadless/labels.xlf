@@ -111,6 +111,12 @@
 			<trans-unit id="settings.description.tca_api_headless.search.enabled" resname="settings.description.tca_api_headless.search.enabled">
 				<source>Serve search results of EXT:indexed_search on this site: the resource headless_search. The index is filled by rendering the TYPO3 frontend with indexing enabled.</source>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.sitemap.itemsPerPage" resname="settings.tca_api_headless.sitemap.itemsPerPage">
+				<source>URLs per sitemap page</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.sitemap.itemsPerPage" resname="settings.description.tca_api_headless.sitemap.itemsPerPage">
+				<source>How many URLs a page of a sitemap of the resource headless_sitemap lists; the sitemap index lists every page.</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

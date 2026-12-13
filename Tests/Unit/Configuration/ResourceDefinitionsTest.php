@@ -29,7 +29,7 @@ final class ResourceDefinitionsTest extends UnitTestCase
 
     private const UNCACHED = ['HeadlessForms', 'HeadlessSession', 'HeadlessPasswordRecovery', 'HeadlessPasswordReset', 'HeadlessSearch'];
 
-    private const WITHOUT_COLUMNS = ['HeadlessSession', 'HeadlessPasswordRecovery', 'HeadlessPasswordReset', 'HeadlessSearch'];
+    private const WITHOUT_COLUMNS = ['HeadlessSession', 'HeadlessPasswordRecovery', 'HeadlessPasswordReset', 'HeadlessSearch', 'HeadlessSitemap'];
 
     protected function setUp(): void
     {

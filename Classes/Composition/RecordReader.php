@@ -63,6 +63,26 @@ final readonly class RecordReader
     }
 
     /**
+     * All records of the definition (on its storage pages, if it has any) in
+     * one language as they are, including those of all languages, by uid.
+     *
+     * @return list<array{array<string, mixed>, array<string, mixed>}> raw row and serialized record
+     */
+    public function readInLanguage(ApiDefinition $config, ServerRequestInterface $request, int $languageId): array
+    {
+        $constraints = [];
+        $schema = $this->schemaFactory->get($config->table);
+        if ($schema->isLanguageAware()) {
+            $languageField = $schema->getCapability(TcaSchemaCapability::Language)->getLanguageField()->getName();
+            $constraints[] = [ExactFilter::class, new FilterContext([$languageId, -1], $config->table, 't.' . $languageField, ['type' => 'int'], $request, $config)];
+        }
+        // New records only appear by an edit of the table.
+        $this->cacheDependencies->addTag($config->table);
+
+        return $this->read($config, $constraints, $request, false, null, ['uid' => 'asc']);
+    }
+
+    /**
      * Records by uid: default-language records with their overlay, or with
      * $overlay false the records as they are, whatever their language.
      *
@@ -85,16 +105,17 @@ final readonly class RecordReader
     /**
      * @param list<array{class-string, FilterContext}> $constraints
      * @param list<string>|null $recordTypes
+     * @param array<string, 'asc'|'desc'> $order
      * @return list<array{array<string, mixed>, array<string, mixed>}>
      */
-    private function read(ApiDefinition $config, array $constraints, ServerRequestInterface $request, bool $overlay, ?array $recordTypes): array
+    private function read(ApiDefinition $config, array $constraints, ServerRequestInterface $request, bool $overlay, ?array $recordTypes, array $order = ['sorting' => 'asc']): array
     {
         $language = $request->getAttribute('tca_api.language');
         $constraints[] = [FrontendGroupFilter::class, new FilterContext(null, $config->table, 't.fe_group', [], $request, $config)];
         $overlayLanguage = $overlay ? $language : null;
 
         $this->cacheDependencies->expireWithRecords($config->table, $constraints, $config, $overlayLanguage);
-        $rows = $this->dataRepository->findCollection($config->table, $constraints, 0, 0, ['sorting' => 'asc'], $config, $overlayLanguage);
+        $rows = $this->dataRepository->findCollection($config->table, $constraints, 0, 0, $order, $config, $overlayLanguage);
         // The query checks the groups of the default language; a translation may restrict itself further.
         $rows = array_values(array_filter($rows, fn (array $row): bool => $this->frontendGroups->grant($row['fe_group'] ?? '')));
         // Filtered after the query, which a preview overlays with workspace versions that may change the type.

@@ -42,13 +42,23 @@ final readonly class FrontendBase
      */
     public function pageUrl(int|array $page, Site $site, SiteLanguage $language, ServerRequestInterface $request, string $fragment = '', array $parameters = []): string
     {
-        $url = $this->move((string)$site->getRouter()->generateUri($page, ['_language' => $language] + $parameters, $fragment, RouterInterface::ABSOLUTE_URL), $site);
-        $normalizedParams = $request->getAttribute('normalizedParams');
-        if (str_starts_with($url, '/') && !str_starts_with($url, '//') && $normalizedParams instanceof NormalizedParams) {
-            return $normalizedParams->getRequestHost() . $url;
+        return $this->withRequestOrigin(
+            $this->move((string)$site->getRouter()->generateUri($page, ['_language' => $language] + $parameters, $fragment, RouterInterface::ABSOLUTE_URL), $site),
+            $request,
+        );
+    }
+
+    /**
+     * The absolute URL of the base of a language, with a trailing slash.
+     */
+    public function languageBase(Site $site, SiteLanguage $language, ServerRequestInterface $request): string
+    {
+        $url = $this->withRequestOrigin($this->move((string)$language->getBase(), $site), $request);
+        if (str_starts_with($url, '//')) {
+            $url = $request->getUri()->getScheme() . ':' . $url;
         }
 
-        return $url;
+        return str_ends_with($url, '/') ? $url : $url . '/';
     }
 
     /**
@@ -94,6 +104,16 @@ final readonly class FrontendBase
         $uri = new Uri($frontendBase);
 
         return $uri->getScheme() . '://' . $uri->getHost() . ($uri->getPort() !== null ? ':' . $uri->getPort() : '');
+    }
+
+    private function withRequestOrigin(string $url, ServerRequestInterface $request): string
+    {
+        $normalizedParams = $request->getAttribute('normalizedParams');
+        if (str_starts_with($url, '/') && !str_starts_with($url, '//') && $normalizedParams instanceof NormalizedParams) {
+            return $normalizedParams->getRequestHost() . $url;
+        }
+
+        return $url;
     }
 
     /**

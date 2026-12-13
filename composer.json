@@ -26,6 +26,7 @@
 	},
 	"require": {
 		"php": "^8.2",
+		"ext-dom": "*",
 		"ext-sodium": "*",
 		"maikschneider/tca-api": "^2.4",
 		"typo3/cms-backend": "^13.4 || ^14.3",

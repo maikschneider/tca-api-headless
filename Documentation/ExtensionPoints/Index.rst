@@ -38,6 +38,11 @@ Public extension points
             ``MaikSchneider\TcaApiHeadless\Plugin\DomainPlugin`` sends the
             route arguments a plugin allows with the path lookup, see
             :ref:`extension-points-domain-plugins`.
+    *   -   Record sitemaps
+        -   A class implementing
+            ``MaikSchneider\TcaApiHeadless\Sitemap\RecordSitemap`` lists the
+            records of a resource in the sitemaps, see
+            :ref:`sitemap-records`.
     *   -   Own resources
         -   A TCA API resource with the settings of this extension joins the
             headless sites, see :ref:`extension-points-resources`.
