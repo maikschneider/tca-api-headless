@@ -138,7 +138,7 @@ function keep(values: HeadlessFormsValues, kept: HeadlessFormsSubmittedValues): 
     const current = own(merged, key);
     if (typeof value === 'string' && (current === null || typeof current === 'string')) {
       put(merged, key, value);
-    } else if (Array.isArray(value) && value.every((item) => typeof item === 'string') && (current === null || Array.isArray(current))) {
+    } else if (Array.isArray(value) && value.every((item) => typeof item === 'string') && (current === null || (Array.isArray(current) && current.every((item) => typeof item === 'string')))) {
       put(merged, key, value);
     } else if (isGroup(value) && isGroup(current)) {
       put(merged, key, keep(current as HeadlessFormsValues, value as HeadlessFormsSubmittedValues));
