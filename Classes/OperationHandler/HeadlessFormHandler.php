@@ -117,6 +117,11 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
                 if ($file->getError() !== UPLOAD_ERR_OK) {
                     return InteractionResponse::error(400, 'invalid_request');
                 }
+                // EXT:form needs a file name; names and media types become part of the fingerprint of a retry, as JSON.
+                $fileName = $file->getClientFilename();
+                if ($fileName === null || $fileName === '' || !mb_check_encoding($fileName, 'UTF-8') || !mb_check_encoding((string)$file->getClientMediaType(), 'UTF-8')) {
+                    return InteractionResponse::error(400, 'invalid_request');
+                }
                 $parts[(string)$name] = $file;
             }
         } else {

@@ -450,7 +450,8 @@ Uploads
 
 FileUpload and ImageUpload fields take files with every native property and
 validator: ``allowedMimeTypes`` (checked against the content, not the name or
-the media type the client claims), FileSize, ``saveToFileMount``, and
+the media type the client claims), FileSize, Count (on all files of the
+field), ``saveToFileMount``, and
 on TYPO3 14 ``multiple`` and ``allowRemoval``. The element carries
 ``multiple``, ``allowRemoval`` and ``allowedMimeTypes``; TYPO3 13 takes one
 file per field.

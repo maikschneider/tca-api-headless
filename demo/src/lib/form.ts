@@ -45,7 +45,7 @@ function contentElement(content: HeadlessFormsCompleted['completion']['content']
 // string, a radio group without choice nothing, a list each chosen option, an
 // AdvancedPassword its password with the confirmation, an upload field the
 // files it keeps and its new ones as parts of the request.
-function fieldValue(field: Field, data: FormData, confirmation: string, files: Map<string, File>, held: HeadlessFormsUpload[]): Sent | null {
+function fieldValue(field: Field, data: FormData, confirmation: string, files: Map<string, File>, held: HeadlessFormsUpload[], keeps: HTMLInputElement[]): Sent | null {
   const value = data.get(field.id);
   switch (field.type) {
     case 'MultiCheckbox':
@@ -58,7 +58,7 @@ function fieldValue(field: Field, data: FormData, confirmation: string, files: M
     case 'FileUpload':
     case 'ImageUpload': {
       const added = data.getAll(field.id).filter((file): file is File => file instanceof File && file.name !== '');
-      const kept = field.allowRemoval ? data.getAll(`${field.id}:keep`).map((id) => ({ id: String(id) })) : held.map((file) => ({ id: file.id }));
+      const kept = field.allowRemoval ? keeps.filter((keep) => keep.checked).map((keep) => ({ id: keep.value })) : held.map((file) => ({ id: file.id }));
       const parts = added.map((file) => {
         const part = `file${files.size + 1}`;
         files.set(part, file);
@@ -159,6 +159,7 @@ const texts = {
     partial: 'Your message may have been processed at least in part. Please do not send it again; contact us another way if needed.',
     offline: 'The connection was lost. Please send the form again.',
     invalid: 'Please check your entries: a value is not in the expected format.',
+    upload: 'The file is too large, or the form takes no more files. Please choose another file or send the form without it.',
     confirmation: 'Repeat password',
     pending: 'Your message is still being processed. Please do not send it again.',
     check: 'Check again',
@@ -174,6 +175,7 @@ const texts = {
     partial: 'Ihre Nachricht wurde womöglich zumindest teilweise verarbeitet. Bitte senden Sie sie nicht erneut, sondern kontaktieren Sie uns bei Bedarf auf anderem Weg.',
     offline: 'Die Verbindung wurde unterbrochen. Bitte senden Sie das Formular erneut.',
     invalid: 'Bitte prüfen Sie Ihre Eingaben: Ein Wert hat nicht das erwartete Format.',
+    upload: 'Die Datei ist zu groß, oder das Formular nimmt keine weiteren Dateien an. Bitte wählen Sie eine andere Datei oder senden Sie das Formular ohne sie.',
     confirmation: 'Passwort wiederholen',
     pending: 'Ihre Nachricht wird noch verarbeitet. Bitte senden Sie sie nicht erneut.',
     check: 'Erneut prüfen',
@@ -192,6 +194,9 @@ class TcaForm extends HTMLElement {
 
   // The confirmation input of each AdvancedPassword; unnamed, so no other field's name can match it.
   private confirmations = new Map<Field, HTMLInputElement>();
+
+  // The checkboxes that keep the files of an upload field; unnamed like the confirmations.
+  private keeps = new Map<Field, HTMLInputElement[]>();
 
   connectedCallback(): void {
     const language = document.documentElement.lang === 'de' ? 'de' : 'en';
@@ -222,7 +227,7 @@ class TcaForm extends HTMLElement {
     const data = new FormData(form);
     const files = new Map<string, File>();
     for (const field of this.fields) {
-      const value = fieldValue(field, data, this.confirmations.get(field)?.value ?? '', files, uploadsAt(interaction.values, field.valuePath));
+      const value = fieldValue(field, data, this.confirmations.get(field)?.value ?? '', files, uploadsAt(interaction.values, field.valuePath), this.keeps.get(field) ?? []);
       if (value !== null) {
         setValueAt(values, field.valuePath, value);
       }
@@ -352,9 +357,9 @@ class TcaForm extends HTMLElement {
           await this.resume(state).then((current) => this.handle(current, values), () => this.pending(state, values));
           return;
         }
-        if (answer.code === 'invalid_values' && this.interaction !== null) {
-          // Nothing ran, e.g. for a date not written in its format: the page stays to correct it, without its old errors.
-          this.notice = this.texts.invalid;
+        if ((answer.code === 'invalid_values' || answer.code === 'upload_too_large' || answer.code === 'too_many_uploads') && this.interaction !== null) {
+          // Nothing ran, e.g. for a date not written in its format or a file too large: the page stays to correct it, without its old errors.
+          this.notice = answer.code === 'invalid_values' ? this.texts.invalid : this.texts.upload;
           this.render({ ...this.interaction, values: keep(this.interaction.values, values), fieldErrors: [], formErrors: [] });
           return;
         }
@@ -379,6 +384,7 @@ class TcaForm extends HTMLElement {
     this.interaction = interaction;
     this.fields = [];
     this.confirmations = new Map();
+    this.keeps = new Map();
     const form = document.createElement('form');
     form.noValidate = true;
     const step = document.createElement('h3');
@@ -535,11 +541,11 @@ class TcaForm extends HTMLElement {
             const keep = document.createElement('input');
             keep.type = 'checkbox';
             keep.id = `${id}-keep-${index}`;
-            keep.name = `${element.id}:keep`;
             keep.value = file.id;
             keep.checked = true;
             item.append(keep, label(keep.id, file.name));
             controls.push(keep);
+            this.keeps.set(element, [...(this.keeps.get(element) ?? []), keep]);
           } else {
             item.textContent = file.name;
           }

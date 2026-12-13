@@ -133,32 +133,40 @@ final readonly class InteractionStore
     }
 
     /**
+     * Counts files of a submission against the files an interaction may
+     * store, before any is stored: concurrent submissions can't exceed it
+     * together. False if they would.
+     */
+    public function reserveUploads(int $interaction, int $files, int $max): bool
+    {
+        $query = $this->connection()->createQueryBuilder();
+        $query->update(self::INTERACTIONS)
+            ->set('upload_count', $query->quoteIdentifier('upload_count') . ' + ' . $files, false)
+            ->where(
+                $query->expr()->eq('uid', $query->createNamedParameter($interaction, Connection::PARAM_INT)),
+                $query->expr()->lte('upload_count', $query->createNamedParameter($max - $files, Connection::PARAM_INT)),
+            );
+
+        return $query->executeStatement() === 1;
+    }
+
+    /**
      * The next active revision after a rejected submission, together with the
      * attempt that led to it. False if another request changed the interaction first.
      *
      * @param array<string, int> $uploads the files the upload fields hold now, by upload id
-     * @param int $newUploads the files the submission sent
      * @param array<string, mixed> $response
      */
-    public function advance(int $interaction, int $revision, string $formState, string $honeypot, array $uploads, int $newUploads, string $requestId, string $fingerprint, int $httpStatus, array $response, int $now): bool
+    public function advance(int $interaction, int $revision, string $formState, string $honeypot, array $uploads, string $requestId, string $fingerprint, int $httpStatus, array $response, int $now): bool
     {
         // One transaction: a retry never sees the new revision without the attempt that answers it.
-        return $this->connection()->transactional(function (Connection $connection) use ($interaction, $revision, $formState, $honeypot, $uploads, $newUploads, $requestId, $fingerprint, $httpStatus, $response, $now): bool {
-            $query = $connection->createQueryBuilder();
-            $query->update(self::INTERACTIONS)
-                ->set('revision', $revision + 1)
-                ->set('form_state', $this->cipher->encrypt($formState, $interaction))
-                ->set('honeypot', $honeypot)
-                ->set('uploads', self::encode((object)$uploads))
-                ->set('upload_count', $query->quoteIdentifier('upload_count') . ' + ' . $newUploads, false)
-                ->set('http_status', $httpStatus)
-                ->set('response', self::encode($response))
-                ->where(
-                    $query->expr()->eq('uid', $query->createNamedParameter($interaction, Connection::PARAM_INT)),
-                    $query->expr()->eq('revision', $query->createNamedParameter($revision, Connection::PARAM_INT)),
-                    $query->expr()->eq('status', $query->createNamedParameter('active')),
-                );
-            if ($query->executeStatement() !== 1) {
+        return $this->connection()->transactional(function (Connection $connection) use ($interaction, $revision, $formState, $honeypot, $uploads, $requestId, $fingerprint, $httpStatus, $response, $now): bool {
+            $changed = $connection->update(
+                self::INTERACTIONS,
+                ['revision' => $revision + 1, 'form_state' => $this->cipher->encrypt($formState, $interaction), 'honeypot' => $honeypot, 'uploads' => self::encode((object)$uploads), 'http_status' => $httpStatus, 'response' => self::encode($response)],
+                ['uid' => $interaction, 'revision' => $revision, 'status' => 'active'],
+            );
+            if ($changed !== 1) {
                 return false;
             }
             $this->recordAttempt($connection, $interaction, $requestId, $fingerprint, $httpStatus, $response, $now);

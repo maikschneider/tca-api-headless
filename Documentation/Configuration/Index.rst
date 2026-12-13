@@ -180,8 +180,9 @@ The site set defines these site settings. Change them in the backend module
     The existing folder where uploaded files of forms wait until the form is
     submitted, as combined identifier, e.g. ``2:/forms/``. Its storage must
     not be public (``is_public`` off, outside the document root) and must be
-    writable. Without such a folder, forms with FileUpload or ImageUpload
-    fields answer ``501``. See :ref:`forms-uploads`.
+    writable. A ``_recycler_`` folder in it or above it is not allowed: deleted
+    files would stay there. Without such a folder, forms with FileUpload or
+    ImageUpload fields answer ``501``. See :ref:`forms-uploads`.
 
 ..  confval:: tca_api_headless.forms.uploads.maxFileSize
     :name: tca-api-headless-forms-uploads-maxfilesize
@@ -198,8 +199,10 @@ The site set defines these site settings. Change them in the backend module
     :type: int
     :default: 10
 
-    How many files one interaction may upload in total, replaced and removed
-    ones included; one more answers ``413`` ``too_many_uploads``.
+    How many files one interaction may receive in total: every file sent
+    counts, also replaced, removed and rejected ones, and concurrent
+    submissions can't exceed it together; one more answers ``413``
+    ``too_many_uploads``.
 
 ..  confval:: tca_api_headless.login.enabled
     :name: tca-api-headless-login-enabled

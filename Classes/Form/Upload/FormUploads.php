@@ -59,6 +59,9 @@ final readonly class FormUploads
     /** The upload folder of EXT:form when a field names none it can use. */
     private const DEFAULT_FOLDER = '1:/user_upload/';
 
+    /** The folder that FAL moves deleted files to instead of deleting them. */
+    private const RECYCLER = '_recycler_';
+
     public function __construct(
         private StorageRepository $storageRepository,
         private ResourceFactory $resourceFactory,
@@ -70,8 +73,9 @@ final readonly class FormUploads
 
     /**
      * The combined identifier of the site's quarantine folder; null if the
-     * site names none, or one that is missing or of a storage that is public,
-     * offline or not writable.
+     * site names none, or one that is missing, of a storage that is public,
+     * offline or not writable, or below a recycler folder, where deleted files
+     * would stay.
      */
     public function quarantine(Site $site): ?string
     {
@@ -84,8 +88,18 @@ final readonly class FormUploads
         if ($storage === null || $storage->isPublic() || !$storage->isOnline() || !$storage->isWritable() || !$storage->hasFolder($path)) {
             return null;
         }
+        $folder = $storage->getFolder($path);
+        $root = $storage->getRootLevelFolder(false)->getIdentifier();
+        for ($current = $folder; ; $current = $current->getParentFolder()) {
+            if ($storage->hasFolderInFolder(self::RECYCLER, $current)) {
+                return null;
+            }
+            if ($current->getIdentifier() === $root) {
+                break;
+            }
+        }
 
-        return $storage->getFolder($path)->getCombinedIdentifier();
+        return $folder->getCombinedIdentifier();
     }
 
     /**
@@ -251,14 +265,18 @@ final readonly class FormUploads
     /**
      * Moves the files of the enabled fields from the quarantine to the
      * folder of their field, where EXT:form stores uploads, and deletes the
-     * interaction's folder in the quarantine with what is left.
+     * interaction's folder in the quarantine with what is left. The guard
+     * runs before each move and throws to stop them.
+     *
+     * @param \Closure(): void $guard
      */
-    public function release(FormRuntime $runtime, Uploads $uploads): void
+    public function release(FormRuntime $runtime, Uploads $uploads, \Closure $guard): void
     {
         $name = $this->folderName($uploads->seed);
         foreach ($this->enabledFields($runtime) as [, $field]) {
             $target = null;
             foreach (self::files($runtime->getFormState()?->getFormValue($field->getIdentifier())) as $file) {
+                $guard();
                 $target ??= $this->subfolder($this->uploadFolder($field), $name);
                 $file->moveTo($target);
             }

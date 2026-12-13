@@ -147,6 +147,7 @@ final class FormUploadsTest extends AbstractFormTestCase
             'a' => ['one.txt', self::TEXT, 'text/plain'],
             'b' => ['two.txt', self::TEXT, 'text/plain'],
         ]), 400), 'two files for a field of one');
+        self::assertSame('invalid_request', $this->error($this->submitMultipart($begun, ['name' => '', 'document' => [['part' => 'a']]], ['a' => ["\xFF.txt", self::TEXT, 'text/plain']]), 400), 'a name that is no UTF-8');
         self::assertSame([], $this->files(self::QUARANTINE));
     }
 
@@ -225,6 +226,39 @@ final class FormUploadsTest extends AbstractFormTestCase
     }
 
     #[Test]
+    public function uploadsAreReservedBeforeAnyIsStored(): void
+    {
+        $begun = $this->begin(1696);
+        $uid = (int)$this->interactionRow($begun['state'])['uid'];
+        $store = $this->get(InteractionStore::class);
+
+        self::assertTrue($store->reserveUploads($uid, 6, 10));
+        self::assertFalse($store->reserveUploads($uid, 5, 10), 'a concurrent submission can not exceed the cap');
+        self::assertTrue($store->reserveUploads($uid, 4, 10));
+        self::assertSame(10, (int)$this->interactionRow($begun['state'])['upload_count']);
+        self::assertSame('too_many_uploads', $this->error($this->submitMultipart($begun, ['name' => '', 'document' => [['part' => 'a']]], ['a' => ['note.txt', self::TEXT, 'text/plain']]), 413));
+        self::assertSame([], $this->files(self::QUARANTINE));
+    }
+
+    #[Test]
+    public function noFileMovesAfterTheRunLostItsLease(): void
+    {
+        $this->requireStoredUploads();
+        if ((new Typo3Version())->getMajorVersion() < 14) {
+            self::markTestSkipped('Fields of several files came with TYPO3 14.');
+        }
+        $summary = $this->answer($this->submitMultipart($this->begin(1698), ['documents' => [['part' => 'a'], ['part' => 'b']]], [
+            'a' => ['slow-one.txt', self::TEXT, 'text/plain'],
+            'b' => ['two.txt', self::TEXT, 'text/plain'],
+        ], action: 'next'), 200) + ['uid' => 1698];
+
+        $this->submit($summary, []);
+        self::assertSame(['slow-one.txt'], $this->files(self::UPLOADS), 'the move that outlasted the lease was the last');
+        self::assertSame(['two.txt'], $this->files(self::QUARANTINE));
+        self::assertSame([], $this->mails());
+    }
+
+    #[Test]
     public function uploadFormsNeedAQuarantineThatIsNotPublic(): void
     {
         $uploads = $this->get(FormUploads::class);
@@ -232,6 +266,9 @@ final class FormUploadsTest extends AbstractFormTestCase
         self::assertSame('2:/forms/', $uploads->quarantine($site('2:/forms')));
         self::assertNull($uploads->quarantine($site('1:/forms/')), 'fileadmin is public');
         self::assertNull($uploads->quarantine($site('')));
+        GeneralUtility::mkdir(Environment::getPublicPath() . '/typo3temp/var/form-quarantine/_recycler_');
+        self::assertNull($uploads->quarantine($site('2:/forms/')), 'deleted files would stay in a recycler');
+        GeneralUtility::rmdir(Environment::getPublicPath() . '/typo3temp/var/form-quarantine/_recycler_');
 
         $this->connection('sys_file_storage')->update('sys_file_storage', ['is_public' => 1], ['uid' => 2]);
         $this->get(CacheManager::class)->flushCaches();
@@ -261,7 +298,10 @@ final class FormUploadsTest extends AbstractFormTestCase
         [$one, $two] = array_column($back['values']['documents'], 'id');
 
         self::assertSame('invalid_values', $this->error($this->submit($back, ['documents' => [['id' => $one], ['id' => $two]], 'appendix' => []], action: 'next'), 400), 'appendix keeps its files');
-        $removed = $this->answer($this->submitMultipart($back, ['documents' => [['id' => $two], ['part' => 'a']]], ['a' => ['three.txt', self::TEXT, 'text/plain']], action: 'next'), 200) + ['uid' => 1698];
+        $tooMany = $this->answer($this->submitMultipart($back, ['documents' => [['id' => $one], ['id' => $two], ['part' => 'a']]], ['a' => ['three.txt', self::TEXT, 'text/plain']], action: 'next'), 422) + ['uid' => 1698];
+        self::assertSame([[['documents'], '1475002994']], array_map(static fn (array $error): array => [$error['path'], $error['code']], $tooMany['fieldErrors']), 'the Count validator judges all files of the field');
+        [, $two, $three] = array_column($tooMany['values']['documents'], 'id');
+        $removed = $this->answer($this->submit($tooMany, ['documents' => [['id' => $two], ['id' => $three]]], action: 'next'), 200) + ['uid' => 1698];
         self::assertSame(['Documents' => ['two.txt', 'three.txt'], 'Appendix' => ['appendix.txt']], array_column(self::summaryFields($removed), 'value', 'label'));
 
         $back = $this->answer($this->submit($removed, [], action: 'back'), 200) + ['uid' => 1698];

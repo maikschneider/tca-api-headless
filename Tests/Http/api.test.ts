@@ -789,6 +789,18 @@ describe('forms', () => {
 
     const completed = await post(submission(invalid, { name: 'Jane', document: [{ id: rejected.values.document[0].id }] }, `http-${crypto.randomUUID()}`, 1696), 200);
     expect(completed.completion.message.text).toBe('Thanks Jane.');
+
+    // A file name that is no UTF-8 can't be part of a retry's fingerprint.
+    const fresh = await form('get', '/_api/headless_forms/1696', 200);
+    const encoder = new TextEncoder();
+    const raw = new Uint8Array([
+      ...encoder.encode(`--b\r\nContent-Disposition: form-data; name="payload"\r\n\r\n${JSON.stringify(submission(fresh, { name: 'Jane', document: [{ part: 'note' }] }, `http-${crypto.randomUUID()}`, 1696))}\r\n`),
+      ...encoder.encode('--b\r\nContent-Disposition: form-data; name="note"; filename="'),
+      0xff,
+      ...encoder.encode('.txt"\r\nContent-Type: text/plain\r\n\r\nA text file.\n\r\n--b--\r\n'),
+    ]);
+    const malformed = await form('post', '/_api/headless_forms', 400, { headers: { 'Content-Type': 'multipart/form-data; boundary=b' }, body: raw });
+    expect(malformed.code).toBe('invalid_request');
   });
 
   test('lets a scanner reject a file before it leaves the quarantine', async () => {

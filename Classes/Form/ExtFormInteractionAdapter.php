@@ -132,7 +132,7 @@ final readonly class ExtFormInteractionAdapter
         if ($this->store->countAttempts($uid) >= InteractionStore::MAX_ATTEMPTS) {
             return InteractionResponse::error(429, 'too_many_attempts');
         }
-        if ((int)$interaction['upload_count'] + \count($parts) > (int)self::site($request)->getSettings()->get(FormUploads::MAX_FILES_SETTING, 0)) {
+        if ($parts !== [] && !$this->store->reserveUploads($uid, \count($parts), (int)self::site($request)->getSettings()->get(FormUploads::MAX_FILES_SETTING, 0))) {
             return InteractionResponse::error(413, 'too_many_uploads');
         }
 
@@ -164,10 +164,10 @@ final readonly class ExtFormInteractionAdapter
 
         $parameters = $form->runtime->getRequest()->getAttribute('extbase');
         if ($parameters instanceof ExtbaseRequestParameters && $parameters->getOriginalRequestMappingResults()->hasErrors()) {
-            return $this->advance($form, $interaction, $handle, $requestId, $fingerprint, \count($parts), 422, $now);
+            return $this->advance($form, $interaction, $handle, $requestId, $fingerprint, 422, $now);
         }
         if ($form->runtime->getCurrentPage() !== null) {
-            return $this->advance($form, $interaction, $handle, $requestId, $fingerprint, \count($parts), 200, $now);
+            return $this->advance($form, $interaction, $handle, $requestId, $fingerprint, 200, $now);
         }
 
         $owner = bin2hex(random_bytes(16));
@@ -183,7 +183,12 @@ final readonly class ExtFormInteractionAdapter
 
         $thrown = null;
         try {
-            $this->formUploads->release($form->runtime, $uploads);
+            // Moving files can take a while: each move renews the lease, none runs after it was lost.
+            $this->formUploads->release($form->runtime, $uploads, function () use ($uid, $owner): void {
+                if (!$this->store->heartbeat($uid, $owner, [], time())) {
+                    throw new OwnershipLost('The run no longer owns the interaction.', 1796050203);
+                }
+            });
             $this->formRuntimeFactory->render($form->runtime);
         } catch (OwnershipLost) {
             return $this->reloaded($handle, $requestId, $fingerprint);
@@ -228,7 +233,7 @@ final readonly class ExtFormInteractionAdapter
      *
      * @param array<string, mixed> $interaction
      */
-    private function advance(BoundForm $form, array $interaction, string $handle, string $requestId, string $fingerprint, int $newUploads, int $httpStatus, int $now): InteractionResponse
+    private function advance(BoundForm $form, array $interaction, string $handle, string $requestId, string $fingerprint, int $httpStatus, int $now): InteractionResponse
     {
         $rendered = $this->render($form);
         $revision = (int)$interaction['revision'];
@@ -239,7 +244,6 @@ final readonly class ExtFormInteractionAdapter
             $this->formRuntimeFactory->signState($form->runtime->getFormState() ?? throw new \LogicException('A rendered form has a state.', 1796050204)),
             self::honeypot($rendered, (string)$interaction['honeypot']),
             $this->formUploads->held($form->runtime, (string)$interaction['upload_seed']),
-            $newUploads,
             $requestId,
             $fingerprint,
             $httpStatus,
