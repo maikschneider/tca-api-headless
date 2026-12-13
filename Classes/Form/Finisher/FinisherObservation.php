@@ -22,7 +22,7 @@ use TYPO3\CMS\Form\Domain\Finishers\FinisherContext;
  */
 final class FinisherObservation
 {
-    /** @var list<array{identifier: string, state: 'started'|'returned'|'threw', enabled?: bool, cancelled?: bool, finisherException?: bool, output?: string, contentElement?: mixed, result?: array<string, mixed>|null, resultException?: \Throwable, exception?: \Throwable}> */
+    /** @var list<array{identifier: string, state: 'started'|'returned'|'threw', enabled?: bool, cancelled?: bool, finisherException?: bool, message?: string|null, contentElement?: mixed, result?: array<string, mixed>|null, resultException?: \Throwable, exception?: \Throwable}> */
     private array $records = [];
 
     /** @var (\Closure(list<string>): void)|null */
@@ -52,16 +52,17 @@ final class FinisherObservation
     }
 
     /**
-     * @param mixed $contentElement the content element a confirmation shows instead of its output, as configured
+     * @param string|null $message the message of a confirmation, as its template gets it
+     * @param mixed $contentElement the content element a confirmation shows instead of its message, as configured
      */
-    public function returned(int $record, bool $enabled, bool $cancelled, bool $finisherException, string $output, mixed $contentElement = null): void
+    public function returned(int $record, bool $enabled, bool $cancelled, bool $finisherException, ?string $message = null, mixed $contentElement = null): void
     {
         $this->records[$record] = [
             'state' => 'returned',
             'enabled' => $enabled,
             'cancelled' => $cancelled,
             'finisherException' => $finisherException,
-            'output' => $output,
+            'message' => $message,
             'contentElement' => $contentElement,
         ] + $this->records[$record];
         if ($this->isEffect($this->records[$record])) {
@@ -70,16 +71,21 @@ final class FinisherObservation
     }
 
     /**
-     * Records what the adapter of a finisher that returned answers of its
-     * run. What the adapter throws fails the run after that finisher: the
-     * run of the finisher still counts.
+     * Records the result of a finisher that returned: what its adapter
+     * answers of its run, else what the API reads of a finisher of EXT:form.
+     * What the adapter throws fails the run after that finisher: the run of
+     * the finisher still counts.
      *
+     * @param array<string, mixed>|null $result the result of a finisher of EXT:form
      * @throws \JsonException if the result is no JSON
      */
-    public function answer(int $record, FinisherContext $finisherContext): void
+    public function answer(int $record, FinisherContext $finisherContext, ?array $result = null): void
     {
         try {
-            $result = ($this->formSupport->finisher($this->records[$record]['identifier'])['adapter'] ?? null)?->result($finisherContext);
+            $adapter = $this->formSupport->finisher($this->records[$record]['identifier'])['adapter'] ?? null;
+            if ($adapter !== null) {
+                $result = $adapter->result($finisherContext);
+            }
             if ($result !== null) {
                 json_encode($result, JSON_THROW_ON_ERROR);
             }
@@ -96,14 +102,14 @@ final class FinisherObservation
     }
 
     /**
-     * Whether the API answers what the finisher produces: a message or a
-     * navigation target.
+     * Whether the API answers what the finisher produces: a message, a
+     * navigation target or the result of a finisher of EXT:form.
      */
     public function isAnswered(string $identifier): bool
     {
         $finisher = $this->formSupport->finisher($identifier);
 
-        return isset($finisher['message']) || isset($finisher['navigation']);
+        return isset($finisher['message']) || isset($finisher['navigation']) || isset($finisher['result']);
     }
 
     /**
@@ -121,9 +127,10 @@ final class FinisherObservation
      * @param \Throwable|null $thrown what the run threw
      * @param \Closure(string): ?string $navigation the frontend URL of a redirect target, null if not on the site
      * @param \Closure(list<mixed>): list<array<string, mixed>> $content the content elements of their configured uids a visitor may see
+     * @param \Closure(list<string>): list<array<string, mixed>> $message the confirmation messages, as their templates get them, as Portable Text
      * @return array{status: 'completed'|'failed', http: int, body: array<string, mixed>}
      */
-    public function result(?\Throwable $thrown, \Closure $navigation, \Closure $content): array
+    public function result(?\Throwable $thrown, \Closure $navigation, \Closure $content, \Closure $message): array
     {
         if ($thrown !== null) {
             $failing = null;
@@ -146,14 +153,14 @@ final class FinisherObservation
                 $url = $navigation($thrown->getResponse()->getHeaderLine('Location'));
 
                 return $url !== null
-                    ? $this->completed(null, [], ['url' => $url, 'mode' => 'replace'], $this->results())
+                    ? $this->completed([], [], ['url' => $url, 'mode' => 'replace'], [...$this->results(), ['finisher' => $failing['identifier']]])
                     : $this->failed('navigation_rejected', $this->outcome($failing));
             }
 
             return $this->failed($thrown instanceof FinisherException ? 'finisher_exception' : 'finisher_error', $this->outcome($failing));
         }
 
-        $message = '';
+        $messages = [];
         $contentElements = [];
         foreach ($this->records as $record) {
             if ($record['finisherException'] ?? false) {
@@ -168,25 +175,27 @@ final class FinisherObservation
             if (($record['contentElement'] ?? null) !== null) {
                 $contentElements[] = $record['contentElement'];
             } else {
-                $message = trim($message . "\n" . self::plainText($record['output'] ?? ''));
+                $messages[] = $record['message'] ?? '';
             }
         }
 
-        return $this->completed($message === '' ? null : ['format' => 'plain', 'text' => $message], $contentElements === [] ? [] : $content($contentElements), null, $this->results());
+        return $this->completed($messages === [] ? [] : $message($messages), $contentElements === [] ? [] : $content($contentElements), null, $this->results());
     }
 
     /**
-     * What the adapters answered of the finishers that ran, in their order.
+     * The finishers that ran, in their order, each with what the API answers
+     * of its run if anything.
      *
-     * @return list<array{finisher: string, result: object}>
+     * @return list<array{finisher: string, result?: object}>
      */
     private function results(): array
     {
         $results = [];
         foreach ($this->records as $record) {
-            if (($record['result'] ?? null) !== null) {
-                $results[] = ['finisher' => $record['identifier'], 'result' => (object)$record['result']];
+            if ($record['state'] !== 'returned' || !($record['enabled'] ?? false)) {
+                continue;
             }
+            $results[] = ['finisher' => $record['identifier']] + (($record['result'] ?? null) !== null ? ['result' => (object)$record['result']] : []);
         }
 
         return $results;
@@ -219,21 +228,14 @@ final class FinisherObservation
             && ($this->formSupport->finisher($record['identifier'])['effect'] ?? true);
     }
 
-    private static function plainText(string $html): string
-    {
-        $text = html_entity_decode(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>'], "\n", $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-        return trim((string)preg_replace(['/[ \t]+/', '/\s*\n\s*/'], [' ', "\n"], $text));
-    }
-
     /**
-     * @param array{format: 'plain', text: string}|null $message
+     * @param list<array<string, mixed>> $message
      * @param list<array<string, mixed>> $content
      * @param array{url: string, mode: 'replace'}|null $navigation
-     * @param list<array{finisher: string, result: object}> $results
+     * @param list<array{finisher: string, result?: object}> $results
      * @return array{status: 'completed', http: int, body: array<string, mixed>}
      */
-    private function completed(?array $message, array $content, ?array $navigation, array $results): array
+    private function completed(array $message, array $content, ?array $navigation, array $results): array
     {
         return ['status' => 'completed', 'http' => 200, 'body' => ['completion' => ['message' => $message, 'content' => $content, 'navigation' => $navigation, 'results' => $results]]];
     }

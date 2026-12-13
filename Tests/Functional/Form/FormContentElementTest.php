@@ -131,7 +131,7 @@ final class FormContentElementTest extends AbstractFormTestCase
         $this->assertMatchesSchema($this->openApiDocument('main'), 'HeadlessFormsCompleted', $response);
         $completion = $this->uncached($response, 200)['completion'];
 
-        self::assertSame(['format' => 'plain', 'text' => 'Request received.'], $completion['message']);
+        self::assertSame('Request received.', self::plain($completion['message']));
         // The confirmation of the hidden content element is left out.
         self::assertSame([$this->pageContent('http://localhost/_api/headless_pages/1606')[1678]], $completion['content']);
     }

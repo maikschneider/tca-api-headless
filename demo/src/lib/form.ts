@@ -9,6 +9,7 @@ import type {
   HeadlessFormsElement,
   HeadlessFormsError,
   HeadlessFormsFailed,
+  HeadlessFormsFlashMessageFinisherResult,
   HeadlessFormsInteraction,
   HeadlessFormsProcessing,
   HeadlessFormsSubmittedValues,
@@ -754,22 +755,49 @@ class TcaForm extends HTMLElement {
     return summary;
   }
 
-  // The message of the confirmation, the content elements it shows and the
-  // case reference of the forms fixture's CRM finisher; the generic thanks
-  // without message or content.
+  // The messages of the confirmation, the content elements it shows, the
+  // flash messages and the case reference of the forms fixture's CRM
+  // finisher; the generic thanks without message or content.
   private complete(completion: HeadlessFormsCompleted['completion']): void {
     // What this renderer shows nothing of (an image without header) is no confirmation.
     const contents = completion.content.map(contentElement).filter((element) => element.hasChildNodes());
-    const references = completion.results.map((result) => this.paragraph(`${result.finisher}: ${result.result.reference}`, 'reference'));
-    if (completion.message !== null || contents.length === 0) {
-      this.status(completion.message?.text ?? this.texts.completed, 'completed');
-      this.append(...contents, ...references);
+    const results = completion.results.flatMap((result) => {
+      if (result.finisher === 'FlashMessage') {
+        return [this.flashMessage(result.result)];
+      }
+      if (result.finisher === 'AcmeCrm' && result.result !== undefined) {
+        return [this.paragraph(`${result.finisher}: ${result.result.reference}`, 'reference')];
+      }
+      return [];
+    });
+    if (completion.message.length > 0 || contents.length === 0) {
+      const message = document.createElement('div');
+      message.className = 'completed';
+      message.setAttribute('role', 'status');
+      message.tabIndex = -1;
+      message.append(...(completion.message.length > 0 ? portableText(completion.message) : [this.paragraph(this.texts.completed, 'text')]));
+      this.replaceChildren(message, ...contents, ...results);
+      message.focus();
       return;
     }
     contents[0].tabIndex = -1;
     contents[0].setAttribute('role', 'status');
-    this.replaceChildren(...contents, ...references);
+    this.replaceChildren(...contents, ...results);
     contents[0].focus();
+  }
+
+  // A flash message like the frontend shows it: its title as a heading.
+  private flashMessage(flashMessage: HeadlessFormsFlashMessageFinisherResult['result']): HTMLElement {
+    const element = document.createElement('div');
+    element.className = `flash-message ${flashMessage.severity}`;
+    if (flashMessage.title !== null) {
+      const title = document.createElement('h4');
+      title.textContent = flashMessage.title;
+      element.append(title);
+    }
+    element.append(this.paragraph(flashMessage.message, 'text'));
+
+    return element;
   }
 
   private status(text: string, kind = 'status'): void {

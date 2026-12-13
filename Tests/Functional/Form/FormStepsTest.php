@@ -90,7 +90,7 @@ final class FormStepsTest extends AbstractFormTestCase
 
         $completed = $this->uncached($this->submit($rejected, ['message' => 'Hello there']), 200);
         self::assertSame('completed', $completed['status']);
-        self::assertSame('Application received.', $completed['completion']['message']['text']);
+        self::assertSame('Application received.', self::plain($completed['completion']['message']));
         $row = $this->connection(self::SUBMISSIONS)->select(['name', 'topic', 'message'], self::SUBMISSIONS)->fetchAllAssociative();
         self::assertSame([['name' => 'Jane', 'topic' => 'Dresden', 'message' => 'Hello there']], $row);
     }

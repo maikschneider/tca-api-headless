@@ -1,0 +1,24 @@
+type: Form
+identifier: probe-closure
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: Closure
+  -
+    identifier: Confirmation
+    options:
+      message: 'Closure ran.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty

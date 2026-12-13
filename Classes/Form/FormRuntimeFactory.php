@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\Form;
 
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiConfirmationFinisher;
+use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiFlashMessageFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiRedirectFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\FinisherObservation;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ObservedFinisher;
@@ -34,6 +35,7 @@ use TYPO3\CMS\Form\Domain\Configuration\FormDefinition\Converters\FinisherOption
 use TYPO3\CMS\Form\Domain\Configuration\FormDefinition\Converters\FlexFormFinisherOverridesConverterDto;
 use TYPO3\CMS\Form\Domain\Factory\ArrayFormFactory;
 use TYPO3\CMS\Form\Domain\Finishers\ConfirmationFinisher;
+use TYPO3\CMS\Form\Domain\Finishers\FlashMessageFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\RedirectFinisher;
 use TYPO3\CMS\Form\Domain\Model\FormDefinition;
 use TYPO3\CMS\Form\Domain\Model\FormElements\FileUpload;
@@ -221,8 +223,12 @@ final readonly class FormRuntimeFactory
             if ($finisher instanceof RedirectFinisher && (new Typo3Version())->getMajorVersion() < 14) {
                 $finisher = ApiRedirectFinisher::of($finisher);
             }
+            // Only EXT:form's own: an adapter's subclass runs as it is.
             if ($finisher::class === ConfirmationFinisher::class) {
                 $finisher = ApiConfirmationFinisher::of($finisher);
+            }
+            if ($finisher::class === FlashMessageFinisher::class) {
+                $finisher = ApiFlashMessageFinisher::of($finisher);
             }
             $form->addFinisher(new ObservedFinisher($finisher, $identifier, $observation));
         }

@@ -307,6 +307,31 @@ test('sends an address of an element adapter and shows the result of a finisher 
   await expect(form.locator('.reference')).toHaveText('AcmeCrm: ACME-DRESDEN');
 });
 
+// The flash message form (tt_content 1720) answers its FlashMessage finisher's
+// message; the rich confirmation form (1721) its messages as Portable Text.
+test('shows flash messages and rich confirmation messages', async ({ page }) => {
+  await page.goto('/form-probes');
+  const flash = page.locator('tca-form[data-uid="1720"]');
+  await flash.getByLabel('Name').fill('Jane');
+  await flash.getByRole('button', { name: 'Submit' }).click();
+  await expect(flash.locator('.completed')).toHaveText('Request received.');
+  await expect(flash.locator('.flash-message.warning h4')).toHaveText('Saved for Jane');
+  await expect(flash.locator('.flash-message.warning p')).toHaveText('Thanks, Jane.');
+
+  const rich = page.locator('tca-form[data-uid="1721"]');
+  await rich.getByLabel('Name').fill('Jane');
+  const response = page.waitForResponse((candidate) => candidate.request().method() === 'POST' && candidate.url().includes('/_api/headless_forms'));
+  await rich.getByRole('button', { name: 'Submit' }).click();
+  const answer = await (await response).json();
+  await expect(rich.locator('.completed p').last()).toHaveText('See you soon.', { useInnerText: true });
+  // TYPO3 13 sends the message as plain text: the expectation follows the answer.
+  if (JSON.stringify(answer.completion.message).includes('"strong"')) {
+    await expect(rich.locator('.completed strong')).toHaveText('Jane');
+    await expect(rich.getByRole('link', { name: 'contact' })).toHaveAttribute('href', /\/contact$/);
+  }
+  await expect(rich.locator('script')).toHaveCount(0);
+});
+
 // The upload form (tt_content 1696): new files go as parts of a multipart
 // request, a file the field holds is shown by name and kept.
 test('sends files and keeps those the field holds', async ({ page }) => {

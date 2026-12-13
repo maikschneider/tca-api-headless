@@ -1,0 +1,33 @@
+type: Form
+identifier: probe-flash-message
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: FlashMessage
+    options:
+      messageTitle: 'Saved for {name}'
+      messageBody: 'Thanks, {name}{pin}.'
+      messageCode: 1796050701
+      severity: 1
+  -
+    identifier: Confirmation
+    options:
+      message: 'Request received.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty
+      -
+        type: Password
+        identifier: pin
+        label: PIN

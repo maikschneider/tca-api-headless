@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Form\Renderer;
 
-use MaikSchneider\TcaApi\Configuration\ColumnDefinition;
 use MaikSchneider\TcaApiHeadless\Form\EmbeddedContent;
 use MaikSchneider\TcaApiHeadless\Form\FieldShape;
+use MaikSchneider\TcaApiHeadless\Form\FormRichText;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use MaikSchneider\TcaApiHeadless\Form\FormValues;
 use MaikSchneider\TcaApiHeadless\Form\Upload\FormUploads;
 use MaikSchneider\TcaApiHeadless\Form\Upload\QuarantineUploadConverter;
-use MaikSchneider\TcaApiHeadless\Processing\LinkProcessor;
-use MaikSchneider\TcaApiHeadless\RichText\HtmlToPortableText;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Country\CountryFilter;
 use TYPO3\CMS\Core\Country\CountryProvider;
@@ -64,8 +62,7 @@ final class InteractionRenderer implements RendererInterface
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly TranslationService $translationService,
         private readonly PropertyMapper $propertyMapper,
-        private readonly HtmlToPortableText $htmlToPortableText,
-        private readonly LinkProcessor $linkProcessor,
+        private readonly FormRichText $formRichText,
         private readonly EmbeddedContent $embeddedContent,
         private readonly FormUploads $formUploads,
         private readonly FormSupport $formSupport,
@@ -619,18 +616,9 @@ final class InteractionRenderer implements RendererInterface
      */
     private function richText(RenderableInterface $element, string $property, array $tags): array
     {
-        $html = $this->text($element, $property) ?? '';
-        if ((new Typo3Version())->getMajorVersion() < 14) {
-            $html = htmlspecialchars($html);
-            $html = $element->getType() === 'StaticText' ? nl2br($html) : $html;
-        }
-        $context = ['request' => $this->formRuntime->getRequest()];
+        $html = FormRichText::html($this->text($element, $property) ?? '', $element->getType() === 'StaticText');
 
-        return $this->htmlToPortableText->convert(
-            $html,
-            fn (string $href): ?string => $this->linkProcessor->url($href, new ColumnDefinition(null), $context),
-            $tags,
-        );
+        return $this->formRichText->portableText($html, $tags, $this->formRuntime->getRequest());
     }
 
     /**

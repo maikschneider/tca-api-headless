@@ -1725,13 +1725,62 @@ export interface components {
             /** @description The countries to choose from, as ISO 3166-1 alpha-2 codes. */
             countries: string[];
         };
+        HeadlessFormsSaveToDatabaseFinisherResult: {
+            /** @constant */
+            finisher: "SaveToDatabase";
+        };
+        HeadlessFormsEmailToReceiverFinisherResult: {
+            /** @constant */
+            finisher: "EmailToReceiver";
+        };
+        HeadlessFormsEmailToSenderFinisherResult: {
+            /** @constant */
+            finisher: "EmailToSender";
+        };
+        HeadlessFormsConfirmationFinisherResult: {
+            /** @constant */
+            finisher: "Confirmation";
+        };
+        HeadlessFormsRedirectFinisherResult: {
+            /** @constant */
+            finisher: "Redirect";
+        };
+        HeadlessFormsDeleteUploadsFinisherResult: {
+            /** @constant */
+            finisher: "DeleteUploads";
+        };
+        HeadlessFormsFlashMessageFinisherResult: {
+            /** @constant */
+            finisher: "FlashMessage";
+            /** @description The flash message, which the native form shows with its confirmation or on the page a redirect leads to. */
+            result: {
+                /** @description Plain text; null without title. */
+                title: string | null;
+                /** @description Plain text. */
+                message: string;
+                /** @enum {string} */
+                severity: "notice" | "info" | "ok" | "warning" | "error";
+            };
+        };
+        HeadlessFormsClosureFinisherResult: {
+            /** @constant */
+            finisher: "Closure";
+        };
+        HeadlessFormsProbeFinisherResult: {
+            /** @constant */
+            finisher: "Probe";
+        };
         HeadlessFormsAcmeCrmFinisherResult: {
             /** @constant */
             finisher: "AcmeCrm";
-            result: {
+            result?: {
                 /** @description The reference of the case filed. */
                 reference: string;
             };
+        };
+        HeadlessFormsAuditConfirmationFinisherResult: {
+            /** @constant */
+            finisher: "AuditConfirmation";
         };
         HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsDateElement"] | components["schemas"]["HeadlessFormsDatePickerElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsPasswordElement"] | components["schemas"]["HeadlessFormsAdvancedPasswordElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsFileUploadElement"] | components["schemas"]["HeadlessFormsImageUploadElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"] | components["schemas"]["HeadlessFormsStaticTextElement"] | components["schemas"]["HeadlessFormsContentElementElement"] | components["schemas"]["HeadlessFormsAcmeAddressElement"];
         HeadlessFormsOption: {
@@ -1862,11 +1911,8 @@ export interface components {
             state: string;
             requestId: string;
             completion: {
-                message: {
-                    /** @constant */
-                    format: "plain";
-                    text: string;
-                } | null;
+                /** @description The messages of the Confirmation finishers that ran, each in blocks of its own, with the markup of the RTE preset form-content (TYPO3 13: plain text with line breaks); empty without one. */
+                message: components["schemas"]["PortableText"];
                 /** @description The content elements Confirmation finishers show instead of a message, composed like page content, in their order; those the visitor may not see are left out. */
                 content: (components["schemas"]["HeadlessContentRead"] | components["schemas"]["HeadlessContentFallbackRead"])[];
                 navigation: {
@@ -1875,8 +1921,8 @@ export interface components {
                     /** @constant */
                     mode: "replace";
                 } | null;
-                /** @description What the adapters of the finishers that ran answer of them, in their order. */
-                results: components["schemas"]["HeadlessFormsAcmeCrmFinisherResult"][];
+                /** @description The finishers that ran, in their order (a disabled one did not), each with its result if it answers one: the message of a FlashMessage finisher, what the adapter of a finisher answers of its run. */
+                results: (components["schemas"]["HeadlessFormsSaveToDatabaseFinisherResult"] | components["schemas"]["HeadlessFormsEmailToReceiverFinisherResult"] | components["schemas"]["HeadlessFormsEmailToSenderFinisherResult"] | components["schemas"]["HeadlessFormsConfirmationFinisherResult"] | components["schemas"]["HeadlessFormsRedirectFinisherResult"] | components["schemas"]["HeadlessFormsDeleteUploadsFinisherResult"] | components["schemas"]["HeadlessFormsFlashMessageFinisherResult"] | components["schemas"]["HeadlessFormsClosureFinisherResult"] | components["schemas"]["HeadlessFormsProbeFinisherResult"] | components["schemas"]["HeadlessFormsAcmeCrmFinisherResult"] | components["schemas"]["HeadlessFormsAuditConfirmationFinisherResult"])[];
             };
         };
         HeadlessFormsFailed: {
@@ -2309,7 +2355,17 @@ export type HeadlessFormsGridColumnElement = components['schemas']['HeadlessForm
 export type HeadlessFormsStaticTextElement = components['schemas']['HeadlessFormsStaticTextElement'];
 export type HeadlessFormsContentElementElement = components['schemas']['HeadlessFormsContentElementElement'];
 export type HeadlessFormsAcmeAddressElement = components['schemas']['HeadlessFormsAcmeAddressElement'];
+export type HeadlessFormsSaveToDatabaseFinisherResult = components['schemas']['HeadlessFormsSaveToDatabaseFinisherResult'];
+export type HeadlessFormsEmailToReceiverFinisherResult = components['schemas']['HeadlessFormsEmailToReceiverFinisherResult'];
+export type HeadlessFormsEmailToSenderFinisherResult = components['schemas']['HeadlessFormsEmailToSenderFinisherResult'];
+export type HeadlessFormsConfirmationFinisherResult = components['schemas']['HeadlessFormsConfirmationFinisherResult'];
+export type HeadlessFormsRedirectFinisherResult = components['schemas']['HeadlessFormsRedirectFinisherResult'];
+export type HeadlessFormsDeleteUploadsFinisherResult = components['schemas']['HeadlessFormsDeleteUploadsFinisherResult'];
+export type HeadlessFormsFlashMessageFinisherResult = components['schemas']['HeadlessFormsFlashMessageFinisherResult'];
+export type HeadlessFormsClosureFinisherResult = components['schemas']['HeadlessFormsClosureFinisherResult'];
+export type HeadlessFormsProbeFinisherResult = components['schemas']['HeadlessFormsProbeFinisherResult'];
 export type HeadlessFormsAcmeCrmFinisherResult = components['schemas']['HeadlessFormsAcmeCrmFinisherResult'];
+export type HeadlessFormsAuditConfirmationFinisherResult = components['schemas']['HeadlessFormsAuditConfirmationFinisherResult'];
 export type HeadlessFormsElement = components['schemas']['HeadlessFormsElement'];
 export type HeadlessFormsOption = components['schemas']['HeadlessFormsOption'];
 export type HeadlessFormsUpload = components['schemas']['HeadlessFormsUpload'];

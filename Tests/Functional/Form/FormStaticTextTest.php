@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional\Form;
 
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Core\Information\Typo3Version;
 
 /**
  * StaticText and the rich Checkbox label of the newsletter form (tt_content
@@ -96,48 +95,6 @@ final class FormStaticTextTest extends AbstractFormTestCase
 
         self::assertSame('unknown_values', $this->uncached($this->submit($begin, ['intro' => 'text', 'consent' => 'yes']), 400)['code']);
         $completed = $this->uncached($this->submit($begin, ['consent' => 'yes']), 200);
-        self::assertSame(['format' => 'plain', 'text' => 'You are subscribed.'], $completed['completion']['message']);
-    }
-
-    /**
-     * Each block as a line: list items indented by level with "-" or "1.",
-     * strong as **text**, em as _text_, a link as [text](href target title).
-     *
-     * @param list<array<string, mixed>> $blocks
-     * @return list<string>
-     */
-    private static function outline(array $blocks, bool $marks = true): array
-    {
-        return array_map(static function (array $block) use ($marks): string {
-            $links = array_column($block['markDefs'], null, '_key');
-            $line = '';
-            foreach ($block['children'] as $span) {
-                $text = $span['text'];
-                foreach ($marks ? $span['marks'] : [] as $mark) {
-                    $text = match ($mark) {
-                        'strong' => '**' . $text . '**',
-                        'em' => '_' . $text . '_',
-                        default => sprintf('[%s](%s)', $text, implode(' ', array_filter([$links[$mark]['href'], $links[$mark]['target'], $links[$mark]['title']]))),
-                    };
-                }
-                $line .= $text;
-            }
-            if (!$marks || !isset($block['listItem'])) {
-                return $line;
-            }
-
-            return str_repeat('  ', $block['level'] - 1) . ($block['listItem'] === 'bullet' ? '- ' : '1. ') . $line;
-        }, $blocks);
-    }
-
-    /**
-     * @template T
-     * @param T $typo3v13
-     * @param T $typo3v14
-     * @return T
-     */
-    private static function byVersion(mixed $typo3v13, mixed $typo3v14): mixed
-    {
-        return (new Typo3Version())->getMajorVersion() >= 14 ? $typo3v14 : $typo3v13;
+        self::assertSame('You are subscribed.', self::plain($completed['completion']['message']));
     }
 }

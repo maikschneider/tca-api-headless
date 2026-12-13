@@ -172,7 +172,7 @@ final class FormSummaryPageTest extends AbstractFormTestCase
         $this->assertNothingRan();
 
         $completed = $this->uncached($this->submit($summary, []), 200);
-        self::assertSame('Registration received.', $completed['completion']['message']['text']);
+        self::assertSame('Registration received.', self::plain($completed['completion']['message']));
         self::assertSame([['name' => 'Janet', 'email' => 'phone', 'topic' => '+49 351 123456', 'message' => 'Hello there']], $this->submissions());
     }
 

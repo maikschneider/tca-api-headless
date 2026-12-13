@@ -6,6 +6,8 @@ use MaikSchneider\TcaApiHeadless\Form\Upload\BeforeUploadLeavesQuarantineEvent;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AcmeAddressAdapter;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AcmeCrmAdapter;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AcmeCrmFinisher;
+use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AuditConfirmationAdapter;
+use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AuditConfirmationFinisher;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\BeforeRenderingMarker;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\EndFormEarly;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ExpireLeaseOnMove;
@@ -23,10 +25,12 @@ return static function (ContainerConfigurator $configurator): void {
     // Finishers are created with GeneralUtility::makeInstance() and get their dependencies injected.
     $services->set(ProbeFinisher::class)->public()->share(false);
     $services->set(AcmeCrmFinisher::class)->public()->share(false);
+    $services->set(AuditConfirmationFinisher::class)->public()->share(false);
     // Picked up by their interfaces' tags.
     $services->set(ProbeFinisherAdapter::class);
     $services->set(AcmeCrmAdapter::class);
     $services->set(AcmeAddressAdapter::class);
+    $services->set(AuditConfirmationAdapter::class);
     $services->set(BeforeRenderingMarker::class)->public();
     $services->set(RejectingScanner::class)->tag('event.listener', [
         'identifier' => 'forms-fixture/rejecting-scanner',
