@@ -103,6 +103,10 @@ function isGroup(node: unknown): node is Group {
   return typeof node === 'object' && node !== null && !Array.isArray(node);
 }
 
+function isAddress(node: unknown): node is Address {
+  return isGroup(node) && Object.keys(node).length === addressParts.length && addressParts.every((part) => typeof own(node, part) === 'string');
+}
+
 function nodeAt(values: HeadlessFormsValues | HeadlessFormsSubmittedValues, path: string[]): unknown {
   let node: unknown = values;
   for (const segment of path) {
@@ -152,6 +156,9 @@ function keep(values: HeadlessFormsValues, kept: HeadlessFormsSubmittedValues): 
       put(merged, key, value);
     } else if (isGroup(value) && isGroup(current)) {
       put(merged, key, keep(current as HeadlessFormsValues, value as HeadlessFormsSubmittedValues));
+    } else if (isAddress(value) && current === null) {
+      // Answered like it is sent, unlike a password with its confirmation.
+      put(merged, key, value);
     }
   }
 
