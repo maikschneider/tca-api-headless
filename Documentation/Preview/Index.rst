@@ -26,7 +26,8 @@ the response is ``403``.
 
 Both page resources preview: ``headless_pages`` (the page, its path lookup,
 breadcrumbs and content regions) and ``headless_navigation`` (the page tree).
-A preview contains:
+Forms (``headless_forms``) preview page by page without submission, like in
+the form editor, see :ref:`forms-preview`. A page preview contains:
 
 *   Hidden and scheduled pages, also below a hidden or scheduled page that
     extends to subpages, in the path lookup, breadcrumbs and navigation.
@@ -85,4 +86,3 @@ Limitations
     groups need a frontend login.
 *   Workspace preview links for visitors without a backend login
     (``ADMCMD_prev``) are not supported.
-*   Forms (``headless_forms``) are not previewed.

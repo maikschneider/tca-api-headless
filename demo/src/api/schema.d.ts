@@ -34,8 +34,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Begin an interaction with a form
-         * @description Every call begins a new interaction with the form content element: its first page, values and handle.
+         * Begin an interaction with a form, or preview a page of it
+         * @description Every call begins a new interaction with the form content element: its first page, values and handle. A preview (header X-TCA-API-Preview) begins none: it shows any page of the form as the form editor previews it, with its default values, and cannot be submitted.
          */
         get: operations["showHeadless_forms"];
         put?: never;
@@ -1902,6 +1902,19 @@ export interface components {
             action: "next" | "back" | "submit";
             label: string;
         };
+        /** @description A page of a form as the form editor previews it, with the default values of its fields: no interaction, no honeypot, no finishers. */
+        HeadlessFormsPreview: {
+            /** @constant */
+            protocolVersion: 1;
+            /** @constant */
+            status: "preview";
+            /** @description The number of pages of the form; the parameter page takes 0 up to one less. */
+            pageCount: number;
+            definition: components["schemas"]["HeadlessFormsDefinition"];
+            values: components["schemas"]["HeadlessFormsValues"];
+            /** @description The buttons the page shows; a preview has no state to submit them with. */
+            actions: components["schemas"]["HeadlessFormsAction"][];
+        };
         HeadlessFormsCompleted: {
             /** @constant */
             protocolVersion: 1;
@@ -1962,7 +1975,7 @@ export interface components {
             /** @constant */
             status: "error";
             /** @enum {string} */
-            code: "invalid_json" | "invalid_request" | "invalid_state" | "unknown_values" | "invalid_values" | "origin_not_allowed" | "form_not_found" | "action_not_allowed" | "request_id_conflict" | "revision_conflict" | "interaction_terminal" | "definition_changed" | "interaction_expired" | "request_too_large" | "upload_too_large" | "too_many_uploads" | "unsupported_media_type" | "too_many_attempts" | "unsupported_form_configuration";
+            code: "invalid_json" | "invalid_request" | "invalid_state" | "unknown_values" | "invalid_values" | "origin_not_allowed" | "form_not_found" | "action_not_allowed" | "request_id_conflict" | "revision_conflict" | "interaction_terminal" | "definition_changed" | "interaction_expired" | "request_too_large" | "upload_too_large" | "too_many_uploads" | "unsupported_media_type" | "too_many_attempts" | "unsupported_form_configuration" | "page_not_found";
         };
         HeadlessFormsSubmission: {
             /** @constant */
@@ -2380,6 +2393,7 @@ export type HeadlessFormsSummarySection = components['schemas']['HeadlessFormsSu
 export type HeadlessFormsSummaryField = components['schemas']['HeadlessFormsSummaryField'];
 export type HeadlessFormsInteraction = components['schemas']['HeadlessFormsInteraction'];
 export type HeadlessFormsAction = components['schemas']['HeadlessFormsAction'];
+export type HeadlessFormsPreview = components['schemas']['HeadlessFormsPreview'];
 export type HeadlessFormsCompleted = components['schemas']['HeadlessFormsCompleted'];
 export type HeadlessFormsFailed = components['schemas']['HeadlessFormsFailed'];
 export type HeadlessFormsProcessing = components['schemas']['HeadlessFormsProcessing'];
@@ -2560,8 +2574,14 @@ export interface operations {
     };
     showHeadless_forms: {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                /** @description Preview only: the index of the page to show (step.position), 0 for the first. A live request ignores it. */
+                page?: number;
+            };
+            header?: {
+                /** @description Preview: also return hidden and scheduled records and the versions of the backend user's workspace, each with its previewState. Needs a backend user who may read the records in the backend; an API key also needs the scope "headless_forms:preview". Anyone else gets 403. Preview responses are never cached. */
+                "X-TCA-API-Preview"?: "1" | "true";
+            };
             path: {
                 uid: number;
             };
@@ -2569,13 +2589,22 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The new interaction */
+            /** @description The new interaction, or in a preview the page */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HeadlessFormsInteraction"];
+                    "application/json": components["schemas"]["HeadlessFormsInteraction"] | components["schemas"]["HeadlessFormsPreview"];
+                };
+            };
+            /** @description A preview of a page that is no index */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadlessFormsError"];
                 };
             };
             /** @description Forbidden */
@@ -2587,13 +2616,14 @@ export interface operations {
                     "application/ld+json": components["schemas"]["HydraError"];
                 };
             };
-            /** @description Not found */
+            /** @description The form is not available, or in a preview the form has no page of this index (page_not_found) */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/ld+json": components["schemas"]["HydraError"];
+                    "application/json": components["schemas"]["HeadlessFormsError"];
                 };
             };
             /** @description Internal server error */

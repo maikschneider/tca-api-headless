@@ -18,6 +18,8 @@ return [
         'operations' => ['show', 'create'],
         'recordTypes' => ['form_formframework'],
         'enabledSetting' => 'tca_api_headless.forms.enabled',
+        // A preview renders a page of the form, see HeadlessFormHandler.
+        'preview' => true,
     ],
     'columns' => [
         'header' => ['groups' => ['show']],

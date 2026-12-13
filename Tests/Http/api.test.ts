@@ -546,15 +546,20 @@ describe('forms', () => {
   const demoOrigin = 'http://localhost:4321';
 
   // Validates a forms response against the schema the spec documents for the operation and status.
-  async function form(method: 'get' | 'post', path: string, status: number, init: RequestInit = {}): Promise<Json> {
+  async function form(method: 'get' | 'post', path: string, status: number, init: RequestInit = {}, cacheControl: string | RegExp = 'no-store'): Promise<Json> {
     const response = await fetch(base + path, { method: method.toUpperCase(), ...init });
     const text = await response.text();
     expect(response.status, `${path}: ${text.slice(0, 300)}`).toBe(status);
-    expect(response.headers.get('cache-control')).toBe('no-store');
+    if (typeof cacheControl === 'string') {
+      expect(response.headers.get('cache-control')).toBe(cacheControl);
+    } else {
+      // TYPO3 13 replaces the Cache-Control of responses to a backend session.
+      expect(response.headers.get('cache-control') ?? '').toMatch(cacheControl);
+    }
     const template = path.includes('/headless_forms/') ? '/_api/headless_forms/{uid}' : '/_api/headless_forms';
     const content = spec.paths[template][method].responses[status].content;
-    const [type] = Object.keys(content);
-    expect(response.headers.get('content-type')).toBe(type);
+    const type = response.headers.get('content-type') ?? '';
+    expect(Object.keys(content)).toContain(type);
     const body = JSON.parse(text);
     const schema = content[type].schema;
     const refs: string[] = schema.$ref !== undefined ? [schema.$ref] : schema.oneOf.map((member: Json) => member.$ref);
@@ -669,6 +674,15 @@ describe('forms', () => {
 
     const completed = await post(submission(last, { message: 'Hello there' }, id(), 1620), 200);
     expect(plain(completed.completion.message)).toBe('Application received.');
+  });
+
+  test('previews any page of a form for an editor', async () => {
+    expect(process.env.BE_SESSION ?? '').not.toBe('');
+    const editor = { headers: { Cookie: `be_typo_user=${process.env.BE_SESSION ?? ''}`, 'X-TCA-API-Preview': '1' } };
+    const preview = await form('get', '/_api/headless_forms/1620?page=3', 200, editor, /\bno-store\b/);
+    expect([preview.status, preview.pageCount, preview.definition.step.id, preview.state]).toEqual(['preview', 4, 'step-message', undefined]);
+    expect((await form('get', '/_api/headless_forms/1620?page=4', 404, editor, /\bno-store\b/)).code).toBe('page_not_found');
+    expect((await form('get', '/_api/headless_forms/1620?page=x', 400, editor, /\bno-store\b/)).code).toBe('invalid_request');
   });
 
   test('lists the entries of all pages on a summary page', async () => {

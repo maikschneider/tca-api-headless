@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\EventListener;
 
+use MaikSchneider\TcaApi\Dispatcher\RequestDispatcher;
 use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
 use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
 use MaikSchneider\TcaApiHeadless\Composition\PageContentReader;
@@ -25,7 +26,7 @@ final readonly class DescribeForms
     public const ERROR_CODES = [
         'invalid_json', 'invalid_request', 'invalid_state', 'unknown_values', 'invalid_values', 'origin_not_allowed', 'form_not_found', 'action_not_allowed',
         'request_id_conflict', 'revision_conflict', 'interaction_terminal', 'definition_changed', 'interaction_expired',
-        'request_too_large', 'upload_too_large', 'too_many_uploads', 'unsupported_media_type', 'too_many_attempts', 'unsupported_form_configuration',
+        'request_too_large', 'upload_too_large', 'too_many_uploads', 'unsupported_media_type', 'too_many_attempts', 'unsupported_form_configuration', 'page_not_found',
     ];
 
     public const FAILURE_CODES = ['finisher_cancelled', 'finisher_exception', 'finisher_error', 'navigation_rejected', 'internal_error', 'processing_orphaned'];
@@ -61,10 +62,23 @@ final readonly class DescribeForms
 
         $json = static fn (array $schema, string $description): array => ['description' => $description, 'content' => ['application/json' => ['schema' => $schema]]];
         $show = &$document['paths'][$showPath]['get'];
-        unset($show['parameters']);
-        $show['summary'] = 'Begin an interaction with a form';
-        $show['description'] = 'Every call begins a new interaction with the form content element: its first page, values and handle.';
-        $show['responses']['200'] = $json($ref('Interaction'), 'The new interaction');
+        // Only the preview header of TCA API applies, and the page a preview shows.
+        $show['parameters'] = [
+            ...array_values(array_filter((array)($show['parameters'] ?? []), static fn (mixed $parameter): bool => \is_array($parameter) && ($parameter['name'] ?? null) === RequestDispatcher::PREVIEW_HEADER)),
+            [
+                'name' => 'page',
+                'in' => 'query',
+                'required' => false,
+                'schema' => ['type' => 'integer', 'minimum' => 0, 'default' => 0],
+                'description' => 'Preview only: the index of the page to show (step.position), 0 for the first. A live request ignores it.',
+            ],
+        ];
+        $show['summary'] = 'Begin an interaction with a form, or preview a page of it';
+        $show['description'] = 'Every call begins a new interaction with the form content element: its first page, values and handle. A preview (header ' . RequestDispatcher::PREVIEW_HEADER . ') begins none: it shows any page of the form as the form editor previews it, with its default values, and cannot be submitted.';
+        $show['responses']['200'] = $json(['oneOf' => [$ref('Interaction'), $ref('Preview')]], 'The new interaction, or in a preview the page');
+        $show['responses']['400'] = $json($ref('Error'), 'A preview of a page that is no index');
+        $show['responses']['404']['description'] = 'The form is not available, or in a preview the form has no page of this index (page_not_found)';
+        $show['responses']['404']['content']['application/json'] = ['schema' => $ref('Error')];
         $show['responses']['501'] = $json($ref('Error'), 'The form uses page types, elements or finishers the API does not support');
         unset($show);
 
@@ -317,6 +331,19 @@ final readonly class DescribeForms
                 ],
             ]),
             'Action' => $object(['action' => ['type' => 'string', 'enum' => HeadlessFormHandler::ACTIONS], 'label' => ['type' => 'string']]),
+            'Preview' => $object([
+                'protocolVersion' => $protocol,
+                'status' => ['const' => 'preview'],
+                'pageCount' => ['type' => 'integer', 'minimum' => 1, 'description' => 'The number of pages of the form; the parameter page takes 0 up to one less.'],
+                'definition' => $ref('Definition'),
+                'values' => $ref('Values'),
+                'actions' => [
+                    'type' => 'array',
+                    'items' => $ref('Action'),
+                    'minItems' => 1,
+                    'description' => 'The buttons the page shows; a preview has no state to submit them with.',
+                ],
+            ]) + ['description' => 'A page of a form as the form editor previews it, with the default values of its fields: no interaction, no honeypot, no finishers.'],
             'Completed' => $object([
                 'protocolVersion' => $protocol,
                 'status' => ['const' => 'completed'],

@@ -32,9 +32,14 @@ final class FormContractTest extends AbstractFormTestCase
         $create = $document['paths'][$prefix . '/headless_forms']['post'];
         $schema = static fn (array $operation, int $status): mixed => $operation['responses'][$status]['content']['application/json']['schema'] ?? null;
 
-        self::assertArrayNotHasKey('parameters', $show, 'no sparse fieldsets');
-        self::assertSame(['$ref' => '#/components/schemas/HeadlessFormsInteraction'], $schema($show, 200));
-        self::assertSame(['$ref' => '#/components/schemas/HeadlessFormsError'], $schema($show, 501));
+        self::assertSame(['X-TCA-API-Preview', 'page'], array_column($show['parameters'], 'name'), 'no sparse fieldsets');
+        self::assertSame(
+            ['oneOf' => [['$ref' => '#/components/schemas/HeadlessFormsInteraction'], ['$ref' => '#/components/schemas/HeadlessFormsPreview']]],
+            $schema($show, 200),
+        );
+        foreach ([400, 404, 501] as $status) {
+            self::assertSame(['$ref' => '#/components/schemas/HeadlessFormsError'], $schema($show, $status), (string)$status);
+        }
         self::assertSame(
             ['oneOf' => [['$ref' => '#/components/schemas/HeadlessFormsSubmission'], ['$ref' => '#/components/schemas/HeadlessFormsResume']]],
             $create['requestBody']['content']['application/json']['schema'],
@@ -68,7 +73,7 @@ final class FormContractTest extends AbstractFormTestCase
         self::assertSame(['Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'FileUpload', 'ImageUpload', 'Hidden', 'Fieldset', 'GridRow', 'GridColumn', 'StaticText', 'ContentElement', 'AcmeAddress'], $types, 'those of element adapters last');
         self::assertTrue($schemas['HeadlessFormsDatePickerElement']['deprecated']);
         self::assertSame(['$ref' => '#/components/schemas/HeadlessFormsElement'], $schemas['HeadlessFormsFieldsetElement']['properties']['children']['items']);
-        foreach (['Interaction' => 'active', 'Completed' => 'completed', 'Failed' => 'failed', 'Processing' => 'processing', 'Error' => 'error'] as $name => $status) {
+        foreach (['Interaction' => 'active', 'Preview' => 'preview', 'Completed' => 'completed', 'Failed' => 'failed', 'Processing' => 'processing', 'Error' => 'error'] as $name => $status) {
             self::assertSame(['const' => $status], $schemas['HeadlessForms' . $name]['properties']['status']);
             self::assertFalse($schemas['HeadlessForms' . $name]['additionalProperties']);
         }
