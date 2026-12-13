@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\OperationHandler;
 
 use MaikSchneider\TcaApi\Configuration\ApiDefinition;
+use MaikSchneider\TcaApi\Dispatcher\RequestDispatcher;
 use MaikSchneider\TcaApi\OperationHandler\OperationHandlerInterface;
 use MaikSchneider\TcaApi\Serializer\HydraResponseBuilder;
 use MaikSchneider\TcaApiHeadless\Composition\PageAccess;
@@ -26,7 +27,8 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 /**
  * The form resource: GET of a form content element begins an interaction,
  * the collection POST submits or resumes one. Nothing is created in
- * tt_content.
+ * tt_content. A preview GET renders a page of the form instead, by its
+ * index (query parameter "page"), and begins nothing.
  *
  * A form is served like the content element in the frontend: visible, in the
  * request language, to the user's groups and on a page the visitor may see.
@@ -48,6 +50,9 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
     public const ACTIONS = ['next', 'back', 'submit'];
 
     private const REQUEST_ID_PATTERN = '/^[A-Za-z0-9._:-]{8,128}$/';
+
+    /** The index of the page a preview shows. */
+    private const PAGE_PATTERN = '/^(0|[1-9][0-9]{0,3})\z/';
 
     /** The name of a file part of a multipart submission. */
     public const PART_PATTERN = '/^[A-Za-z0-9_-]{1,64}$/';
@@ -83,8 +88,18 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
 
         if ($request->getAttribute('tca_api.operation') === 'show') {
             $contentElement = $this->contentElement((int)$request->getAttribute('tca_api.uid'), $request, $config);
+            if ($contentElement === null) {
+                return $this->notFound();
+            }
+            if ($request->getAttribute(RequestDispatcher::PREVIEW_ATTRIBUTE) !== true) {
+                return $this->respond($this->adapter->begin($contentElement, $request));
+            }
+            $page = $request->getQueryParams()['page'] ?? '0';
+            if (!\is_string($page) || preg_match(self::PAGE_PATTERN, $page) !== 1) {
+                return $this->respond(InteractionResponse::error(400, 'invalid_request'));
+            }
 
-            return $contentElement === null ? $this->notFound() : $this->respond($this->adapter->begin($contentElement, $request));
+            return $this->respond($this->adapter->preview($contentElement, $request, (int)$page));
         }
 
         return $this->respond($this->interact($request, $config, $site));

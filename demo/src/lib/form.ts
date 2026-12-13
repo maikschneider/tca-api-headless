@@ -227,9 +227,9 @@ class TcaForm extends HTMLElement {
   }
 
   private async begin(values: HeadlessFormsSubmittedValues = {}): Promise<void> {
-    // A network or CORS failure throws, a refused form answers without data.
+    // A network or CORS failure throws, a refused form answers without data; the demo never asks for a preview.
     const { data } = await this.client.GET('/_api/headless_forms/{uid}', { params: { path: { uid: this.uid } } }).catch(() => ({ data: undefined }));
-    if (data === undefined) {
+    if (data === undefined || data.status !== 'active') {
       this.status(this.texts.unavailable);
       return;
     }

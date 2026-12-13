@@ -40,7 +40,8 @@ Interactions
     of the form with its elements, values, actions, the opaque ``state``
     handle and its ``revision``. Every call begins a new interaction. The
     content element must be visible to the visitor like any content of the
-    page, including frontend user groups.
+    page, including frontend user groups. With the preview header, it shows a
+    page of the form instead and begins nothing, see `Preview`_.
 
 ``POST /_api/headless_forms``
     Sends the values of the current page with one of its ``actions``, or
@@ -676,6 +677,43 @@ An adapter with a name that is no letters and digits, a supported type or
 finisher, or a type or identifier of two adapters makes forms and the OpenAPI
 document fail. A finisher whose prototype implementation is another class than
 its adapter names answers ``501`` like any unsupported finisher.
+
+..  _forms-preview:
+
+Preview
+=======
+
+An administrator previews a form like the form editor does: page by page,
+with the default values of its fields, without submission. The request
+carries the header ``X-TCA-API-Preview: 1`` and the backend session, like a
+:ref:`page preview <preview>`:
+
+..  code-block:: bash
+
+    curl -H 'X-TCA-API-Preview: 1' -H 'Cookie: ***' \
+        'https://example.org/_api/headless_forms/42?page=1'
+
+*   ``page`` is the index of the page (``definition.step.position``), ``0``
+    for the first and the default. Every page renders, also a disabled one,
+    like in the form editor. ``pageCount`` tells how many there are; a page
+    beyond the last answers ``404`` ``page_not_found``, a ``page`` that is no
+    index ``400`` ``invalid_request``. A live request ignores ``page``.
+*   The answer has ``"status": "preview"`` (schema ``HeadlessFormsPreview``),
+    the ``definition``, ``values`` and ``actions`` of the page, but no
+    ``state``: a preview begins no interaction, so nothing is stored and
+    nothing can be submitted. No honeypot is rendered, no finisher runs,
+    no file is held and no frontend session is started. Hooks and event
+    listeners of EXT:form see the rendering option ``previewMode`` like in
+    the form editor.
+*   The form content element is read like in a page preview: hidden and
+    scheduled ones, those on hidden pages and the versions of the editor's
+    workspace, e.g. a form content element that selects another form there.
+*   A form the live API rejects (``501``) is rejected in the preview too,
+    upload fields without quarantine folder included.
+
+Only administrators may preview: the resource reads the whole ``tt_content``
+table, and TCA API lets other backend users preview it as little as the page
+resources (``403``). Like page previews, form previews are never cached.
 
 Limits
 ======

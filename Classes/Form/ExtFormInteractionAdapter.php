@@ -18,9 +18,11 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
+use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 
 /**
- * The interactions with forms of EXT:form: begin, submit and resume.
+ * The interactions with forms of EXT:form: begin, submit and resume; and the
+ * preview of a page, which is none.
  *
  * A submission carries one of the actions the current page offers: next,
  * back or submit. It is validated natively; a rejected one renders the page
@@ -64,7 +66,7 @@ final readonly class ExtFormInteractionAdapter
         } catch (UnsupportedFormConfiguration) {
             return InteractionResponse::error(501, 'unsupported_form_configuration');
         }
-        $rendered = $this->render($form);
+        $rendered = $this->render($form->runtime);
         $body = $this->active($rendered, 1, $now + InteractionStore::TTL);
         $handle = $this->store->begin([
             'form' => (int)$contentElement['uid'],
@@ -95,6 +97,36 @@ final readonly class ExtFormInteractionAdapter
         }
 
         return $this->stored($interaction, $handle);
+    }
+
+    /**
+     * A page of the form as the form editor previews it, by its index: no
+     * interaction, nothing stored, nothing to submit.
+     *
+     * @param array<string, mixed> $contentElement
+     */
+    public function preview(array $contentElement, ServerRequestInterface $request, int $page): InteractionResponse
+    {
+        try {
+            $runtime = $this->formRuntimeFactory->preview($contentElement, $request, $page);
+        } catch (UnsupportedFormConfiguration) {
+            return InteractionResponse::error(501, 'unsupported_form_configuration');
+        }
+        if ($runtime === null) {
+            return InteractionResponse::error(404, 'page_not_found');
+        }
+        $rendered = $this->render($runtime);
+        // Nothing is submitted: no field to send empty, also not one the definition or a variant adds.
+        $rendered['definition']->honeypot = null;
+
+        return new InteractionResponse(200, [
+            'protocolVersion' => InteractionResponse::PROTOCOL_VERSION,
+            'status' => 'preview',
+            'pageCount' => \count($runtime->getPages()),
+            'definition' => $rendered['definition'],
+            'values' => $rendered['values'],
+            'actions' => $rendered['actions'],
+        ]);
     }
 
     /**
@@ -246,7 +278,7 @@ final readonly class ExtFormInteractionAdapter
      */
     private function advance(BoundForm $form, array $interaction, string $handle, string $requestId, string $fingerprint, int $httpStatus, int $now): InteractionResponse
     {
-        $rendered = $this->render($form);
+        $rendered = $this->render($form->runtime);
         $revision = (int)$interaction['revision'];
         $body = $this->active($rendered, $revision + 1, (int)$interaction['expires']);
         $advanced = $this->store->advance(
@@ -330,9 +362,9 @@ final readonly class ExtFormInteractionAdapter
      *
      * @return array{definition: \stdClass, values: \stdClass, fieldErrors: list<\stdClass>, formErrors: list<\stdClass>, actions: list<\stdClass>}
      */
-    private function render(BoundForm $form): array
+    private function render(FormRuntime $runtime): array
     {
-        $rendered = json_decode($this->formRuntimeFactory->render($form->runtime), false, 64, JSON_THROW_ON_ERROR);
+        $rendered = json_decode($this->formRuntimeFactory->render($runtime), false, 64, JSON_THROW_ON_ERROR);
         if (!$rendered instanceof \stdClass) {
             throw new \LogicException('The renderer returns a JSON object.', 1796050206);
         }

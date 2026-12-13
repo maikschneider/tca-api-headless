@@ -1,0 +1,28 @@
+type: Form
+identifier: probe-honeypots
+label: Honeypots
+prototypeName: standard
+renderingOptions:
+  submitButtonLabel: Send
+variants:
+  -
+    identifier: native-honeypot
+    condition: 'true'
+    renderingOptions:
+      honeypot:
+        enable: true
+        formElementToUse: Honeypot
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Page
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+      -
+        type: Honeypot
+        identifier: trap
+        label: Trap

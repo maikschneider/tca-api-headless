@@ -123,13 +123,6 @@ final readonly class FormRuntimeFactory
                     'submit' => \count((array)$definition['renderables']),
                 }] + $values;
             }
-            $parameters = (new ExtbaseRequestParameters())
-                ->setPluginName('Formframework')
-                ->setControllerExtensionName('Form')
-                ->setControllerName('FormFrontend')
-                ->setControllerActionName('perform')
-                ->setArguments($arguments);
-
             $form = GeneralUtility::makeInstance(ArrayFormFactory::class)->build($definition, null, $frontendRequest);
             $this->formSupport->assertBuilt($form);
             $this->quarantineUploads($form, $uploads);
@@ -146,17 +139,7 @@ final readonly class FormRuntimeFactory
                 $honeypotElement->addValidator($emptyValidator);
             }
 
-            try {
-                $runtime = $form->bind(new Request($frontendRequest->withAttribute('extbase', $parameters)));
-            } catch (SyntaxError $exception) {
-                // Conditions are evaluated whenever a form is bound, so this fails on GET already.
-                throw new UnsupportedFormConfiguration('A condition of a variant is invalid: ' . $exception->getMessage(), 1796050018, $exception);
-            } catch (FormException $exception) {
-                if (!\in_array($exception->getCode(), [1527186844, 1527186845], true)) {
-                    throw $exception;
-                }
-                throw new UnsupportedFormConfiguration('A variant disables the first page.', 1796050019, $exception);
-            }
+            $runtime = self::bind($form, $frontendRequest, $arguments);
             if ($runtime->getCurrentPage() === null && $submission !== null) {
                 if ($submission['action'] === 'submit') {
                     $this->formCompletion->prepare($runtime);
@@ -180,6 +163,71 @@ final readonly class FormRuntimeFactory
 
             return new BoundForm($runtime, $definitionHash);
         });
+    }
+
+    /**
+     * The form of a content element at the page of index $page, as the form
+     * editor previews it: in previewMode, bound to a request without
+     * submission and without honeypot. It fails like the live form, upload
+     * fields included, but holds no files and never reaches the finishers.
+     * Null if the form has no such page.
+     *
+     * @param array<string, mixed> $contentElement the overlaid tt_content row
+     * @throws UnsupportedFormConfiguration
+     */
+    public function preview(array $contentElement, ServerRequestInterface $request, int $page): ?FormRuntime
+    {
+        $frontendRequest = $this->frontendRequest($contentElement, $request);
+        $site = $request->getAttribute('site');
+        $uploads = new Uploads($site instanceof Site ? $this->formUploads->quarantine($site) : null, '');
+
+        return $this->withRequest($frontendRequest, function () use ($contentElement, $frontendRequest, $page, $uploads): ?FormRuntime {
+            $definition = $this->definition($contentElement, $frontendRequest);
+            $prototype = GeneralUtility::makeInstance(ConfigurationService::class)->getPrototypeConfiguration((string)($definition['prototypeName'] ?? 'standard'));
+            $this->formSupport->assertSupported($definition, $prototype);
+            FormSupport::assertNoSelfEmbedding($definition, $prototype, EmbeddedContent::identities($contentElement));
+            $definition['renderingOptions']['previewMode'] = true;
+
+            $form = GeneralUtility::makeInstance(ArrayFormFactory::class)->build($definition, null, $frontendRequest);
+            $this->formSupport->assertBuilt($form);
+            if (!$form->hasPageWithIndex($page)) {
+                return null;
+            }
+            $this->quarantineUploads($form, $uploads);
+            $form->setRendererClassName(InteractionRenderer::class);
+            $form->setRenderingOption('honeypot', ['enable' => false]);
+            $runtime = self::bind($form, $frontendRequest, []);
+            $runtime->overrideCurrentPage($page);
+
+            return $runtime;
+        });
+    }
+
+    /**
+     * Binds the form to the request of the form plugin with the arguments.
+     *
+     * @param array<string, mixed> $arguments
+     * @throws UnsupportedFormConfiguration
+     */
+    private static function bind(FormDefinition $form, ServerRequestInterface $frontendRequest, array $arguments): FormRuntime
+    {
+        $parameters = (new ExtbaseRequestParameters())
+            ->setPluginName('Formframework')
+            ->setControllerExtensionName('Form')
+            ->setControllerName('FormFrontend')
+            ->setControllerActionName('perform')
+            ->setArguments($arguments);
+        try {
+            return $form->bind(new Request($frontendRequest->withAttribute('extbase', $parameters)));
+        } catch (SyntaxError $exception) {
+            // Conditions are evaluated whenever a form is bound, so this fails on GET already.
+            throw new UnsupportedFormConfiguration('A condition of a variant is invalid: ' . $exception->getMessage(), 1796050018, $exception);
+        } catch (FormException $exception) {
+            if (!\in_array($exception->getCode(), [1527186844, 1527186845], true)) {
+                throw $exception;
+            }
+            throw new UnsupportedFormConfiguration('A variant disables the first page.', 1796050019, $exception);
+        }
     }
 
     /**
