@@ -92,6 +92,15 @@ final class FormContentElementTest extends AbstractFormTestCase
     }
 
     #[Test]
+    public function noTranslationOfTheFormIsPartOfItsOwnContent(): void
+    {
+        // The feedback form (1692) shows its German translation (1694); French content is read as it is (free mode).
+        $elements = $this->begin(1692, 'http://localhost/fr')['definition']['elements'];
+
+        self::assertNull($this->contents($elements)['translation']);
+    }
+
+    #[Test]
     public function nestingIsBoundedLikeThatOfShortcuts(): void
     {
         $chain = $this->contents($this->begin(1668)['definition']['elements'])['chain'];

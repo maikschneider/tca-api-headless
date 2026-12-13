@@ -617,7 +617,8 @@ class TcaForm extends HTMLElement {
   // The message of the confirmation and the content elements it shows; the
   // generic thanks without either.
   private complete(completion: HeadlessFormsCompleted['completion']): void {
-    const contents = completion.content.map(contentElement);
+    // What this renderer shows nothing of (an image without header) is no confirmation.
+    const contents = completion.content.map(contentElement).filter((element) => element.hasChildNodes());
     if (completion.message !== null || contents.length === 0) {
       this.status(completion.message?.text ?? this.texts.completed, 'completed');
       this.append(...contents);

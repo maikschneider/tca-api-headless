@@ -145,7 +145,8 @@ final readonly class PageContentReader
         $entries = [];
         $positions = [];
         foreach ($uids as $position => $uid) {
-            if (!isset($records[$uid]) || \in_array($uid, $ancestors, true)) {
+            // Neither an ancestor nor a translation of one.
+            if (!isset($records[$uid]) || array_intersect([$uid, (int)($records[$uid][0]['l18n_parent'] ?? 0)], $ancestors) !== []) {
                 continue;
             }
             [$row, $content] = $records[$uid];

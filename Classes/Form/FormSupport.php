@@ -120,7 +120,8 @@ final readonly class FormSupport
     /**
      * A ContentElement element or a Confirmation finisher must not show the
      * form itself: no contentElementUid of the definition, its variants and
-     * the prototype's finishers is one of the form content element.
+     * the prototype's element types (their variants and the finishers of
+     * the form type) is one of the form content element.
      *
      * @param array<string, mixed> $definition
      * @param array<string, mixed> $prototype
@@ -129,7 +130,7 @@ final readonly class FormSupport
      */
     public static function assertNoSelfEmbedding(array $definition, array $prototype, array $identities): void
     {
-        $configurations = [$definition, self::finishers($definition, $prototype)];
+        $configurations = [$definition, (array)($prototype['formElementsDefinition'] ?? [])];
         while (($configuration = array_shift($configurations)) !== null) {
             foreach ($configuration as $key => $value) {
                 if (\is_array($value)) {
