@@ -282,6 +282,12 @@ test('sends files and keeps those the field holds', async ({ page }) => {
   await expect(form.getByLabel('Name *')).toBeFocused();
   await expect(form.locator('.uploads')).toHaveText('note.txt');
 
+  // A replacement too large for the site leaves the held file in place.
+  await form.getByLabel('Document *').setInputFiles({ name: 'large.txt', mimeType: 'text/plain', buffer: Buffer.alloc(10 * 1024 * 1024 + 1, 'a') });
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(form.locator('.notice')).toContainText('The file is too large');
+  await expect(form.locator('.uploads')).toHaveText('note.txt');
+
   await form.getByLabel('Name *').fill('Jane');
   await form.getByRole('button', { name: 'Submit' }).click();
   await expect(form.locator('.completed')).toHaveText('Thanks Jane.');

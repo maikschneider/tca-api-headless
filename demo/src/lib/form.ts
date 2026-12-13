@@ -140,10 +140,6 @@ function keep(values: HeadlessFormsValues, kept: HeadlessFormsSubmittedValues): 
       put(merged, key, value);
     } else if (Array.isArray(value) && value.every((item) => typeof item === 'string') && (current === null || Array.isArray(current))) {
       put(merged, key, value);
-    } else if (Array.isArray(value) && Array.isArray(current)) {
-      // An upload field: the files it holds that were kept, never the new ones of a request that didn't arrive.
-      const kept = value.flatMap((item) => (isGroup(item) && 'id' in item && typeof item.id === 'string' ? [item.id] : []));
-      put(merged, key, current.filter((file) => isGroup(file) && kept.includes(String(file.id))));
     } else if (isGroup(value) && isGroup(current)) {
       put(merged, key, keep(current as HeadlessFormsValues, value as HeadlessFormsSubmittedValues));
     }
@@ -364,7 +360,12 @@ class TcaForm extends HTMLElement {
         if ((answer.code === 'invalid_values' || answer.code === 'upload_too_large' || answer.code === 'too_many_uploads') && this.interaction !== null) {
           // Nothing ran, e.g. for a date not written in its format or a file too large: the page stays to correct it, without its old errors.
           this.notice = answer.code === 'invalid_values' ? this.texts.invalid : this.texts.upload;
+          // The server still holds every file; those the visitor had let go stay unchecked.
+          const dropped = [...this.keeps.values()].flat().filter((box) => !box.checked).map((box) => box.value);
           this.render({ ...this.interaction, values: keep(this.interaction.values, values), fieldErrors: [], formErrors: [] });
+          for (const box of [...this.keeps.values()].flat()) {
+            box.checked = !dropped.includes(box.value);
+          }
           return;
         }
         this.status(`${this.texts.failed} (${answer.code})`, 'failed');
