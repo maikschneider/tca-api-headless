@@ -145,8 +145,7 @@ final readonly class PageContentReader
         $entries = [];
         $positions = [];
         foreach ($uids as $position => $uid) {
-            // Neither an ancestor nor a translation of one.
-            if (!isset($records[$uid]) || array_intersect([$uid, (int)($records[$uid][0]['l18n_parent'] ?? 0)], $ancestors) !== []) {
+            if (!isset($records[$uid]) || self::isAncestor($records[$uid][0], $ancestors)) {
                 continue;
             }
             [$row, $content] = $records[$uid];
@@ -267,7 +266,7 @@ final readonly class PageContentReader
             $records = $this->readReferenced($passes, $uids, $pageUid, $request, $languageId === null);
             foreach ($references as $index => $referencedUids) {
                 foreach ($referencedUids as $uid) {
-                    if (!isset($records[$uid])) {
+                    if (!isset($records[$uid]) || self::isAncestor($records[$uid][0], [...$entries[$index]['ancestors'], (int)$entries[$index]['row']['uid']])) {
                         continue;
                     }
                     [$row, $content] = $records[$uid];
@@ -291,7 +290,7 @@ final readonly class PageContentReader
             $ancestors = [...$entry['ancestors'], (int)$entry['row']['uid']];
             foreach ($pools[self::languageKey($entry['language'])]['contents'] ?? [] as [$row, $content]) {
                 $region = $regions[(int)($row['colPos'] ?? 0)] ?? null;
-                if ($region === null || !\in_array((int)($row[self::CONTAINER_PARENT] ?? 0), $identities, true) || \in_array((int)$row['uid'], $ancestors, true)) {
+                if ($region === null || !\in_array((int)($row[self::CONTAINER_PARENT] ?? 0), $identities, true) || self::isAncestor($row, $ancestors)) {
                     continue;
                 }
                 $nested[] = [
@@ -350,6 +349,18 @@ final readonly class PageContentReader
     private static function languageKey(?int $languageId): string
     {
         return $languageId === null ? 'overlay' : (string)$languageId;
+    }
+
+    /**
+     * Whether a read row is one of the elements it would be nested in, or a
+     * translation of one: free mode reads translations as they are.
+     *
+     * @param array<string, mixed> $row
+     * @param list<int> $ancestors
+     */
+    private static function isAncestor(array $row, array $ancestors): bool
+    {
+        return array_intersect([(int)$row['uid'], (int)($row['l18n_parent'] ?? 0)], $ancestors) !== [];
     }
 
     /**

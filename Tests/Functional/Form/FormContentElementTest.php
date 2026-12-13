@@ -94,10 +94,13 @@ final class FormContentElementTest extends AbstractFormTestCase
     #[Test]
     public function noTranslationOfTheFormIsPartOfItsOwnContent(): void
     {
-        // The feedback form (1692) shows its German translation (1694); French content is read as it is (free mode).
-        $elements = $this->begin(1692, 'http://localhost/fr')['definition']['elements'];
+        // The feedback form (1692) shows its German translation (1694), directly and through a shortcut; French content is read as it is (free mode).
+        $contents = $this->contents($this->begin(1692, 'http://localhost/fr')['definition']['elements']);
+        $shortcut = $contents['shortcut'];
+        self::assertIsArray($shortcut);
 
-        self::assertNull($this->contents($elements)['translation']);
+        self::assertNull($contents['translation']);
+        self::assertSame([], $shortcut['records']);
     }
 
     #[Test]

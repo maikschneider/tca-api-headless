@@ -19,6 +19,11 @@ renderables:
         properties:
           contentElementUid: 1694
       -
+        type: ContentElement
+        identifier: shortcut
+        properties:
+          contentElementUid: 1695
+      -
         type: Text
         identifier: name
         label: Name
