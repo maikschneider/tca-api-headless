@@ -210,16 +210,22 @@ final readonly class SitemapReader
             ->add(new DeletedRestriction())
             ->add(new WorkspaceRestriction((int)$this->context->getPropertyFromAspect('workspace', 'id', 0)));
 
-        return array_map(intval(...), $queryBuilder
+        // A condition that is NULL is not met either.
+        $rows = $queryBuilder
             ->select('l10n_parent')
+            ->addSelectLiteral('CASE WHEN ' . QueryHelper::quoteDatabaseIdentifiers($queryBuilder->getConnection(), QueryHelper::stripLogicalOperatorPrefix($condition)) . ' THEN 1 ELSE 0 END AS ' . $queryBuilder->quoteIdentifier('meets'))
             ->from('pages')
             ->where(
                 $queryBuilder->expr()->in('l10n_parent', $queryBuilder->createNamedParameter($pageUids, Connection::PARAM_INT_ARRAY)),
                 $queryBuilder->expr()->eq('sys_language_uid', $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)),
-                'NOT (' . QueryHelper::quoteDatabaseIdentifiers($queryBuilder->getConnection(), QueryHelper::stripLogicalOperatorPrefix($condition)) . ')',
             )
             ->executeQuery()
-            ->fetchFirstColumn());
+            ->fetchAllAssociative();
+
+        return array_values(array_map(
+            static fn (array $row): int => (int)$row['l10n_parent'],
+            array_filter($rows, static fn (array $row): bool => (int)$row['meets'] !== 1),
+        ));
     }
 
     /**

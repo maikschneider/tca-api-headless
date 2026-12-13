@@ -121,6 +121,16 @@ final class SitemapTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function aTranslationWhoseConditionIsNullIsLeftOut(): void
+    {
+        $this->changeSettings(['seo' => ['sitemap' => ['pages' => ['additionalWhere' => "NULLIF({#title}, 'Übersetzt') <> 'Never'"]]]]);
+
+        self::assertNotContains('http://localhost/de/uebersetzt', $this->locs($this->json($this->fetch('de/_api/headless_sitemap?sitemap=pages'))));
+        self::assertContains('http://localhost/de/ueber-uns', $this->locs($this->json($this->fetch('de/_api/headless_sitemap?sitemap=pages'))));
+        self::assertContains('http://localhost/translated', $this->locs($this->json($this->fetch('_api/headless_sitemap?sitemap=pages'))));
+    }
+
+    #[Test]
     public function aMemberFindsThePagesOfItsGroups(): void
     {
         $context = (new InternalRequestContext())->withFrontendUserId(1);
