@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-13
+
 ### Added
 
 - StaticText form elements and rich Checkbox labels as Portable Text. A StaticText carries its plain `label` and its `text`, a Checkbox its `richLabel` next to the plain `label`, with the markup of the RTE presets of TYPO3 14's EXT:form: `form-label` (bold, italic, links, line breaks) and `form-content` (also paragraphs and lists); any other markup keeps only its text. Links resolve in the request language like those of rich text columns. TYPO3 13 renders both as plain text, and so does the API. The OpenAPI document types both; the demo builds them from the Portable Text without inserting editor HTML.
@@ -131,7 +133,8 @@ All notable changes to this project are documented in this file. The format foll
 - Publishing options for the website (GitHub Pages, custom domain, other static hosts) in `website/HOSTING.md`.
 - The website is published on GitHub Pages at https://maikschneider.github.io/tca-api-headless/ on every push to `main`.
 
-[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.5.0...HEAD
+[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.6.0...HEAD
+[0.6.0]: https://github.com/maikschneider/tca-api-headless/compare/0.5.0...0.6.0
 [0.5.0]: https://github.com/maikschneider/tca-api-headless/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/maikschneider/tca-api-headless/compare/0.3.0...0.4.0
 [0.3.0]: https://github.com/maikschneider/tca-api-headless/compare/0.2.0...0.3.0
