@@ -8,6 +8,7 @@ use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\Dispatcher\RequestContext;
 use MaikSchneider\TcaApi\OperationHandler\OperationHandlerInterface;
 use MaikSchneider\TcaApi\Serializer\HydraResponseBuilder;
+use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use MaikSchneider\TcaApiHeadless\Sitemap\SitemapReader;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -44,6 +45,7 @@ final readonly class HeadlessSitemapHandler implements OperationHandlerInterface
         private FrontendBase $frontendBase,
         private HydraResponseBuilder $hydraResponseBuilder,
         private ResponseFactoryInterface $responseFactory,
+        private CacheDependencies $cacheDependencies,
     ) {
     }
 
@@ -63,6 +65,10 @@ final readonly class HeadlessSitemapHandler implements OperationHandlerInterface
         $language = $request->getAttribute('language');
         if (!$site instanceof Site || !$language instanceof SiteLanguage) {
             return $this->hydraResponseBuilder->buildError(404, 'Resource not found', 'Not Found');
+        }
+        // A site base without host is served on any host, and URLs complete with the one of the request.
+        if ($site->getBase()->getHost() === '') {
+            $this->cacheDependencies->skip();
         }
 
         $parameters = $request->getQueryParams();

@@ -6,6 +6,7 @@ namespace MaikSchneider\TcaApiHeadless\Sitemap;
 
 use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\Dispatcher\RequestContext;
+use MaikSchneider\TcaApi\Enum\AccessRole;
 use MaikSchneider\TcaApi\Registry\ApiRegistry;
 use MaikSchneider\TcaApiHeadless\Composition\PageAccess;
 use MaikSchneider\TcaApiHeadless\Composition\RecordReader;
@@ -76,7 +77,7 @@ final readonly class SitemapReader
      */
     public function keys(RequestContext $context): array
     {
-        return array_keys($this->sitemaps($context));
+        return array_map(strval(...), array_keys($this->sitemaps($context)));
     }
 
     /**
@@ -121,7 +122,8 @@ final readonly class SitemapReader
             if ($resource === null) {
                 throw new \InvalidArgumentException(\sprintf('The record sitemap "%s" lists the records of the resource "%s", which does not exist.', $key, $sitemap->resource()), 1797200002);
             }
-            if ($context->isDefinitionEnabled($resource) && $context->isResourceAllowed($resource->resourceName)) {
+            // Only records anyone may list: a sitemap is public, and its cache is shared.
+            if ($context->isDefinitionEnabled($resource) && $context->isResourceAllowed($resource->resourceName) && $resource->readRole('list') === AccessRole::PUBLIC) {
                 $sitemaps[$key] = [$sitemap, $resource];
             }
         }
@@ -187,9 +189,37 @@ final readonly class SitemapReader
             $constraints[] = $queryBuilder->expr()->in('doktype', $queryBuilder->createNamedParameter(array_map(intval(...), $deliveredTypes), Connection::PARAM_INT_ARRAY));
         }
 
-        $candidates = $queryBuilder->select('uid')->from('pages')->where(...$constraints)->executeQuery()->fetchFirstColumn();
+        $candidates = array_map(intval(...), $queryBuilder->select('uid')->from('pages')->where(...$constraints)->executeQuery()->fetchFirstColumn());
+        // In another language, the translation of a page must meet the condition as well, e.g. not be no_index itself.
+        if ($additionalWhere !== '' && $language->getLanguageId() > 0 && $candidates !== []) {
+            $candidates = array_values(array_diff($candidates, $this->translationsNotMeeting($additionalWhere, $candidates, $language->getLanguageId())));
+        }
 
-        return $this->pageAccess->filter(array_map(intval(...), $candidates), $language->getLanguageId());
+        return $this->pageAccess->filter($candidates, $language->getLanguageId());
+    }
+
+    /**
+     * @param non-empty-list<int> $pageUids
+     * @return list<int> those of $pageUids whose translation in the language doesn't meet the condition
+     */
+    private function translationsNotMeeting(string $condition, array $pageUids, int $languageId): array
+    {
+        $queryBuilder = $this->connectionPool->getQueryBuilderForTable('pages');
+        $queryBuilder->getRestrictions()
+            ->removeAll()
+            ->add(new DeletedRestriction())
+            ->add(new WorkspaceRestriction((int)$this->context->getPropertyFromAspect('workspace', 'id', 0)));
+
+        return array_map(intval(...), $queryBuilder
+            ->select('l10n_parent')
+            ->from('pages')
+            ->where(
+                $queryBuilder->expr()->in('l10n_parent', $queryBuilder->createNamedParameter($pageUids, Connection::PARAM_INT_ARRAY)),
+                $queryBuilder->expr()->eq('sys_language_uid', $queryBuilder->createNamedParameter($languageId, Connection::PARAM_INT)),
+                'NOT (' . QueryHelper::quoteDatabaseIdentifiers($queryBuilder->getConnection(), QueryHelper::stripLogicalOperatorPrefix($condition)) . ')',
+            )
+            ->executeQuery()
+            ->fetchFirstColumn());
     }
 
     /**

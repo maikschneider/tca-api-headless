@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional\ExtensionPoints;
 
+use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\Dispatcher\RequestContext;
+use MaikSchneider\TcaApi\Enum\AccessRole;
 use MaikSchneider\TcaApi\Registry\ApiRegistry;
 use MaikSchneider\TcaApiHeadless\Composition\PageAccess;
 use MaikSchneider\TcaApiHeadless\Composition\RecordReader;
@@ -136,6 +138,22 @@ final class RecordSitemapTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function aResourceThatNotAnyoneMayListHasNoSitemap(): void
+    {
+        $raw = require __DIR__ . '/../Fixtures/Extensions/headless_calendar/Configuration/TcaApi/CalendarEvents.php';
+        $raw['security'] = ['list' => AccessRole::FE_USER];
+        $this->get(ApiRegistry::class)->register('calendar_events', ApiDefinition::fromArray($raw));
+
+        self::assertSame(['pages'], $this->reader('events', 'calendar_events')->keys($this->calendarContext()));
+    }
+
+    #[Test]
+    public function aNumericNameIsAName(): void
+    {
+        self::assertSame(['pages', '123'], $this->reader('123', 'calendar_events')->keys($this->calendarContext()));
+    }
+
+    #[Test]
     public function theOpenApiDocumentNamesTheSitemapsAndTheResponsesMatchIt(): void
     {
         $document = $this->openApiDocument('calendar');
@@ -148,6 +166,28 @@ final class RecordSitemapTest extends AbstractApiTestCase
     #[Test]
     #[DataProvider('misconfiguredSitemaps')]
     public function aMisconfiguredRecordSitemapIsRejected(string $key, string $resource, int $code): void
+    {
+        $reader = $this->reader($key, $resource);
+
+        $this->expectExceptionCode($code);
+        $reader->keys($this->calendarContext());
+    }
+
+    /**
+     * @return \Generator<string, array{string, string, int}>
+     */
+    public static function misconfiguredSitemaps(): \Generator
+    {
+        yield 'the name of the pages sitemap' => ['pages', 'calendar_events', 1797200001];
+        yield 'a name with a slash' => ['events/all', 'calendar_events', 1797200001];
+        yield 'an unknown resource' => ['news', 'news', 1797200002];
+    }
+
+    /**
+     * A reader of one record sitemap, for keys(), which reads only the record
+     * sitemaps and the registry.
+     */
+    private function reader(string $key, string $resource): SitemapReader
     {
         $sitemap = new class($key, $resource) implements RecordSitemap {
             public function __construct(private readonly string $key, private readonly string $resource)
@@ -169,8 +209,8 @@ final class RecordSitemapTest extends AbstractApiTestCase
                 return 'url';
             }
         };
-        // keys() reads only the record sitemaps and the registry.
-        $reader = new SitemapReader(
+
+        return new SitemapReader(
             [$sitemap],
             $this->get(ApiRegistry::class),
             self::unused(RecordReader::class),
@@ -182,20 +222,13 @@ final class RecordSitemapTest extends AbstractApiTestCase
             self::unused(TcaSchemaFactory::class),
             self::unused(Context::class),
         );
-        $site = $this->get(SiteFinder::class)->getSiteByIdentifier('calendar');
-
-        $this->expectExceptionCode($code);
-        $reader->keys(new RequestContext($site->getSettings(), new ServerRequest('http://calendar.localhost/_api/headless_sitemap')));
     }
 
-    /**
-     * @return \Generator<string, array{string, string, int}>
-     */
-    public static function misconfiguredSitemaps(): \Generator
+    private function calendarContext(): RequestContext
     {
-        yield 'the name of the pages sitemap' => ['pages', 'calendar_events', 1797200001];
-        yield 'a name with a slash' => ['events/all', 'calendar_events', 1797200001];
-        yield 'an unknown resource' => ['news', 'news', 1797200002];
+        $site = $this->get(SiteFinder::class)->getSiteByIdentifier('calendar');
+
+        return new RequestContext($site->getSettings(), new ServerRequest('http://calendar.localhost/_api/headless_sitemap'));
     }
 
     /**

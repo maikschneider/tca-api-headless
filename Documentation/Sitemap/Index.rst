@@ -18,15 +18,17 @@ Sitemaps
     ``seo.sitemap.pages.excludedDoktypes``, ``excludePagesRecursive`` and
     ``additionalWhere`` (the defaults of its ``typo3/seo-sitemap`` set apply
     to sites without it: no folders, link pages, shortcuts, spacers or mount
-    points, and no page with ``no_index`` or an own canonical URL). Of these,
-    only pages the API delivers are listed: of the doktypes ``headless_pages``
-    serves, visible and granted to the visitor through their rootline, and
-    served in the request language (translations, :guilabel:`Hide default
-    language of page` and fallbacks, like the frontend). A page lists its last
-    change (``SYS_LASTCHANGED``, else ``tstamp``), change frequency and
-    priority, ordered by uid. Like in EXT:seo, a page whose URL EXT:redirects
-    redirects stays listed: matching every URL against the redirects would
-    count hits.
+    points, and no page with ``no_index`` or an own canonical URL). In another
+    language, the page's translation must meet ``additionalWhere`` too, so a
+    translation with ``no_index`` or its own canonical URL is left out there.
+    Of these, only pages the API delivers are listed: of the doktypes
+    ``headless_pages`` serves, visible and granted to the visitor through
+    their rootline, and served in the request language (translations,
+    :guilabel:`Hide default language of page` and fallbacks, like the
+    frontend). A page lists its last change (``SYS_LASTCHANGED``, else
+    ``tstamp``), change frequency and priority, ordered by uid. Like in
+    EXT:seo, a page whose URL EXT:redirects redirects stays listed: matching
+    every URL against the redirects would count hits.
 
 Record sitemaps
     The records of a resource, registered by an extension, see
@@ -165,7 +167,8 @@ priority 0.5.
 
 A site lists the sitemap where it serves the resource (its
 ``enabledSetting`` and :ref:`tca_api.allowedResources
-<tca-api:site-settings>`). A misconfigured sitemap (a duplicate or invalid
-name, an unknown resource) answers ``500`` with an exception. Edits of the
-table flush a cached JSON sitemap; it expires when one of the records starts
-or ends.
+<tca-api:site-settings>`) and anyone may list its records: a resource whose
+``list`` operation needs a role other than ``PUBLIC`` has no sitemap. A
+misconfigured sitemap (a duplicate or invalid name, an unknown resource)
+answers ``500`` with an exception. Edits of the table flush a cached JSON
+sitemap; it expires when one of the records starts or ends.

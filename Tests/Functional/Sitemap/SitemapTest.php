@@ -101,10 +101,23 @@ final class SitemapTest extends AbstractApiTestCase
         self::assertContains('http://localhost/de/ohne-standard', $german);
         self::assertNotContains('http://localhost/de/untranslated', $german);
         self::assertNotContains('http://localhost/de/verborgene-uebersetzung', $german);
+        // The translation has a canonical URL of its own.
+        self::assertNotContains('http://localhost/de/eigene-kanonische', $german);
+        self::assertContains('http://localhost/own-canonical', $english);
 
         $spanish = $this->locs($this->json($this->fetch('es/_api/headless_sitemap?sitemap=pages')));
         self::assertContains('http://localhost/es/untranslated', $spanish);
         self::assertNotContains('http://localhost/es/translated-only', $spanish);
+    }
+
+    #[Test]
+    public function aTranslationWithNoIndexIsLeftOutInItsLanguage(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['no_index' => 1], ['uid' => 850]);
+
+        self::assertNotContains('http://localhost/de/uebersetzt', $this->locs($this->json($this->fetch('de/_api/headless_sitemap?sitemap=pages'))));
+        self::assertContains('http://localhost/translated', $this->locs($this->json($this->fetch('_api/headless_sitemap?sitemap=pages'))));
+        self::assertContains('http://localhost/fr/traduit', $this->locs($this->json($this->fetch('fr/_api/headless_sitemap?sitemap=pages'))));
     }
 
     #[Test]
@@ -276,14 +289,20 @@ final class SitemapTest extends AbstractApiTestCase
     }
 
     /**
-     * Whether the path lookup of the API finds the page of a URL in the language.
+     * Whether the API delivers the page of a URL in the language, to be
+     * indexed under that URL: its path lookup finds the page, which is not
+     * no_index and has the URL as its canonical URL.
      */
     private function isDelivered(string $url, string $language): bool
     {
         $path = substr((string)parse_url($url, PHP_URL_PATH), \strlen('/' . $language)) ?: '';
-        $lookup = $this->json($this->fetch($language . '_api/headless_pages?path=' . rawurlencode('/' . ltrim($path, '/'))));
+        $found = $this->json($this->fetch($language . '_api/headless_pages?path=' . rawurlencode('/' . ltrim($path, '/'))))['hydra:member'];
+        if ($found === []) {
+            return false;
+        }
+        $page = $this->json($this->fetch($language . '_api/headless_pages/' . $found[0]['uid']));
 
-        return $lookup['hydra:member'] !== [];
+        return !$page['no_index'] && $page['meta']['canonical'] === $url;
     }
 
     /**
