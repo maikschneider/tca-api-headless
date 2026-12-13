@@ -252,3 +252,20 @@ test('renders static text and rich labels from their Portable Text', async ({ pa
   await form.getByRole('button', { name: 'Submit' }).click();
   await expect(form.locator('.completed')).toHaveText('You are subscribed.');
 });
+
+// The callback request form (tt_content 1668): its ContentElement elements and
+// its confirmation show content elements, built from their composed content;
+// one the visitor may not see shows nothing.
+test('shows the content elements of a form and its confirmation', async ({ page }) => {
+  await page.goto('/form-probes');
+  const form = page.locator('tca-form[data-uid="1668"]');
+  const privacy = form.locator('.content-element', { has: page.getByRole('heading', { name: 'Privacy', exact: true }) });
+  await expect(privacy).toContainText('We keep your data safe.');
+  await expect(privacy.locator('strong')).toHaveText('safe');
+  await expect(form.getByText('Not shown.')).toHaveCount(0);
+
+  await form.getByLabel('Name').fill('Jane');
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(form.locator('.completed')).toHaveText('Request received.');
+  await expect(form.locator('.content-element')).toHaveText(['ThanksThanks, we will call you back.']);
+});

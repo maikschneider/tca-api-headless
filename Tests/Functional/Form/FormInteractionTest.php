@@ -127,6 +127,7 @@ final class FormInteractionTest extends AbstractFormTestCase
 
         self::assertSame(['protocolVersion' => 1, 'status' => 'completed', 'state' => $invalid['state'], 'requestId' => 'valid-attempt', 'completion' => [
             'message' => ['format' => 'plain', 'text' => 'Thank you for your message.'],
+            'content' => [],
             'navigation' => null,
         ]], $data);
         self::assertSame(

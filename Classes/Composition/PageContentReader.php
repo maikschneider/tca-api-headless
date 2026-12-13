@@ -26,7 +26,8 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  * "regions", from the content of its page, which is read once. A menu
  * content element gets its pages or content elements as "menu", see
  * ContentMenus. Nested content is resolved a level at a time for all elements
- * of the level together.
+ * of the level together. Content elements shown elsewhere, like in a form,
+ * are read like the records of a shortcut, see readElements().
  *
  * @phpstan-type Entry array{row: array<string, mixed>, content: array<string, mixed>, ancestors: list<int>, shortcuts: int, containers: int, language: int|null}
  * @phpstan-type Pools array<string, array{pids: list<int>, contents: list<array{array<string, mixed>, array<string, mixed>}>}>
@@ -98,17 +99,9 @@ final readonly class PageContentReader
      */
     public function read(int $pageUid, ServerRequestInterface $request): array
     {
-        $catalog = $this->apiRegistry->get(self::RESOURCE);
-        $site = $request->getAttribute('site');
-        if ($catalog === null || !$site instanceof Site) {
+        $passes = $this->passes($request);
+        if ($passes === []) {
             return [];
-        }
-
-        // Each pass: definition, whether its content is projected to the fallback keys, and the types it reads.
-        $passes = [[$catalog, false, self::contentTypes($catalog, $site->getSettings())]];
-        $fallbackTypes = self::fallbackTypes($catalog, $site->getSettings());
-        if ($fallbackTypes !== []) {
-            $passes[] = [$this->fallbackDefinition($catalog, $fallbackTypes), true, null];
         }
 
         $languageId = $this->freeModeLanguageId($pageUid, $request);
@@ -129,6 +122,70 @@ final readonly class PageContentReader
             $entries,
             $contents,
         );
+    }
+
+    /**
+     * Content elements by uid, composed like the records of a shortcut on page
+     * $pageUid: those a visitor may see, with their nested content. The
+     * elements of $ancestors are left out, also wherever they are nested.
+     *
+     * @param list<int> $uids
+     * @param list<int> $ancestors
+     * @return list<array<string, mixed>|null> the content of each uid, null for one the visitor may not see
+     */
+    public function readElements(array $uids, int $pageUid, array $ancestors, ServerRequestInterface $request): array
+    {
+        $passes = $this->passes($request);
+        if ($passes === []) {
+            return array_fill(0, \count($uids), null);
+        }
+
+        $languageId = $this->freeModeLanguageId($pageUid, $request);
+        $records = $this->readReferenced($passes, array_values(array_diff($uids, $ancestors)), $pageUid, $request, $languageId === null);
+        $entries = [];
+        $positions = [];
+        foreach ($uids as $position => $uid) {
+            if (!isset($records[$uid]) || self::isAncestor($records[$uid][0], $ancestors)) {
+                continue;
+            }
+            [$row, $content] = $records[$uid];
+            $entries[] = [
+                'row' => $row,
+                'content' => $content,
+                'ancestors' => $ancestors,
+                // Referenced like the records of a shortcut, an element counts as nested in one.
+                'shortcuts' => 1,
+                'containers' => 0,
+                'language' => $languageId === null || (int)($row['sys_language_uid'] ?? 0) < 0 ? $languageId : (int)$row['sys_language_uid'],
+            ];
+            $positions[] = $position;
+        }
+        $composed = array_combine($positions, $this->withNestedContent($entries, [], $passes, $pageUid, $request, $languageId));
+
+        return array_map(static fn (int $position): ?array => $composed[$position] ?? null, array_keys($uids));
+    }
+
+    /**
+     * Each pass: definition, whether its content is projected to the fallback
+     * keys, and the types it reads. None outside a site or without catalog.
+     *
+     * @return list<array{ApiDefinition, bool, list<string>|null}>
+     */
+    private function passes(ServerRequestInterface $request): array
+    {
+        $catalog = $this->apiRegistry->get(self::RESOURCE);
+        $site = $request->getAttribute('site');
+        if ($catalog === null || !$site instanceof Site) {
+            return [];
+        }
+
+        $passes = [[$catalog, false, self::contentTypes($catalog, $site->getSettings())]];
+        $fallbackTypes = self::fallbackTypes($catalog, $site->getSettings());
+        if ($fallbackTypes !== []) {
+            $passes[] = [$this->fallbackDefinition($catalog, $fallbackTypes), true, null];
+        }
+
+        return $passes;
     }
 
     /**
@@ -209,7 +266,7 @@ final readonly class PageContentReader
             $records = $this->readReferenced($passes, $uids, $pageUid, $request, $languageId === null);
             foreach ($references as $index => $referencedUids) {
                 foreach ($referencedUids as $uid) {
-                    if (!isset($records[$uid])) {
+                    if (!isset($records[$uid]) || self::isAncestor($records[$uid][0], [...$entries[$index]['ancestors'], (int)$entries[$index]['row']['uid']])) {
                         continue;
                     }
                     [$row, $content] = $records[$uid];
@@ -233,7 +290,7 @@ final readonly class PageContentReader
             $ancestors = [...$entry['ancestors'], (int)$entry['row']['uid']];
             foreach ($pools[self::languageKey($entry['language'])]['contents'] ?? [] as [$row, $content]) {
                 $region = $regions[(int)($row['colPos'] ?? 0)] ?? null;
-                if ($region === null || !\in_array((int)($row[self::CONTAINER_PARENT] ?? 0), $identities, true) || \in_array((int)$row['uid'], $ancestors, true)) {
+                if ($region === null || !\in_array((int)($row[self::CONTAINER_PARENT] ?? 0), $identities, true) || self::isAncestor($row, $ancestors)) {
                     continue;
                 }
                 $nested[] = [
@@ -292,6 +349,18 @@ final readonly class PageContentReader
     private static function languageKey(?int $languageId): string
     {
         return $languageId === null ? 'overlay' : (string)$languageId;
+    }
+
+    /**
+     * Whether a read row is one of the elements it would be nested in, or a
+     * translation of one: free mode reads translations as they are.
+     *
+     * @param array<string, mixed> $row
+     * @param list<int> $ancestors
+     */
+    private static function isAncestor(array $row, array $ancestors): bool
+    {
+        return array_intersect([(int)$row['uid'], (int)($row['l18n_parent'] ?? 0)], $ancestors) !== [];
     }
 
     /**

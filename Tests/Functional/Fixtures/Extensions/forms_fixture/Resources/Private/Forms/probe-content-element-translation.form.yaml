@@ -1,0 +1,29 @@
+type: Form
+identifier: probe-content-element-translation
+label: Feedback
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      message: 'Thanks for your feedback.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Feedback
+    renderables:
+      -
+        type: ContentElement
+        identifier: translation
+        properties:
+          contentElementUid: 1694
+      -
+        type: ContentElement
+        identifier: shortcut
+        properties:
+          contentElementUid: 1695
+      -
+        type: Text
+        identifier: name
+        label: Name

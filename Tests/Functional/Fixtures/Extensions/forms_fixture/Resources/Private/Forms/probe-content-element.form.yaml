@@ -1,0 +1,74 @@
+type: Form
+identifier: probe-content-element
+label: 'Callback request'
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      contentElementUid: 1678
+  -
+    identifier: Confirmation
+    options:
+      message: 'Request received.'
+  -
+    identifier: Confirmation
+    options:
+      contentElementUid: 1672
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Request
+    renderables:
+      -
+        type: ContentElement
+        identifier: privacy
+        label: Privacy
+        properties:
+          contentElementUid: 1670
+      -
+        type: ContentElement
+        identifier: hidden
+        properties:
+          contentElementUid: 1672
+      -
+        type: ContentElement
+        identifier: member-page
+        properties:
+          contentElementUid: 1673
+      -
+        type: ContentElement
+        identifier: member-note
+        properties:
+          contentElementUid: 1674
+      -
+        type: ContentElement
+        identifier: divider
+        properties:
+          contentElementUid: 1675
+      -
+        type: ContentElement
+        identifier: plugin
+        properties:
+          contentElementUid: 1677
+      -
+        type: ContentElement
+        identifier: shortcut
+        properties:
+          contentElementUid: 1676
+      -
+        type: ContentElement
+        identifier: chain
+        properties:
+          contentElementUid: 1681
+      -
+        type: ContentElement
+        identifier: none
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty

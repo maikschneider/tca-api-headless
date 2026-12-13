@@ -23,7 +23,7 @@ use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
  */
 final readonly class FormSupport
 {
-    public const ELEMENTS = ['Fieldset', 'GridRow', 'GridColumn', 'StaticText', 'Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden', 'Honeypot'];
+    public const ELEMENTS = ['Fieldset', 'GridRow', 'GridColumn', 'StaticText', 'ContentElement', 'Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden', 'Honeypot'];
 
     /** The markup of the RTE preset form-label of EXT:form, which a Checkbox label is edited with. */
     public const LABEL_MARKUP = ['a', 'br', 'i', 'strong'];
@@ -115,6 +115,31 @@ final readonly class FormSupport
 
         $this->assertFinisherConfigurations(self::finishers($definition, $prototype), $prototype);
         $this->assertVariants($definition, $pages, $prototype);
+    }
+
+    /**
+     * A ContentElement element or a Confirmation finisher must not show the
+     * form itself: no contentElementUid of the definition, its variants and
+     * the prototype (its element types, their variants, its finishers) is
+     * one of the form content element.
+     *
+     * @param array<string, mixed> $definition
+     * @param array<string, mixed> $prototype
+     * @param list<int> $identities the uids of the form content element
+     * @throws UnsupportedFormConfiguration
+     */
+    public static function assertNoSelfEmbedding(array $definition, array $prototype, array $identities): void
+    {
+        $configurations = [$definition, $prototype];
+        while (($configuration = array_shift($configurations)) !== null) {
+            foreach ($configuration as $key => $value) {
+                if (\is_array($value)) {
+                    $configurations[] = $value;
+                } elseif ($key === 'contentElementUid' && \in_array(EmbeddedContent::uid($value), $identities, true)) {
+                    throw new UnsupportedFormConfiguration('A form cannot show its own content element.', 1796050022);
+                }
+            }
+        }
     }
 
     /**

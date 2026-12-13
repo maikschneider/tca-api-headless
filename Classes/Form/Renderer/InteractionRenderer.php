@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\Form\Renderer;
 
 use MaikSchneider\TcaApi\Configuration\ColumnDefinition;
+use MaikSchneider\TcaApiHeadless\Form\EmbeddedContent;
 use MaikSchneider\TcaApiHeadless\Form\FieldShape;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use MaikSchneider\TcaApiHeadless\Form\FormValues;
@@ -32,6 +33,7 @@ use TYPO3\CMS\Form\Domain\Renderer\RendererInterface;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 use TYPO3\CMS\Form\Event\BeforeRenderableIsRenderedEvent;
 use TYPO3\CMS\Form\Service\TranslationService;
+use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 
 /**
  * Renders the current page of a form as the JSON the API serves, from within
@@ -60,6 +62,7 @@ final class InteractionRenderer implements RendererInterface
         private readonly PropertyMapper $propertyMapper,
         private readonly HtmlToPortableText $htmlToPortableText,
         private readonly LinkProcessor $linkProcessor,
+        private readonly EmbeddedContent $embeddedContent,
     ) {
     }
 
@@ -183,6 +186,9 @@ final class InteractionRenderer implements RendererInterface
         }
         if (!$element instanceof FormElementInterface) {
             return $data;
+        }
+        if ($element->getType() === 'ContentElement') {
+            return $data + ['content' => $this->embeddedContent($element->getProperties()['contentElementUid'] ?? null)];
         }
 
         $this->fields[$element->getIdentifier()] = $element;
@@ -570,6 +576,23 @@ final class InteractionRenderer implements RendererInterface
             fn (string $href): ?string => $this->linkProcessor->url($href, new ColumnDefinition(null), $context),
             $tags,
         );
+    }
+
+    /**
+     * The content element a ContentElement element shows, composed like page
+     * content; null if the visitor may not see it.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function embeddedContent(mixed $uid): ?array
+    {
+        $request = $this->formRuntime->getRequest();
+        $contentObject = $request->getAttribute('currentContentObject');
+        if (!$contentObject instanceof ContentObjectRenderer) {
+            throw new \LogicException('The form request has no content object of the form.', 1796050103);
+        }
+
+        return $this->embeddedContent->read([$uid], $contentObject->data, $request)[0];
     }
 
     private function text(RootRenderableInterface $renderable, string ...$propertyParts): ?string

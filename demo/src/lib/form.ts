@@ -20,7 +20,25 @@ import { portableText, spans } from './portable-text';
 
 type Answer = HeadlessFormsInteraction | HeadlessFormsCompleted | HeadlessFormsFailed | HeadlessFormsProcessing | HeadlessFormsError;
 
-type Field = Exclude<HeadlessFormsElement, { type: 'Fieldset' | 'GridRow' | 'GridColumn' | 'StaticText' }>;
+type Field = Exclude<HeadlessFormsElement, { type: 'Fieldset' | 'GridRow' | 'GridColumn' | 'StaticText' | 'ContentElement' }>;
+
+// A content element of a form or its confirmation, with what the browser
+// renders of page content: its header and its text. The page's blocks render
+// on the server and are not part of this bundle.
+function contentElement(content: HeadlessFormsCompleted['completion']['content'][number]): HTMLElement {
+  const element = document.createElement('div');
+  element.className = 'content-element';
+  if ('header' in content && content.header !== undefined && content.header !== '') {
+    const heading = document.createElement('h4');
+    heading.textContent = content.header;
+    element.append(heading);
+  }
+  if (content.CType === 'text' || content.CType === 'textmedia' || content.CType === 'textpic') {
+    element.append(...portableText(content.bodytext ?? []));
+  }
+
+  return element;
+}
 
 // What a field sends, like its native inputs: an unchecked checkbox an empty
 // string, a radio group without choice nothing, a list each chosen option, an
@@ -271,7 +289,7 @@ class TcaForm extends HTMLElement {
           window.location.replace(target.origin === new URL(this.dataset.api ?? '').origin ? target.pathname + target.search + target.hash : target.href);
           return;
         }
-        this.status(answer.completion.message?.text ?? this.texts.completed, 'completed');
+        this.complete(answer.completion);
         return;
       case 'failed':
         // Only "none" is certain: with "partial" or "unknown" something may have taken effect.
@@ -385,6 +403,9 @@ class TcaForm extends HTMLElement {
       text.append(...portableText(element.text));
 
       return text;
+    }
+    if (element.type === 'ContentElement') {
+      return element.content === null ? document.createElement('div') : contentElement(element.content);
     }
 
     this.fields.push(element);
@@ -591,6 +612,22 @@ class TcaForm extends HTMLElement {
     }
 
     return summary;
+  }
+
+  // The message of the confirmation and the content elements it shows; the
+  // generic thanks without either.
+  private complete(completion: HeadlessFormsCompleted['completion']): void {
+    // What this renderer shows nothing of (an image without header) is no confirmation.
+    const contents = completion.content.map(contentElement).filter((element) => element.hasChildNodes());
+    if (completion.message !== null || contents.length === 0) {
+      this.status(completion.message?.text ?? this.texts.completed, 'completed');
+      this.append(...contents);
+      return;
+    }
+    contents[0].tabIndex = -1;
+    contents[0].setAttribute('role', 'status');
+    this.replaceChildren(...contents);
+    contents[0].focus();
   }
 
   private status(text: string, kind = 'status'): void {

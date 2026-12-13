@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\EventListener;
 
+use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
 use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
 use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
@@ -11,6 +12,7 @@ use MaikSchneider\TcaApiHeadless\Composition\ContentMenus;
 use MaikSchneider\TcaApiHeadless\Composition\PageContentReader;
 use MaikSchneider\TcaApiHeadless\Composition\RegionMapper;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
+use TYPO3\CMS\Core\Site\Entity\SiteSettings;
 
 /**
  * Types the regions that ComposePageRegions adds to a page: content of the
@@ -44,28 +46,7 @@ final class DescribeRegions
 
         $contentTypes = PageContentReader::contentTypes($content, $event->getContext()->settings);
         $document['components']['schemas'] = self::withContentTypes($document['components']['schemas'], $contentSchema, $contentTypes);
-
-        $item = ['$ref' => self::SCHEMA_PREFIX . $contentSchema];
-        $fallbackTypes = PageContentReader::fallbackTypes($content, $event->getContext()->settings);
-        if ($fallbackTypes !== []) {
-            $fallbackSchema = $schemaNames->of($content) . 'FallbackRead';
-            $document['components']['schemas'][$fallbackSchema] = [
-                'type' => 'object',
-                'description' => 'A content type the site allows without its columns.',
-                'properties' => [
-                    'uid' => ['type' => 'integer'],
-                    'CType' => ['type' => 'string', 'enum' => $fallbackTypes],
-                    'header' => ['type' => 'string'],
-                ],
-                'required' => ['uid', 'CType', 'header'],
-                'additionalProperties' => false,
-            ];
-            // Like the content types, a fallback carries its state in a preview.
-            if ($content->preview && isset($document['components']['schemas']['PreviewState'])) {
-                $document['components']['schemas'][$fallbackSchema]['properties'][ResourceSerializer::PREVIEW_STATE] = ['$ref' => self::SCHEMA_PREFIX . 'PreviewState'];
-            }
-            $item = ['oneOf' => [$item, ['$ref' => self::SCHEMA_PREFIX . $fallbackSchema]]];
-        }
+        $item = self::contentItem($document['components']['schemas'], $content, $schemaNames, $event->getContext()->settings);
 
         $page = &$document['components']['schemas'][$pageSchema];
         $page['properties']['regions'] = [
@@ -138,6 +119,41 @@ final class DescribeRegions
         }
 
         $event->setDocument($document);
+    }
+
+    /**
+     * The schema of one composed content element: of a content type the site
+     * delivers, or of a fallback type it allows, whose schema this adds.
+     * Content elements nested elsewhere, like in forms, share it.
+     *
+     * @param array<string, mixed> $schemas
+     * @return array<string, mixed>
+     */
+    public static function contentItem(array &$schemas, ApiDefinition $content, OpenApiSchemaNames $schemaNames, SiteSettings $settings): array
+    {
+        $item = ['$ref' => self::SCHEMA_PREFIX . $schemaNames->of($content) . 'Read'];
+        $fallbackTypes = PageContentReader::fallbackTypes($content, $settings);
+        if ($fallbackTypes === []) {
+            return $item;
+        }
+        $fallbackSchema = $schemaNames->of($content) . 'FallbackRead';
+        $schemas[$fallbackSchema] = [
+            'type' => 'object',
+            'description' => 'A content type the site allows without its columns.',
+            'properties' => [
+                'uid' => ['type' => 'integer'],
+                'CType' => ['type' => 'string', 'enum' => $fallbackTypes],
+                'header' => ['type' => 'string'],
+            ],
+            'required' => ['uid', 'CType', 'header'],
+            'additionalProperties' => false,
+        ];
+        // Like the content types, a fallback carries its state in a preview.
+        if ($content->preview && isset($schemas['PreviewState'])) {
+            $schemas[$fallbackSchema]['properties'][ResourceSerializer::PREVIEW_STATE] = ['$ref' => self::SCHEMA_PREFIX . 'PreviewState'];
+        }
+
+        return ['oneOf' => [$item, ['$ref' => self::SCHEMA_PREFIX . $fallbackSchema]]];
     }
 
     /**
