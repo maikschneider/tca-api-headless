@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-13
+
 ### Added
 
 - Form variants that replace the finishers, of the form and of the prototype's `Form` type, like in the frontend: the finishers that run are those the variants left when the form was bound with the submitted values; a variant whose condition matches only while a finisher runs replaces nothing that runs. The replacing finishers are observed like the others (failures, ownership, finisher variables such as `{SaveToDatabase.insertedUids.0}`) and must be supported ones: a variant with others answers `501` before anything runs, and so does one a hook adds. The failure code `unobserved_finisher`, which only such a replacement could cause, is gone from the OpenAPI document.
@@ -112,7 +114,8 @@ All notable changes to this project are documented in this file. The format foll
 - Publishing options for the website (GitHub Pages, custom domain, other static hosts) in `website/HOSTING.md`.
 - The website is published on GitHub Pages at https://maikschneider.github.io/tca-api-headless/ on every push to `main`.
 
-[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.4.0...HEAD
+[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.5.0...HEAD
+[0.5.0]: https://github.com/maikschneider/tca-api-headless/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/maikschneider/tca-api-headless/compare/0.3.0...0.4.0
 [0.3.0]: https://github.com/maikschneider/tca-api-headless/compare/0.2.0...0.3.0
 [0.2.0]: https://github.com/maikschneider/tca-api-headless/compare/0.1.0...0.2.0
