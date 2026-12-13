@@ -131,6 +131,7 @@ final class FormInteractionTest extends AbstractFormTestCase
             'content' => [],
             'navigation' => null,
             'results' => [['finisher' => 'SaveToDatabase'], ['finisher' => 'EmailToReceiver'], ['finisher' => 'Confirmation']],
+            'cancelled' => false,
         ], array_diff_key($data['completion'], ['message' => true]));
         self::assertSame(
             [['pid' => 1, 'name' => 'Jane', 'email' => 'jane@example.com', 'topic' => 'support', 'message' => 'Hello there']],

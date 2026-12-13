@@ -206,7 +206,10 @@ Answers
     :guilabel:`Confirmation` finishers, the ``content`` elements
     Confirmation finishers show (see `Content elements`_), the
     ``navigation`` target of a :guilabel:`Redirect` finisher and the
-    ``results`` of the finishers that ran, see `Finishers`_.
+    ``results`` of the finishers that ran, see `Finishers`_. A finisher
+    that cancels the remaining ones (``FinisherContext::cancel()``, as a
+    Redirect does) completes the form like in the frontend: the finishers
+    after it don't run, and ``cancelled`` is ``true``.
 ``200`` ``active``
     The page a ``next`` or ``back`` led to. Resuming an interaction answers
     its latest revision: ``200`` ``active`` for a new interaction or after
@@ -218,10 +221,12 @@ Answers
     Another request is running the finishers of this interaction. Resume it
     after ``pollAfterSeconds`` (also sent as ``Retry-After``).
 ``500`` ``failed``
-    A finisher failed or cancelled the chain. ``outcome`` tells whether
+    A finisher failed. ``outcome`` tells whether
     finishers with effects ran before (``partial``), the failing one may have
     taken effect (``unknown``) or none did (``none``). There is no automatic
-    retry: a failed interaction is final. A :guilabel:`Redirect` finisher to
+    retry: a failed interaction is final. A ``FinisherException``, which
+    TYPO3 14 catches and turns into a cancellation, fails with
+    ``finisher_exception`` on both versions. A :guilabel:`Redirect` finisher to
     a page outside the site base and the language bases of the site fails
     with ``navigation_rejected``.
 ``409``, ``410``, ``4xx``, ``501`` ``error``
@@ -550,7 +555,8 @@ Closure
         "results": [
             {"finisher": "FlashMessage", "result": {"title": "Saved for Jane", "message": "Thanks, Jane.", "severity": "warning"}},
             {"finisher": "Confirmation"}
-        ]
+        ],
+        "cancelled": false
     }
 
 ..  _forms-custom:
@@ -652,10 +658,11 @@ Finishers
     ``completion.results`` carries for a run that returned (``null`` for
     none, the run is listed all the same), typically from the finisher
     variables, and ``resultSchema()`` its JSON Schema. Never answer secrets
-    or raw responses of other systems. A cancelled chain, a FinisherException
-    and any other exception still fail the interaction; an exception of
-    ``result()`` fails it as ``internal_error``, the finisher's effect
-    counting.
+    or raw responses of other systems. A finisher that cancels the chain
+    completes the form, its ``result()`` is answered like any other; a
+    FinisherException and any other exception still fail the interaction; an
+    exception of ``result()`` fails it as ``internal_error``, the finisher's
+    effect counting.
 
     ..  code-block:: json
         :caption: completion of a form with the AcmeCrm finisher (shortened)
@@ -664,7 +671,8 @@ Finishers
             "message": [{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "Shipping to Dresden", "marks": []}], "markDefs": []}],
             "content": [],
             "navigation": null,
-            "results": [{"finisher": "AcmeCrm", "result": {"reference": "ACME-DRESDEN"}}, {"finisher": "Confirmation"}]
+            "results": [{"finisher": "AcmeCrm", "result": {"reference": "ACME-DRESDEN"}}, {"finisher": "Confirmation"}],
+            "cancelled": false
         }
 
 The OpenAPI document adds each adapted element to the ``Element`` union

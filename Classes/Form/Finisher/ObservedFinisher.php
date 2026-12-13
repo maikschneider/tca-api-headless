@@ -45,7 +45,7 @@ final readonly class ObservedFinisher implements FinisherInterface
         try {
             $output = $this->finisher->execute($finisherContext);
         } catch (\Throwable $exception) {
-            $this->observation->threw($record, $exception);
+            $this->observation->threw($record, $exception, !$wasCancelled && $finisherContext->isCancelled());
             throw $exception;
         } finally {
             $restore();
@@ -62,7 +62,7 @@ final readonly class ObservedFinisher implements FinisherInterface
             $this->finisher instanceof ApiConfirmationFinisher ? $this->finisher->getContentElementUid() : null,
         );
         // After the run counts with its effect: a failing adapter is no failure of the finisher.
-        if ($enabled && !$cancelled && !$finisherException) {
+        if ($enabled && !$finisherException) {
             $this->observation->answer($record, $finisherContext, $this->finisher instanceof ApiFlashMessageFinisher ? $this->finisher->result() : null);
         }
 

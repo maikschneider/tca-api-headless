@@ -1936,6 +1936,8 @@ export interface components {
                 } | null;
                 /** @description The finishers that ran, in their order (a disabled one did not), each with its result if it answers one: the message of a FlashMessage finisher, what the adapter of a finisher answers of its run. */
                 results: (components["schemas"]["HeadlessFormsSaveToDatabaseFinisherResult"] | components["schemas"]["HeadlessFormsEmailToReceiverFinisherResult"] | components["schemas"]["HeadlessFormsEmailToSenderFinisherResult"] | components["schemas"]["HeadlessFormsConfirmationFinisherResult"] | components["schemas"]["HeadlessFormsRedirectFinisherResult"] | components["schemas"]["HeadlessFormsDeleteUploadsFinisherResult"] | components["schemas"]["HeadlessFormsFlashMessageFinisherResult"] | components["schemas"]["HeadlessFormsClosureFinisherResult"] | components["schemas"]["HeadlessFormsProbeFinisherResult"] | components["schemas"]["HeadlessFormsAcmeCrmFinisherResult"] | components["schemas"]["HeadlessFormsAuditConfirmationFinisherResult"])[];
+                /** @description Whether a finisher cancelled the remaining ones, like a Redirect does (EXT:form's FinisherContext::cancel()): the finishers after it did not run. */
+                cancelled: boolean;
             };
         };
         HeadlessFormsFailed: {
@@ -1947,7 +1949,7 @@ export interface components {
             state: string;
             requestId: string;
             /** @enum {string} */
-            code: "finisher_cancelled" | "finisher_exception" | "finisher_error" | "navigation_rejected" | "internal_error" | "processing_orphaned";
+            code: "finisher_exception" | "finisher_error" | "navigation_rejected" | "internal_error" | "processing_orphaned";
             /**
              * @description Whether finishers with effects (database, mail) ran before the failure.
              * @enum {string}

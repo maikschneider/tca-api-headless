@@ -60,6 +60,21 @@ final class FinisherObservationTest extends UnitTestCase
             'content' => [['uid' => 12]],
             'navigation' => null,
             'results' => [['finisher' => 'Confirmation'], ['finisher' => 'Confirmation'], ['finisher' => 'Confirmation']],
+            'cancelled' => false,
         ], $result['body']['completion'], 'the disabled confirmation did not run');
+    }
+
+    #[Test]
+    public function aCancellationCompletesAndAFinisherExceptionFails(): void
+    {
+        $cancelled = new FinisherObservation(new FormSupport());
+        $cancelled->returned($cancelled->started('SaveToDatabase'), true, true, false);
+        $result = $cancelled->result(null, static fn (): ?string => null, static fn (): array => [], static fn (): array => []);
+        self::assertSame(['completed', [['finisher' => 'SaveToDatabase']], true], [$result['status'], $result['body']['completion']['results'], $result['body']['completion']['cancelled']]);
+
+        // TYPO3 14 cancels the chain on a FinisherException.
+        $failed = new FinisherObservation(new FormSupport());
+        $failed->returned($failed->started('SaveToDatabase'), true, true, true);
+        self::assertSame(['code' => 'finisher_exception', 'outcome' => 'unknown', 'retryAllowed' => false], $failed->result(null, static fn (): ?string => null, static fn (): array => [], static fn (): array => [])['body']);
     }
 }

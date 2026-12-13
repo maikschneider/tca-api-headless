@@ -29,7 +29,7 @@ final readonly class DescribeForms
         'request_too_large', 'upload_too_large', 'too_many_uploads', 'unsupported_media_type', 'too_many_attempts', 'unsupported_form_configuration', 'page_not_found',
     ];
 
-    public const FAILURE_CODES = ['finisher_cancelled', 'finisher_exception', 'finisher_error', 'navigation_rejected', 'internal_error', 'processing_orphaned'];
+    public const FAILURE_CODES = ['finisher_exception', 'finisher_error', 'navigation_rejected', 'internal_error', 'processing_orphaned'];
 
     private const CONTAINERS = ['Fieldset', 'GridRow', 'GridColumn'];
 
@@ -362,6 +362,7 @@ final readonly class DescribeForms
                         'items' => ['oneOf' => $results],
                         'description' => 'The finishers that ran, in their order (a disabled one did not), each with its result if it answers one: the message of a FlashMessage finisher, what the adapter of a finisher answers of its run.',
                     ],
+                    'cancelled' => ['type' => 'boolean', 'description' => 'Whether a finisher cancelled the remaining ones, like a Redirect does (EXT:form\'s FinisherContext::cancel()): the finishers after it did not run.'],
                 ]),
             ]),
             'Failed' => $object([

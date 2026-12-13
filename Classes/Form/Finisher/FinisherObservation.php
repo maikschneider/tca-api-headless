@@ -14,9 +14,10 @@ use TYPO3\CMS\Form\Domain\Finishers\FinisherContext;
  * ObservedFinisher wrappers, and the typed result derived from it. A result is
  * never derived from the HTML a finisher renders.
  *
- * Every cancellation of the chain is a failure: no supported finisher cancels
- * on purpose. On TYPO3 14 a finisher's FinisherException is caught and turned
- * into a cancellation; the exception it logs tells the two apart.
+ * A cancellation of the chain completes the run like in EXT:form: the
+ * finishers after it don't run. On TYPO3 14 a finisher's FinisherException
+ * is caught and turned into a cancellation; the exception it logs tells the
+ * two apart.
  *
  * @internal
  */
@@ -96,9 +97,9 @@ final class FinisherObservation
         $this->records[$record]['result'] = $result;
     }
 
-    public function threw(int $record, \Throwable $exception): void
+    public function threw(int $record, \Throwable $exception, bool $cancelled): void
     {
-        $this->records[$record] = ['state' => 'threw', 'exception' => $exception] + $this->records[$record];
+        $this->records[$record] = ['state' => 'threw', 'exception' => $exception, 'cancelled' => $cancelled] + $this->records[$record];
     }
 
     /**
@@ -153,7 +154,7 @@ final class FinisherObservation
                 $url = $navigation($thrown->getResponse()->getHeaderLine('Location'));
 
                 return $url !== null
-                    ? $this->completed([], [], ['url' => $url, 'mode' => 'replace'], [...$this->results(), ['finisher' => $failing['identifier']]])
+                    ? $this->completed([], [], ['url' => $url, 'mode' => 'replace'], [...$this->results(), ['finisher' => $failing['identifier']]], $failing['cancelled'] ?? false)
                     : $this->failed('navigation_rejected', $this->outcome($failing));
             }
 
@@ -162,13 +163,12 @@ final class FinisherObservation
 
         $messages = [];
         $contentElements = [];
+        $cancelled = false;
         foreach ($this->records as $record) {
             if ($record['finisherException'] ?? false) {
                 return $this->failed('finisher_exception', $this->outcome($record));
             }
-            if ($record['cancelled'] ?? false) {
-                return $this->failed('finisher_cancelled', $this->outcome($record));
-            }
+            $cancelled = $cancelled || ($record['cancelled'] ?? false);
             if (!($record['enabled'] ?? false) || !($this->formSupport->finisher($record['identifier'])['message'] ?? false)) {
                 continue;
             }
@@ -179,7 +179,7 @@ final class FinisherObservation
             }
         }
 
-        return $this->completed($messages === [] ? [] : $message($messages), $contentElements === [] ? [] : $content($contentElements), null, $this->results());
+        return $this->completed($messages === [] ? [] : $message($messages), $contentElements === [] ? [] : $content($contentElements), null, $this->results(), $cancelled);
     }
 
     /**
@@ -233,11 +233,12 @@ final class FinisherObservation
      * @param list<array<string, mixed>> $content
      * @param array{url: string, mode: 'replace'}|null $navigation
      * @param list<array{finisher: string, result?: object}> $results
+     * @param bool $cancelled whether a finisher cancelled the ones after it
      * @return array{status: 'completed', http: int, body: array<string, mixed>}
      */
-    private function completed(array $message, array $content, ?array $navigation, array $results): array
+    private function completed(array $message, array $content, ?array $navigation, array $results, bool $cancelled): array
     {
-        return ['status' => 'completed', 'http' => 200, 'body' => ['completion' => ['message' => $message, 'content' => $content, 'navigation' => $navigation, 'results' => $results]]];
+        return ['status' => 'completed', 'http' => 200, 'body' => ['completion' => ['message' => $message, 'content' => $content, 'navigation' => $navigation, 'results' => $results, 'cancelled' => $cancelled]]];
     }
 
     /**

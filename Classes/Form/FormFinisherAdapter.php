@@ -11,7 +11,7 @@ use TYPO3\CMS\Form\Domain\Finishers\FinisherInterface;
 /**
  * Serves a finisher of another extension: how a run of it is judged and
  * what the completion answers of it. The finisher runs natively, in its
- * order; any cancellation of the chain is a failure.
+ * order; a cancellation of the chain completes the form like in EXT:form.
  *
  * One adapter per finisher identifier; the identifier must not be one the
  * API supports itself.

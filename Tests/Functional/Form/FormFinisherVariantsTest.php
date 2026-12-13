@@ -61,7 +61,7 @@ final class FormFinisherVariantsTest extends AbstractFormTestCase
         $finishers = $mails === [] ? ['SaveToDatabase', 'Confirmation'] : ['SaveToDatabase', 'EmailToReceiver', 'Confirmation'];
         self::assertSame($message, self::plain($completed['completion']['message']));
         self::assertSame(
-            ['content' => [], 'navigation' => null, 'results' => array_map(static fn (string $finisher): array => ['finisher' => $finisher], $finishers)],
+            ['content' => [], 'navigation' => null, 'results' => array_map(static fn (string $finisher): array => ['finisher' => $finisher], $finishers), 'cancelled' => false],
             array_diff_key($completed['completion'], ['message' => true]),
         );
         $this->assertRan($rows, $mails);
@@ -92,7 +92,6 @@ final class FormFinisherVariantsTest extends AbstractFormTestCase
      */
     public static function failures(): iterable
     {
-        yield 'a cancellation' => ['cancel', 'finisher_cancelled'];
         yield 'an unexpected exception' => ['runtimeException', 'finisher_error'];
         yield 'a lost claim' => ['reapSelf', 'processing_orphaned'];
     }
