@@ -58,8 +58,9 @@ final class ApiConfirmationFinisher extends ConfirmationFinisher
         }
         $this->contentElementUid = null;
         // Like the native finisher: since TYPO3 14.3.7 it resolves placeholders to display values.
-        // @phpstan-ignore function.alreadyNarrowedType (absent before TYPO3 14.3.7)
+        // @phpstan-ignore function.alreadyNarrowedType, function.impossibleType (absent before TYPO3 14.3.7)
         $message = method_exists($this, 'parseOptionAsDisplayValue')
+            // @phpstan-ignore method.notFound (absent before TYPO3 14.3.7)
             ? $this->parseOptionAsDisplayValue('message')
             : $this->parseOption('message');
         // The template renders a placeholder that resolved to a number as text.
