@@ -133,7 +133,8 @@ final readonly class ExtFormInteractionAdapter
             return InteractionResponse::error(429, 'too_many_attempts');
         }
         if ($parts !== [] && !$this->store->reserveUploads($uid, \count($parts), (int)self::site($request)->getSettings()->get(FormUploads::MAX_FILES_SETTING, 0))) {
-            return InteractionResponse::error(413, 'too_many_uploads');
+            // A retry of the request that used up the files meanwhile gets its answer.
+            return $this->store->findAttempt($uid, $requestId) === null ? InteractionResponse::error(413, 'too_many_uploads') : $this->reloaded($handle, $requestId, $fingerprint);
         }
 
         $observation = new FinisherObservation($this->formSupport);

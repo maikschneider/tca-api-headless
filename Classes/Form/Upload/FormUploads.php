@@ -18,6 +18,7 @@ use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileReference as CoreFileReference;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
+use TYPO3\CMS\Core\Resource\ResourceStorage;
 use TYPO3\CMS\Core\Resource\StorageRepository;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
@@ -85,13 +86,8 @@ final readonly class FormUploads
         }
         $storage = $this->storageRepository->findByUid((int)$matches[1]);
         $path = rtrim($matches[2], '/') . '/';
-        if ($storage === null || $storage->isPublic() || !$storage->isOnline() || !$storage->isWritable() || !$storage->hasFolder($path)) {
+        if ($storage === null || $storage->isPublic() || !$storage->isOnline() || !$storage->isWritable() || !$storage->hasFolder($path) || self::hasRecycler($storage, $path)) {
             return null;
-        }
-        for ($ancestor = $path; $ancestor !== null; $ancestor = $ancestor === '/' ? null : rtrim(\dirname($ancestor), '/') . '/') {
-            if ($storage->hasFolder($ancestor . self::RECYCLER)) {
-                return null;
-            }
         }
 
         return $storage->getFolder($path)->getCombinedIdentifier();
@@ -282,7 +278,9 @@ final readonly class FormUploads
     }
 
     /**
-     * Deletes an interaction's folder in the quarantine, with its files.
+     * Deletes an interaction's folder in the quarantine, with its files. A
+     * recycler added since would only move them: they stay where they are
+     * until the folder is swept without one.
      */
     public function discard(string $quarantine, string $seed): void
     {
@@ -292,7 +290,7 @@ final readonly class FormUploads
             return;
         }
         $name = $this->folderName($seed);
-        if ($folder->hasFolder($name)) {
+        if ($folder->hasFolder($name) && !self::hasRecycler($folder->getStorage(), $folder->getIdentifier())) {
             $folder->getSubfolder($name)->delete(true);
         }
     }
@@ -311,6 +309,9 @@ final readonly class FormUploads
         } catch (FolderDoesNotExistException) {
             return 0;
         }
+        if (self::hasRecycler($folder->getStorage(), $folder->getIdentifier())) {
+            return 0;
+        }
         $deleted = 0;
         foreach ($folder->getSubfolders() as $subfolder) {
             if (str_starts_with($subfolder->getName(), 'form_') && !\in_array($subfolder->getName(), $owned, true) && $subfolder->getModificationTime() < $before) {
@@ -320,6 +321,21 @@ final readonly class FormUploads
         }
 
         return $deleted;
+    }
+
+    /**
+     * Whether FAL would move what is deleted in the folder to a recycler
+     * folder in it or above it instead of deleting it.
+     */
+    private static function hasRecycler(ResourceStorage $storage, string $path): bool
+    {
+        for ($ancestor = rtrim($path, '/') . '/'; $ancestor !== null; $ancestor = $ancestor === '/' ? null : rtrim(\dirname($ancestor), '/') . '/') {
+            if ($storage->hasFolder($ancestor . self::RECYCLER)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

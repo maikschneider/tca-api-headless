@@ -259,6 +259,27 @@ final class FormUploadsTest extends AbstractFormTestCase
     }
 
     #[Test]
+    public function aRecyclerAddedLaterKeepsTheCleanUpFromMovingFiles(): void
+    {
+        $this->requireStoredUploads();
+        $expired = $this->answer($this->submitMultipart($this->begin(1696), ['name' => '', 'document' => [['part' => 'a']]], ['a' => ['expired.txt', self::TEXT, 'text/plain']]), 422);
+        $recycler = Environment::getPublicPath() . '/typo3temp/var/form-quarantine/_recycler_';
+        GeneralUtility::mkdir($recycler);
+        $this->connection(InteractionStore::INTERACTIONS)->update(InteractionStore::INTERACTIONS, ['expires' => time() - 1], ['handle' => hash('sha256', $expired['state'])]);
+
+        $this->cleanUp();
+        self::assertSame(['expired.txt'], $this->files(self::QUARANTINE), 'not moved to the recycler');
+        self::assertSame([], glob($recycler . '/*') ?: []);
+
+        GeneralUtility::rmdir($recycler);
+        foreach (glob(Environment::getPublicPath() . '/' . self::QUARANTINE . 'form_*') ?: [] as $folder) {
+            touch($folder, time() - InteractionStore::DEADLINE - 1);
+        }
+        $this->cleanUp();
+        self::assertSame([], $this->files(self::QUARANTINE), 'swept as an orphan without the recycler');
+    }
+
+    #[Test]
     public function uploadFormsNeedAQuarantineThatIsNotPublic(): void
     {
         $uploads = $this->get(FormUploads::class);
