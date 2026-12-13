@@ -84,6 +84,21 @@ settings:
     type: stringlist
     default: []
 
+  tca_api_headless.forms.uploads.quarantineFolder:
+    category: TcaApiHeadless
+    type: string
+    default: ''
+
+  tca_api_headless.forms.uploads.maxFileSize:
+    category: TcaApiHeadless
+    type: int
+    default: 10485760
+
+  tca_api_headless.forms.uploads.maxFiles:
+    category: TcaApiHeadless
+    type: int
+    default: 10
+
   tca_api_headless.login.enabled:
     category: TcaApiHeadless
     type: bool

@@ -8,7 +8,7 @@ use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use MaikSchneider\TcaApiHeadless\Form\UnsupportedFormConfiguration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use TYPO3\CMS\Form\Domain\Finishers\DeleteUploadsFinisher;
+use TYPO3\CMS\Form\Domain\Finishers\FlashMessageFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\SaveToDatabaseFinisher;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
@@ -95,8 +95,8 @@ final class FormSupportTest extends UnitTestCase
     public function anUnsupportedFinisherOfThePrototypeIsUnsupported(): void
     {
         $prototype = self::PROTOTYPE;
-        $prototype['finishersDefinition']['DeleteUploads'] = ['implementationClassName' => DeleteUploadsFinisher::class];
-        $prototype['formElementsDefinition']['Form']['finishers'] = [['identifier' => 'DeleteUploads']];
+        $prototype['finishersDefinition']['FlashMessage'] = ['implementationClassName' => FlashMessageFinisher::class];
+        $prototype['formElementsDefinition']['Form']['finishers'] = [['identifier' => 'FlashMessage']];
 
         $this->expectException(UnsupportedFormConfiguration::class);
         $this->expectExceptionCode(1796050003);
@@ -191,7 +191,7 @@ final class FormSupportTest extends UnitTestCase
         yield 'a summary page with elements' => [[$page('page-1', 'name'), $page('summary', 'city', 'SummaryPage')], 1796050020];
         yield 'another page type' => [[$page('page-1', 'name'), $page('custom', 'city', 'CustomPage')], 1796050012];
         yield 'an element instead of a page' => [[['type' => 'Text', 'identifier' => 'name']], 1796050012];
-        yield 'an unsupported element on a later page' => [[$page('page-1', 'name'), ['type' => 'Page', 'identifier' => 'page-2', 'renderables' => [['type' => 'FileUpload', 'identifier' => 'note']]]], 1796050006];
+        yield 'an unsupported element on a later page' => [[$page('page-1', 'name'), ['type' => 'Page', 'identifier' => 'page-2', 'renderables' => [['type' => 'Rating', 'identifier' => 'note']]]], 1796050006];
     }
 
     #[Test]
@@ -227,16 +227,16 @@ final class FormSupportTest extends UnitTestCase
         yield 'another renderer' => ['form', [['identifier' => 'other', 'condition' => 'true', 'rendererClassName' => 'Other']], 1796050015];
         yield 'no finishers' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => []]], null];
         yield 'supported finishers' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'SaveToDatabase', 'options' => []]]]], null];
-        yield 'an unsupported finisher' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'SaveToDatabase'], ['identifier' => 'DeleteUploads']]]], 1796050003];
+        yield 'an unsupported finisher' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'SaveToDatabase'], ['identifier' => 'FlashMessage']]]], 1796050003];
         yield 'an unknown finisher' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'Unknown']]]], 1796050003];
         yield 'a finisher without identifier' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['options' => []]]]], 1796050003];
         yield 'finishers that are no list' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => 'SaveToDatabase']], 1796050021];
-        yield 'an unsupported finisher of a nested variant' => ['form', [['identifier' => 'outer', 'condition' => 'true', 'variants' => [['identifier' => 'inner', 'condition' => 'true', 'finishers' => [['identifier' => 'DeleteUploads']]]]]], 1796050003];
+        yield 'an unsupported finisher of a nested variant' => ['form', [['identifier' => 'outer', 'condition' => 'true', 'variants' => [['identifier' => 'inner', 'condition' => 'true', 'finishers' => [['identifier' => 'FlashMessage']]]]]], 1796050003];
         yield 'an unknown option of a nested variant' => ['element', [['identifier' => 'outer', 'condition' => 'true', 'variants' => [['identifier' => 'inner', 'condition' => 'true', 'type' => 'Checkbox']]]], 1796050015];
         yield 'an unknown validator' => ['element', [['identifier' => 'required', 'condition' => 'true', 'validators' => [['identifier' => 'Unknown']]]], 1796050016];
         yield 'another type by the type of the element' => ['Text', [['identifier' => 'other', 'condition' => 'true', 'type' => 'Checkbox']], 1796050015];
         yield 'supported finishers by the prototype of the form' => ['Form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'SaveToDatabase']]]], null];
-        yield 'an unsupported finisher by the prototype of the form' => ['Form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'DeleteUploads']]]], 1796050003];
+        yield 'an unsupported finisher by the prototype of the form' => ['Form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'FlashMessage']]]], 1796050003];
     }
 
     /**
@@ -250,7 +250,7 @@ final class FormSupportTest extends UnitTestCase
     {
         $definition = self::DEFINITION;
         $prototype = self::PROTOTYPE + ['validatorsDefinition' => ['NotEmpty' => ['implementationClassName' => 'NotEmpty']]];
-        $prototype['finishersDefinition']['DeleteUploads'] = ['implementationClassName' => DeleteUploadsFinisher::class];
+        $prototype['finishersDefinition']['FlashMessage'] = ['implementationClassName' => FlashMessageFinisher::class];
         match ($owner) {
             'form' => $definition['variants'] = $variants,
             'page' => $definition['renderables'][0]['variants'] = $variants,

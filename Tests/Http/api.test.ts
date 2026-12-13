@@ -761,6 +761,78 @@ describe('forms', () => {
     expect(JSON.stringify([begun, mismatch, pinPage, completed])).not.toContain(secret);
   });
 
+  test('takes files as multipart parts and keeps them in the quarantine until the form is sent', async () => {
+    const begun = await form('get', '/_api/headless_forms/1696', 200);
+    expect(begun.definition.elements.map((element: Json) => [element.type, element.allowedMimeTypes ?? null])).toEqual([
+      ['Text', null],
+      ['FileUpload', ['text/plain', 'application/pdf']],
+      ['ImageUpload', ['image/png']],
+    ]);
+    const multipart = (interaction: Json, values: Json, files: Record<string, File>): FormData => {
+      const body = new FormData();
+      body.append('payload', JSON.stringify(submission(interaction, values, `http-${crypto.randomUUID()}`, 1696)));
+      for (const [part, file] of Object.entries(files)) {
+        body.append(part, file);
+      }
+      return body;
+    };
+
+    const note = new File(['A text file.\n'], 'note.txt', { type: 'text/plain' });
+    const rejected = await form('post', '/_api/headless_forms', 422, { body: multipart(begun, { name: '', document: [{ part: 'note' }] }, { note }) });
+    expect(rejected.fieldErrors.map((error: Json) => error.path)).toEqual([['name']]);
+    expect(rejected.values.document.map((file: Json) => [file.name, file.size, file.mediaType])).toEqual([['note.txt', 13, 'text/plain']]);
+    expect(JSON.stringify(rejected)).not.toContain('quarantine');
+
+    const disguised = new File(['Not an image.\n'], 'photo.png', { type: 'image/png' });
+    const invalid = await form('post', '/_api/headless_forms', 422, { body: multipart(rejected, { name: 'Jane', photo: [{ part: 'photo' }] }, { photo: disguised }) });
+    expect(invalid.fieldErrors.map((error: Json) => error.path)).toEqual([['photo']]);
+
+    const completed = await post(submission(invalid, { name: 'Jane', document: [{ id: rejected.values.document[0].id }] }, `http-${crypto.randomUUID()}`, 1696), 200);
+    expect(completed.completion.message.text).toBe('Thanks Jane.');
+
+    // A file name that is no UTF-8 can't be part of a retry's fingerprint.
+    const fresh = await form('get', '/_api/headless_forms/1696', 200);
+    const encoder = new TextEncoder();
+    const raw = new Uint8Array([
+      ...encoder.encode(`--b\r\nContent-Disposition: form-data; name="payload"\r\n\r\n${JSON.stringify(submission(fresh, { name: 'Jane', document: [{ part: 'note' }] }, `http-${crypto.randomUUID()}`, 1696))}\r\n`),
+      ...encoder.encode('--b\r\nContent-Disposition: form-data; name="note"; filename="'),
+      0xff,
+      ...encoder.encode('.txt"\r\nContent-Type: text/plain\r\n\r\nA text file.\n\r\n--b--\r\n'),
+    ]);
+    const malformed = await form('post', '/_api/headless_forms', 400, { headers: { 'Content-Type': 'multipart/form-data; boundary=b' }, body: raw });
+    expect(malformed.code).toBe('invalid_request');
+  });
+
+  test('lets a scanner reject a file before it leaves the quarantine', async () => {
+    const send = (interaction: Json, values: Json, files: Record<string, File>, action: string, requestId = `http-${crypto.randomUUID()}`): Promise<Response> => {
+      const body = new FormData();
+      body.append('payload', JSON.stringify(submission(interaction, values, requestId, 1697, action)));
+      for (const [part, file] of Object.entries(files)) {
+        body.append(part, file);
+      }
+      return fetch(`${base}/_api/headless_forms`, { method: 'POST', body });
+    };
+    const begun = await form('get', '/_api/headless_forms/1697', 200);
+    const requestId = `http-${crypto.randomUUID()}`;
+    const eicar = new File(['EICAR-STANDARD-ANTIVIRUS-TEST-FILE\n'], 'eicar.txt', { type: 'text/plain' });
+    const person = await (await send(begun, { document: [{ part: 'cv' }] }, { cv: eicar }, 'next', requestId)).json();
+    expect(person.definition.step.id).toBe('step-person');
+    const other = new File(['Other bytes.\n'], 'eicar.txt', { type: 'text/plain' });
+    expect((await (await send(begun, { document: [{ part: 'cv' }] }, { cv: other }, 'next', requestId)).json()).code).toBe('request_id_conflict');
+
+    const summary = await post(submission(person, { name: 'Jane' }, `http-${crypto.randomUUID()}`, 1697, 'next'), 200);
+    expect(summary.definition.summary.map((entry: Json) => [entry.label, entry.value])).toEqual([['Document', 'eicar.txt'], ['Name', 'Jane']]);
+    const rejected = await post(submission(summary, {}, `http-${crypto.randomUUID()}`, 1697), 422);
+    expect(rejected.definition.step.id).toBe('step-document');
+    expect(rejected.fieldErrors.map((error: Json) => [error.path, error.message])).toEqual([[['document'], 'Malware found in document.']]);
+
+    const clean = new File(['A clean CV.\n'], 'cv.txt', { type: 'text/plain' });
+    const replaced = await (await send(rejected, { document: [{ part: 'cv' }] }, { cv: clean }, 'next')).json();
+    const again = await post(submission(replaced, { name: 'Jane' }, `http-${crypto.randomUUID()}`, 1697, 'next'), 200);
+    const completed = await post(submission(again, {}, `http-${crypto.randomUUID()}`, 1697), 200);
+    expect(completed.completion.message.text).toBe('Application received.');
+  });
+
   test('rejects other origins, other media types and unsupported forms', async () => {
     const begun = await form('get', '/_api/headless_forms/1600', 200);
     expect((await post(submission(begun, valid, `http-${crypto.randomUUID()}`), 403, { Origin: 'https://evil.example' })).code).toBe('origin_not_allowed');

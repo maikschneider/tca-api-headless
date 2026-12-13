@@ -1,0 +1,33 @@
+type: Form
+identifier: probe-upload-inside
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      message: 'Thanks.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+      -
+        type: FileUpload
+        identifier: document
+        label: Document
+        properties:
+          saveToFileMount: '1:/user_upload/'
+          allowedMimeTypes:
+            - text/plain
+        variants:
+          -
+            identifier: inside
+            condition: 'traverse(formValues, "name") == "inside"'
+            properties:
+              saveToFileMount: '2:/forms/kept/'

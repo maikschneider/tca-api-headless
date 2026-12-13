@@ -18,6 +18,10 @@ CREATE TABLE tx_tcaapiheadless_form_interaction (
 	deadline int DEFAULT 0 NOT NULL,
 	beats int DEFAULT 0 NOT NULL,
 	effects text,
+	upload_seed varchar(64) DEFAULT '' NOT NULL,
+	quarantine varchar(255) DEFAULT '' NOT NULL,
+	uploads text,
+	upload_count int unsigned DEFAULT 0 NOT NULL,
 	expires int DEFAULT 0 NOT NULL,
 	created int DEFAULT 0 NOT NULL,
 

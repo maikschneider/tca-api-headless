@@ -49,7 +49,7 @@ final readonly class InteractionStore
     }
 
     /**
-     * @param array{form: int, site: string, language: int, definition: string, formState: string, honeypot: string, httpStatus: int, response: array<string, mixed>} $interaction
+     * @param array{form: int, site: string, language: int, definition: string, formState: string, honeypot: string, uploadSeed: string, quarantine: string, httpStatus: int, response: array<string, mixed>} $interaction
      * @return string the handle; the client's only reference
      */
     public function begin(array $interaction, int $now): string
@@ -69,6 +69,9 @@ final readonly class InteractionStore
                 'http_status' => $interaction['httpStatus'],
                 'response' => self::encode($interaction['response']),
                 'effects' => '[]',
+                'upload_seed' => $interaction['uploadSeed'],
+                'quarantine' => $interaction['quarantine'],
+                'uploads' => '{}',
                 'expires' => $now + self::TTL,
                 'created' => $now,
             ]);
@@ -117,18 +120,50 @@ final readonly class InteractionStore
     }
 
     /**
+     * The files the upload fields of an interaction hold, by upload id.
+     *
+     * @param array<string, mixed> $interaction
+     * @return array<string, int>
+     */
+    public static function uploads(array $interaction): array
+    {
+        $uploads = json_decode((string)($interaction['uploads'] ?? '') ?: '{}', true, 2, JSON_THROW_ON_ERROR);
+
+        return \is_array($uploads) ? array_map(intval(...), $uploads) : [];
+    }
+
+    /**
+     * Counts files of a submission against the files an interaction may
+     * store, before any is stored: concurrent submissions can't exceed it
+     * together. False if they would.
+     */
+    public function reserveUploads(int $interaction, int $files, int $max): bool
+    {
+        $query = $this->connection()->createQueryBuilder();
+        $query->update(self::INTERACTIONS)
+            ->set('upload_count', $query->quoteIdentifier('upload_count') . ' + ' . $files, false)
+            ->where(
+                $query->expr()->eq('uid', $query->createNamedParameter($interaction, Connection::PARAM_INT)),
+                $query->expr()->lte('upload_count', $query->createNamedParameter($max - $files, Connection::PARAM_INT)),
+            );
+
+        return $query->executeStatement() === 1;
+    }
+
+    /**
      * The next active revision after a rejected submission, together with the
      * attempt that led to it. False if another request changed the interaction first.
      *
+     * @param array<string, int> $uploads the files the upload fields hold now, by upload id
      * @param array<string, mixed> $response
      */
-    public function advance(int $interaction, int $revision, string $formState, string $honeypot, string $requestId, string $fingerprint, int $httpStatus, array $response, int $now): bool
+    public function advance(int $interaction, int $revision, string $formState, string $honeypot, array $uploads, string $requestId, string $fingerprint, int $httpStatus, array $response, int $now): bool
     {
         // One transaction: a retry never sees the new revision without the attempt that answers it.
-        return $this->connection()->transactional(function (Connection $connection) use ($interaction, $revision, $formState, $honeypot, $requestId, $fingerprint, $httpStatus, $response, $now): bool {
+        return $this->connection()->transactional(function (Connection $connection) use ($interaction, $revision, $formState, $honeypot, $uploads, $requestId, $fingerprint, $httpStatus, $response, $now): bool {
             $changed = $connection->update(
                 self::INTERACTIONS,
-                ['revision' => $revision + 1, 'form_state' => $this->cipher->encrypt($formState, $interaction), 'honeypot' => $honeypot, 'http_status' => $httpStatus, 'response' => self::encode($response)],
+                ['revision' => $revision + 1, 'form_state' => $this->cipher->encrypt($formState, $interaction), 'honeypot' => $honeypot, 'uploads' => self::encode((object)$uploads), 'http_status' => $httpStatus, 'response' => self::encode($response)],
                 ['uid' => $interaction, 'revision' => $revision, 'status' => 'active'],
             );
             if ($changed !== 1) {
@@ -269,19 +304,21 @@ final readonly class InteractionStore
      * finished ones after the retention) with their attempts. Running ones
      * stay until the reaper ended them.
      *
+     * @param \Closure(array<string, mixed>): void $deleted called for every deleted interaction
      * @return int the number of deleted interactions
      */
-    public function removeExpired(int $now): int
+    public function removeExpired(int $now, \Closure $deleted): int
     {
         $query = $this->connection()->createQueryBuilder();
-        $uids = $query->select('uid')->from(self::INTERACTIONS)->where(
+        $rows = $query->select('uid', 'upload_seed', 'quarantine')->from(self::INTERACTIONS)->where(
             $query->expr()->lt('expires', $query->createNamedParameter($now, Connection::PARAM_INT)),
             $query->expr()->neq('status', $query->createNamedParameter('processing')),
-        )->executeQuery()->fetchFirstColumn();
+        )->executeQuery()->fetchAllAssociative();
 
-        $deleted = 0;
-        foreach (array_map(intval(...), $uids) as $uid) {
-            $deleted += (int)$this->connection()->transactional(function (Connection $connection) use ($uid, $now): bool {
+        $count = 0;
+        foreach ($rows as $row) {
+            $uid = (int)$row['uid'];
+            $removed = $this->connection()->transactional(function (Connection $connection) use ($uid, $now): bool {
                 // Checked again in the delete: a claim may have made it a running one meanwhile.
                 $delete = $connection->createQueryBuilder();
                 $delete->delete(self::INTERACTIONS)->where(
@@ -296,9 +333,23 @@ final readonly class InteractionStore
 
                 return true;
             });
+            if ($removed) {
+                $deleted($row);
+                $count++;
+            }
         }
 
-        return $deleted;
+        return $count;
+    }
+
+    /**
+     * The seeds of the uploads of all interactions.
+     *
+     * @return list<string>
+     */
+    public function uploadSeeds(): array
+    {
+        return array_map(strval(...), $this->connection()->select(['upload_seed'], self::INTERACTIONS)->fetchFirstColumn());
     }
 
     /**

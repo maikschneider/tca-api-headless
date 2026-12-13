@@ -57,14 +57,52 @@ Public extension points
         -   A category column of any resource with ``embed`` sends its
             categories like pages and content do (``@type``
             ``HeadlessCategory``), see :ref:`resources-categories`.
+    *   -   Upload scan
+        -   A listener of
+            ``MaikSchneider\TcaApiHeadless\Form\Upload\BeforeUploadLeavesQuarantineEvent``
+            rejects uploaded files of forms before they leave the quarantine,
+            see :ref:`extension-points-upload-scan`.
 
 The responses and the OpenAPI document are a contract of their own, see
 :ref:`contract`; the site settings in :ref:`configuration` are public as well.
 Everything else is internal: the PHP classes of the extension marked
 ``@internal``, their services, and the identifiers and order of its event
-listeners. Further extension points arrive with their features: an event to
-scan uploaded files of forms, adapters for custom form elements, validators
-and finishers, online media providers and page title providers.
+listeners. Further extension points arrive with their features: adapters for
+custom form elements, validators and finishers, online media providers and
+page title providers.
+
+..  _extension-points-upload-scan:
+
+Upload scan
+===========
+
+Every file of an enabled upload field passes
+``BeforeUploadLeavesQuarantineEvent`` when the form is submitted, before it
+leaves the quarantine and before any finisher runs. A listener reads the file
+(``getFile()``, a FAL file in the quarantine), the form and field identifiers
+and the request, and calls ``reject()`` to keep it out; the first rejection
+stops the event. The page of the field is answered again with the error,
+``reject('…')`` sets its message, else a localized default. A rejected file
+never leaves the quarantine and is deleted with the interaction.
+
+..  code-block:: php
+    :caption: EXT:my_scanner/Classes/EventListener/ScanUpload.php
+
+    use MaikSchneider\TcaApiHeadless\Form\Upload\BeforeUploadLeavesQuarantineEvent;
+    use TYPO3\CMS\Core\Attribute\AsEventListener;
+
+    #[AsEventListener('my-scanner/scan-upload')]
+    final readonly class ScanUpload
+    {
+        public function __construct(private VirusScanner $scanner) {}
+
+        public function __invoke(BeforeUploadLeavesQuarantineEvent $event): void
+        {
+            if (!$this->scanner->isClean($event->getFile()->getForLocalProcessing(false))) {
+                $event->reject('The file contains malware.');
+            }
+        }
+    }
 
 ..  _extension-points-resources:
 

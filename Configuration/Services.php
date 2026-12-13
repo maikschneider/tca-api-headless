@@ -6,6 +6,7 @@ use MaikSchneider\TcaApiHeadless\Command\CleanUpFormInteractionsCommand;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiConfirmationFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiRedirectFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Renderer\InteractionRenderer;
+use MaikSchneider\TcaApiHeadless\Form\Upload\QuarantineUploadConverter;
 use MaikSchneider\TcaApiHeadless\Login\PasswordRecovery;
 use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessFormHandler;
 use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessPasswordHandler;
@@ -42,6 +43,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->load('MaikSchneider\\TcaApiHeadless\\Form\\', '../Classes/Form/*')->exclude([
         '../Classes/Form/{BoundForm,InteractionResponse,UnsupportedFormConfiguration}.php',
         '../Classes/Form/Finisher/{CapturingLogger,FinisherObservation,ObservedFinisher,OwnershipLost}.php',
+        '../Classes/Form/Upload/{BeforeUploadLeavesQuarantineEvent,Uploads}.php',
     ]);
     $services->set(HeadlessFormHandler::class)->tag('tca_api.operation_handler');
     $services->set(CleanUpFormInteractionsCommand::class);
@@ -50,4 +52,6 @@ return static function (ContainerConfigurator $configurator): void {
     // Finishers are created with GeneralUtility::makeInstance() and get their dependencies injected.
     $services->set(ApiRedirectFinisher::class)->public()->share(false);
     $services->set(ApiConfirmationFinisher::class)->public()->share(false);
+    // Like EXT:form's converter: created with GeneralUtility::makeInstance(), it holds the uploads of one interaction.
+    $services->set(QuarantineUploadConverter::class)->public()->share(false);
 };

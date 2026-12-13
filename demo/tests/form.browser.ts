@@ -269,3 +269,26 @@ test('shows the content elements of a form and its confirmation', async ({ page 
   await expect(form.locator('.completed')).toHaveText('Request received.');
   await expect(form.locator('.content-element')).toHaveText(['ThanksThanks, we will call you back.']);
 });
+
+// The upload form (tt_content 1696): new files go as parts of a multipart
+// request, a file the field holds is shown by name and kept.
+test('sends files and keeps those the field holds', async ({ page }) => {
+  await page.goto('/form-probes');
+  const form = page.locator('tca-form[data-uid="1696"]');
+  await expect(form.getByLabel('Document *')).toHaveAttribute('accept', 'text/plain,application/pdf');
+
+  await form.getByLabel('Document *').setInputFiles({ name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('A text file.\n') });
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(form.getByLabel('Name *')).toBeFocused();
+  await expect(form.locator('.uploads')).toHaveText('note.txt');
+
+  // A replacement too large for the site leaves the held file in place.
+  await form.getByLabel('Document *').setInputFiles({ name: 'large.txt', mimeType: 'text/plain', buffer: Buffer.alloc(10 * 1024 * 1024 + 1, 'a') });
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(form.locator('.notice')).toContainText('The file is too large');
+  await expect(form.locator('.uploads')).toHaveText('note.txt');
+
+  await form.getByLabel('Name *').fill('Jane');
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(form.locator('.completed')).toHaveText('Thanks Jane.');
+});

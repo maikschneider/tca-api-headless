@@ -10,9 +10,11 @@ use MaikSchneider\TcaApiHeadless\Tests\Functional\AbstractApiTestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\Stream;
+use TYPO3\CMS\Core\Http\UploadedFile;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
 
@@ -102,6 +104,43 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
     }
 
     /**
+     * A submission as multipart request: the payload and the files by part
+     * name, each [file name, content, media type the client claims].
+     *
+     * @param array<string, mixed> $interaction a response of the interaction, with the form's uid
+     * @param array<string, mixed> $values
+     * @param array<string, array{string, string, string}> $files
+     */
+    protected function submitMultipart(array $interaction, array $values, array $files, ?string $requestId = null, string $action = 'submit'): ResponseInterface
+    {
+        $honeypot = $interaction['definition']['honeypot'] ?? null;
+        if (\is_string($honeypot) && !\array_key_exists($honeypot, $values)) {
+            $values[$honeypot] = '';
+        }
+        $uploaded = [];
+        foreach ($files as $part => [$name, $content, $mediaType]) {
+            $path = (string)tempnam(Environment::getVarPath(), 'upload');
+            file_put_contents($path, $content);
+            $uploaded[$part] = new UploadedFile($path, \strlen($content), UPLOAD_ERR_OK, $name, $mediaType);
+        }
+        $request = (new InternalRequest('http://localhost/_api/headless_forms'))
+            ->withMethod('POST')
+            ->withHeader('Content-Type', 'multipart/form-data; boundary=probe')
+            ->withParsedBody(['payload' => json_encode([
+                'protocolVersion' => 1,
+                'form' => $interaction['uid'],
+                'state' => $interaction['state'],
+                'expectedRevision' => $interaction['revision'],
+                'action' => $action,
+                'requestId' => $requestId ?? bin2hex(random_bytes(8)),
+                'values' => (object)$values,
+            ], JSON_THROW_ON_ERROR)])
+            ->withUploadedFiles($uploaded);
+
+        return $this->executeFrontendSubRequest($request);
+    }
+
+    /**
      * @param array<string, mixed>|string $body
      * @param array<string, string> $headers
      */
@@ -148,8 +187,9 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
     {
         $tester = new CommandTester($this->get(CleanUpFormInteractionsCommand::class));
         self::assertSame(Command::SUCCESS, $tester->execute([]));
-        self::assertMatchesRegularExpression('/^(\d+) abandoned submission\(s\) ended, (\d+) expired interaction\(s\) deleted\.$/', trim($tester->getDisplay()));
-        preg_match('/^(\d+) abandoned submission\(s\) ended, (\d+) expired interaction\(s\) deleted\.$/', trim($tester->getDisplay()), $matches);
+        $pattern = '/^(\d+) abandoned submission\(s\) ended, (\d+) expired interaction\(s\) deleted, (\d+) orphaned upload folder\(s\) deleted\.$/';
+        self::assertMatchesRegularExpression($pattern, trim($tester->getDisplay()));
+        preg_match($pattern, trim($tester->getDisplay()), $matches);
 
         return (int)($matches[1] ?? 0) + (int)($matches[2] ?? 0);
     }

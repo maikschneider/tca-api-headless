@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Form;
 
+use MaikSchneider\TcaApiHeadless\Form\Upload\FormUploads;
 use TYPO3\CMS\Core\ExpressionLanguage\Resolver;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
+use TYPO3\CMS\Extbase\Error\Error;
 use TYPO3\CMS\Extbase\Error\Result;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
@@ -21,11 +23,14 @@ use TYPO3\CMS\Form\Domain\Runtime\FormState;
  * applies the variants before the submitted values enter its state, validates
  * the submitted page only and hands the finishers every value its state ever
  * got. The API applies the variants again first, like FormRuntime does before
- * each finisher, and adds three rules:
+ * each finisher, and adds four rules:
  *
  * - Every enabled page must still be valid: an answer changed later can
  *   enable fields or validators on an earlier page. The first page that is no
  *   longer valid becomes the current page again, with its errors.
+ * - Every uploaded file of an enabled field must pass the listeners of
+ *   BeforeUploadLeavesQuarantineEvent; the page of the first field with a
+ *   rejected file becomes the current page again.
  * - The finishers get the values of active fields only: those of disabled
  *   pages, sections and fields are removed from the form state and from the
  *   submitted values, and so are their default values.
@@ -36,6 +41,13 @@ use TYPO3\CMS\Form\Domain\Runtime\FormState;
  */
 final readonly class FormCompletion
 {
+    /** The error code of a file a listener of BeforeUploadLeavesQuarantineEvent rejected. */
+    public const UPLOAD_REJECTED = 1796050703;
+
+    public function __construct(private FormUploads $formUploads)
+    {
+    }
+
     /**
      * @throws UnsupportedFormConfiguration before any finisher ran
      */
@@ -69,6 +81,14 @@ final readonly class FormCompletion
                 self::reopen($runtime, $page, $result);
                 return;
             }
+        }
+        $rejected = $this->formUploads->scan($runtime);
+        if ($rejected !== null) {
+            [$page, $field, $message] = $rejected;
+            $result = new Result();
+            $result->forProperty($runtime->getIdentifier() . '.' . $field->getIdentifier())->addError(new Error($message, self::UPLOAD_REJECTED));
+            self::reopen($runtime, $page, $result);
+            return;
         }
 
         $conditions = self::conditions($runtime);

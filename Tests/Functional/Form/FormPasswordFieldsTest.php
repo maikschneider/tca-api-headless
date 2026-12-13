@@ -161,7 +161,9 @@ final class FormPasswordFieldsTest extends AbstractFormTestCase
 
         $completed = $this->answer($this->submit($this->begin(1660), ['pin' => self::PIN]), 200);
 
-        self::assertSame('Body:|', $completed['completion']['message']['text']);
+        self::assertSame('Body:||{request.parsedBody.payload}', $completed['completion']['message']['text']);
+        $multipart = $this->answer($this->submitMultipart($this->begin(1660), ['pin' => self::PIN], []), 200);
+        self::assertSame('Body:||{request.parsedBody.payload}', $multipart['completion']['message']['text'], 'nor is the payload of a multipart request');
         $this->assertNoSecretOutsideTheFinisher();
     }
 

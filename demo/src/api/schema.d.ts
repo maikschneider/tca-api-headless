@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Submit or resume an interaction
-         * @description Sends the values of the current page with one of the actions it offers (next, back, submit), or reads the current state of an interaction after a lost response. A retry with the same requestId gets the stored result; nothing runs twice. There is no exactly-once guarantee for effects outside TYPO3.
+         * @description Sends the values of the current page with one of the actions it offers (next, back, submit), or reads the current state of an interaction after a lost response. A retry with the same requestId gets the stored result; nothing runs twice. There is no exactly-once guarantee for effects outside TYPO3. Files of upload fields go as multipart/form-data: the JSON as part "payload", each file as a part of its own that the values name.
          */
         post: operations["createHeadless_forms"];
         delete?: never;
@@ -1627,6 +1627,38 @@ export interface components {
             /** @description The choices: a value must be one of their values. */
             options: components["schemas"]["HeadlessFormsOption"][];
         };
+        HeadlessFormsFileUploadElement: {
+            id: string;
+            /** @constant */
+            type: "FileUpload";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            /** @description Whether it takes several files (TYPO3 14); else one. */
+            multiple: boolean;
+            /** @description Whether a file it holds may be removed (TYPO3 14); else only a new file replaces that of a field of one file. */
+            allowRemoval: boolean;
+            /** @description The media types its MimeType validator accepts, as the accept attribute of the native input lists them. */
+            allowedMimeTypes: string[];
+        };
+        HeadlessFormsImageUploadElement: {
+            id: string;
+            /** @constant */
+            type: "ImageUpload";
+            label: string;
+            description: string | null;
+            required: boolean;
+            /** @description Where the value of the field is in values: its identifier split at the dots. */
+            valuePath: string[];
+            /** @description Whether it takes several files (TYPO3 14); else one. */
+            multiple: boolean;
+            /** @description Whether a file it holds may be removed (TYPO3 14); else only a new file replaces that of a field of one file. */
+            allowRemoval: boolean;
+            /** @description The media types its MimeType validator accepts, as the accept attribute of the native input lists them. */
+            allowedMimeTypes: string[];
+        };
         HeadlessFormsHiddenElement: {
             id: string;
             /** @constant */
@@ -1681,18 +1713,36 @@ export interface components {
             /** @description The content element, composed like page content; null if the visitor may not see it (hidden, not in the request language, on a page they may not access, of a type the site does not deliver) or it is the form itself. */
             content: (components["schemas"]["HeadlessContentRead"] | components["schemas"]["HeadlessContentFallbackRead"]) | null;
         };
-        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsDateElement"] | components["schemas"]["HeadlessFormsDatePickerElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsPasswordElement"] | components["schemas"]["HeadlessFormsAdvancedPasswordElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"] | components["schemas"]["HeadlessFormsStaticTextElement"] | components["schemas"]["HeadlessFormsContentElementElement"];
+        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsDateElement"] | components["schemas"]["HeadlessFormsDatePickerElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsPasswordElement"] | components["schemas"]["HeadlessFormsAdvancedPasswordElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsFileUploadElement"] | components["schemas"]["HeadlessFormsImageUploadElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"] | components["schemas"]["HeadlessFormsStaticTextElement"] | components["schemas"]["HeadlessFormsContentElementElement"];
         HeadlessFormsOption: {
             value: string;
             label: string;
         };
-        /** @description The values of the fields along their valuePath: a string (a Date as YYYY-MM-DD, a DatePicker in its format), a list of options for MultiCheckbox and MultiSelect, null for a field without value. Password and AdvancedPassword are always null: a password is never sent back. */
-        HeadlessFormsValues: {
-            [key: string]: (string | null) | string[] | components["schemas"]["HeadlessFormsValues"];
+        /** @description A file an upload field holds. It waits in a quarantine folder until the form is submitted and is never served. */
+        HeadlessFormsUpload: {
+            /** @description Opaque id of the file in this interaction; send {"id": …} to keep it. */
+            id: string;
+            /** @description The name the file is stored with. */
+            name: string;
+            /** @description Bytes. */
+            size: number;
+            /** @description The media type detected from its content. */
+            mediaType: string;
         };
-        /** @description The values of the fields of the current page along their valuePath, nested 8 objects deep and 100 properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once; date fields only existing dates in their format; an AdvancedPassword an object of the strings "password" and "confirmation". */
+        HeadlessFormsSubmittedUpload: {
+            /** @description The id of a file the field holds, to keep it. */
+            id: string;
+        } | {
+            /** @description The name of the part of the multipart request with a new file. */
+            part: string;
+        };
+        /** @description The values of the fields along their valuePath: a string (a Date as YYYY-MM-DD, a DatePicker in its format), a list of options for MultiCheckbox and MultiSelect, a list of files for FileUpload and ImageUpload, null for a field without value. Password and AdvancedPassword are always null: a password is never sent back. */
+        HeadlessFormsValues: {
+            [key: string]: (string | null) | string[] | components["schemas"]["HeadlessFormsUpload"][] | components["schemas"]["HeadlessFormsValues"];
+        };
+        /** @description The values of the fields of the current page along their valuePath, nested 8 objects deep and 100 properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once; date fields only existing dates in their format; an AdvancedPassword an object of the strings "password" and "confirmation"; an upload field the list of its files, those it keeps and new ones (left out, it keeps its files). */
         HeadlessFormsSubmittedValues: {
-            [key: string]: string | string[] | components["schemas"]["HeadlessFormsSubmittedValues"];
+            [key: string]: string | string[] | components["schemas"]["HeadlessFormsSubmittedUpload"][] | components["schemas"]["HeadlessFormsSubmittedValues"];
         };
         HeadlessFormsFieldError: {
             /** @description The valuePath of the field. */
@@ -1743,12 +1793,12 @@ export interface components {
             kind: "field";
             id: string;
             /** @enum {string} */
-            type: "Text" | "Email" | "Telephone" | "Url" | "Number" | "Date" | "DatePicker" | "Textarea" | "Checkbox" | "RadioButton" | "SingleSelect" | "CountrySelect" | "MultiCheckbox" | "MultiSelect" | "Hidden";
+            type: "Text" | "Email" | "Telephone" | "Url" | "Number" | "Date" | "DatePicker" | "Textarea" | "Checkbox" | "RadioButton" | "SingleSelect" | "CountrySelect" | "MultiCheckbox" | "MultiSelect" | "FileUpload" | "ImageUpload" | "Hidden";
             label: string;
             /** @description The id of the Fieldset the entry is part of; null outside any. */
             section: string | null;
             valuePath: string[];
-            /** @description The value as displayed: options and countries by their label, a Date in its displayFormat; a list for MultiCheckbox and MultiSelect; null for no value. */
+            /** @description The value as displayed: options and countries by their label, a Date in its displayFormat, a file by its name; a list for MultiCheckbox, MultiSelect and an upload field of several files; null for no value. */
             value: string | string[] | null;
         };
         HeadlessFormsInteraction: {
@@ -1834,7 +1884,7 @@ export interface components {
             /** @constant */
             status: "error";
             /** @enum {string} */
-            code: "invalid_json" | "invalid_request" | "invalid_state" | "unknown_values" | "invalid_values" | "origin_not_allowed" | "form_not_found" | "action_not_allowed" | "request_id_conflict" | "revision_conflict" | "interaction_terminal" | "definition_changed" | "interaction_expired" | "request_too_large" | "unsupported_media_type" | "too_many_attempts" | "unsupported_form_configuration";
+            code: "invalid_json" | "invalid_request" | "invalid_state" | "unknown_values" | "invalid_values" | "origin_not_allowed" | "form_not_found" | "action_not_allowed" | "request_id_conflict" | "revision_conflict" | "interaction_terminal" | "definition_changed" | "interaction_expired" | "request_too_large" | "upload_too_large" | "too_many_uploads" | "unsupported_media_type" | "too_many_attempts" | "unsupported_form_configuration";
         };
         HeadlessFormsSubmission: {
             /** @constant */
@@ -2218,6 +2268,8 @@ export type HeadlessFormsSingleSelectElement = components['schemas']['HeadlessFo
 export type HeadlessFormsCountrySelectElement = components['schemas']['HeadlessFormsCountrySelectElement'];
 export type HeadlessFormsMultiCheckboxElement = components['schemas']['HeadlessFormsMultiCheckboxElement'];
 export type HeadlessFormsMultiSelectElement = components['schemas']['HeadlessFormsMultiSelectElement'];
+export type HeadlessFormsFileUploadElement = components['schemas']['HeadlessFormsFileUploadElement'];
+export type HeadlessFormsImageUploadElement = components['schemas']['HeadlessFormsImageUploadElement'];
 export type HeadlessFormsHiddenElement = components['schemas']['HeadlessFormsHiddenElement'];
 export type HeadlessFormsFieldsetElement = components['schemas']['HeadlessFormsFieldsetElement'];
 export type HeadlessFormsGridRowElement = components['schemas']['HeadlessFormsGridRowElement'];
@@ -2226,6 +2278,8 @@ export type HeadlessFormsStaticTextElement = components['schemas']['HeadlessForm
 export type HeadlessFormsContentElementElement = components['schemas']['HeadlessFormsContentElementElement'];
 export type HeadlessFormsElement = components['schemas']['HeadlessFormsElement'];
 export type HeadlessFormsOption = components['schemas']['HeadlessFormsOption'];
+export type HeadlessFormsUpload = components['schemas']['HeadlessFormsUpload'];
+export type HeadlessFormsSubmittedUpload = components['schemas']['HeadlessFormsSubmittedUpload'];
 export type HeadlessFormsValues = components['schemas']['HeadlessFormsValues'];
 export type HeadlessFormsSubmittedValues = components['schemas']['HeadlessFormsSubmittedValues'];
 export type HeadlessFormsFieldError = components['schemas']['HeadlessFormsFieldError'];
@@ -2284,6 +2338,12 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["HeadlessFormsSubmission"] | components["schemas"]["HeadlessFormsResume"];
+                "multipart/form-data": {
+                    /** @description The Submission as JSON. */
+                    payload: string;
+                } & {
+                    [key: string]: string;
+                };
             };
         };
         responses: {
@@ -2352,7 +2412,7 @@ export interface operations {
                     "application/json": components["schemas"]["HeadlessFormsError"];
                 };
             };
-            /** @description The request is too large */
+            /** @description The request or one of its files is too large, or the interaction accepts no further files */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -2361,7 +2421,7 @@ export interface operations {
                     "application/json": components["schemas"]["HeadlessFormsError"];
                 };
             };
-            /** @description The request is not JSON */
+            /** @description The request is neither JSON nor multipart/form-data */
             415: {
                 headers: {
                     [name: string]: unknown;

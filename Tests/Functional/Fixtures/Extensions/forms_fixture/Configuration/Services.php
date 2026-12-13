@@ -3,12 +3,16 @@
 declare(strict_types=1);
 
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
+use MaikSchneider\TcaApiHeadless\Form\Upload\BeforeUploadLeavesQuarantineEvent;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\BeforeRenderingMarker;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\EndFormEarly;
+use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ExpireLeaseOnMove;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\HookProbe;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ProbeFinisher;
+use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\RejectingScanner;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use TYPO3\CMS\Core\Information\Typo3Version;
+use TYPO3\CMS\Core\Resource\Event\BeforeFileMovedEvent;
 use TYPO3\CMS\Form\Mvc\Persistence\Event\AfterFormDefinitionLoadedEvent;
 
 return static function (ContainerConfigurator $configurator): void {
@@ -20,6 +24,14 @@ return static function (ContainerConfigurator $configurator): void {
         'Probe' => ['implementation' => ProbeFinisher::class, 'effect' => false],
     ]);
     $services->set(BeforeRenderingMarker::class)->public();
+    $services->set(RejectingScanner::class)->tag('event.listener', [
+        'identifier' => 'forms-fixture/rejecting-scanner',
+        'event' => BeforeUploadLeavesQuarantineEvent::class,
+    ]);
+    $services->set(ExpireLeaseOnMove::class)->tag('event.listener', [
+        'identifier' => 'forms-fixture/expire-lease-on-move',
+        'event' => BeforeFileMovedEvent::class,
+    ]);
     $services->set(HookProbe::class)->public()->tag('event.listener', [
         'identifier' => 'forms-fixture/hook-probe-after-form-definition-loaded',
         'event' => AfterFormDefinitionLoadedEvent::class,

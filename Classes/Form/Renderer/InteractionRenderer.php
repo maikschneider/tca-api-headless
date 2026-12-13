@@ -9,12 +9,15 @@ use MaikSchneider\TcaApiHeadless\Form\EmbeddedContent;
 use MaikSchneider\TcaApiHeadless\Form\FieldShape;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use MaikSchneider\TcaApiHeadless\Form\FormValues;
+use MaikSchneider\TcaApiHeadless\Form\Upload\FormUploads;
+use MaikSchneider\TcaApiHeadless\Form\Upload\QuarantineUploadConverter;
 use MaikSchneider\TcaApiHeadless\Processing\LinkProcessor;
 use MaikSchneider\TcaApiHeadless\RichText\HtmlToPortableText;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use TYPO3\CMS\Core\Country\CountryFilter;
 use TYPO3\CMS\Core\Country\CountryProvider;
 use TYPO3\CMS\Core\Information\Typo3Version;
+use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 use TYPO3\CMS\Extbase\Property\PropertyMapper;
@@ -24,6 +27,7 @@ use TYPO3\CMS\Extbase\Validation\Validator\NumberRangeValidator;
 use TYPO3\CMS\Extbase\Validation\Validator\StringLengthValidator;
 use TYPO3\CMS\Form\Domain\Model\FormDefinition;
 use TYPO3\CMS\Form\Domain\Model\FormElements\AbstractSection;
+use TYPO3\CMS\Form\Domain\Model\FormElements\FileUpload;
 use TYPO3\CMS\Form\Domain\Model\FormElements\FormElementInterface;
 use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
 use TYPO3\CMS\Form\Domain\Model\FormElements\StringableFormElementInterface;
@@ -63,6 +67,7 @@ final class InteractionRenderer implements RendererInterface
         private readonly HtmlToPortableText $htmlToPortableText,
         private readonly LinkProcessor $linkProcessor,
         private readonly EmbeddedContent $embeddedContent,
+        private readonly FormUploads $formUploads,
     ) {
     }
 
@@ -145,7 +150,7 @@ final class InteractionRenderer implements RendererInterface
     }
 
     /**
-     * @param array<string, string|list<string>|null> $values collects the current values of the rendered fields
+     * @param array<string, string|list<string>|list<array{id: string, name: string, size: int, mediaType: string}>|null> $values collects the current values of the rendered fields
      * @return list<array<string, mixed>>
      */
     private function elements(AbstractSection $parent, array &$values): array
@@ -167,7 +172,7 @@ final class InteractionRenderer implements RendererInterface
     }
 
     /**
-     * @param array<string, string|list<string>|null> $values
+     * @param array<string, string|list<string>|list<array{id: string, name: string, size: int, mediaType: string}>|null> $values
      * @return array<string, mixed>
      */
     private function element(RenderableInterface $element, array &$values): array
@@ -192,12 +197,22 @@ final class InteractionRenderer implements RendererInterface
         }
 
         $this->fields[$element->getIdentifier()] = $element;
+        $data['required'] = $element->isRequired();
+        $data['valuePath'] = FormValues::path($element->getIdentifier());
+        if ($element instanceof FileUpload) {
+            $values[$element->getIdentifier()] = $this->uploads($element);
+            $allowedMimeTypes = $element->getProperties()['allowedMimeTypes'] ?? [];
+
+            return $data + [
+                'multiple' => FormUploads::isMultiple($element),
+                'allowRemoval' => FormUploads::allowsRemoval($element),
+                'allowedMimeTypes' => array_values(array_filter(\is_array($allowedMimeTypes) ? $allowedMimeTypes : [], static fn (mixed $type): bool => \is_string($type) && $type !== '')),
+            ];
+        }
         // A password is never answered, not even the one just sent.
         $values[$element->getIdentifier()] = \in_array($element->getType(), FormSupport::SECRETS, true)
             ? null
             : self::value($this->formRuntime[$element->getIdentifier()], \in_array($element->getType(), FormSupport::LISTS, true));
-        $data['required'] = $element->isRequired();
-        $data['valuePath'] = FormValues::path($element->getIdentifier());
         if (\in_array($element->getType(), FormSupport::OPTIONS, true)) {
             if (\in_array($element->getType(), FormSupport::SELECTS, true)) {
                 // Like the native templates: translated, but only if configured.
@@ -433,6 +448,22 @@ final class InteractionRenderer implements RendererInterface
     }
 
     /**
+     * The files of an upload field, each by its upload id. The quarantine
+     * converter of the field knows the seed of the interaction.
+     *
+     * @return list<array{id: string, name: string, size: int, mediaType: string}>
+     */
+    private function uploads(FileUpload $field): array
+    {
+        $converter = $this->formRuntime->getFormDefinition()->getProcessingRule($field->getIdentifier())->getPropertyMappingConfiguration()->getTypeConverter();
+        if (!$converter instanceof QuarantineUploadConverter || $converter->getUploads() === null) {
+            throw new \LogicException('An upload field of the API stores its files in the quarantine.', 1796050104);
+        }
+
+        return $this->formUploads->value($this->formRuntime[$field->getIdentifier()], $converter->getUploads()->seed);
+    }
+
+    /**
      * The errors of the fields at their value paths, and those of no field.
      *
      * @return array{list<array{path: list<string>, code: string, message: string}>, list<array{code: string, message: string}>}
@@ -508,8 +539,9 @@ final class InteractionRenderer implements RendererInterface
 
     /**
      * The value of a field as the native summary page displays it: an option
-     * or a country by its label, a date in its display format. A string, a
-     * list of strings for a field of several choices, or null for no value.
+     * or a country by its label, a date in its display format, a file by its
+     * name. A string, a list of strings for a field of several choices or
+     * files, or null for no value.
      *
      * @return string|list<string>|null
      */
@@ -520,7 +552,10 @@ final class InteractionRenderer implements RendererInterface
         $country = $element->getType() === 'CountrySelect' && \is_string($value) && $value !== ''
             ? GeneralUtility::makeInstance(CountryProvider::class)->getByIsoCode($value)
             : null;
-        if ($country !== null) {
+        if ($element instanceof FileUpload) {
+            $names = array_map(static fn (File $file): string => $file->getName(), FormUploads::files($value));
+            $value = FormUploads::isMultiple($element) ? $names : ($names[0] ?? null);
+        } elseif ($country !== null) {
             $value = (string)LocalizationUtility::translate($country->getLocalizedNameLabel());
         } elseif (\is_array($options)) {
             $labels = (array)$this->translationService->translateFormElementValue($element, ['options'], $this->formRuntime);

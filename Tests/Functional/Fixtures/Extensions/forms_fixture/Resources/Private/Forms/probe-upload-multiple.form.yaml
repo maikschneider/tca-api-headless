@@ -1,0 +1,56 @@
+type: Form
+identifier: probe-upload-multiple
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: EmailToReceiver
+    options:
+      subject: 'Files'
+      recipients:
+        owner@example.com: Owner
+      senderAddress: noreply@example.com
+      senderName: Forms fixture
+      attachUploads: true
+  -
+    identifier: Confirmation
+    options:
+      message: 'Files received.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: FileUpload
+        identifier: documents
+        label: Documents
+        properties:
+          multiple: true
+          allowRemoval: true
+          allowedMimeTypes:
+            - text/plain
+        validators:
+          -
+            identifier: Count
+            options:
+              minimum: 1
+              maximum: 2
+          -
+            identifier: FileSize
+            options:
+              minimum: 1B
+              maximum: 1K
+      -
+        type: FileUpload
+        identifier: appendix
+        label: Appendix
+        properties:
+          multiple: true
+          allowedMimeTypes:
+            - text/plain
+  -
+    type: SummaryPage
+    identifier: summary
+    label: Summary

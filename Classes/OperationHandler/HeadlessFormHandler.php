@@ -14,10 +14,12 @@ use MaikSchneider\TcaApiHeadless\Form\ExtFormInteractionAdapter;
 use MaikSchneider\TcaApiHeadless\Form\FormValues;
 use MaikSchneider\TcaApiHeadless\Form\InteractionResponse;
 use MaikSchneider\TcaApiHeadless\Form\InteractionStore;
+use MaikSchneider\TcaApiHeadless\Form\Upload\FormUploads;
 use MaikSchneider\TcaApiHeadless\Routing\RequestOrigin;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use TYPO3\CMS\Core\Http\UploadedFile;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 
@@ -28,8 +30,9 @@ use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
  *
  * A form is served like the content element in the frontend: visible, in the
  * request language, to the user's groups and on a page the visitor may see.
- * Submissions are JSON only and come from the site's own origin, its frontend
- * base or an allowed origin. No response is ever cached.
+ * Submissions are JSON, or multipart with the JSON as part "payload" and the
+ * files of upload fields as parts of their own, and come from the site's own
+ * origin, its frontend base or an allowed origin. No response is ever cached.
  *
  * @internal
  */
@@ -45,6 +48,9 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
     public const ACTIONS = ['next', 'back', 'submit'];
 
     private const REQUEST_ID_PATTERN = '/^[A-Za-z0-9._:-]{8,128}$/';
+
+    /** The name of a file part of a multipart submission. */
+    public const PART_PATTERN = '/^[A-Za-z0-9_-]{1,64}$/';
 
     public function __construct(
         private ExtFormInteractionAdapter $adapter,
@@ -86,13 +92,41 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
 
     private function interact(ServerRequestInterface $request, ApiDefinition $config, Site $site): InteractionResponse
     {
-        if (strtolower(trim(explode(';', $request->getHeaderLine('Content-Type'))[0])) !== 'application/json') {
+        $mediaType = strtolower(trim(explode(';', $request->getHeaderLine('Content-Type'))[0]));
+        if ($mediaType !== 'application/json' && $mediaType !== 'multipart/form-data') {
             return InteractionResponse::error(415, 'unsupported_media_type');
         }
         if (!$this->requestOrigin->isAllowed($request, $site, (array)$site->getSettings()->get(self::ALLOWED_ORIGINS_SETTING, []))) {
             return InteractionResponse::error(403, 'origin_not_allowed');
         }
-        $json = (string)$request->getBody();
+        $parts = [];
+        if ($mediaType === 'multipart/form-data') {
+            $fields = $request->getParsedBody();
+            if (!\is_array($fields) || array_keys($fields) !== ['payload'] || !\is_string($fields['payload'])) {
+                return InteractionResponse::error(400, 'invalid_request');
+            }
+            $json = $fields['payload'];
+            $maxFileSize = (int)$site->getSettings()->get(FormUploads::MAX_FILE_SIZE_SETTING, 0);
+            foreach ($request->getUploadedFiles() as $name => $file) {
+                if (!$file instanceof UploadedFile || preg_match(self::PART_PATTERN, (string)$name) !== 1) {
+                    return InteractionResponse::error(400, 'invalid_request');
+                }
+                if (\in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $file->getSize() > $maxFileSize) {
+                    return InteractionResponse::error(413, 'upload_too_large');
+                }
+                if ($file->getError() !== UPLOAD_ERR_OK) {
+                    return InteractionResponse::error(400, 'invalid_request');
+                }
+                // EXT:form needs a file name; names and media types become part of the fingerprint of a retry, as JSON.
+                $fileName = $file->getClientFilename();
+                if ($fileName === null || $fileName === '' || !mb_check_encoding($fileName, 'UTF-8') || !mb_check_encoding((string)$file->getClientMediaType(), 'UTF-8')) {
+                    return InteractionResponse::error(400, 'invalid_request');
+                }
+                $parts[(string)$name] = $file;
+            }
+        } else {
+            $json = (string)$request->getBody();
+        }
         if (\strlen($json) > self::MAX_BODY_SIZE) {
             return InteractionResponse::error(413, 'request_too_large');
         }
@@ -104,7 +138,7 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
         }
         $body = $decoded instanceof \stdClass ? get_object_vars($decoded) : null;
         $resume = \is_array($body) && ($body['intent'] ?? null) === 'resume';
-        if (!\is_array($body) || !($resume ? self::isResume($body) : self::isSubmission($body))) {
+        if (!\is_array($body) || !($resume ? self::isResume($body) && $parts === [] : self::isSubmission($body))) {
             return InteractionResponse::error(400, 'invalid_request');
         }
 
@@ -129,7 +163,7 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
         }
 
         /** @var array{state: string, expectedRevision: int, action: 'next'|'back'|'submit', requestId: string, values: \stdClass} $body */
-        return $this->adapter->submit($contentElement, $request, $interaction, $body);
+        return $this->adapter->submit($contentElement, $request, $interaction, $body, $parts);
     }
 
     /**

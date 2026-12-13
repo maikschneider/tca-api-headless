@@ -1,0 +1,56 @@
+type: Form
+identifier: probe-upload
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: EmailToReceiver
+    options:
+      subject: 'Upload from {name}'
+      recipients:
+        owner@example.com: Owner
+      senderAddress: noreply@example.com
+      senderName: Forms fixture
+      attachUploads: true
+  -
+    identifier: Confirmation
+    options:
+      message: 'Thanks {name}.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty
+      -
+        type: FileUpload
+        identifier: document
+        label: Document
+        properties:
+          saveToFileMount: '1:/user_upload/'
+          allowedMimeTypes:
+            - text/plain
+            - application/pdf
+        validators:
+          -
+            identifier: NotEmpty
+          -
+            identifier: FileSize
+            options:
+              minimum: 1B
+              maximum: 1K
+      -
+        type: ImageUpload
+        identifier: photo
+        label: Photo
+        properties:
+          saveToFileMount: '1:/user_upload/'
+          allowedMimeTypes:
+            - image/png

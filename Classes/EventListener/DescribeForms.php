@@ -25,7 +25,7 @@ final class DescribeForms
     public const ERROR_CODES = [
         'invalid_json', 'invalid_request', 'invalid_state', 'unknown_values', 'invalid_values', 'origin_not_allowed', 'form_not_found', 'action_not_allowed',
         'request_id_conflict', 'revision_conflict', 'interaction_terminal', 'definition_changed', 'interaction_expired',
-        'request_too_large', 'unsupported_media_type', 'too_many_attempts', 'unsupported_form_configuration',
+        'request_too_large', 'upload_too_large', 'too_many_uploads', 'unsupported_media_type', 'too_many_attempts', 'unsupported_form_configuration',
     ];
 
     public const FAILURE_CODES = ['finisher_cancelled', 'finisher_exception', 'finisher_error', 'navigation_rejected', 'internal_error', 'processing_orphaned'];
@@ -66,8 +66,19 @@ final class DescribeForms
 
         $create = &$document['paths'][$createPath]['post'];
         $create['summary'] = 'Submit or resume an interaction';
-        $create['description'] = 'Sends the values of the current page with one of the actions it offers (next, back, submit), or reads the current state of an interaction after a lost response. A retry with the same requestId gets the stored result; nothing runs twice. There is no exactly-once guarantee for effects outside TYPO3.';
-        $create['requestBody'] = ['required' => true, 'content' => ['application/json' => ['schema' => ['oneOf' => [$ref('Submission'), $ref('Resume')]]]]];
+        $create['description'] = 'Sends the values of the current page with one of the actions it offers (next, back, submit), or reads the current state of an interaction after a lost response. A retry with the same requestId gets the stored result; nothing runs twice. There is no exactly-once guarantee for effects outside TYPO3. Files of upload fields go as multipart/form-data: the JSON as part "payload", each file as a part of its own that the values name.';
+        $create['requestBody'] = ['required' => true, 'content' => [
+            'application/json' => ['schema' => ['oneOf' => [$ref('Submission'), $ref('Resume')]]],
+            'multipart/form-data' => [
+                'schema' => [
+                    'type' => 'object',
+                    'properties' => ['payload' => ['type' => 'string', 'description' => 'The Submission as JSON.']],
+                    'required' => ['payload'],
+                    'additionalProperties' => ['type' => 'string', 'format' => 'binary', 'description' => 'A file, by the part name a value {"part": …} names.'],
+                ],
+                'encoding' => ['payload' => ['contentType' => 'application/json']],
+            ],
+        ]];
         $error = static fn (string $description): array => $json($ref('Error'), $description);
         $create['responses'] = [
             '200' => $json(['oneOf' => [$ref('Completed'), $ref('Interaction')]], 'The finishers ran, or the page a next or back action leads to as the next revision (also when resumed)'),
@@ -81,8 +92,8 @@ final class DescribeForms
             '404' => $error('The form is not available'),
             '409' => $error('Outdated revision, an action the current page does not offer, a reused requestId, a finished interaction or a changed form'),
             '410' => $error('The interaction expired'),
-            '413' => $error('The request is too large'),
-            '415' => $error('The request is not JSON'),
+            '413' => $error('The request or one of its files is too large, or the interaction accepts no further files'),
+            '415' => $error('The request is neither JSON nor multipart/form-data'),
             '422' => $json($ref('Interaction'), 'Invalid values of the page: the next revision of the same page with errors'),
             '429' => $error('The interaction accepts no further attempts'),
             '500' => $json($ref('Failed'), 'A finisher failed'),
@@ -156,6 +167,11 @@ final class DescribeForms
                     'placeholder' => ['type' => 'string', 'description' => 'The placeholder of the native input, else its dateFormat.'],
                 ],
                 'AdvancedPassword' => ['placeholder' => $nullable('string'), 'minLength' => $nullable('integer'), 'maxLength' => $nullable('integer'), 'confirmationLabel' => $nullable('string') + ['description' => 'The label of the input that repeats the password.']],
+                'FileUpload', 'ImageUpload' => [
+                    'multiple' => ['type' => 'boolean', 'description' => 'Whether it takes several files (TYPO3 14); else one.'],
+                    'allowRemoval' => ['type' => 'boolean', 'description' => 'Whether a file it holds may be removed (TYPO3 14); else only a new file replaces that of a field of one file.'],
+                    'allowedMimeTypes' => $strings + ['description' => 'The media types its MimeType validator accepts, as the accept attribute of the native input lists them.'],
+                ],
                 default => ['placeholder' => $nullable('string'), 'minLength' => $nullable('integer'), 'maxLength' => $nullable('integer')],
             });
             if ($type === 'DatePicker') {
@@ -183,19 +199,29 @@ final class DescribeForms
         return $schemas + [
             'Element' => ['oneOf' => $elements],
             'Option' => $object(['value' => ['type' => 'string'], 'label' => ['type' => 'string']]),
+            'Upload' => $object([
+                'id' => ['type' => 'string', 'description' => 'Opaque id of the file in this interaction; send {"id": …} to keep it.'],
+                'name' => ['type' => 'string', 'description' => 'The name the file is stored with.'],
+                'size' => ['type' => 'integer', 'description' => 'Bytes.'],
+                'mediaType' => ['type' => 'string', 'description' => 'The media type detected from its content.'],
+            ]) + ['description' => 'A file an upload field holds. It waits in a quarantine folder until the form is submitted and is never served.'],
+            'SubmittedUpload' => ['oneOf' => [
+                $object(['id' => ['type' => 'string', 'description' => 'The id of a file the field holds, to keep it.']]),
+                $object(['part' => ['type' => 'string', 'pattern' => trim(HeadlessFormHandler::PART_PATTERN, '/'), 'description' => 'The name of the part of the multipart request with a new file.']]),
+            ]],
             'Values' => [
                 'type' => 'object',
-                'description' => 'The values of the fields along their valuePath: a string (a Date as YYYY-MM-DD, a DatePicker in its format), a list of options for MultiCheckbox and MultiSelect, null for a field without value. Password and AdvancedPassword are always null: a password is never sent back.',
-                'additionalProperties' => ['anyOf' => [$nullable('string'), $strings, $ref('Values')]],
+                'description' => 'The values of the fields along their valuePath: a string (a Date as YYYY-MM-DD, a DatePicker in its format), a list of options for MultiCheckbox and MultiSelect, a list of files for FileUpload and ImageUpload, null for a field without value. Password and AdvancedPassword are always null: a password is never sent back.',
+                'additionalProperties' => ['anyOf' => [$nullable('string'), $strings, ['type' => 'array', 'items' => $ref('Upload')], $ref('Values')]],
             ],
             'SubmittedValues' => [
                 'type' => 'object',
                 'description' => sprintf(
-                    'The values of the fields of the current page along their valuePath, nested %d objects deep and %d properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once; date fields only existing dates in their format; an AdvancedPassword an object of the strings "password" and "confirmation".',
+                    'The values of the fields of the current page along their valuePath, nested %d objects deep and %d properties and list items in total at most. A field left out has no value, an empty string or list clears it. Fields with options take only those, each once; date fields only existing dates in their format; an AdvancedPassword an object of the strings "password" and "confirmation"; an upload field the list of its files, those it keeps and new ones (left out, it keeps its files).',
                     FormValues::MAX_DEPTH,
                     FormValues::MAX_ENTRIES,
                 ),
-                'additionalProperties' => ['anyOf' => [['type' => 'string'], $strings, $ref('SubmittedValues')]],
+                'additionalProperties' => ['anyOf' => [['type' => 'string'], $strings, ['type' => 'array', 'items' => $ref('SubmittedUpload')], $ref('SubmittedValues')]],
             ],
             'FieldError' => $object([
                 'path' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'The valuePath of the field.'],
@@ -239,7 +265,7 @@ final class DescribeForms
                 'valuePath' => ['type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 1, 'maxItems' => FormValues::MAX_DEPTH],
                 'value' => [
                     'anyOf' => [['type' => 'string'], $strings, ['type' => 'null']],
-                    'description' => 'The value as displayed: options and countries by their label, a Date in its displayFormat; a list for MultiCheckbox and MultiSelect; null for no value.',
+                    'description' => 'The value as displayed: options and countries by their label, a Date in its displayFormat, a file by its name; a list for MultiCheckbox, MultiSelect and an upload field of several files; null for no value.',
                 ],
             ]) + ['description' => 'An active field and its value. Password and AdvancedPassword are never listed; the native variants of the prototype hide Hidden fields on a SummaryPage.'],
             'Interaction' => $object([
