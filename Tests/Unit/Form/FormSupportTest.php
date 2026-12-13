@@ -48,6 +48,7 @@ final class FormSupportTest extends UnitTestCase
         yield 'the form in a finisher of the prototype' => [[], ['formElementsDefinition' => ['Form' => ['finishers' => $confirmation(7)]]], true];
         yield 'the form in a variant of the prototype' => [[], ['formElementsDefinition' => ['Form' => ['variants' => [['identifier' => 'v', 'condition' => 'true', 'finishers' => $confirmation(7)]]]]], true];
         yield 'the form in a variant of an element type' => [[], ['formElementsDefinition' => ['ContentElement' => ['variants' => [['identifier' => 'v', 'condition' => 'true', 'properties' => ['contentElementUid' => 7]]]]]], true];
+        yield 'the form in the options of a finisher definition' => [[], ['finishersDefinition' => ['Confirmation' => ['options' => ['contentElementUid' => 7]]]], true];
     }
 
     /**

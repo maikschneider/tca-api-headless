@@ -406,11 +406,10 @@ Unlike the frontend, which renders whatever ``contentElementUid`` names, the
 page of the content element counts too.
 
 A form never shows itself: a ``contentElementUid`` of the form's own content
-element, also in a variant or in the element types and variants of the
-prototype, answers ``501``, and nested content leaves the form out. A
-content element counts as nested
-in a shortcut already, so its own shortcuts get one level less of records
-than on a page.
+element, also in a variant or anywhere in the prototype (element types,
+their variants, finisher definitions), answers ``501``, and nested content
+leaves the form out. A content element counts as nested in a shortcut
+already, so its own shortcuts get one level less of records than on a page.
 
 Passwords
 ---------
