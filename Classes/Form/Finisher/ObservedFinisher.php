@@ -15,10 +15,10 @@ use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 
 /**
  * Runs one native finisher instance and records what happened to the shared
- * FinisherContext, and the result a finisher adapter answers of the run. The
+ * FinisherContext, and the result the API answers of the run. The
  * native loop of FormRuntime, the instance's options,
- * variables and execute() stay untouched; only a finisher whose output the
- * API answers runs without the values of password fields.
+ * variables and execute() stay untouched; only a finisher whose message,
+ * target or result the API answers runs without the values of password fields.
  *
  * @internal
  */
@@ -58,12 +58,12 @@ final readonly class ObservedFinisher implements FinisherInterface
             $enabled,
             $cancelled,
             $finisherException,
-            \is_string($output) ? $output : '',
+            $this->finisher instanceof ApiConfirmationFinisher ? $this->finisher->getMessage() : null,
             $this->finisher instanceof ApiConfirmationFinisher ? $this->finisher->getContentElementUid() : null,
         );
         // After the run counts with its effect: a failing adapter is no failure of the finisher.
         if ($enabled && !$cancelled && !$finisherException) {
-            $this->observation->answer($record, $finisherContext);
+            $this->observation->answer($record, $finisherContext, $this->finisher instanceof ApiFlashMessageFinisher ? $this->finisher->result() : null);
         }
 
         return $output;

@@ -95,8 +95,8 @@ final class FormSupportTest extends UnitTestCase
     public function anUnsupportedFinisherOfThePrototypeIsUnsupported(): void
     {
         $prototype = self::PROTOTYPE;
-        $prototype['finishersDefinition']['FlashMessage'] = ['implementationClassName' => FlashMessageFinisher::class];
-        $prototype['formElementsDefinition']['Form']['finishers'] = [['identifier' => 'FlashMessage']];
+        $prototype['finishersDefinition']['Unadapted'] = ['implementationClassName' => FlashMessageFinisher::class];
+        $prototype['formElementsDefinition']['Form']['finishers'] = [['identifier' => 'Unadapted']];
 
         $this->expectException(UnsupportedFormConfiguration::class);
         $this->expectExceptionCode(1796050003);
@@ -227,16 +227,16 @@ final class FormSupportTest extends UnitTestCase
         yield 'another renderer' => ['form', [['identifier' => 'other', 'condition' => 'true', 'rendererClassName' => 'Other']], 1796050015];
         yield 'no finishers' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => []]], null];
         yield 'supported finishers' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'SaveToDatabase', 'options' => []]]]], null];
-        yield 'an unsupported finisher' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'SaveToDatabase'], ['identifier' => 'FlashMessage']]]], 1796050003];
+        yield 'an unsupported finisher' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'SaveToDatabase'], ['identifier' => 'Unadapted']]]], 1796050003];
         yield 'an unknown finisher' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'Unknown']]]], 1796050003];
         yield 'a finisher without identifier' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['options' => []]]]], 1796050003];
         yield 'finishers that are no list' => ['form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => 'SaveToDatabase']], 1796050021];
-        yield 'an unsupported finisher of a nested variant' => ['form', [['identifier' => 'outer', 'condition' => 'true', 'variants' => [['identifier' => 'inner', 'condition' => 'true', 'finishers' => [['identifier' => 'FlashMessage']]]]]], 1796050003];
+        yield 'an unsupported finisher of a nested variant' => ['form', [['identifier' => 'outer', 'condition' => 'true', 'variants' => [['identifier' => 'inner', 'condition' => 'true', 'finishers' => [['identifier' => 'Unadapted']]]]]], 1796050003];
         yield 'an unknown option of a nested variant' => ['element', [['identifier' => 'outer', 'condition' => 'true', 'variants' => [['identifier' => 'inner', 'condition' => 'true', 'type' => 'Checkbox']]]], 1796050015];
         yield 'an unknown validator' => ['element', [['identifier' => 'required', 'condition' => 'true', 'validators' => [['identifier' => 'Unknown']]]], 1796050016];
         yield 'another type by the type of the element' => ['Text', [['identifier' => 'other', 'condition' => 'true', 'type' => 'Checkbox']], 1796050015];
         yield 'supported finishers by the prototype of the form' => ['Form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'SaveToDatabase']]]], null];
-        yield 'an unsupported finisher by the prototype of the form' => ['Form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'FlashMessage']]]], 1796050003];
+        yield 'an unsupported finisher by the prototype of the form' => ['Form', [['identifier' => 'other', 'condition' => 'true', 'finishers' => [['identifier' => 'Unadapted']]]], 1796050003];
     }
 
     /**
@@ -250,7 +250,7 @@ final class FormSupportTest extends UnitTestCase
     {
         $definition = self::DEFINITION;
         $prototype = self::PROTOTYPE + ['validatorsDefinition' => ['NotEmpty' => ['implementationClassName' => 'NotEmpty']]];
-        $prototype['finishersDefinition']['FlashMessage'] = ['implementationClassName' => FlashMessageFinisher::class];
+        $prototype['finishersDefinition']['Unadapted'] = ['implementationClassName' => FlashMessageFinisher::class];
         match ($owner) {
             'form' => $definition['variants'] = $variants,
             'page' => $definition['renderables'][0]['variants'] = $variants,

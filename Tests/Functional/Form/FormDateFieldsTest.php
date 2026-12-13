@@ -127,7 +127,7 @@ final class FormDateFieldsTest extends AbstractFormTestCase
     {
         $data = $this->uncached($this->submit($this->begin(1656), self::VALID), 200);
 
-        self::assertSame('See you then.', $data['completion']['message']['text']);
+        self::assertSame('See you then.', self::plain($data['completion']['message']));
         self::assertSame([['name' => '1990-05-17', 'email' => '2027-03-28', 'topic' => '2027-06-15', 'message' => '2027-02-03 04:05']], $this->submissions());
     }
 

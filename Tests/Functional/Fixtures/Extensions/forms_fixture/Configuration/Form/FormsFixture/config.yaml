@@ -43,6 +43,9 @@ prototypes:
         implementationClassName: MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ProbeFinisher
       AcmeCrm:
         implementationClassName: MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AcmeCrmFinisher
+      # A finisher of another extension without adapter.
+      Unadapted:
+        implementationClassName: MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ProbeFinisher
     validatorsDefinition:
       AcmeAddress:
         implementationClassName: MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AcmeAddressValidator

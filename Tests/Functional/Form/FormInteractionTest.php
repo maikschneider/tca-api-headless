@@ -125,12 +125,13 @@ final class FormInteractionTest extends AbstractFormTestCase
 
         $data = $this->uncached($this->submit($invalid, self::CONTACT_VALUES, 'valid-attempt'), 200);
 
-        self::assertSame(['protocolVersion' => 1, 'status' => 'completed', 'state' => $invalid['state'], 'requestId' => 'valid-attempt', 'completion' => [
-            'message' => ['format' => 'plain', 'text' => 'Thank you for your message.'],
+        self::assertSame(['protocolVersion' => 1, 'status' => 'completed', 'state' => $invalid['state'], 'requestId' => 'valid-attempt'], array_diff_key($data, ['completion' => true]));
+        self::assertSame('Thank you for your message.', self::plain($data['completion']['message']));
+        self::assertSame([
             'content' => [],
             'navigation' => null,
-            'results' => [],
-        ]], $data);
+            'results' => [['finisher' => 'SaveToDatabase'], ['finisher' => 'EmailToReceiver'], ['finisher' => 'Confirmation']],
+        ], array_diff_key($data['completion'], ['message' => true]));
         self::assertSame(
             [['pid' => 1, 'name' => 'Jane', 'email' => 'jane@example.com', 'topic' => 'support', 'message' => 'Hello there']],
             $this->connection(self::SUBMISSIONS)->select(['pid', 'name', 'email', 'topic', 'message'], self::SUBMISSIONS)->fetchAllAssociative(),
@@ -209,7 +210,7 @@ final class FormInteractionTest extends AbstractFormTestCase
         self::assertSame((string)$rejected->getBody(), (string)$this->resume(1626, $begin['state'])->getBody(), 'the stored answer keeps its objects');
 
         $completed = $this->uncached($this->submit($data + ['uid' => 1626], ['person' => ['name' => 'Jane', 'email' => 'jane@example.com'], 'address' => ['city' => 'Dresden', 'line' => (object)['0' => 'Main Street 1']]]), 200);
-        self::assertSame('Thank you, Jane from Dresden.', $completed['completion']['message']['text']);
+        self::assertSame('Thank you, Jane from Dresden.', self::plain($completed['completion']['message']));
         self::assertSame(
             [['name' => 'Jane', 'email' => 'jane@example.com', 'topic' => 'Dresden', 'message' => 'Main Street 1']],
             $this->connection(self::SUBMISSIONS)->select(['name', 'email', 'topic', 'message'], self::SUBMISSIONS)->fetchAllAssociative(),

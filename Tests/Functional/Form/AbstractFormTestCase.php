@@ -15,6 +15,7 @@ use TYPO3\CMS\Core\Database\Connection;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\Stream;
 use TYPO3\CMS\Core\Http\UploadedFile;
+use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestContext;
 
@@ -317,5 +318,57 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
         self::assertSame('no-store', $response->getHeaderLine('Cache-Control'));
 
         return $this->json($response);
+    }
+
+    /**
+     * Each block as a line: list items indented by level with "-" or "1.",
+     * strong as **text**, em as _text_, a link as [text](href target title).
+     *
+     * @param list<array<string, mixed>> $blocks
+     * @return list<string>
+     */
+    protected static function outline(array $blocks, bool $marks = true): array
+    {
+        return array_map(static function (array $block) use ($marks): string {
+            $links = array_column($block['markDefs'], null, '_key');
+            $line = '';
+            foreach ($block['children'] as $span) {
+                $text = $span['text'];
+                foreach ($marks ? $span['marks'] : [] as $mark) {
+                    $text = match ($mark) {
+                        'strong' => '**' . $text . '**',
+                        'em' => '_' . $text . '_',
+                        default => sprintf('[%s](%s)', $text, implode(' ', array_filter([$links[$mark]['href'], $links[$mark]['target'], $links[$mark]['title']]))),
+                    };
+                }
+                $line .= $text;
+            }
+            if (!$marks || !isset($block['listItem'])) {
+                return $line;
+            }
+
+            return str_repeat('  ', $block['level'] - 1) . ($block['listItem'] === 'bullet' ? '- ' : '1. ') . $line;
+        }, $blocks);
+    }
+
+    /**
+     * @template T
+     * @param T $typo3v13
+     * @param T $typo3v14
+     * @return T
+     */
+    protected static function byVersion(mixed $typo3v13, mixed $typo3v14): mixed
+    {
+        return (new Typo3Version())->getMajorVersion() >= 14 ? $typo3v14 : $typo3v13;
+    }
+
+    /**
+     * The text of Portable Text, a line per block.
+     *
+     * @param list<array<string, mixed>> $blocks
+     */
+    protected static function plain(array $blocks): string
+    {
+        return implode("\n", self::outline($blocks, false));
     }
 }

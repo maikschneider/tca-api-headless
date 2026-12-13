@@ -42,6 +42,11 @@ function contract(document: Json): Contract {
 const main = contract(spec);
 const catalog = contract(catalogSpec);
 
+/** The text of Portable Text, a line per block. */
+function plain(blocks: Json[]): string {
+  return blocks.map((block) => block.children.map((span: Json) => span.text).join('')).join('\n');
+}
+
 /** The validator for the response the spec documents for a GET of the API path. */
 function validatorFor(apiPath: string, status: number, { spec, ajv }: Contract = main): ValidateFunction {
   const template = Object.keys(spec.paths).find((candidate) =>
@@ -590,7 +595,7 @@ describe('forms', () => {
 
     const requestId = `http-${crypto.randomUUID()}`;
     const completed = await post(submission(rejected, valid, requestId), 200, { Origin: demoOrigin });
-    expect(completed.completion.message.text).toBe('Thank you for your message.');
+    expect(plain(completed.completion.message)).toBe('Thank you for your message.');
     expect(await post(submission(rejected, valid, requestId), 200)).toEqual(completed);
     expect(await post({ protocolVersion: 1, form: 1600, state: begun.state, intent: 'resume' }, 200)).toEqual(completed);
     expect((await post(submission(rejected, valid, `http-${crypto.randomUUID()}`), 409)).code).toBe('interaction_terminal');
@@ -625,7 +630,21 @@ describe('forms', () => {
     const summary = await post(submission(rejected, { name: 'Jane', delivery: { address } }, id(), 1684, 'next'), 200);
     expect(summary.definition.summary[1].value).toEqual(Object.values(address));
     const completed = await post(submission(summary, {}, id(), 1684), 200);
-    expect(completed.completion.results).toEqual([{ finisher: 'AcmeCrm', result: { reference: 'ACME-DRESDEN' } }]);
+    expect(completed.completion.results).toEqual([{ finisher: 'AcmeCrm', result: { reference: 'ACME-DRESDEN' } }, { finisher: 'Confirmation' }]);
+  });
+
+  test('answers flash messages and rich confirmation messages', async () => {
+    const flash = await form('get', '/_api/headless_forms/1720', 200);
+    const flashed = await post(submission(flash, { name: 'Jane', pin: '4711' }, `http-${crypto.randomUUID()}`, 1720), 200);
+    expect(flashed.completion.results).toEqual([
+      { finisher: 'FlashMessage', result: { title: 'Saved for Jane', message: 'Thanks, Jane.', severity: 'warning' } },
+      { finisher: 'Confirmation' },
+    ]);
+
+    const rich = await form('get', '/_api/headless_forms/1721', 200);
+    const confirmed = await post(submission(rich, { name: 'Jane' }, `http-${crypto.randomUUID()}`, 1721), 200);
+    expect(confirmed.completion.message.length).toBeGreaterThan(1);
+    expect(confirmed.completion.results).toEqual([{ finisher: 'Confirmation' }, { finisher: 'Confirmation' }]);
   });
 
   test('walks through the pages of a form and submits on the last', async () => {
@@ -649,7 +668,7 @@ describe('forms', () => {
     expect(last.actions.map((action: Json) => action.action)).toEqual(['back', 'submit']);
 
     const completed = await post(submission(last, { message: 'Hello there' }, id(), 1620), 200);
-    expect(completed.completion.message.text).toBe('Application received.');
+    expect(plain(completed.completion.message)).toBe('Application received.');
   });
 
   test('lists the entries of all pages on a summary page', async () => {
@@ -692,7 +711,7 @@ describe('forms', () => {
     expect((await post(submission(rejected, { ...values, amount: 1.5 }, `http-${crypto.randomUUID()}`, 1651), 400)).code).toBe('invalid_values');
 
     const completed = await post(submission(rejected, { ...values, amount: '0' }, `http-${crypto.randomUUID()}`, 1651), 200);
-    expect(completed.completion.message.text).toBe('We will call you back.');
+    expect(plain(completed.completion.message)).toBe('We will call you back.');
   });
 
   test('takes options as values and lists for several choices', async () => {
@@ -707,7 +726,7 @@ describe('forms', () => {
     expect((await post(submission(rejected, { ...values, channels: ['Radio'] }, `http-${crypto.randomUUID()}`, 1652), 400)).code).toBe('invalid_values');
 
     const completed = await post(submission(rejected, { ...values, channels: ['web', '10'] }, `http-${crypto.randomUUID()}`, 1652), 200);
-    expect(completed.completion.message.text).toBe('Your preferences are saved.');
+    expect(plain(completed.completion.message)).toBe('Your preferences are saved.');
   });
 
   test('serves static text and rich labels as Portable Text', async () => {
@@ -726,7 +745,7 @@ describe('forms', () => {
     expect([contents.hidden, contents['member-note'], contents.none]).toEqual([null, null, null]);
 
     const completed = await post(submission(begun, { name: 'Jane' }, `http-${crypto.randomUUID()}`, 1668), 200);
-    expect(completed.completion.message.text).toBe('Request received.');
+    expect(plain(completed.completion.message)).toBe('Request received.');
     expect(completed.completion.content.map((content: { uid: number }) => content.uid)).toEqual([1678]);
   });
 
@@ -743,7 +762,7 @@ describe('forms', () => {
     expect((await post(submission(rejected, { country: 'Germany', origin: 'FR' }, `http-${crypto.randomUUID()}`, 1654), 400)).code).toBe('invalid_values');
 
     const completed = await post(submission(rejected, { country: 'DE', origin: 'FR' }, `http-${crypto.randomUUID()}`, 1654), 200);
-    expect(completed.completion.message.text).toBe('We ship there.');
+    expect(plain(completed.completion.message)).toBe('We ship there.');
   });
 
   test('keeps dates as written in the format of their field', async () => {
@@ -759,7 +778,7 @@ describe('forms', () => {
     expect((await post(submission(rejected, { ...values, pickup: '2027-06-15' }, `http-${crypto.randomUUID()}`, 1656), 400)).code).toBe('invalid_values');
 
     const completed = await post(submission(rejected, { ...values, birthday: '1990-05-17' }, `http-${crypto.randomUUID()}`, 1656), 200);
-    expect(completed.completion.message.text).toBe('See you then.');
+    expect(plain(completed.completion.message)).toBe('See you then.');
   });
 
   test('takes passwords without ever answering them', async () => {
@@ -773,7 +792,7 @@ describe('forms', () => {
     const pinPage = await post(submission(mismatch, { name: 'Jane', password: { password: secret, confirmation: secret } }, `http-${crypto.randomUUID()}`, 1658, 'next'), 200);
     expect(pinPage.values).toEqual({ pin: null });
     const completed = await post(submission(pinPage, { pin: 'S3cr3t-P1n!' }, `http-${crypto.randomUUID()}`, 1658), 200);
-    expect(completed.completion.message.text).toBe('Account created for Jane.');
+    expect(plain(completed.completion.message)).toBe('Account created for Jane.');
     expect(JSON.stringify([begun, mismatch, pinPage, completed])).not.toContain(secret);
   });
 
@@ -804,7 +823,7 @@ describe('forms', () => {
     expect(invalid.fieldErrors.map((error: Json) => error.path)).toEqual([['photo']]);
 
     const completed = await post(submission(invalid, { name: 'Jane', document: [{ id: rejected.values.document[0].id }] }, `http-${crypto.randomUUID()}`, 1696), 200);
-    expect(completed.completion.message.text).toBe('Thanks Jane.');
+    expect(plain(completed.completion.message)).toBe('Thanks Jane.');
 
     // A file name that is no UTF-8 can't be part of a retry's fingerprint.
     const fresh = await form('get', '/_api/headless_forms/1696', 200);
@@ -846,7 +865,7 @@ describe('forms', () => {
     const replaced = await (await send(rejected, { document: [{ part: 'cv' }] }, { cv: clean }, 'next')).json();
     const again = await post(submission(replaced, { name: 'Jane' }, `http-${crypto.randomUUID()}`, 1697, 'next'), 200);
     const completed = await post(submission(again, {}, `http-${crypto.randomUUID()}`, 1697), 200);
-    expect(completed.completion.message.text).toBe('Application received.');
+    expect(plain(completed.completion.message)).toBe('Application received.');
   });
 
   test('rejects other origins, other media types and unsupported forms', async () => {

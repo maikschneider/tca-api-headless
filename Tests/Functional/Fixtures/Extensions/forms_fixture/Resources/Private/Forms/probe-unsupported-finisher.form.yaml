@@ -4,9 +4,7 @@ label: Probe
 prototypeName: standard
 finishers:
   -
-    identifier: FlashMessage
-    options:
-      messageBody: Thanks
+    identifier: Unadapted
 renderables:
   -
     type: Page

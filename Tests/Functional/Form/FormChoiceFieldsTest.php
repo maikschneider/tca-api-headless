@@ -123,7 +123,7 @@ final class FormChoiceFieldsTest extends AbstractFormTestCase
     {
         $data = $this->uncached($this->submit($this->begin(1652), self::VALID), 200);
 
-        self::assertSame('Your preferences are saved.', $data['completion']['message']['text']);
+        self::assertSame('Your preferences are saved.', self::plain($data['completion']['message']));
         self::assertSame([['name' => 'yes', 'email' => 'email', 'topic' => 'news,jobs', 'message' => 'web,10']], $this->submissions());
     }
 

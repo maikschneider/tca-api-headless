@@ -1,0 +1,26 @@
+type: Form
+identifier: probe-confirmation-rich
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      message: "<p>Thanks, <strong>{name}</strong>.</p>\n<ul><li>We reply within a day</li></ul>\nBack to <a href=\"t3://page?uid=1600\">contact</a><script>window.injected = 1</script>"
+  -
+    identifier: Confirmation
+    options:
+      message: "See you\nsoon."
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty

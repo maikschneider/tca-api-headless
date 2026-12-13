@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\Form;
 
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use TYPO3\CMS\Form\Domain\Finishers\ClosureFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\ConfirmationFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\DeleteUploadsFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\EmailFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\FinisherInterface;
+use TYPO3\CMS\Form\Domain\Finishers\FlashMessageFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\RedirectFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\SaveToDatabaseFinisher;
 use TYPO3\CMS\Form\Domain\Model\FormDefinition;
@@ -24,7 +26,7 @@ use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
  * definition is checked before anything is bound or run; anything else is
  * unsupported.
  *
- * @phpstan-type Finisher array{implementation: class-string, effect: bool, message?: true, navigation?: true, adapter?: FormFinisherAdapter}
+ * @phpstan-type Finisher array{implementation: class-string, effect: bool, message?: true, navigation?: true, result?: true, adapter?: FormFinisherAdapter}
  *
  * @internal
  */
@@ -74,10 +76,10 @@ final class FormSupport
     /**
      * The supported finishers with their implementation and how a run is
      * judged: whether a normal return leaves an effect (a database row, a
-     * mail), whether its output is the confirmation message and whether it
-     * navigates.
+     * mail, whatever a closure does), whether its message is the confirmation
+     * message, whether it navigates and whether it answers a result.
      *
-     * @var array<string, array{implementation: class-string, effect: bool, message?: true, navigation?: true}>
+     * @var array<string, array{implementation: class-string, effect: bool, message?: true, navigation?: true, result?: true}>
      */
     private const FINISHERS = [
         'SaveToDatabase' => ['implementation' => SaveToDatabaseFinisher::class, 'effect' => true],
@@ -86,6 +88,9 @@ final class FormSupport
         'Confirmation' => ['implementation' => ConfirmationFinisher::class, 'effect' => false, 'message' => true],
         'Redirect' => ['implementation' => RedirectFinisher::class, 'effect' => false, 'navigation' => true],
         'DeleteUploads' => ['implementation' => DeleteUploadsFinisher::class, 'effect' => true],
+        // Its message is answered and never reaches the session.
+        'FlashMessage' => ['implementation' => FlashMessageFinisher::class, 'effect' => false, 'result' => true],
+        'Closure' => ['implementation' => ClosureFinisher::class, 'effect' => true],
     ];
 
     /** The types an element adapter must not take: those of EXT:form's own form and pages. */
@@ -337,6 +342,16 @@ final class FormSupport
     public function finisher(string $identifier): ?array
     {
         return self::FINISHERS[$identifier] ?? $this->finisherAdapters()[$identifier] ?? null;
+    }
+
+    /**
+     * The supported finishers by identifier: EXT:form's, then those of adapters.
+     *
+     * @return array<string, Finisher>
+     */
+    public function supportedFinishers(): array
+    {
+        return self::FINISHERS + $this->finisherAdapters();
     }
 
     /**

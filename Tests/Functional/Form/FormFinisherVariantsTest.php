@@ -58,7 +58,12 @@ final class FormFinisherVariantsTest extends AbstractFormTestCase
 
         $completed = $this->uncached($this->submit($this->begin($uid), $values), 200);
 
-        self::assertSame(['message' => ['format' => 'plain', 'text' => $message], 'content' => [], 'navigation' => null, 'results' => []], $completed['completion']);
+        $finishers = $mails === [] ? ['SaveToDatabase', 'Confirmation'] : ['SaveToDatabase', 'EmailToReceiver', 'Confirmation'];
+        self::assertSame($message, self::plain($completed['completion']['message']));
+        self::assertSame(
+            ['content' => [], 'navigation' => null, 'results' => array_map(static fn (string $finisher): array => ['finisher' => $finisher], $finishers)],
+            array_diff_key($completed['completion'], ['message' => true]),
+        );
         $this->assertRan($rows, $mails);
     }
 
@@ -67,7 +72,7 @@ final class FormFinisherVariantsTest extends AbstractFormTestCase
     {
         $begin = $this->begin(1662);
 
-        self::assertSame('Base Jane', $this->uncached($this->submit($begin, ['name' => 'Jane', 'route' => 'other']), 200)['completion']['message']['text']);
+        self::assertSame('Base Jane', self::plain($this->uncached($this->submit($begin, ['name' => 'Jane', 'route' => 'other']), 200)['completion']['message']));
         self::assertSame([['name' => 'Jane', 'topic' => 'base']], $this->submissions());
         self::assertSame([], $this->mails());
     }
@@ -111,7 +116,7 @@ final class FormFinisherVariantsTest extends AbstractFormTestCase
     {
         $completed = $this->uncached($this->submit($this->begin(1664), ['name' => 'Jane', 'mode' => '']), 200);
 
-        self::assertSame('Base Jane', $completed['completion']['message']['text']);
+        self::assertSame('Base Jane', self::plain($completed['completion']['message']));
         self::assertSame(0, $this->rows(self::SUBMISSIONS));
     }
 

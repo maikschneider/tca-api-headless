@@ -72,7 +72,7 @@ final class FormUploadsTest extends AbstractFormTestCase
         self::assertStringNotContainsString('form-quarantine', json_encode($invalid, JSON_THROW_ON_ERROR), 'no path, no URL');
 
         $completed = $this->answer($this->submit($invalid + ['uid' => 1696], ['name' => 'Jane']), 200);
-        self::assertSame('Thanks Jane.', $completed['completion']['message']['text']);
+        self::assertSame('Thanks Jane.', self::plain($completed['completion']['message']));
         self::assertSame([], $this->files(self::QUARANTINE), 'nothing is left in the quarantine');
         self::assertSame(['note.txt'], $this->files(self::UPLOADS), 'moved to the folder of the field');
         self::assertSame(['Upload from Jane'], $this->mails());
@@ -191,7 +191,7 @@ final class FormUploadsTest extends AbstractFormTestCase
         $person = $this->answer($this->submitMultipart($begun, ['document' => [['part' => 'a']]], ['a' => ['cv.txt', self::TEXT, 'text/plain']], action: 'next'), 200) + ['uid' => 1697];
         $summary = $this->answer($this->submit($person, ['name' => 'Jane'], action: 'next'), 200) + ['uid' => 1697];
         $completed = $this->answer($this->submit($summary, []), 200);
-        self::assertSame('Application received.', $completed['completion']['message']['text']);
+        self::assertSame('Application received.', self::plain($completed['completion']['message']));
 
         $row = $this->connection(self::SUBMISSIONS)->select(['name', 'message'], self::SUBMISSIONS, [])->fetchAssociative();
         self::assertIsArray($row);
@@ -351,7 +351,7 @@ final class FormUploadsTest extends AbstractFormTestCase
 
         $replaced = $this->answer($this->submitMultipart($tooLarge, ['documents' => [['part' => 'a']]], ['a' => ['four.txt', self::TEXT, 'text/plain']], action: 'next'), 200) + ['uid' => 1698];
         $completed = $this->answer($this->submit($replaced, []), 200);
-        self::assertSame('Files received.', $completed['completion']['message']['text']);
+        self::assertSame('Files received.', self::plain($completed['completion']['message']));
         self::assertSame(['appendix.txt', 'four.txt'], $this->files(self::UPLOADS), 'only the files the fields hold leave the quarantine');
         self::assertSame([], $this->files(self::QUARANTINE), 'the others are deleted with the quarantine folder');
     }

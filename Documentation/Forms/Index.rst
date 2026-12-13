@@ -201,12 +201,11 @@ Answers
 =======
 
 ``200`` ``completed``
-    The finishers ran. ``completion`` holds the message of a
-    :guilabel:`Confirmation` finisher, the ``content`` elements
+    The finishers ran. ``completion`` holds the messages of
+    :guilabel:`Confirmation` finishers, the ``content`` elements
     Confirmation finishers show (see `Content elements`_), the
     ``navigation`` target of a :guilabel:`Redirect` finisher and the
-    ``results`` of finisher adapters (see `Custom elements, validators and
-    finishers`_).
+    ``results`` of the finishers that ran, see `Finishers`_.
 ``200`` ``active``
     The page a ``next`` or ``back`` led to. Resuming an interaction answers
     its latest revision: ``200`` ``active`` for a new interaction or after
@@ -265,10 +264,11 @@ elements) with these elements:
     a field to send empty and never show; its name can change with every
     revision, so take it from the latest answer)
 
-And these finishers: SaveToDatabase, EmailToReceiver, EmailToSender,
-Confirmation, Redirect, DeleteUploads, also where a variant replaces the
-finishers. Elements and finishers of other extensions are supported through
-adapters, see `Custom elements, validators and finishers`_.
+And every finisher of EXT:form: SaveToDatabase, EmailToReceiver,
+EmailToSender, Confirmation, Redirect, DeleteUploads, FlashMessage and
+Closure, also where a variant replaces the finishers, see `Finishers`_.
+Elements and finishers of other extensions are supported through adapters,
+see `Custom elements, validators and finishers`_.
 
 Every other form answers ``501`` ``unsupported_form_configuration`` before
 anything runs, on ``GET`` and ``POST``: other page types, other elements,
@@ -401,7 +401,7 @@ delivers with its columns, or a fallback type as ``uid``, ``CType`` and
 ``header``), with the records of a shortcut, the regions of a container and
 the items of a menu. A ContentElement element carries it as ``content``; the
 Confirmation finishers that show one answer it in ``completion.content``,
-in their order, instead of a message (``completion.message`` keeps the
+in their order, instead of a message (``completion.message`` holds the
 messages of the others).
 
 It is shown only if the visitor may see it as on a page of the site: in the
@@ -440,9 +440,10 @@ interaction:
     it expired.
 *   Never in an answer, a stored answer for retries or a log entry. The
     fingerprint that recognises a retry is an HMAC with the encryption key,
-    so a stored fingerprint reveals nothing about the values. Confirmation
-    and Redirect finishers, whose message or target the API answers, see no
-    password: a placeholder such as ``{password}`` resolves empty there.
+    so a stored fingerprint reveals nothing about the values. Confirmation,
+    Redirect and FlashMessage finishers, whose message or target the API
+    answers, see no password: a placeholder such as ``{password}`` resolves
+    empty there.
 
 What the finishers do with a password is theirs: on TYPO3 14, map it with
 ``hashed: true`` in SaveToDatabase, and don't put it into mails.
@@ -497,6 +498,59 @@ storage that is not public, one subfolder per interaction:
     interaction's folder.
 *   The clean-up command deletes the folder of an expired interaction, and
     folders in the quarantine that no interaction owns.
+
+..  _forms-finishers:
+
+Finishers
+---------
+
+The finishers run natively, in their order. ``completion.results`` lists
+each finisher that ran, as ``finisher`` with its identifier, and its
+``result`` if it answers one; a disabled finisher did not run and is not
+listed. The OpenAPI document types each as ``<identifier>FinisherResult``.
+
+SaveToDatabase, EmailToReceiver, EmailToSender, DeleteUploads
+    Run with their effect (a record, a mail, deleted files) and answer no
+    result. A later failure is ``partial``.
+Confirmation
+    Answers its message, as Portable Text, in ``completion.message``: the
+    messages of all Confirmation finishers that ran, each in blocks of its
+    own, with the markup of the RTE preset ``form-content`` (strong, em,
+    links, paragraphs, lists); TYPO3 13 shows the message as plain text with
+    line breaks, and so does the API. Placeholders resolve like in the
+    frontend, links like those of rich text columns. Its template is not
+    rendered, so a template the site overrides doesn't apply. One that shows
+    a content element answers it in ``completion.content``, see
+    `Content elements`_.
+Redirect
+    Ends the chain like in the frontend; its target is
+    ``completion.navigation``.
+FlashMessage
+    Builds its message natively, but the message is its ``result`` instead
+    of being stored in the session for the next plugin that shows flash
+    messages: ``title`` (``null`` without one), ``message`` and
+    ``severity`` (``notice``, ``info``, ``ok``, ``warning`` or ``error``),
+    all plain text. The frontend shows it with the confirmation, or on the
+    page a redirect leads to.
+Closure
+    Runs the closure a hook or listener gave it (YAML can't set one; without
+    one it does nothing, with the empty string of the form editor it fails
+    like in the frontend). What a closure does is unknown, so a run counts
+    as an effect: a failing closure is ``unknown``, a later failure
+    ``partial``.
+
+..  code-block:: json
+    :caption: completion of a form with a FlashMessage and a Confirmation finisher (shortened)
+
+    {
+        "message": [{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "Request received.", "marks": []}], "markDefs": []}],
+        "content": [],
+        "navigation": null,
+        "results": [
+            {"finisher": "FlashMessage", "result": {"title": "Saved for Jane", "message": "Thanks, Jane.", "severity": "warning"}},
+            {"finisher": "Confirmation"}
+        ]
+    }
 
 ..  _forms-custom:
 
@@ -593,21 +647,23 @@ Finishers
     A class implementing ``MaikSchneider\TcaApiHeadless\Form\FormFinisherAdapter``
     serves one finisher identifier with its implementation class:
     ``hasEffect()`` tells whether a run leaves an effect (a later failure is
-    then ``partial``), ``result()`` what ``completion.results`` answers of a
-    run that returned, typically from the finisher variables, and
-    ``resultSchema()`` its JSON Schema. Never answer secrets or raw responses
-    of other systems. A cancelled chain, a FinisherException and any other
-    exception still fail the interaction; an exception of ``result()`` fails
-    it as ``internal_error``, the finisher's effect counting.
+    then ``partial``), ``result()`` the ``result`` its entry in
+    ``completion.results`` carries for a run that returned (``null`` for
+    none, the run is listed all the same), typically from the finisher
+    variables, and ``resultSchema()`` its JSON Schema. Never answer secrets
+    or raw responses of other systems. A cancelled chain, a FinisherException
+    and any other exception still fail the interaction; an exception of
+    ``result()`` fails it as ``internal_error``, the finisher's effect
+    counting.
 
     ..  code-block:: json
         :caption: completion of a form with the AcmeCrm finisher (shortened)
 
         {
-            "message": {"format": "plain", "text": "Shipping to Dresden"},
+            "message": [{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "Shipping to Dresden", "marks": []}], "markDefs": []}],
             "content": [],
             "navigation": null,
-            "results": [{"finisher": "AcmeCrm", "result": {"reference": "ACME-DRESDEN"}}]
+            "results": [{"finisher": "AcmeCrm", "result": {"reference": "ACME-DRESDEN"}}, {"finisher": "Confirmation"}]
         }
 
 The OpenAPI document adds each adapted element to the ``Element`` union

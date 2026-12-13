@@ -156,7 +156,7 @@ final class HookProbe implements AfterFormStateInitializedInterface
             $form->getPageByIndex(1)->createElement('hook-note', 'Text');
         }
         if (str_starts_with($form->getIdentifier(), 'probe-hooks-variant')) {
-            $form->createVariant(['identifier' => 'hook-finishers', 'condition' => 'traverse(formValues, "name") == "unsupported"', 'finishers' => [['identifier' => 'FlashMessage']]]);
+            $form->createVariant(['identifier' => 'hook-finishers', 'condition' => 'traverse(formValues, "name") == "unsupported"', 'finishers' => [['identifier' => 'Unadapted']]]);
         }
     }
 

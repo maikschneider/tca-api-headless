@@ -93,8 +93,8 @@ final class FormAdaptersTest extends AbstractFormTestCase
         $this->assertMatchesSchema($this->openApiDocument('main'), 'HeadlessFormsCompleted', $response);
         $completed = $this->uncached($response, 200);
 
-        self::assertSame([['finisher' => 'AcmeCrm', 'result' => ['reference' => 'ACME-DRESDEN']]], $completed['completion']['results']);
-        self::assertSame(['format' => 'plain', 'text' => 'Shipping to Dresden'], $completed['completion']['message'], 'the value reaches finisher placeholders');
+        self::assertSame([['finisher' => 'AcmeCrm', 'result' => ['reference' => 'ACME-DRESDEN']], ['finisher' => 'Confirmation']], $completed['completion']['results']);
+        self::assertSame('Shipping to Dresden', self::plain($completed['completion']['message']), 'the value reaches finisher placeholders');
     }
 
     #[Test]
@@ -141,12 +141,15 @@ final class FormAdaptersTest extends AbstractFormTestCase
     }
 
     #[Test]
-    public function finishersWithoutAdapterAnswerNoResults(): void
+    public function aFinisherAdapterWithoutResultIsListedWithoutOne(): void
     {
-        $begun = $this->begin(1600);
-        $completed = $this->uncached($this->submit($begun, self::CONTACT_VALUES), 200);
+        $response = $this->submit($this->begin(1664), ['name' => 'Jane', 'mode' => 'none']);
+        $this->assertMatchesSchema($this->openApiDocument('main'), 'HeadlessFormsCompleted', $response);
 
-        self::assertSame([], $completed['completion']['results']);
+        self::assertSame(
+            [['finisher' => 'SaveToDatabase'], ['finisher' => 'Probe'], ['finisher' => 'EmailToReceiver']],
+            $this->uncached($response, 200)['completion']['results'],
+        );
     }
 
     #[Test]
@@ -159,12 +162,12 @@ final class FormAdaptersTest extends AbstractFormTestCase
         self::assertSame(['const' => 'AcmeAddress'], $schemas['HeadlessFormsAcmeAddressElement']['properties']['type']);
         self::assertContains('AcmeAddress', $schemas['HeadlessFormsSummaryField']['properties']['type']['enum']);
         self::assertSame(['street', 'postalCode', 'city', 'country'], end($schemas['HeadlessFormsSubmittedValues']['additionalProperties']['anyOf'])['required']);
-        self::assertSame(
-            ['oneOf' => [['$ref' => '#/components/schemas/HeadlessFormsAcmeCrmFinisherResult']]],
-            $schemas['HeadlessFormsCompleted']['properties']['completion']['properties']['results']['items'],
-        );
+        $results = $schemas['HeadlessFormsCompleted']['properties']['completion']['properties']['results']['items']['oneOf'];
+        self::assertContains(['$ref' => '#/components/schemas/HeadlessFormsAcmeCrmFinisherResult'], $results);
+        self::assertContains(['$ref' => '#/components/schemas/HeadlessFormsProbeFinisherResult'], $results);
         self::assertSame(['const' => 'AcmeCrm'], $schemas['HeadlessFormsAcmeCrmFinisherResult']['properties']['finisher']);
-        self::assertArrayNotHasKey('HeadlessFormsProbeFinisherResult', $schemas, 'an adapter without result types none');
+        self::assertSame(['finisher'], $schemas['HeadlessFormsAcmeCrmFinisherResult']['required'], 'an adapter may answer no result of a run');
+        self::assertSame(['finisher'], array_keys($schemas['HeadlessFormsProbeFinisherResult']['properties']), 'an adapter without result types none');
     }
 
     /**

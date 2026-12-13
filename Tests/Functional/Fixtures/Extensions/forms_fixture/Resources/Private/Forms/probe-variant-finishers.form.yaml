@@ -36,7 +36,7 @@ variants:
             owner@example.com: Owner
           senderAddress: noreply@example.com
       -
-        identifier: FlashMessage
+        identifier: Unadapted
 renderables:
   -
     type: Page

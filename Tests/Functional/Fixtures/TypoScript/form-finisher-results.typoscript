@@ -1,0 +1,13 @@
+# The flash message (1720) and rich confirmation (1721) forms as EXT:form renders them in the frontend, without fluid_styled_content.
+page = PAGE
+page.10 = RECORDS
+page.10 {
+  tables = tt_content
+  source = 1720,1721
+  dontCheckPid = 1
+  conf.tt_content = EXTBASEPLUGIN
+  conf.tt_content {
+    extensionName = Form
+    pluginName = Formframework
+  }
+}

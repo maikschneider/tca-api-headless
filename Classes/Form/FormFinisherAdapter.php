@@ -41,9 +41,9 @@ interface FormFinisherAdapter
     public function hasEffect(): bool;
 
     /**
-     * What the completion answers of a run that returned, typically from the
-     * finisher's variables; null for nothing. Never secrets or raw responses
-     * of other systems.
+     * What the completion answers as the result of a run that returned,
+     * typically from the finisher's variables; null for none, the run is
+     * listed all the same. Never secrets or raw responses of other systems.
      *
      * @return array<string, mixed>|null
      */

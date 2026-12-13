@@ -211,12 +211,20 @@ final readonly class DescribeForms
             $valueSchemas[] = $adapter->valueSchema();
         }
         $results = [];
-        foreach ($this->formSupport->finisherAdapters() as $identifier => $finisher) {
-            $resultSchema = isset($finisher['adapter']) ? $finisher['adapter']->resultSchema() : null;
-            if ($resultSchema !== null) {
-                $schemas[$identifier . 'FinisherResult'] = $object(['finisher' => ['const' => $identifier], 'result' => $resultSchema]);
-                $results[] = $ref($identifier . 'FinisherResult');
+        $flashMessage = $object([
+            'title' => $nullable('string') + ['description' => 'Plain text; null without title.'],
+            'message' => ['type' => 'string', 'description' => 'Plain text.'],
+            'severity' => ['type' => 'string', 'enum' => ['notice', 'info', 'ok', 'warning', 'error']],
+        ]) + ['description' => 'The flash message, which the native form shows with its confirmation or on the page a redirect leads to.'];
+        foreach ($this->formSupport->supportedFinishers() as $identifier => $finisher) {
+            $resultSchema = isset($finisher['adapter']) ? $finisher['adapter']->resultSchema() : ($identifier === 'FlashMessage' ? $flashMessage : null);
+            $schema = $object(['finisher' => ['const' => $identifier]] + ($resultSchema !== null ? ['result' => $resultSchema] : []));
+            if ($resultSchema !== null && isset($finisher['adapter'])) {
+                // An adapter may answer no result of a run.
+                $schema['required'] = ['finisher'];
             }
+            $schemas[$identifier . 'FinisherResult'] = $schema;
+            $results[] = $ref($identifier . 'FinisherResult');
         }
 
         return $schemas + [
@@ -315,7 +323,7 @@ final readonly class DescribeForms
                 'state' => $state,
                 'requestId' => ['type' => 'string'],
                 'completion' => $object([
-                    'message' => ['oneOf' => [$object(['format' => ['const' => 'plain'], 'text' => ['type' => 'string']]), ['type' => 'null']]],
+                    'message' => $portableText + ['description' => 'The messages of the Confirmation finishers that ran, each in blocks of its own, with the markup of the RTE preset form-content (TYPO3 13: plain text with line breaks); empty without one.'],
                     'content' => [
                         'type' => 'array',
                         'items' => $content,
@@ -324,8 +332,9 @@ final readonly class DescribeForms
                     'navigation' => ['oneOf' => [$object(['url' => ['type' => 'string', 'format' => 'uri'], 'mode' => ['const' => 'replace']]), ['type' => 'null']]],
                     'results' => [
                         'type' => 'array',
-                        'description' => 'What the adapters of the finishers that ran answer of them, in their order.',
-                    ] + ($results === [] ? ['maxItems' => 0] : ['items' => ['oneOf' => $results]]),
+                        'items' => ['oneOf' => $results],
+                        'description' => 'The finishers that ran, in their order (a disabled one did not), each with its result if it answers one: the message of a FlashMessage finisher, what the adapter of a finisher answers of its run.',
+                    ],
                 ]),
             ]),
             'Failed' => $object([

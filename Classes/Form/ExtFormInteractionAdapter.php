@@ -44,6 +44,7 @@ final readonly class ExtFormInteractionAdapter
         private HashService $hashService,
         private EmbeddedContent $embeddedContent,
         private FormUploads $formUploads,
+        private FormRichText $formRichText,
     ) {
     }
 
@@ -201,11 +202,17 @@ final readonly class ExtFormInteractionAdapter
         }
         $navigation = fn (string $url): ?string => $this->navigationTarget($url, $request);
         $content = fn (array $uids): array => array_values(array_filter($this->embeddedContent->read(array_values($uids), $contentElement, $request), static fn (?array $composed): bool => $composed !== null));
+        // Each confirmation in a block of its own, like the native templates render each in an element of its own.
+        $message = fn (array $messages): array => $this->formRichText->portableText(
+            implode('', array_map(static fn (string $message): string => '<div>' . FormRichText::html($message, true) . '</div>', $messages)),
+            FormSupport::CONTENT_MARKUP,
+            $form->runtime->getRequest(),
+        );
         try {
-            $result = $observation->result($thrown, $navigation, $content);
+            $result = $observation->result($thrown, $navigation, $content, $message);
         } catch (\Throwable $exception) {
             // The finishers ran, composing what a confirmation shows failed: still a final result.
-            $result = $observation->result($exception, $navigation, $content);
+            $result = $observation->result($exception, $navigation, $content, $message);
         }
         $body = ['protocolVersion' => InteractionResponse::PROTOCOL_VERSION, 'status' => $result['status'], 'requestId' => $requestId] + $result['body'];
         if (!$this->store->complete($uid, $owner, $result['status'], $result['http'], $body, time())) {

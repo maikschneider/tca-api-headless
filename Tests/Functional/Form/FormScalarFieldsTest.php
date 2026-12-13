@@ -104,7 +104,7 @@ final class FormScalarFieldsTest extends AbstractFormTestCase
     {
         $data = $this->uncached($this->submit($this->begin(1651), self::VALID), 200);
 
-        self::assertSame('We will call you back.', $data['completion']['message']['text']);
+        self::assertSame('We will call you back.', self::plain($data['completion']['message']));
         self::assertSame([['name' => '+49 351 123456', 'email' => 'https://example.com', 'topic' => '1.50', 'message' => 'newsletter']], $this->submissions());
     }
 
