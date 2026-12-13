@@ -1,0 +1,22 @@
+type: Form
+identifier: probe-prototype-finishers
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      message: 'Base {name}'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty

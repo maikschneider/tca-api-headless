@@ -176,7 +176,6 @@ final readonly class ExtFormInteractionAdapter
         }
         $result = $observation->result(
             $thrown,
-            $form->runtime->getFormDefinition()->getFinishers(),
             fn (string $url): ?string => $this->navigationTarget($url, $request),
         );
         $body = ['protocolVersion' => InteractionResponse::PROTOCOL_VERSION, 'status' => $result['status'], 'requestId' => $requestId] + $result['body'];

@@ -93,18 +93,11 @@ final class FinisherObservation
 
     /**
      * @param \Throwable|null $thrown what the run threw
-     * @param list<object> $finishers the finishers of the form definition after the run
      * @param \Closure(string): ?string $navigation the frontend URL of a redirect target, null if not on the site
      * @return array{status: 'completed'|'failed', http: int, body: array<string, mixed>}
      */
-    public function result(?\Throwable $thrown, array $finishers, \Closure $navigation): array
+    public function result(?\Throwable $thrown, \Closure $navigation): array
     {
-        foreach ($finishers as $finisher) {
-            if (!$finisher instanceof ObservedFinisher) {
-                return $this->failed('unobserved_finisher', $this->effects() !== [] ? 'partial' : 'unknown');
-            }
-        }
-
         if ($thrown !== null) {
             $failing = null;
             foreach ($this->records as $record) {

@@ -27,7 +27,7 @@ final class DescribeForms
         'request_too_large', 'unsupported_media_type', 'too_many_attempts', 'unsupported_form_configuration',
     ];
 
-    public const FAILURE_CODES = ['finisher_cancelled', 'finisher_exception', 'finisher_error', 'navigation_rejected', 'unobserved_finisher', 'internal_error', 'processing_orphaned'];
+    public const FAILURE_CODES = ['finisher_cancelled', 'finisher_exception', 'finisher_error', 'navigation_rejected', 'internal_error', 'processing_orphaned'];
 
     private const CONTAINERS = ['Fieldset', 'GridRow', 'GridColumn'];
 

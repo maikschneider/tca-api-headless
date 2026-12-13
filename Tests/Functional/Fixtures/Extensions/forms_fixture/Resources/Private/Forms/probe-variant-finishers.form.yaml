@@ -35,6 +35,8 @@ variants:
           recipients:
             owner@example.com: Owner
           senderAddress: noreply@example.com
+      -
+        identifier: DeleteUploads
 renderables:
   -
     type: Page

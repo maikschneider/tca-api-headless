@@ -1774,7 +1774,7 @@ export interface components {
             state: string;
             requestId: string;
             /** @enum {string} */
-            code: "finisher_cancelled" | "finisher_exception" | "finisher_error" | "navigation_rejected" | "unobserved_finisher" | "internal_error" | "processing_orphaned";
+            code: "finisher_cancelled" | "finisher_exception" | "finisher_error" | "navigation_rejected" | "internal_error" | "processing_orphaned";
             /**
              * @description Whether finishers with effects (database, mail) ran before the failure.
              * @enum {string}
