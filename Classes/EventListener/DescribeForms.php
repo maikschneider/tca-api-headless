@@ -50,6 +50,7 @@ final class DescribeForms
         foreach ($schemas as $name => $schema) {
             $document['components']['schemas'][$prefix . $name] = $schema;
         }
+        $document['components']['schemas'] += DescribeBodytext::portableTextSchemas();
 
         $json = static fn (array $schema, string $description): array => ['description' => $description, 'content' => ['application/json' => ['schema' => $schema]]];
         $show = &$document['paths'][$showPath]['get'];
@@ -116,6 +117,7 @@ final class DescribeForms
         $options = ['type' => 'array', 'items' => $ref('Option'), 'description' => 'The choices: a value must be one of their values.'];
         $strings = ['type' => 'array', 'items' => ['type' => 'string']];
         $section = $nullable('string') + ['description' => 'The id of the Fieldset the entry is part of; null outside any.'];
+        $portableText = ['$ref' => '#/components/schemas/PortableText'];
         foreach (FormSupport::FIELDS as $type) {
             $schema = $object($base($type) + [
                 'required' => ['type' => 'boolean'],
@@ -129,7 +131,10 @@ final class DescribeForms
             ] + match ($type) {
                 'SingleSelect', 'CountrySelect' => ['prompt' => $nullable('string') + ['description' => 'The label of the first option of the native select, which stands for no choice ("").'], 'options' => $options],
                 'RadioButton', 'MultiCheckbox', 'MultiSelect' => ['options' => $options],
-                'Checkbox' => ['value' => ['type' => 'string', 'description' => 'The value of the checked checkbox; an empty string unchecks it.']],
+                'Checkbox' => [
+                    'value' => ['type' => 'string', 'description' => 'The value of the checked checkbox; an empty string unchecks it.'],
+                    'richLabel' => $portableText + ['description' => 'The label with the markup of the RTE preset form-label: strong, em, links and line breaks. label is its plain text.'],
+                ],
                 'Hidden' => [],
                 'Number' => [
                     'placeholder' => $nullable('string'),
@@ -159,6 +164,10 @@ final class DescribeForms
             $schemas[$type . 'Element'] = $object($base($type) + ['children' => ['type' => 'array', 'items' => $ref('Element')]]);
             $elements[] = $ref($type . 'Element');
         }
+        $schemas['StaticTextElement'] = $object($base('StaticText') + [
+            'text' => $portableText + ['description' => 'The text with the markup of the RTE preset form-content: that of form-label, paragraphs and lists.'],
+        ]) + ['description' => 'Text to show, with its label as a heading; no field.'];
+        $elements[] = $ref('StaticTextElement');
 
         return $schemas + [
             'Element' => ['oneOf' => $elements],

@@ -1,0 +1,40 @@
+renderingOptions:
+  translation:
+    translationFiles:
+      100: 'EXT:forms_fixture/Resources/Private/Language/forms.xlf'
+type: Form
+identifier: probe-static-text
+label: Newsletter
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      message: 'You are subscribed.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Newsletter
+    renderables:
+      -
+        type: StaticText
+        identifier: intro
+        label: 'Before you subscribe'
+        properties:
+          text: |
+            <p>Read our <strong>privacy notes</strong> and <i>terms</i>,
+            or <a href="t3://page?uid=1600" target="_blank" title="Contact">contact us</a>.</p>
+            <ul><li>Monthly news<ul><li>No ads</li></ul></li><li>Events</li></ul>
+            <ol><li>Subscribe</li></ol>
+            <h2>Not <u>part</u> of the preset</h2>
+            <p><b>Bold</b> <em>emphasis</em> <a href="javascript:window.injected = 1">no link</a><br>Next line<script>window.injected = 1</script><img src="x" onerror="window.injected = 1"></p>
+      -
+        type: Checkbox
+        identifier: consent
+        label: 'I agree to the <a href="t3://page?uid=1600">terms</a> and <strong>notes</strong><img src="x" onerror="window.injected = 1">'
+        properties:
+          value: 'yes'
+        validators:
+          -
+            identifier: NotEmpty

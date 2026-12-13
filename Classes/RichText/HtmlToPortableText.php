@@ -14,7 +14,9 @@ namespace MaikSchneider\TcaApiHeadless\RichText;
  * u (underline), s/strike/del (strike-through), code. Links become link
  * annotations with href, target and title (null when not set); br becomes a
  * line break. Script and style elements are dropped, any other tag is
- * unwrapped to its text, so the result never contains markup.
+ * unwrapped to its text, so the result never contains markup. Limited to a
+ * list of tags, the others keep only their text: a block element as a
+ * paragraph, an inline element without mark or annotation.
  * Keys are deterministic per call.
  *
  * @see https://www.portabletext.org/specification/
@@ -51,15 +53,20 @@ final class HtmlToPortableText
     /** @var (\Closure(string): ?string)|null */
     private ?\Closure $resolveHref = null;
 
+    /** @var list<string>|null */
+    private ?array $tags = null;
+
     /**
      * @param (\Closure(string): ?string)|null $resolveHref maps a link's href to the
      *        href to output; a link it maps to null keeps its text without annotation
+     * @param list<string>|null $tags the tags to convert, in lower case; null for all
      * @return list<array<string, mixed>>
      */
-    public function convert(string $html, ?\Closure $resolveHref = null): array
+    public function convert(string $html, ?\Closure $resolveHref = null, ?array $tags = null): array
     {
         $this->keyCounter = 0;
         $this->resolveHref = $resolveHref;
+        $this->tags = $tags;
         if (trim($html) === '') {
             return [];
         }
@@ -109,7 +116,7 @@ final class HtmlToPortableText
      */
     private function blockElement(\DOMElement $element, string $tag, int $listLevel, string $paragraphStyle): array
     {
-        return match ($tag) {
+        return match ($this->converts($tag) ? $tag : null) {
             'h1', 'h2', 'h3', 'h4', 'h5', 'h6' => $this->textBlock(iterator_to_array($element->childNodes, false), self::BLOCK_STYLES[$tag]),
             'p' => $this->textBlock(iterator_to_array($element->childNodes, false), $paragraphStyle),
             'pre' => $this->textBlock(iterator_to_array($element->childNodes, false), $paragraphStyle, true),
@@ -137,7 +144,7 @@ final class HtmlToPortableText
             $inline = [];
             foreach ($item->childNodes as $node) {
                 $tag = $node instanceof \DOMElement ? strtolower($node->tagName) : null;
-                if ($tag !== 'ul' && $tag !== 'ol') {
+                if (($tag !== 'ul' && $tag !== 'ol') || !$this->converts($tag)) {
                     $inline[] = $node;
                     continue;
                 }
@@ -172,6 +179,11 @@ final class HtmlToPortableText
         $value = trim($element->getAttribute($name));
 
         return $value !== '' ? $value : null;
+    }
+
+    private function converts(string $tag): bool
+    {
+        return $this->tags === null || \in_array($tag, $this->tags, true);
     }
 
     private static function isBlock(string $tag): bool
@@ -237,7 +249,10 @@ final class HtmlToPortableText
             return [];
         }
         if ($tag === 'br') {
-            return [['marks' => $marks, 'text' => "\n", 'pre' => $preformatted]];
+            return [['marks' => $marks, 'text' => $this->converts($tag) ? "\n" : ' ', 'pre' => $preformatted]];
+        }
+        if (!$this->converts($tag)) {
+            $tag = self::isBlock($tag) ? 'div' : 'span';
         }
 
         if (isset(self::DECORATORS[$tag]) && !\in_array(self::DECORATORS[$tag], $marks, true)) {

@@ -28,6 +28,6 @@ renderables:
           -
             identifier: NotEmpty
       -
-        type: StaticText
+        type: ContentElement
         identifier: consent
         label: Consent

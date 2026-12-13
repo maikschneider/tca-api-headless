@@ -34,7 +34,12 @@ final class FormChoiceFieldsTest extends AbstractFormTestCase
             ['id' => 'contact', 'type' => 'RadioButton', 'label' => 'Contact me', 'description' => null, 'required' => true, 'valuePath' => ['contact'], 'options' => $options(['email' => 'By email', 'phone' => 'By phone'])],
             ['id' => 'interests', 'type' => 'MultiCheckbox', 'label' => 'Interests', 'description' => null, 'required' => false, 'valuePath' => ['interests'], 'options' => $options(['news' => 'News', 'events' => 'Events', 'jobs' => 'Jobs'])],
             ['id' => 'channels', 'type' => 'MultiSelect', 'label' => 'Channels', 'description' => null, 'required' => true, 'valuePath' => ['channels'], 'options' => $options(['web' => 'Web', 'print' => 'Print', 10 => 'Radio'])],
-        ], $data['definition']['elements']);
+        ], array_map(static fn (array $element): array => array_diff_key($element, ['richLabel' => true]), $data['definition']['elements']));
+        // The rich labels of the checkboxes, see FormStaticTextTest.
+        self::assertSame(
+            [['Send me the newsletter'], (new Typo3Version())->getMajorVersion() >= 14 ? ['I accept the ', 'terms'] : ['I accept the <strong>terms</strong>']],
+            array_map(static fn (array $element): array => array_column($element['richLabel'][0]['children'], 'text'), \array_slice($data['definition']['elements'], 0, 2)),
+        );
         self::assertSame(['newsletter' => null, 'terms' => null, 'contact' => null, 'interests' => null, 'channels' => null], $data['values']);
     }
 

@@ -1552,6 +1552,8 @@ export interface components {
             valuePath: string[];
             /** @description The value of the checked checkbox; an empty string unchecks it. */
             value: string;
+            /** @description The label with the markup of the RTE preset form-label: strong, em, links and line breaks. label is its plain text. */
+            richLabel: components["schemas"]["PortableText"];
         };
         HeadlessFormsRadioButtonElement: {
             id: string;
@@ -1651,7 +1653,17 @@ export interface components {
             description: string | null;
             children: components["schemas"]["HeadlessFormsElement"][];
         };
-        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsDateElement"] | components["schemas"]["HeadlessFormsDatePickerElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsPasswordElement"] | components["schemas"]["HeadlessFormsAdvancedPasswordElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"];
+        /** @description Text to show, with its label as a heading; no field. */
+        HeadlessFormsStaticTextElement: {
+            id: string;
+            /** @constant */
+            type: "StaticText";
+            label: string;
+            description: string | null;
+            /** @description The text with the markup of the RTE preset form-content: that of form-label, paragraphs and lists. */
+            text: components["schemas"]["PortableText"];
+        };
+        HeadlessFormsElement: components["schemas"]["HeadlessFormsTextElement"] | components["schemas"]["HeadlessFormsEmailElement"] | components["schemas"]["HeadlessFormsTelephoneElement"] | components["schemas"]["HeadlessFormsUrlElement"] | components["schemas"]["HeadlessFormsNumberElement"] | components["schemas"]["HeadlessFormsDateElement"] | components["schemas"]["HeadlessFormsDatePickerElement"] | components["schemas"]["HeadlessFormsTextareaElement"] | components["schemas"]["HeadlessFormsPasswordElement"] | components["schemas"]["HeadlessFormsAdvancedPasswordElement"] | components["schemas"]["HeadlessFormsCheckboxElement"] | components["schemas"]["HeadlessFormsRadioButtonElement"] | components["schemas"]["HeadlessFormsSingleSelectElement"] | components["schemas"]["HeadlessFormsCountrySelectElement"] | components["schemas"]["HeadlessFormsMultiCheckboxElement"] | components["schemas"]["HeadlessFormsMultiSelectElement"] | components["schemas"]["HeadlessFormsHiddenElement"] | components["schemas"]["HeadlessFormsFieldsetElement"] | components["schemas"]["HeadlessFormsGridRowElement"] | components["schemas"]["HeadlessFormsGridColumnElement"] | components["schemas"]["HeadlessFormsStaticTextElement"];
         HeadlessFormsOption: {
             value: string;
             label: string;
@@ -2197,6 +2209,7 @@ export type HeadlessFormsHiddenElement = components['schemas']['HeadlessFormsHid
 export type HeadlessFormsFieldsetElement = components['schemas']['HeadlessFormsFieldsetElement'];
 export type HeadlessFormsGridRowElement = components['schemas']['HeadlessFormsGridRowElement'];
 export type HeadlessFormsGridColumnElement = components['schemas']['HeadlessFormsGridColumnElement'];
+export type HeadlessFormsStaticTextElement = components['schemas']['HeadlessFormsStaticTextElement'];
 export type HeadlessFormsElement = components['schemas']['HeadlessFormsElement'];
 export type HeadlessFormsOption = components['schemas']['HeadlessFormsOption'];
 export type HeadlessFormsValues = components['schemas']['HeadlessFormsValues'];

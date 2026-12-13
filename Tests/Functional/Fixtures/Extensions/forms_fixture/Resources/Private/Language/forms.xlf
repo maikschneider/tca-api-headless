@@ -66,6 +66,9 @@
 			<trans-unit id="probe-summary-page.element.address.properties.label">
 				<source>Address</source>
 			</trans-unit>
+			<trans-unit id="probe-static-text.element.intro.properties.label">
+				<source>Before you subscribe</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

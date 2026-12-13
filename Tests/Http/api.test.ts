@@ -694,6 +694,15 @@ describe('forms', () => {
     expect(completed.completion.message.text).toBe('Your preferences are saved.');
   });
 
+  test('serves static text and rich labels as Portable Text', async () => {
+    const begun = await form('get', '/_api/headless_forms/1666', 200);
+    const [intro, consent] = begun.definition.elements;
+    expect([intro.type, intro.label, consent.type]).toEqual(['StaticText', 'Before you subscribe', 'Checkbox']);
+    expect(intro.text.length).toBeGreaterThan(0);
+    expect(consent.richLabel).toHaveLength(1);
+    expect(begun.values).toEqual({ consent: null });
+  });
+
   test('offers the countries of a CountrySelect by their codes', async () => {
     const begun = await form('get', '/_api/headless_forms/1654', 200);
     const [country, origin] = begun.definition.elements;
