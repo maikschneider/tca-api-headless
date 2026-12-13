@@ -195,6 +195,9 @@ final readonly class FormRuntimeFactory
             if ($uploads->quarantine === null) {
                 throw new UnsupportedFormConfiguration('Upload fields need the quarantine folder of a storage that is not public.', 1796050023);
             }
+            if (!$this->formUploads->canRelease($renderable, $uploads->quarantine)) {
+                throw new UnsupportedFormConfiguration('Upload fields need an upload folder outside the quarantine, which no recycler may keep files of.', 1796050024);
+            }
             $converter = GeneralUtility::makeInstance(QuarantineUploadConverter::class);
             $converter->setUploads($uploads);
             $form->getProcessingRule($renderable->getIdentifier())->getPropertyMappingConfiguration()->setTypeConverter($converter);

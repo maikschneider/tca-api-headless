@@ -299,6 +299,20 @@ final class FormUploadsTest extends AbstractFormTestCase
     }
 
     #[Test]
+    public function filesLeaveTheQuarantineForGood(): void
+    {
+        $quarantine = Environment::getPublicPath() . '/' . self::QUARANTINE;
+        GeneralUtility::mkdir_deep($quarantine . 'kept/');
+        self::assertSame('unsupported_form_configuration', $this->error($this->request('http://localhost/_api/headless_forms/1699'), 501), 'an upload folder inside the quarantine');
+        self::assertSame([], $this->files(self::QUARANTINE));
+
+        $begun = $this->begin(1696);
+        GeneralUtility::mkdir(Environment::getPublicPath() . '/typo3temp/var/form-quarantine/_recycler_');
+        self::assertSame('unsupported_form_configuration', $this->error($this->submit($begun, ['name' => 'Jane']), 501), 'a recycler added later would keep a copy of each file moved to another storage');
+        GeneralUtility::rmdir(Environment::getPublicPath() . '/typo3temp/var/form-quarantine/_recycler_');
+    }
+
+    #[Test]
     public function fieldsOfSeveralFilesKeepAddAndRemoveFiles(): void
     {
         if ((new Typo3Version())->getMajorVersion() < 14) {

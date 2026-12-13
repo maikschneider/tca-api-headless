@@ -356,11 +356,49 @@ final readonly class FormUploads
     }
 
     /**
+     * Whether the files of the field can leave the quarantine for good: its
+     * upload folder lies outside the quarantine, and no recycler would keep
+     * a copy of a file moved to another storage.
+     */
+    public function canRelease(FileUpload $field, string $quarantine): bool
+    {
+        try {
+            $folder = $this->resourceFactory->getFolderObjectFromCombinedIdentifier($quarantine);
+        } catch (FolderDoesNotExistException) {
+            return false;
+        }
+        $target = $this->uploadFolderIdentifier($field);
+
+        return !str_starts_with($target, $folder->getCombinedIdentifier()) && !self::hasRecycler($folder->getStorage(), $folder->getIdentifier());
+    }
+
+    /**
      * The upload folder of a field as EXT:form resolves it: its
      * saveToFileMount, else the folder of the form definition, if either is
      * a folder; else the default.
      */
     private function uploadFolder(FileUpload $field): Folder
+    {
+        $identifier = $this->uploadFolderIdentifier($field);
+        if ($identifier !== self::DEFAULT_FOLDER) {
+            return $this->resourceFactory->getFolderObjectFromCombinedIdentifier($identifier);
+        }
+        try {
+            return $this->resourceFactory->getFolderObjectFromCombinedIdentifier(self::DEFAULT_FOLDER);
+        } catch (FolderDoesNotExistException) {
+            [$storage, $path] = explode(':', self::DEFAULT_FOLDER, 2);
+            $folder = $this->storageRepository->getStorageObject((int)$storage)->createFolder($path);
+            $folder->createFile('index.html');
+
+            return $folder;
+        }
+    }
+
+    /**
+     * The combined identifier of the upload folder of a field, which only
+     * the default may not exist yet.
+     */
+    private function uploadFolderIdentifier(FileUpload $field): string
     {
         $persistenceIdentifier = (string)$field->getRootForm()->getPersistenceIdentifier();
         $candidates = [
@@ -372,19 +410,12 @@ final readonly class FormUploads
                 continue;
             }
             try {
-                return $this->resourceFactory->getFolderObjectFromCombinedIdentifier($identifier);
+                return $this->resourceFactory->getFolderObjectFromCombinedIdentifier($identifier)->getCombinedIdentifier();
             } catch (\InvalidArgumentException|InsufficientFolderAccessPermissionsException|FolderDoesNotExistException) {
             }
         }
-        try {
-            return $this->resourceFactory->getFolderObjectFromCombinedIdentifier(self::DEFAULT_FOLDER);
-        } catch (FolderDoesNotExistException) {
-            [$storage, $path] = explode(':', self::DEFAULT_FOLDER, 2);
-            $folder = $this->storageRepository->getStorageObject((int)$storage)->createFolder($path);
-            $folder->createFile('index.html');
 
-            return $folder;
-        }
+        return self::DEFAULT_FOLDER;
     }
 
     private function subfolder(Folder $parent, string $name): Folder

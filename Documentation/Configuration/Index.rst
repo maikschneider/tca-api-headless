@@ -181,8 +181,9 @@ The site set defines these site settings. Change them in the backend module
     submitted, as combined identifier, e.g. ``2:/forms/``. Its storage must
     not be public (``is_public`` off, outside the document root) and must be
     writable. A ``_recycler_`` folder in it or above it is not allowed: deleted
-    files would stay there. Without such a folder, forms with FileUpload or
-    ImageUpload fields answer ``501``. See :ref:`forms-uploads`.
+    files would stay there. Upload folders of fields must lie outside it.
+    Without such a folder, forms with FileUpload or ImageUpload fields answer
+    ``501``. See :ref:`forms-uploads`.
 
 ..  confval:: tca_api_headless.forms.uploads.maxFileSize
     :name: tca-api-headless-forms-uploads-maxfilesize

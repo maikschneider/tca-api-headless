@@ -1,0 +1,23 @@
+type: Form
+identifier: probe-upload-inside
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      message: 'Thanks.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: FileUpload
+        identifier: document
+        label: Document
+        properties:
+          saveToFileMount: '2:/forms/kept/'
+          allowedMimeTypes:
+            - text/plain

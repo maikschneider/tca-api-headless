@@ -140,6 +140,10 @@ function keep(values: HeadlessFormsValues, kept: HeadlessFormsSubmittedValues): 
       put(merged, key, value);
     } else if (Array.isArray(value) && value.every((item) => typeof item === 'string') && (current === null || Array.isArray(current))) {
       put(merged, key, value);
+    } else if (Array.isArray(value) && Array.isArray(current)) {
+      // An upload field: the files it holds that were kept, never the new ones of a request that didn't arrive.
+      const kept = value.flatMap((item) => (isGroup(item) && 'id' in item && typeof item.id === 'string' ? [item.id] : []));
+      put(merged, key, current.filter((file) => isGroup(file) && kept.includes(String(file.id))));
     } else if (isGroup(value) && isGroup(current)) {
       put(merged, key, keep(current as HeadlessFormsValues, value as HeadlessFormsSubmittedValues));
     }
