@@ -29,6 +29,10 @@ final class ProbeFinisher extends AbstractFinisher
                 break;
             case 'runtimeException':
                 throw new \RuntimeException('The probe finisher failed unexpectedly.', 1796050401);
+            case 'resultException':
+                // Its adapter fails to read its result.
+                $this->finisherContext->getFinisherVariableProvider()->add($this->shortFinisherIdentifier, 'failResult', true);
+                break;
             case 'reapSelf':
                 // A lost lease: the reaper ends this run meanwhile.
                 $this->adapter->reap(time() + InteractionStore::DEADLINE + 1);

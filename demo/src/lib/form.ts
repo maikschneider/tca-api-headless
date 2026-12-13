@@ -67,6 +67,8 @@ function fieldValue(field: Field, data: FormData, confirmation: string, files: M
       // A new file replaces that of a field of one file.
       return field.multiple ? [...kept, ...parts] : parts.length > 0 ? parts : kept;
     }
+    case 'AcmeAddress':
+      return Object.fromEntries(addressParts.map((part) => [part, String(data.get(`${field.id}.${part}`) ?? '')])) as Address;
     default:
       return value === null ? '' : String(value);
   }
@@ -84,13 +86,25 @@ function put(node: object, key: string, value: unknown): void {
 
 type Value = string | string[];
 
-// A password with its confirmation, the files of an upload field: sent only, never answered like that.
-type Sent = Value | { password: string; confirmation: string } | ({ id: string } | { part: string })[];
+// A password with its confirmation, the files of an upload field, an address: sent only or answered as an object.
+type Sent = Value | { password: string; confirmation: string } | ({ id: string } | { part: string })[] | Address;
+
+// The value of the AcmeAddress element of the forms fixture, which an element
+// adapter of that extension serves: a project's own element type.
+type Address = { street: string; postalCode: string; city: string; country: string };
+
+const addressParts = ['street', 'postalCode', 'city', 'country'] as const;
+
+const addressLabels = { street: 'Street', postalCode: 'Postal code', city: 'City', country: 'Country' };
 
 type Group = { [key: string]: unknown };
 
 function isGroup(node: unknown): node is Group {
   return typeof node === 'object' && node !== null && !Array.isArray(node);
+}
+
+function isAddress(node: unknown): node is Address {
+  return isGroup(node) && Object.keys(node).length === addressParts.length && addressParts.every((part) => typeof own(node, part) === 'string');
 }
 
 function nodeAt(values: HeadlessFormsValues | HeadlessFormsSubmittedValues, path: string[]): unknown {
@@ -142,6 +156,9 @@ function keep(values: HeadlessFormsValues, kept: HeadlessFormsSubmittedValues): 
       put(merged, key, value);
     } else if (isGroup(value) && isGroup(current)) {
       put(merged, key, keep(current as HeadlessFormsValues, value as HeadlessFormsSubmittedValues));
+    } else if (isAddress(value) && current === null) {
+      // Answered like it is sent, unlike a password with its confirmation.
+      put(merged, key, value);
     }
   }
 
@@ -532,6 +549,41 @@ class TcaForm extends HTMLElement {
       wrapper.append(input, rich);
       wrapper.classList.add('choice');
       controls.push(input);
+    } else if (element.type === 'AcmeAddress') {
+      // One input per part of the address; an error of a part names its path below the field's.
+      wrapper = document.createElement('fieldset');
+      const legend = document.createElement('legend');
+      legend.textContent = text;
+      wrapper.append(legend);
+      const address = nodeAt(interaction.values, element.valuePath);
+      for (const part of addressParts) {
+        const partId = `${id}-${part}`;
+        const current = isGroup(address) && typeof address[part] === 'string' ? address[part] : '';
+        let control: HTMLInputElement | HTMLSelectElement;
+        if (part === 'country') {
+          control = document.createElement('select');
+          for (const country of ['', ...element.countries]) {
+            control.append(new Option(country, country));
+          }
+          control.value = current;
+        } else {
+          control = document.createElement('input');
+          control.value = current;
+        }
+        control.id = partId;
+        control.name = `${element.id}.${part}`;
+        const partErrors = interaction.fieldErrors.filter((error) => error.path.join('.') === [...element.valuePath, part].join('.'));
+        const row = document.createElement('div');
+        row.append(label(partId, addressLabels[part]), control);
+        if (partErrors.length > 0) {
+          const error = this.paragraph(partErrors.map((fieldError) => fieldError.message).join(' '), 'error');
+          error.id = `${partId}-error`;
+          control.setAttribute('aria-invalid', 'true');
+          control.setAttribute('aria-describedby', error.id);
+          row.append(error);
+        }
+        wrapper.append(row);
+      }
     } else if (element.type === 'FileUpload' || element.type === 'ImageUpload') {
       // The files the field holds by name, with a checkbox to keep each where they may be removed; no preview.
       wrapper = document.createElement('div');
@@ -702,19 +754,21 @@ class TcaForm extends HTMLElement {
     return summary;
   }
 
-  // The message of the confirmation and the content elements it shows; the
-  // generic thanks without either.
+  // The message of the confirmation, the content elements it shows and the
+  // case reference of the forms fixture's CRM finisher; the generic thanks
+  // without message or content.
   private complete(completion: HeadlessFormsCompleted['completion']): void {
     // What this renderer shows nothing of (an image without header) is no confirmation.
     const contents = completion.content.map(contentElement).filter((element) => element.hasChildNodes());
+    const references = completion.results.map((result) => this.paragraph(`${result.finisher}: ${result.result.reference}`, 'reference'));
     if (completion.message !== null || contents.length === 0) {
       this.status(completion.message?.text ?? this.texts.completed, 'completed');
-      this.append(...contents);
+      this.append(...contents, ...references);
       return;
     }
     contents[0].tabIndex = -1;
     contents[0].setAttribute('role', 'status');
-    this.replaceChildren(...contents);
+    this.replaceChildren(...contents, ...references);
     contents[0].focus();
   }
 

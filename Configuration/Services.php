@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use MaikSchneider\TcaApiHeadless\Command\CleanUpFormInteractionsCommand;
+use MaikSchneider\TcaApiHeadless\EventListener\DescribeForms;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiConfirmationFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiRedirectFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Renderer\InteractionRenderer;
@@ -46,6 +47,7 @@ return static function (ContainerConfigurator $configurator): void {
         '../Classes/Form/Upload/{BeforeUploadLeavesQuarantineEvent,Uploads}.php',
     ]);
     $services->set(HeadlessFormHandler::class)->tag('tca_api.operation_handler');
+    $services->set(DescribeForms::class);
     $services->set(CleanUpFormInteractionsCommand::class);
     // FormRuntime::render() gets the renderer of a form from the container; it holds the runtime it renders.
     $services->set(InteractionRenderer::class)->public()->share(false);

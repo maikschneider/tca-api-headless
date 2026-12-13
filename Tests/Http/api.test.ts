@@ -612,6 +612,22 @@ describe('forms', () => {
     expect((await post(submission(rejected, { person: { name: null } }, `http-${crypto.randomUUID()}`, 1626), 400)).code).toBe('invalid_values');
   });
 
+  test('serves the element and finisher of adapters', async () => {
+    const id = () => `http-${crypto.randomUUID()}`;
+    const address = { street: 'Hauptstraße 1', postalCode: '01099', city: 'Dresden', country: 'DE' };
+    const begun = await form('get', '/_api/headless_forms/1684', 200);
+    expect(begun.definition.elements[1]).toMatchObject({ type: 'AcmeAddress', valuePath: ['delivery', 'address'], countries: ['DE', 'AT'] });
+
+    expect((await post(submission(begun, { name: 'Jane', delivery: { address: { ...address, country: 'FR' } } }, id(), 1684, 'next'), 400)).code).toBe('invalid_values');
+    const rejected = await post(submission(begun, { name: 'Jane', delivery: { address: { ...address, postalCode: '1099' } } }, id(), 1684, 'next'), 422);
+    expect(rejected.fieldErrors.map((error: Json) => error.path)).toEqual([['delivery', 'address', 'postalCode']]);
+
+    const summary = await post(submission(rejected, { name: 'Jane', delivery: { address } }, id(), 1684, 'next'), 200);
+    expect(summary.definition.summary[1].value).toEqual(Object.values(address));
+    const completed = await post(submission(summary, {}, id(), 1684), 200);
+    expect(completed.completion.results).toEqual([{ finisher: 'AcmeCrm', result: { reference: 'ACME-DRESDEN' } }]);
+  });
+
   test('walks through the pages of a form and submits on the last', async () => {
     const id = () => `http-${crypto.randomUUID()}`;
     const begun = await form('get', '/_api/headless_forms/1620', 200);

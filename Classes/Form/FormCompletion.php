@@ -44,7 +44,7 @@ final readonly class FormCompletion
     /** The error code of a file a listener of BeforeUploadLeavesQuarantineEvent rejected. */
     public const UPLOAD_REJECTED = 1796050703;
 
-    public function __construct(private FormUploads $formUploads)
+    public function __construct(private FormUploads $formUploads, private FormSupport $formSupport)
     {
     }
 
@@ -96,7 +96,7 @@ final readonly class FormCompletion
         $arguments = $runtime->getRequest()->getArguments();
         $inactive = [];
         foreach ($form->getPages() as $page) {
-            foreach (self::fields($page) as $field) {
+            foreach ($this->fields($page) as $field) {
                 if (!FormSupport::isActive($field)) {
                     $inactive[] = $field->getIdentifier();
                     $values = self::remove($values, $field->getIdentifier());
@@ -241,11 +241,11 @@ final readonly class FormCompletion
     /**
      * @return list<RenderableInterface>
      */
-    private static function fields(Page $page): array
+    private function fields(Page $page): array
     {
         return array_values(array_filter(
             $page->getElementsRecursively(),
-            static fn (RenderableInterface $element): bool => \in_array($element->getType(), FormSupport::FIELDS, true),
+            fn (RenderableInterface $element): bool => $this->formSupport->isField($element->getType()),
         ));
     }
 

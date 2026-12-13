@@ -129,6 +129,7 @@ final class FormInteractionTest extends AbstractFormTestCase
             'message' => ['format' => 'plain', 'text' => 'Thank you for your message.'],
             'content' => [],
             'navigation' => null,
+            'results' => [],
         ]], $data);
         self::assertSame(
             [['pid' => 1, 'name' => 'Jane', 'email' => 'jane@example.com', 'topic' => 'support', 'message' => 'Hello there']],

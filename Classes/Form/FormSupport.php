@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Form;
 
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use TYPO3\CMS\Form\Domain\Finishers\ConfirmationFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\DeleteUploadsFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\EmailFinisher;
@@ -11,18 +12,23 @@ use TYPO3\CMS\Form\Domain\Finishers\FinisherInterface;
 use TYPO3\CMS\Form\Domain\Finishers\RedirectFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\SaveToDatabaseFinisher;
 use TYPO3\CMS\Form\Domain\Model\FormDefinition;
+use TYPO3\CMS\Form\Domain\Model\FormElements\AbstractSection;
+use TYPO3\CMS\Form\Domain\Model\FormElements\FormElementInterface;
 use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
 
 /**
  * What the API serves of EXT:form: forms of one or more pages, summary pages
- * among them, with the listed element types, the listed finishers (also
- * where a variant replaces them) and variants that set what EXT:form allows.
- * A form definition is checked before anything is bound or run; anything
- * else is unsupported.
+ * among them, with the listed element types and those of element adapters,
+ * the listed finishers and those of finisher adapters (also where a variant
+ * replaces them) and variants that set what EXT:form allows. A form
+ * definition is checked before anything is bound or run; anything else is
+ * unsupported.
+ *
+ * @phpstan-type Finisher array{implementation: class-string, effect: bool, message?: true, navigation?: true, adapter?: FormFinisherAdapter}
  *
  * @internal
  */
-final readonly class FormSupport
+final class FormSupport
 {
     public const ELEMENTS = ['Fieldset', 'GridRow', 'GridColumn', 'StaticText', 'ContentElement', 'Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'FileUpload', 'ImageUpload', 'Hidden', 'Honeypot'];
 
@@ -82,12 +88,103 @@ final readonly class FormSupport
         'DeleteUploads' => ['implementation' => DeleteUploadsFinisher::class, 'effect' => true],
     ];
 
+    /** The types an element adapter must not take: those of EXT:form's own form and pages. */
+    private const RESERVED = ['Form', 'Page', self::SUMMARY_PAGE];
+
+    /** @var array<string, FormElementAdapter>|null */
+    private ?array $checkedElementAdapters = null;
+
+    /** @var array<string, Finisher>|null */
+    private ?array $checkedFinisherAdapters = null;
+
     /**
-     * @param array<string, array{implementation: class-string, effect: bool, message?: true, navigation?: true}> $additionalFinishers
-     *        more finishers by identifier; for tests only
+     * @param iterable<FormElementAdapter> $elementAdapters
+     * @param iterable<FormFinisherAdapter> $finisherAdapters
      */
-    public function __construct(private array $additionalFinishers = [])
+    public function __construct(
+        #[AutowireIterator(FormElementAdapter::TAG)]
+        private readonly iterable $elementAdapters = [],
+        #[AutowireIterator(FormFinisherAdapter::TAG)]
+        private readonly iterable $finisherAdapters = [],
+    ) {
+    }
+
+    /**
+     * The element adapters by type.
+     *
+     * @return array<string, FormElementAdapter>
+     * @throws \InvalidArgumentException when an adapter is misconfigured
+     */
+    public function elementAdapters(): array
     {
+        if ($this->checkedElementAdapters !== null) {
+            return $this->checkedElementAdapters;
+        }
+        $adapters = [];
+        foreach ($this->elementAdapters as $adapter) {
+            $type = $adapter->type();
+            self::assertName($adapter, $type, [...self::ELEMENTS, ...self::RESERVED, ...array_keys($adapters)]);
+            $adapters[$type] = $adapter;
+        }
+
+        return $this->checkedElementAdapters = $adapters;
+    }
+
+    public function elementAdapter(string $type): ?FormElementAdapter
+    {
+        return $this->elementAdapters()[$type] ?? null;
+    }
+
+    /**
+     * The finisher adapters by identifier, as finishers are judged.
+     *
+     * @return array<string, Finisher>
+     * @throws \InvalidArgumentException when an adapter is misconfigured
+     */
+    public function finisherAdapters(): array
+    {
+        if ($this->checkedFinisherAdapters !== null) {
+            return $this->checkedFinisherAdapters;
+        }
+        $finishers = [];
+        foreach ($this->finisherAdapters as $adapter) {
+            $identifier = $adapter->identifier();
+            self::assertName($adapter, $identifier, [...array_keys(self::FINISHERS), ...array_keys($finishers)]);
+            $finishers[$identifier] = ['implementation' => $adapter->implementation(), 'effect' => $adapter->hasEffect(), 'adapter' => $adapter];
+        }
+
+        return $this->checkedFinisherAdapters = $finishers;
+    }
+
+    /**
+     * @param list<string> $taken
+     * @throws \InvalidArgumentException
+     */
+    private static function assertName(FormElementAdapter|FormFinisherAdapter $adapter, string $name, array $taken): void
+    {
+        // The name becomes part of schema names of the OpenAPI document.
+        if (preg_match('/^[A-Za-z][A-Za-z0-9]*$/', $name) !== 1) {
+            throw new \InvalidArgumentException(sprintf('Form adapter %s: "%s" is no name of letters and digits.', $adapter::class, $name), 1796050901);
+        }
+        if (\in_array($name, $taken, true)) {
+            throw new \InvalidArgumentException(sprintf('Form adapter %s: "%s" is supported already.', $adapter::class, $name), 1796050902);
+        }
+    }
+
+    /**
+     * Whether the API serves elements of the type.
+     */
+    public function isElement(string $type): bool
+    {
+        return \in_array($type, self::ELEMENTS, true) || $this->elementAdapter($type) !== null;
+    }
+
+    /**
+     * Whether elements of the type carry a value.
+     */
+    public function isField(string $type): bool
+    {
+        return \in_array($type, self::FIELDS, true) || $this->elementAdapter($type) !== null;
     }
 
     /**
@@ -112,11 +209,12 @@ final readonly class FormSupport
             if ($type === self::SUMMARY_PAGE && ($page['renderables'] ?? []) !== []) {
                 throw new UnsupportedFormConfiguration('A summary page has no elements.', 1796050020);
             }
-            $this->assertElements($page['renderables'] ?? []);
+            $this->assertElements($page['renderables'] ?? [], $prototype);
         }
         // Values of all pages are one tree: a path must be unique across the pages.
-        $objects = array_column(array_filter(self::renderables($pages), static fn (array $renderable): bool => \in_array($renderable['type'] ?? null, ['AdvancedPassword', ...self::UPLOADS], true)), 'identifier');
-        self::assertValuePaths(self::fields($pages), $objects);
+        // Values of AdvancedPassword, upload and adapted fields hold objects.
+        $objects = array_column(array_filter(self::renderables($pages), fn (array $renderable): bool => \in_array($renderable['type'] ?? null, ['AdvancedPassword', ...self::UPLOADS], true) || $this->elementAdapter((string)($renderable['type'] ?? '')) !== null), 'identifier');
+        self::assertValuePaths($this->fields($pages), $objects);
 
         $this->assertFinisherConfigurations(self::finishers($definition, $prototype), $prototype);
         $this->assertVariants($definition, $pages, $prototype);
@@ -182,8 +280,12 @@ final readonly class FormSupport
                 throw new UnsupportedFormConfiguration('A summary page has no elements.', 1796050020);
             }
             foreach ($page->getElementsRecursively() as $element) {
-                if (!\in_array($element->getType(), self::ELEMENTS, true)) {
+                if (!$this->isElement($element->getType())) {
                     throw new UnsupportedFormConfiguration(sprintf('The element type "%s" is not supported.', $element->getType()), 1796050006);
+                }
+                // A hook can add an element of a type the definition doesn't name.
+                if ($this->elementAdapter($element->getType()) !== null && $element instanceof AbstractSection) {
+                    throw new UnsupportedFormConfiguration(sprintf('The element type "%s" of an adapter is no field.', $element->getType()), 1796050025);
                 }
             }
         }
@@ -230,28 +332,34 @@ final readonly class FormSupport
     }
 
     /**
-     * @return array{implementation: class-string, effect: bool, message?: true, navigation?: true}|null
+     * @return Finisher|null
      */
     public function finisher(string $identifier): ?array
     {
-        return self::FINISHERS[$identifier] ?? $this->additionalFinishers[$identifier] ?? null;
+        return self::FINISHERS[$identifier] ?? $this->finisherAdapters()[$identifier] ?? null;
     }
 
     /**
      * @param mixed $renderables
+     * @param array<string, mixed> $prototype
      * @throws UnsupportedFormConfiguration
      */
-    private function assertElements(mixed $renderables): void
+    private function assertElements(mixed $renderables, array $prototype): void
     {
         if (!\is_array($renderables)) {
             throw new UnsupportedFormConfiguration('The renderables of a container must be a list.', 1796050005);
         }
         foreach ($renderables as $renderable) {
             $type = $renderable['type'] ?? null;
-            if (!\in_array($type, self::ELEMENTS, true)) {
+            if (!\is_string($type) || !$this->isElement($type)) {
                 throw new UnsupportedFormConfiguration(sprintf('The element type "%s" is not supported.', \is_string($type) ? $type : '?'), 1796050006);
             }
-            $this->assertElements($renderable['renderables'] ?? []);
+            // An adapter describes a field, never a section with elements of its own.
+            $implementation = (string)($prototype['formElementsDefinition'][$type]['implementationClassName'] ?? '');
+            if ($this->elementAdapter($type) !== null && (!is_a($implementation, FormElementInterface::class, true) || is_a($implementation, AbstractSection::class, true))) {
+                throw new UnsupportedFormConfiguration(sprintf('The element type "%s" of an adapter is no field.', $type), 1796050025);
+            }
+            $this->assertElements($renderable['renderables'] ?? [], $prototype);
         }
     }
 
@@ -358,17 +466,17 @@ final readonly class FormSupport
      * @param array<array-key, mixed> $renderables
      * @return list<string>
      */
-    public static function fields(array $renderables): array
+    private function fields(array $renderables): array
     {
         $fields = [];
         foreach ($renderables as $renderable) {
             if (!\is_array($renderable)) {
                 continue;
             }
-            if (\in_array($renderable['type'] ?? null, self::FIELDS, true)) {
+            if ($this->isField((string)($renderable['type'] ?? ''))) {
                 $fields[] = (string)($renderable['identifier'] ?? '');
             }
-            $fields = [...$fields, ...self::fields((array)($renderable['renderables'] ?? []))];
+            $fields = [...$fields, ...$this->fields((array)($renderable['renderables'] ?? []))];
         }
 
         return $fields;

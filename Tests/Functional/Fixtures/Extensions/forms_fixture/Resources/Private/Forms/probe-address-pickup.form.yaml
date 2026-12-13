@@ -1,0 +1,34 @@
+type: Form
+identifier: probe-address-pickup
+label: Delivery
+prototypeName: standard
+finishers:
+  -
+    identifier: AcmeCrm
+    options:
+      city: '{delivery.address.city}'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Address
+    renderables:
+      -
+        type: AcmeAddress
+        identifier: delivery.address
+        label: 'Shipping address'
+        variants:
+          -
+            identifier: pickup
+            condition: 'traverse(formValues, "method") == "pickup"'
+            renderingOptions:
+              enabled: false
+  -
+    type: Page
+    identifier: page-2
+    label: Method
+    renderables:
+      -
+        type: Text
+        identifier: method
+        label: 'Delivery method'

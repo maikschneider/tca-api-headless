@@ -20,7 +20,7 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
  * @internal
  */
 #[AsEventListener('tca-api-headless/describe-forms')]
-final class DescribeForms
+final readonly class DescribeForms
 {
     public const ERROR_CODES = [
         'invalid_json', 'invalid_request', 'invalid_state', 'unknown_values', 'invalid_values', 'origin_not_allowed', 'form_not_found', 'action_not_allowed',
@@ -31,6 +31,10 @@ final class DescribeForms
     public const FAILURE_CODES = ['finisher_cancelled', 'finisher_exception', 'finisher_error', 'navigation_rejected', 'internal_error', 'processing_orphaned'];
 
     private const CONTAINERS = ['Fieldset', 'GridRow', 'GridColumn'];
+
+    public function __construct(private FormSupport $formSupport)
+    {
+    }
 
     public function __invoke(ModifyOpenApiDocumentEvent $event): void
     {
@@ -196,6 +200,25 @@ final class DescribeForms
         ]) + ['description' => 'A content element to show; no field.'];
         $elements[] = $ref('ContentElementElement');
 
+        $adapters = $this->formSupport->elementAdapters();
+        $valueSchemas = [];
+        foreach ($adapters as $type => $adapter) {
+            $schemas[$type . 'Element'] = $object($base($type) + [
+                'required' => ['type' => 'boolean'],
+                'valuePath' => ['type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 1, 'maxItems' => FormValues::MAX_DEPTH],
+            ] + $adapter->schema()) + ['description' => 'A field of an element adapter.'];
+            $elements[] = $ref($type . 'Element');
+            $valueSchemas[] = $adapter->valueSchema();
+        }
+        $results = [];
+        foreach ($this->formSupport->finisherAdapters() as $identifier => $finisher) {
+            $resultSchema = isset($finisher['adapter']) ? $finisher['adapter']->resultSchema() : null;
+            if ($resultSchema !== null) {
+                $schemas[$identifier . 'FinisherResult'] = $object(['finisher' => ['const' => $identifier], 'result' => $resultSchema]);
+                $results[] = $ref($identifier . 'FinisherResult');
+            }
+        }
+
         return $schemas + [
             'Element' => ['oneOf' => $elements],
             'Option' => $object(['value' => ['type' => 'string'], 'label' => ['type' => 'string']]),
@@ -212,7 +235,7 @@ final class DescribeForms
             'Values' => [
                 'type' => 'object',
                 'description' => 'The values of the fields along their valuePath: a string (a Date as YYYY-MM-DD, a DatePicker in its format), a list of options for MultiCheckbox and MultiSelect, a list of files for FileUpload and ImageUpload, null for a field without value. Password and AdvancedPassword are always null: a password is never sent back.',
-                'additionalProperties' => ['anyOf' => [$nullable('string'), $strings, ['type' => 'array', 'items' => $ref('Upload')], $ref('Values')]],
+                'additionalProperties' => ['anyOf' => [$nullable('string'), $strings, ['type' => 'array', 'items' => $ref('Upload')], $ref('Values'), ...$valueSchemas]],
             ],
             'SubmittedValues' => [
                 'type' => 'object',
@@ -221,7 +244,7 @@ final class DescribeForms
                     FormValues::MAX_DEPTH,
                     FormValues::MAX_ENTRIES,
                 ),
-                'additionalProperties' => ['anyOf' => [['type' => 'string'], $strings, ['type' => 'array', 'items' => $ref('SubmittedUpload')], $ref('SubmittedValues')]],
+                'additionalProperties' => ['anyOf' => [['type' => 'string'], $strings, ['type' => 'array', 'items' => $ref('SubmittedUpload')], $ref('SubmittedValues'), ...$valueSchemas]],
             ],
             'FieldError' => $object([
                 'path' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'The valuePath of the field.'],
@@ -259,7 +282,7 @@ final class DescribeForms
             'SummaryField' => $object([
                 'kind' => ['const' => 'field'],
                 'id' => ['type' => 'string'],
-                'type' => ['type' => 'string', 'enum' => array_values(array_diff(FormSupport::FIELDS, FormSupport::SECRETS))],
+                'type' => ['type' => 'string', 'enum' => [...array_values(array_diff(FormSupport::FIELDS, FormSupport::SECRETS)), ...array_keys($adapters)]],
                 'label' => ['type' => 'string'],
                 'section' => $section,
                 'valuePath' => ['type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 1, 'maxItems' => FormValues::MAX_DEPTH],
@@ -299,6 +322,10 @@ final class DescribeForms
                         'description' => 'The content elements Confirmation finishers show instead of a message, composed like page content, in their order; those the visitor may not see are left out.',
                     ],
                     'navigation' => ['oneOf' => [$object(['url' => ['type' => 'string', 'format' => 'uri'], 'mode' => ['const' => 'replace']]), ['type' => 'null']]],
+                    'results' => [
+                        'type' => 'array',
+                        'description' => 'What the adapters of the finishers that ran answer of them, in their order.',
+                    ] + ($results === [] ? ['maxItems' => 0] : ['items' => ['oneOf' => $results]]),
                 ]),
             ]),
             'Failed' => $object([

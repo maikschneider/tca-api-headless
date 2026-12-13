@@ -58,7 +58,7 @@ final class FormFinisherVariantsTest extends AbstractFormTestCase
 
         $completed = $this->uncached($this->submit($this->begin($uid), $values), 200);
 
-        self::assertSame(['message' => ['format' => 'plain', 'text' => $message], 'content' => [], 'navigation' => null], $completed['completion']);
+        self::assertSame(['message' => ['format' => 'plain', 'text' => $message], 'content' => [], 'navigation' => null, 'results' => []], $completed['completion']);
         $this->assertRan($rows, $mails);
     }
 

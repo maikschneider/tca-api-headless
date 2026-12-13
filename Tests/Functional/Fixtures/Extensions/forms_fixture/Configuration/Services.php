@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
-use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use MaikSchneider\TcaApiHeadless\Form\Upload\BeforeUploadLeavesQuarantineEvent;
+use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AcmeAddressAdapter;
+use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AcmeCrmAdapter;
+use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AcmeCrmFinisher;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\BeforeRenderingMarker;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\EndFormEarly;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ExpireLeaseOnMove;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\HookProbe;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ProbeFinisher;
+use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ProbeFinisherAdapter;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\RejectingScanner;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use TYPO3\CMS\Core\Information\Typo3Version;
@@ -19,10 +22,11 @@ return static function (ContainerConfigurator $configurator): void {
     $services = $configurator->services()->defaults()->autowire()->autoconfigure()->private();
     // Finishers are created with GeneralUtility::makeInstance() and get their dependencies injected.
     $services->set(ProbeFinisher::class)->public()->share(false);
-    // Decorated rather than redefined: this package may be loaded before the add-on.
-    $services->set('forms_fixture.form_support', FormSupport::class)->decorate(FormSupport::class)->arg('$additionalFinishers', [
-        'Probe' => ['implementation' => ProbeFinisher::class, 'effect' => false],
-    ]);
+    $services->set(AcmeCrmFinisher::class)->public()->share(false);
+    // Picked up by their interfaces' tags.
+    $services->set(ProbeFinisherAdapter::class);
+    $services->set(AcmeCrmAdapter::class);
+    $services->set(AcmeAddressAdapter::class);
     $services->set(BeforeRenderingMarker::class)->public();
     $services->set(RejectingScanner::class)->tag('event.listener', [
         'identifier' => 'forms-fixture/rejecting-scanner',
