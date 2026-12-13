@@ -257,17 +257,20 @@ elements) with these elements:
     MultiSelect
 *   Fieldset, GridRow, GridColumn
 *   StaticText, ContentElement
+*   FileUpload, ImageUpload, see `Uploads`_
 *   Honeypot (EXT:form's spam protection, sent as ``definition.honeypot``:
     a field to send empty and never show; its name can change with every
     revision, so take it from the latest answer)
 
 And these finishers: SaveToDatabase, EmailToReceiver, EmailToSender,
-Confirmation, Redirect, also where a variant replaces the finishers.
+Confirmation, Redirect, DeleteUploads, also where a variant replaces the
+finishers.
 
 Every other form answers ``501`` ``unsupported_form_configuration`` before
-anything runs, on ``GET`` and ``POST``: other page types, other elements
-(uploads …), other finishers, a form that shows its own content element,
-and the variants and hooks listed in `Variants, conditions and hooks`_.
+anything runs, on ``GET`` and ``POST``: other page types, other elements,
+other finishers, a form that shows its own content element, a form with
+upload fields on a site without quarantine folder, and the variants and hooks
+listed in `Variants, conditions and hooks`_.
 
 Fields
 ------
@@ -440,10 +443,59 @@ interaction:
 What the finishers do with a password is theirs: on TYPO3 14, map it with
 ``hashed: true`` in SaveToDatabase, and don't put it into mails.
 
+..  _forms-uploads:
+
+Uploads
+-------
+
+FileUpload and ImageUpload fields take files with every native property and
+validator: ``allowedMimeTypes`` (checked against the content, not the name or
+the media type the client claims), FileSize, ``saveToFileMount``, and
+on TYPO3 14 ``multiple`` and ``allowRemoval``. The element carries
+``multiple``, ``allowRemoval`` and ``allowedMimeTypes``; TYPO3 13 takes one
+file per field.
+
+A page with new files is sent as ``multipart/form-data``: the submission as
+JSON in the part ``payload``, each file as a part of its own. The value of an
+upload field lists its files, ``{"id": "…"}`` for a file it holds and
+``{"part": "…"}`` for a new one:
+
+..  code-block:: json
+
+    {"values": {"cv": [{"part": "cv-file"}], "photos": [{"id": "9f2c…"}, {"part": "photo-2"}]}}
+
+``values`` answers each file with its ``id``, ``name``, ``size`` and
+``mediaType``; there is no URL or preview. A field left out keeps its files.
+A file it holds can only be left out where ``allowRemoval`` is on; a new file
+replaces that of a field of one file. Parts no value names, ids of other
+interactions and more files than the field takes are ``400``
+``invalid_values``. A retry must repeat the bytes of its files as well.
+The summary page lists a file by its name.
+
+Files are stored in the site's quarantine folder
+(:confval:`tca-api-headless-forms-uploads-quarantinefolder`), a folder of a
+storage that is not public, one subfolder per interaction:
+
+*   Before anything is stored, the site caps the size of a file and the number
+    of files of an interaction
+    (:confval:`tca-api-headless-forms-uploads-maxfilesize`,
+    :confval:`tca-api-headless-forms-uploads-maxfiles`), then EXT:form checks
+    the file name and the validators of the field like in the frontend.
+*   On ``submit``, every file of an enabled field passes the
+    ``BeforeUploadLeavesQuarantineEvent``, e.g. a virus scanner, see
+    :ref:`extension-points-upload-scan`. The page of a rejected file is answered
+    again with the error; its files stay in the quarantine.
+*   Then the files move to the folder EXT:form stores uploads in
+    (``saveToFileMount``), before the finishers run: SaveToDatabase,
+    the mail finishers (``attachUploads``) and DeleteUploads, in their order,
+    see the moved files. Files the fields no longer hold are deleted with the
+    interaction's folder.
+*   The clean-up command deletes the folder of an expired interaction, and
+    folders in the quarantine that no interaction owns.
+
 Limits
 ======
 
-*   No file uploads yet.
 *   No exactly-once guarantee, see `Retries`_.
 *   Rate limiting is the job of the deployment (web server, proxy or WAF).
     The API caps the attempts per interaction and the size of a submission.

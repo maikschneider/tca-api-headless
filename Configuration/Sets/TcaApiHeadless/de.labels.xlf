@@ -99,6 +99,30 @@
 				<source>Browser origins besides the site's own that may submit forms, e.g. https://www.example.org. Submissions from other origins are rejected.</source>
 				<target>Browser-Origins neben dem der Site, die Formulare absenden dürfen, z. B. https://www.example.org. Absendungen anderer Origins werden abgelehnt.</target>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.forms.uploads.quarantineFolder" resname="settings.tca_api_headless.forms.uploads.quarantineFolder">
+				<source>Quarantine folder of form uploads</source>
+				<target>Quarantäne-Ordner für Formular-Uploads</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.forms.uploads.quarantineFolder" resname="settings.description.tca_api_headless.forms.uploads.quarantineFolder">
+				<source>Folder of a non-public file storage that keeps the files of form uploads until the form is submitted, e.g. 2:/forms/. Without it, forms with upload fields are not served.</source>
+				<target>Ordner eines nicht öffentlichen Datei-Speichers, der hochgeladene Dateien von Formularen bis zum Absenden aufbewahrt, z. B. 2:/forms/. Ohne ihn werden Formulare mit Upload-Feldern nicht ausgeliefert.</target>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.forms.uploads.maxFileSize" resname="settings.tca_api_headless.forms.uploads.maxFileSize">
+				<source>Maximum size of an uploaded file (bytes)</source>
+				<target>Maximale Größe einer hochgeladenen Datei (Bytes)</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.forms.uploads.maxFileSize" resname="settings.description.tca_api_headless.forms.uploads.maxFileSize">
+				<source>Larger files are rejected before they are stored, whatever the validators of the form allow.</source>
+				<target>Größere Dateien werden abgelehnt, bevor sie gespeichert werden, unabhängig davon, was die Validatoren des Formulars erlauben.</target>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.forms.uploads.maxFiles" resname="settings.tca_api_headless.forms.uploads.maxFiles">
+				<source>Maximum number of uploaded files per form interaction</source>
+				<target>Maximale Anzahl hochgeladener Dateien pro Formular-Interaktion</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.forms.uploads.maxFiles" resname="settings.description.tca_api_headless.forms.uploads.maxFiles">
+				<source>Files an interaction accepts in total, replaced and removed ones included; further files are rejected before they are stored.</source>
+				<target>Dateien, die eine Interaktion insgesamt annimmt, ersetzte und entfernte eingeschlossen; weitere Dateien werden abgelehnt, bevor sie gespeichert werden.</target>
+			</trans-unit>
 			<trans-unit id="settings.tca_api_headless.login.enabled" resname="settings.tca_api_headless.login.enabled">
 				<source>Enable frontend login</source>
 				<target>Frontend-Login aktivieren</target>

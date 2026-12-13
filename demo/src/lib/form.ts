@@ -13,6 +13,7 @@ import type {
   HeadlessFormsProcessing,
   HeadlessFormsSubmittedValues,
   HeadlessFormsSummaryEntry,
+  HeadlessFormsUpload,
   HeadlessFormsValues,
   paths,
 } from '../api/schema';
@@ -42,8 +43,9 @@ function contentElement(content: HeadlessFormsCompleted['completion']['content']
 
 // What a field sends, like its native inputs: an unchecked checkbox an empty
 // string, a radio group without choice nothing, a list each chosen option, an
-// AdvancedPassword its password with the confirmation.
-function fieldValue(field: Field, data: FormData, confirmation: string): Sent | null {
+// AdvancedPassword its password with the confirmation, an upload field the
+// files it keeps and its new ones as parts of the request.
+function fieldValue(field: Field, data: FormData, confirmation: string, files: Map<string, File>, held: HeadlessFormsUpload[]): Sent | null {
   const value = data.get(field.id);
   switch (field.type) {
     case 'MultiCheckbox':
@@ -53,6 +55,18 @@ function fieldValue(field: Field, data: FormData, confirmation: string): Sent | 
       return value === null ? null : String(value);
     case 'AdvancedPassword':
       return { password: String(value ?? ''), confirmation };
+    case 'FileUpload':
+    case 'ImageUpload': {
+      const added = data.getAll(field.id).filter((file): file is File => file instanceof File && file.name !== '');
+      const kept = field.allowRemoval ? data.getAll(`${field.id}:keep`).map((id) => ({ id: String(id) })) : held.map((file) => ({ id: file.id }));
+      const parts = added.map((file) => {
+        const part = `file${files.size + 1}`;
+        files.set(part, file);
+        return { part };
+      });
+      // A new file replaces that of a field of one file.
+      return field.multiple ? [...kept, ...parts] : parts.length > 0 ? parts : kept;
+    }
     default:
       return value === null ? '' : String(value);
   }
@@ -70,24 +84,39 @@ function put(node: object, key: string, value: unknown): void {
 
 type Value = string | string[];
 
-// A password with its confirmation: sent only, never answered.
-type Sent = Value | { password: string; confirmation: string };
+// A password with its confirmation, the files of an upload field: sent only, never answered like that.
+type Sent = Value | { password: string; confirmation: string } | ({ id: string } | { part: string })[];
 
-function isGroup(node: HeadlessFormsValues[string] | undefined): node is HeadlessFormsValues {
+type Group = { [key: string]: unknown };
+
+function isGroup(node: unknown): node is Group {
   return typeof node === 'object' && node !== null && !Array.isArray(node);
 }
 
-function valueAt(values: HeadlessFormsValues | HeadlessFormsSubmittedValues, path: string[]): Value | null {
-  let node: HeadlessFormsValues[string] | undefined = values;
+function nodeAt(values: HeadlessFormsValues | HeadlessFormsSubmittedValues, path: string[]): unknown {
+  let node: unknown = values;
   for (const segment of path) {
     node = isGroup(node) ? own(node, segment) : undefined;
   }
 
-  return typeof node === 'string' || Array.isArray(node) ? node : null;
+  return node;
+}
+
+function valueAt(values: HeadlessFormsValues | HeadlessFormsSubmittedValues, path: string[]): Value | null {
+  const node = nodeAt(values, path);
+
+  return typeof node === 'string' || (Array.isArray(node) && node.every((item) => typeof item === 'string')) ? node : null;
+}
+
+// The files an upload field holds.
+function uploadsAt(values: HeadlessFormsValues, path: string[]): HeadlessFormsUpload[] {
+  const node = nodeAt(values, path);
+
+  return Array.isArray(node) ? node.filter((item): item is HeadlessFormsUpload => isGroup(item) && typeof item.id === 'string') : [];
 }
 
 function setValueAt(values: HeadlessFormsSubmittedValues, path: string[], value: Sent): void {
-  let node = values;
+  let node: Group = values;
   for (const segment of path.slice(0, -1)) {
     const child = own(node, segment);
     if (isGroup(child)) {
@@ -101,17 +130,18 @@ function setValueAt(values: HeadlessFormsSubmittedValues, path: string[], value:
   put(node, path[path.length - 1], value);
 }
 
-// The values of the fields that are still part of the form, e.g. after it was reloaded.
+// The values of the fields that are still part of the form, e.g. after it was
+// reloaded; files only with the answer that holds them.
 function keep(values: HeadlessFormsValues, kept: HeadlessFormsSubmittedValues): HeadlessFormsValues {
   const merged = structuredClone(values);
   for (const [key, value] of Object.entries(kept)) {
     const current = own(merged, key);
     if (typeof value === 'string' && (current === null || typeof current === 'string')) {
       put(merged, key, value);
-    } else if (Array.isArray(value) && (current === null || Array.isArray(current))) {
+    } else if (Array.isArray(value) && value.every((item) => typeof item === 'string') && (current === null || Array.isArray(current))) {
       put(merged, key, value);
     } else if (isGroup(value) && isGroup(current)) {
-      put(merged, key, keep(current, value));
+      put(merged, key, keep(current as HeadlessFormsValues, value as HeadlessFormsSubmittedValues));
     }
   }
 
@@ -190,8 +220,9 @@ class TcaForm extends HTMLElement {
     }
     const values: HeadlessFormsSubmittedValues = {};
     const data = new FormData(form);
+    const files = new Map<string, File>();
     for (const field of this.fields) {
-      const value = fieldValue(field, data, this.confirmations.get(field)?.value ?? '');
+      const value = fieldValue(field, data, this.confirmations.get(field)?.value ?? '', files, uploadsAt(interaction.values, field.valuePath));
       if (value !== null) {
         setValueAt(values, field.valuePath, value);
       }
@@ -217,7 +248,7 @@ class TcaForm extends HTMLElement {
     };
     let answer: Answer;
     try {
-      answer = await this.post(body);
+      answer = await this.post(body, files);
     } catch {
       try {
         answer = await this.recover(interaction.state, interaction.revision, values);
@@ -243,8 +274,19 @@ class TcaForm extends HTMLElement {
     return answer;
   }
 
-  private async post(body: paths['/_api/headless_forms']['post']['requestBody']['content']['application/json']): Promise<Answer> {
-    const { data, error } = await this.client.POST('/_api/headless_forms', { body });
+  // New files go as multipart, the submission as its part "payload".
+  private async post(body: paths['/_api/headless_forms']['post']['requestBody']['content']['application/json'], files = new Map<string, File>()): Promise<Answer> {
+    const { data, error } = await this.client.POST('/_api/headless_forms', {
+      body,
+      bodySerializer: files.size === 0 ? undefined : (submission) => {
+        const multipart = new FormData();
+        multipart.append('payload', JSON.stringify(submission));
+        for (const [part, file] of files) {
+          multipart.append(part, file);
+        }
+        return multipart;
+      },
+    });
     const answer = data ?? error;
     if (answer === undefined) {
       throw new Error('No answer');
@@ -478,6 +520,41 @@ class TcaForm extends HTMLElement {
       rich.append(element.required ? ' *' : '');
       wrapper.append(input, rich);
       wrapper.classList.add('choice');
+      controls.push(input);
+    } else if (element.type === 'FileUpload' || element.type === 'ImageUpload') {
+      // The files the field holds by name, with a checkbox to keep each where they may be removed; no preview.
+      wrapper = document.createElement('div');
+      wrapper.append(label(id, text));
+      const held = uploadsAt(interaction.values, element.valuePath);
+      if (held.length > 0) {
+        const list = document.createElement('ul');
+        list.className = 'uploads';
+        held.forEach((file, index) => {
+          const item = document.createElement('li');
+          if (element.allowRemoval) {
+            const keep = document.createElement('input');
+            keep.type = 'checkbox';
+            keep.id = `${id}-keep-${index}`;
+            keep.name = `${element.id}:keep`;
+            keep.value = file.id;
+            keep.checked = true;
+            item.append(keep, label(keep.id, file.name));
+            controls.push(keep);
+          } else {
+            item.textContent = file.name;
+          }
+          list.append(item);
+        });
+        wrapper.append(list);
+      }
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.id = id;
+      input.name = element.id;
+      input.multiple = element.multiple;
+      input.accept = element.allowedMimeTypes.join(',');
+      input.required = element.required && held.length === 0;
+      wrapper.append(input);
       controls.push(input);
     } else {
       wrapper = document.createElement('div');

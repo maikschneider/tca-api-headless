@@ -1,0 +1,66 @@
+type: Form
+identifier: probe-upload-steps
+label: Application
+prototypeName: standard
+finishers:
+  -
+    identifier: SaveToDatabase
+    options:
+      table: tx_formsfixture_submission
+      mode: insert
+      databaseColumnMappings:
+        pid:
+          value: 1
+      elements:
+        name:
+          mapOnDatabaseColumn: name
+        document:
+          mapOnDatabaseColumn: message
+          saveFileIdentifierInsteadOfUid: true
+  -
+    identifier: EmailToReceiver
+    options:
+      subject: 'Application from {name}'
+      recipients:
+        owner@example.com: Owner
+      senderAddress: noreply@example.com
+      senderName: Forms fixture
+      attachUploads: true
+  -
+    identifier: DeleteUploads
+  -
+    identifier: Confirmation
+    options:
+      message: 'Application received.'
+renderables:
+  -
+    type: Page
+    identifier: step-document
+    label: Document
+    renderables:
+      -
+        type: FileUpload
+        identifier: document
+        label: Document
+        properties:
+          allowedMimeTypes:
+            - text/plain
+        validators:
+          -
+            identifier: NotEmpty
+  -
+    type: Page
+    identifier: step-person
+    label: 'About you'
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty
+  -
+    type: SummaryPage
+    identifier: step-summary
+    label: Summary

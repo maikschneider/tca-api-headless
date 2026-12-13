@@ -172,6 +172,35 @@ The site set defines these site settings. Change them in the backend module
     submit forms, e.g. ``https://www.example.org``. A browser on another
     origin also needs TCA API's CORS settings.
 
+..  confval:: tca_api_headless.forms.uploads.quarantineFolder
+    :name: tca-api-headless-forms-uploads-quarantinefolder
+    :type: string
+    :default: ''
+
+    The existing folder where uploaded files of forms wait until the form is
+    submitted, as combined identifier, e.g. ``2:/forms/``. Its storage must
+    not be public (``is_public`` off, outside the document root) and must be
+    writable. Without such a folder, forms with FileUpload or ImageUpload
+    fields answer ``501``. See :ref:`forms-uploads`.
+
+..  confval:: tca_api_headless.forms.uploads.maxFileSize
+    :name: tca-api-headless-forms-uploads-maxfilesize
+    :type: int
+    :default: 10485760
+
+    The largest file in bytes (10 MiB) a submission may upload, checked
+    before anything is stored; a larger one answers ``413``
+    ``upload_too_large``. The validators of the field and PHP's
+    ``upload_max_filesize`` and ``post_max_size`` apply as well.
+
+..  confval:: tca_api_headless.forms.uploads.maxFiles
+    :name: tca-api-headless-forms-uploads-maxfiles
+    :type: int
+    :default: 10
+
+    How many files one interaction may upload in total, replaced and removed
+    ones included; one more answers ``413`` ``too_many_uploads``.
+
 ..  confval:: tca_api_headless.login.enabled
     :name: tca-api-headless-login-enabled
     :type: bool

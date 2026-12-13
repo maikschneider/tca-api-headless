@@ -9,6 +9,8 @@ persistenceManager:
 prototypes:
   standard:
     formElementsDefinition:
+      Rating:
+        implementationClassName: TYPO3\CMS\Form\Domain\Model\FormElements\GenericFormElement
       Form:
         variants:
           -

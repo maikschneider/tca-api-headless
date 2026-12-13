@@ -6,26 +6,32 @@ namespace MaikSchneider\TcaApiHeadless\Command;
 
 use MaikSchneider\TcaApiHeadless\Form\ExtFormInteractionAdapter;
 use MaikSchneider\TcaApiHeadless\Form\InteractionStore;
+use MaikSchneider\TcaApiHeadless\Form\Upload\FormUploads;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use TYPO3\CMS\Core\Site\SiteFinder;
 
 /**
- * Ends abandoned form runs and deletes expired form interactions. Meant to
- * run every few minutes, e.g. as a scheduler task.
+ * Ends abandoned form runs, deletes expired form interactions with the files
+ * of their uploads still in the quarantine, and the folders in the
+ * quarantine that no interaction owns. Meant to run every few minutes, e.g.
+ * as a scheduler task.
  *
  * @internal
  */
 #[AsCommand(
     name: 'tca-api-headless:forms:clean-up',
-    description: 'Ends abandoned form submissions as failed and deletes expired form interactions.',
+    description: 'Ends abandoned form submissions as failed, deletes expired form interactions and orphaned uploads.',
 )]
 final class CleanUpFormInteractionsCommand extends Command
 {
     public function __construct(
         private readonly ExtFormInteractionAdapter $adapter,
         private readonly InteractionStore $store,
+        private readonly FormUploads $formUploads,
+        private readonly SiteFinder $siteFinder,
     ) {
         parent::__construct();
     }
@@ -34,8 +40,22 @@ final class CleanUpFormInteractionsCommand extends Command
     {
         $now = time();
         $reaped = $this->adapter->reap($now);
-        $removed = $this->store->removeExpired($now);
-        $output->writeln(sprintf('%d abandoned submission(s) ended, %d expired interaction(s) deleted.', $reaped, $removed));
+        $removed = $this->store->removeExpired($now, function (array $interaction): void {
+            if ($interaction['quarantine'] !== '') {
+                $this->formUploads->discard((string)$interaction['quarantine'], (string)$interaction['upload_seed']);
+            }
+        });
+        $owned = array_map($this->formUploads->folderName(...), $this->store->uploadSeeds());
+        $quarantines = [];
+        foreach ($this->siteFinder->getAllSites() as $site) {
+            $quarantines[] = $this->formUploads->quarantine($site);
+        }
+        $swept = 0;
+        // A request can still store a file in the folder of an interaction that just expired.
+        foreach (array_unique(array_filter($quarantines)) as $quarantine) {
+            $swept += $this->formUploads->sweep($quarantine, $owned, $now - InteractionStore::DEADLINE);
+        }
+        $output->writeln(sprintf('%d abandoned submission(s) ended, %d expired interaction(s) deleted, %d orphaned upload folder(s) deleted.', $reaped, $removed, $swept));
 
         return Command::SUCCESS;
     }

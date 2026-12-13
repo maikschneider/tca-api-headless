@@ -28,6 +28,6 @@ renderables:
           -
             identifier: NotEmpty
       -
-        type: FileUpload
+        type: Rating
         identifier: consent
         label: Consent

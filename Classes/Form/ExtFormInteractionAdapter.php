@@ -6,13 +6,17 @@ namespace MaikSchneider\TcaApiHeadless\Form;
 
 use MaikSchneider\TcaApiHeadless\Form\Finisher\FinisherObservation;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\OwnershipLost;
+use MaikSchneider\TcaApiHeadless\Form\Upload\FormUploads;
+use MaikSchneider\TcaApiHeadless\Form\Upload\Uploads;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
 use TYPO3\CMS\Core\Crypto\HashService;
+use TYPO3\CMS\Core\Http\UploadedFile;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
+use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Extbase\Mvc\ExtbaseRequestParameters;
 
 /**
@@ -39,6 +43,7 @@ final readonly class ExtFormInteractionAdapter
         private FrontendBase $frontendBase,
         private HashService $hashService,
         private EmbeddedContent $embeddedContent,
+        private FormUploads $formUploads,
     ) {
     }
 
@@ -52,8 +57,9 @@ final readonly class ExtFormInteractionAdapter
         $now = time();
         // TYPO3 14 names the honeypot itself and keeps the name in the form state.
         $honeypot = (new Typo3Version())->getMajorVersion() < 14 ? 'h' . bin2hex(random_bytes(8)) : '';
+        $uploads = new Uploads($this->formUploads->quarantine(self::site($request)), bin2hex(random_bytes(20)));
         try {
-            $form = $this->formRuntimeFactory->create($contentElement, $request, $honeypot, null, new FinisherObservation($this->formSupport));
+            $form = $this->formRuntimeFactory->create($contentElement, $request, $honeypot, null, new FinisherObservation($this->formSupport), $uploads);
         } catch (UnsupportedFormConfiguration) {
             return InteractionResponse::error(501, 'unsupported_form_configuration');
         }
@@ -66,6 +72,8 @@ final readonly class ExtFormInteractionAdapter
             'definition' => $form->definitionHash,
             'formState' => $this->formRuntimeFactory->signState($form->runtime->getFormState() ?? throw new \LogicException('A rendered form has a state.', 1796050201)),
             'honeypot' => self::honeypot($rendered, $honeypot),
+            'uploadSeed' => $uploads->seed,
+            'quarantine' => (string)$uploads->quarantine,
             'httpStatus' => 200,
             'response' => $body,
         ], $now);
@@ -92,13 +100,14 @@ final readonly class ExtFormInteractionAdapter
      * @param array<string, mixed> $contentElement
      * @param array<string, mixed> $interaction
      * @param array{state: string, expectedRevision: int, action: 'next'|'back'|'submit', requestId: string, values: \stdClass} $submission
+     * @param array<string, UploadedFile> $parts the files of a multipart submission by the name of their part
      */
-    public function submit(array $contentElement, ServerRequestInterface $request, array $interaction, array $submission): InteractionResponse
+    public function submit(array $contentElement, ServerRequestInterface $request, array $interaction, array $submission, array $parts = []): InteractionResponse
     {
         $now = time();
         $handle = $submission['state'];
         $requestId = $submission['requestId'];
-        $fingerprint = $this->fingerprint($interaction, $submission);
+        $fingerprint = $this->fingerprint($interaction, $submission, $parts);
         $uid = (int)$interaction['uid'];
 
         if (self::isExpired($interaction, $now)) {
@@ -123,8 +132,12 @@ final readonly class ExtFormInteractionAdapter
         if ($this->store->countAttempts($uid) >= InteractionStore::MAX_ATTEMPTS) {
             return InteractionResponse::error(429, 'too_many_attempts');
         }
+        if ((int)$interaction['upload_count'] + \count($parts) > (int)self::site($request)->getSettings()->get(FormUploads::MAX_FILES_SETTING, 0)) {
+            return InteractionResponse::error(413, 'too_many_uploads');
+        }
 
         $observation = new FinisherObservation($this->formSupport);
+        $uploads = new Uploads((string)$interaction['quarantine'] ?: null, (string)$interaction['upload_seed'], $parts, InteractionStore::uploads($interaction));
         try {
             $form = $this->formRuntimeFactory->create(
                 $contentElement,
@@ -134,11 +147,12 @@ final readonly class ExtFormInteractionAdapter
                     'definition' => (string)$interaction['definition'],
                     'formState' => $this->store->formState($interaction),
                     'values' => $submission['values'],
-                    'fields' => self::fields((array)($current['definition']['elements'] ?? []), $current['definition']['honeypot'] ?? null),
+                    'fields' => self::fields((array)($current['definition']['elements'] ?? []), (array)($current['values'] ?? []), $current['definition']['honeypot'] ?? null),
                     'page' => (int)($current['definition']['step']['position'] ?? 0),
                     'action' => $submission['action'],
                 ],
                 $observation,
+                $uploads,
             );
         } catch (UnsupportedFormConfiguration) {
             return InteractionResponse::error(501, 'unsupported_form_configuration');
@@ -150,10 +164,10 @@ final readonly class ExtFormInteractionAdapter
 
         $parameters = $form->runtime->getRequest()->getAttribute('extbase');
         if ($parameters instanceof ExtbaseRequestParameters && $parameters->getOriginalRequestMappingResults()->hasErrors()) {
-            return $this->advance($form, $interaction, $handle, $requestId, $fingerprint, 422, $now);
+            return $this->advance($form, $interaction, $handle, $requestId, $fingerprint, \count($parts), 422, $now);
         }
         if ($form->runtime->getCurrentPage() !== null) {
-            return $this->advance($form, $interaction, $handle, $requestId, $fingerprint, 200, $now);
+            return $this->advance($form, $interaction, $handle, $requestId, $fingerprint, \count($parts), 200, $now);
         }
 
         $owner = bin2hex(random_bytes(16));
@@ -169,6 +183,7 @@ final readonly class ExtFormInteractionAdapter
 
         $thrown = null;
         try {
+            $this->formUploads->release($form->runtime, $uploads);
             $this->formRuntimeFactory->render($form->runtime);
         } catch (OwnershipLost) {
             return $this->reloaded($handle, $requestId, $fingerprint);
@@ -213,7 +228,7 @@ final readonly class ExtFormInteractionAdapter
      *
      * @param array<string, mixed> $interaction
      */
-    private function advance(BoundForm $form, array $interaction, string $handle, string $requestId, string $fingerprint, int $httpStatus, int $now): InteractionResponse
+    private function advance(BoundForm $form, array $interaction, string $handle, string $requestId, string $fingerprint, int $newUploads, int $httpStatus, int $now): InteractionResponse
     {
         $rendered = $this->render($form);
         $revision = (int)$interaction['revision'];
@@ -223,6 +238,8 @@ final readonly class ExtFormInteractionAdapter
             $revision,
             $this->formRuntimeFactory->signState($form->runtime->getFormState() ?? throw new \LogicException('A rendered form has a state.', 1796050204)),
             self::honeypot($rendered, (string)$interaction['honeypot']),
+            $this->formUploads->held($form->runtime, (string)$interaction['upload_seed']),
+            $newUploads,
             $requestId,
             $fingerprint,
             $httpStatus,
@@ -369,13 +386,14 @@ final readonly class ExtFormInteractionAdapter
     /**
      * The fields a page showed, elements with a value path, with what they
      * accept: the options shown, the value of a checkbox, a list for fields
-     * of several choices, dates in their format; and its honeypot, if it
-     * showed one.
+     * of several choices, dates in their format, the files an upload field
+     * holds; and its honeypot, if it showed one.
      *
      * @param array<array-key, mixed> $elements
+     * @param array<array-key, mixed> $values the values the page showed
      * @return array<string, FieldShape>
      */
-    private static function fields(array $elements, mixed $honeypot = null): array
+    private static function fields(array $elements, array $values, mixed $honeypot = null): array
     {
         $fields = [];
         foreach ($elements as $element) {
@@ -390,13 +408,18 @@ final readonly class ExtFormInteractionAdapter
                 };
                 $fields[(string)$element['id']] = match (true) {
                     \in_array($element['type'], FormSupport::LISTS, true) => FieldShape::list($choices),
+                    \in_array($element['type'], FormSupport::UPLOADS, true) => FieldShape::upload(
+                        array_column((array)ArrayUtility::getValueByPath($values, (array)$element['valuePath']), 'id'),
+                        (bool)$element['multiple'],
+                        (bool)$element['allowRemoval'],
+                    ),
                     $element['type'] === 'Date' => FieldShape::date(FormSupport::DATE_FORMAT, false),
                     $element['type'] === 'DatePicker' => FieldShape::date((string)$element['format'], true),
                     $element['type'] === 'AdvancedPassword' => FieldShape::confirmedPassword(),
                     default => FieldShape::string($choices),
                 };
             }
-            $fields += self::fields((array)($element['children'] ?? []));
+            $fields += self::fields((array)($element['children'] ?? []), $values);
         }
         if (\is_string($honeypot) && $honeypot !== '') {
             $fields[$honeypot] = FieldShape::string();
@@ -406,17 +429,36 @@ final readonly class ExtFormInteractionAdapter
     }
 
     /**
-     * fp-v2: what a retry must repeat exactly. Object keys sorted, everything
-     * else (list order, strings, missing vs. empty) as sent. Keyed, as the
-     * values can hold a password.
+     * fp-v3: what a retry must repeat exactly. Object keys sorted, everything
+     * else (list order, strings, missing vs. empty) as sent, and every file by
+     * its part with the hash of its bytes, whatever the order of the parts.
+     * Keyed, as the values can hold a password.
      *
      * @param array<string, mixed> $interaction
      * @param array{expectedRevision: int, action: string, values: \stdClass} $submission
+     * @param array<string, UploadedFile> $parts
      */
-    private function fingerprint(array $interaction, array $submission): string
+    private function fingerprint(array $interaction, array $submission, array $parts): string
     {
+        $files = [];
+        foreach ($parts as $name => $file) {
+            $stream = $file->getStream();
+            $stream->rewind();
+            $hash = hash_init('sha256');
+            while (!$stream->eof()) {
+                hash_update($hash, $stream->read(65536));
+            }
+            $files[$name] = [
+                'sha256' => hash_final($hash),
+                'size' => $file->getSize(),
+                'name' => $file->getClientFilename(),
+                'mediaType' => $file->getClientMediaType(),
+            ];
+        }
+        ksort($files, SORT_STRING);
+
         return $this->hashService->hmac(json_encode([
-            'fp' => 'v2',
+            'fp' => 'v3',
             'protocolVersion' => InteractionResponse::PROTOCOL_VERSION,
             'form' => (int)$interaction['form'],
             'site' => (string)$interaction['site'],
@@ -424,6 +466,7 @@ final readonly class ExtFormInteractionAdapter
             'expectedRevision' => $submission['expectedRevision'],
             'action' => $submission['action'],
             'values' => FormValues::canonical($submission['values']),
+            'files' => (object)$files,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), self::class);
     }
 

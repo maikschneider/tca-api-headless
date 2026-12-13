@@ -9,6 +9,9 @@ use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiRedirectFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\FinisherObservation;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ObservedFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Renderer\InteractionRenderer;
+use MaikSchneider\TcaApiHeadless\Form\Upload\FormUploads;
+use MaikSchneider\TcaApiHeadless\Form\Upload\QuarantineUploadConverter;
+use MaikSchneider\TcaApiHeadless\Form\Upload\Uploads;
 use Psr\Http\Message\ServerRequestInterface;
 use Symfony\Component\ExpressionLanguage\SyntaxError;
 use TYPO3\CMS\Core\Configuration\FlexForm\FlexFormTools;
@@ -33,6 +36,7 @@ use TYPO3\CMS\Form\Domain\Factory\ArrayFormFactory;
 use TYPO3\CMS\Form\Domain\Finishers\ConfirmationFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\RedirectFinisher;
 use TYPO3\CMS\Form\Domain\Model\FormDefinition;
+use TYPO3\CMS\Form\Domain\Model\FormElements\FileUpload;
 use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 use TYPO3\CMS\Form\Domain\Runtime\FormState;
@@ -46,10 +50,11 @@ use TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer;
 /**
  * Builds the FormRuntime of a form content element the way the form plugin
  * does (definition, FlexForm finisher overrides, uncached content object),
- * with four differences for the API:
+ * with five differences for the API:
  *
  * - the definition is checked against FormSupport before anything is bound,
  *   and the form again once it is built,
+ * - upload fields store their files in the quarantine (FormUploads),
  * - every finisher runs wrapped in an ObservedFinisher, in its native order,
  * - the definition renders with the InteractionRenderer,
  * - a submission of the last page is prepared by FormCompletion.
@@ -69,6 +74,7 @@ final readonly class FormRuntimeFactory
         private FormSupport $formSupport,
         private FormCompletion $formCompletion,
         private HashService $hashService,
+        private FormUploads $formUploads,
     ) {
     }
 
@@ -82,15 +88,16 @@ final readonly class FormRuntimeFactory
      * @param array<string, mixed> $contentElement the overlaid tt_content row
      * @param array{definition: string, formState: string, values: \stdClass, fields: array<string, FieldShape>, page: int, action: 'next'|'back'|'submit'}|null $submission
      *        with the hash of the definition the interaction began with and the fields the page showed, as they were shown
+     * @param Uploads $uploads where the files of upload fields wait, and those the submission sent
      * @throws UnsupportedFormConfiguration before anything is bound
      * @throws FormDefinitionChanged before anything is bound
      * @throws InvalidFormValues before anything is bound
      */
-    public function create(array $contentElement, ServerRequestInterface $request, string $honeypot, ?array $submission, FinisherObservation $observation): BoundForm
+    public function create(array $contentElement, ServerRequestInterface $request, string $honeypot, ?array $submission, FinisherObservation $observation, Uploads $uploads): BoundForm
     {
         $frontendRequest = $this->frontendRequest($contentElement, $request);
 
-        return $this->withRequest($frontendRequest, function () use ($contentElement, $frontendRequest, $honeypot, $submission, $observation): BoundForm {
+        return $this->withRequest($frontendRequest, function () use ($contentElement, $frontendRequest, $honeypot, $submission, $observation, $uploads): BoundForm {
             $definition = $this->definition($contentElement, $frontendRequest);
             $prototype = GeneralUtility::makeInstance(ConfigurationService::class)->getPrototypeConfiguration((string)($definition['prototypeName'] ?? 'standard'));
             $this->formSupport->assertSupported($definition, $prototype);
@@ -105,7 +112,7 @@ final readonly class FormRuntimeFactory
                 }
                 // EXT:form maps the values of the page the visitor submitted only; values of fields
                 // it didn't show would still reach the conditions.
-                $values = FormValues::arguments($submission['values'], $submission['fields']);
+                $values = $this->formUploads->arguments(FormValues::arguments($submission['values'], $submission['fields']), $submission['fields'], $uploads);
                 // The server's arguments win over values of the same name.
                 // The page indexes the native navigation buttons send.
                 $arguments = ['__state' => $submission['formState'], '__currentPage' => match ($submission['action']) {
@@ -123,6 +130,7 @@ final readonly class FormRuntimeFactory
 
             $form = GeneralUtility::makeInstance(ArrayFormFactory::class)->build($definition, null, $frontendRequest);
             $this->formSupport->assertBuilt($form);
+            $this->quarantineUploads($form, $uploads);
             $form->setRendererClassName(InteractionRenderer::class);
             $emptyValidator = null;
             $honeypotElement = null;
@@ -170,6 +178,27 @@ final readonly class FormRuntimeFactory
 
             return new BoundForm($runtime, $definitionHash);
         });
+    }
+
+    /**
+     * Upload fields store their files in the quarantine: a form with one
+     * needs a quarantine folder.
+     *
+     * @throws UnsupportedFormConfiguration
+     */
+    private function quarantineUploads(FormDefinition $form, Uploads $uploads): void
+    {
+        foreach ($form->getRenderablesRecursively() as $renderable) {
+            if (!$renderable instanceof FileUpload) {
+                continue;
+            }
+            if ($uploads->quarantine === null) {
+                throw new UnsupportedFormConfiguration('Upload fields need the quarantine folder of a storage that is not public.', 1796050023);
+            }
+            $converter = GeneralUtility::makeInstance(QuarantineUploadConverter::class);
+            $converter->setUploads($uploads);
+            $form->getProcessingRule($renderable->getIdentifier())->getPropertyMappingConfiguration()->setTypeConverter($converter);
+        }
     }
 
     /**
@@ -353,9 +382,10 @@ final readonly class FormRuntimeFactory
         $contentObject->setUserObjectType(ContentObjectRenderer::OBJECTTYPE_USER_INT);
 
         // The form gets the submitted values as arguments; the body of the API request, with
-        // any password in it, stays out of reach of finisher placeholders.
+        // any password in it, stays out of reach of finisher placeholders, parsed or not.
         $frontendRequest = $request
             ->withBody(new Stream('php://temp', 'r'))
+            ->withParsedBody(null)
             ->withAttribute('currentContentObject', $contentObject)
             ->withAttribute('frontend.typoscript', $this->pageTypoScript->of((int)$contentElement['pid'], $site, $request));
         $contentObject->setRequest($frontendRequest);

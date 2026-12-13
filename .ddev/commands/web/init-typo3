@@ -80,6 +80,8 @@ done
 _progress "Copying files"
 mkdir -p "${projectPath}/public/fileadmin"
 cp "$fixturePath"/Files/* "${projectPath}/public/fileadmin/"
+# The quarantine of form uploads: a non-public storage outside the document root.
+mkdir -p "${projectPath}/var/form-quarantine/forms"
 _done
 
 _progress "Creating sites"

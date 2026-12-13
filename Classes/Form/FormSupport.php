@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\Form;
 
 use TYPO3\CMS\Form\Domain\Finishers\ConfirmationFinisher;
+use TYPO3\CMS\Form\Domain\Finishers\DeleteUploadsFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\EmailFinisher;
 use TYPO3\CMS\Form\Domain\Finishers\FinisherInterface;
 use TYPO3\CMS\Form\Domain\Finishers\RedirectFinisher;
@@ -23,7 +24,7 @@ use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
  */
 final readonly class FormSupport
 {
-    public const ELEMENTS = ['Fieldset', 'GridRow', 'GridColumn', 'StaticText', 'ContentElement', 'Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden', 'Honeypot'];
+    public const ELEMENTS = ['Fieldset', 'GridRow', 'GridColumn', 'StaticText', 'ContentElement', 'Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'FileUpload', 'ImageUpload', 'Hidden', 'Honeypot'];
 
     /** The markup of the RTE preset form-label of EXT:form, which a Checkbox label is edited with. */
     public const LABEL_MARKUP = ['a', 'br', 'i', 'strong'];
@@ -32,7 +33,10 @@ final readonly class FormSupport
     public const CONTENT_MARKUP = [...self::LABEL_MARKUP, 'p', 'ul', 'ol', 'li'];
 
     /** The element types that carry a value. */
-    public const FIELDS = ['Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'Hidden'];
+    public const FIELDS = ['Text', 'Email', 'Telephone', 'Url', 'Number', 'Date', 'DatePicker', 'Textarea', 'Password', 'AdvancedPassword', 'Checkbox', 'RadioButton', 'SingleSelect', 'CountrySelect', 'MultiCheckbox', 'MultiSelect', 'FileUpload', 'ImageUpload', 'Hidden'];
+
+    /** The fields whose value is a list of files. */
+    public const UPLOADS = ['FileUpload', 'ImageUpload'];
 
     /** The fields whose value no response carries. */
     public const SECRETS = ['Password', 'AdvancedPassword'];
@@ -75,6 +79,7 @@ final readonly class FormSupport
         'EmailToSender' => ['implementation' => EmailFinisher::class, 'effect' => true],
         'Confirmation' => ['implementation' => ConfirmationFinisher::class, 'effect' => false, 'message' => true],
         'Redirect' => ['implementation' => RedirectFinisher::class, 'effect' => false, 'navigation' => true],
+        'DeleteUploads' => ['implementation' => DeleteUploadsFinisher::class, 'effect' => true],
     ];
 
     /**
@@ -110,8 +115,8 @@ final readonly class FormSupport
             $this->assertElements($page['renderables'] ?? []);
         }
         // Values of all pages are one tree: a path must be unique across the pages.
-        $passwords = array_column(array_filter(self::renderables($pages), static fn (array $renderable): bool => ($renderable['type'] ?? null) === 'AdvancedPassword'), 'identifier');
-        self::assertValuePaths(self::fields($pages), $passwords);
+        $objects = array_column(array_filter(self::renderables($pages), static fn (array $renderable): bool => \in_array($renderable['type'] ?? null, ['AdvancedPassword', ...self::UPLOADS], true)), 'identifier');
+        self::assertValuePaths(self::fields($pages), $objects);
 
         $this->assertFinisherConfigurations(self::finishers($definition, $prototype), $prototype);
         $this->assertVariants($definition, $pages, $prototype);
@@ -374,7 +379,7 @@ final readonly class FormSupport
      * every field needs a path of its own that no other field's runs through.
      *
      * @param list<string> $identifiers
-     * @param array<array-key, mixed> $objects the identifiers of fields whose value is an object, one level deeper
+     * @param array<array-key, mixed> $objects the identifiers of fields whose value holds objects, one level deeper
      * @throws UnsupportedFormConfiguration
      */
     private static function assertValuePaths(array $identifiers, array $objects): void
