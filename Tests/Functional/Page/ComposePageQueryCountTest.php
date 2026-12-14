@@ -94,7 +94,8 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
 
         self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
         // Four more than without collections: the collections, their next start or
-        // end, their file references and the file only they list.
+        // end, their file references and the file only they list. Like on the
+        // frontend, every further file only collections list is read on its own.
         self::assertLessThanOrEqual(28, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
         $content = $this->json($this->request('http://localhost/_api/headless_pages/62'))['regions']['main'];
         self::assertSame([[1, 2, 3], [1, 2, 3]], [array_column($content[0]['media'], 'uid'), array_column($content[49]['media'], 'uid')]);

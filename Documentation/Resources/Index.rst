@@ -981,10 +981,11 @@ A cached page is flushed when a file links element on it or the metadata of
 one of its files is edited and, on TYPO3 14 with core's
 ``frontend.cache.autoTagging`` feature, when one of its files changes
 (renamed, replaced, moved or deleted). It is also flushed when one of its
-collections is edited and, for category collections, when any file metadata or
-category is edited, and it expires when a collection starts or ends. A file
-added to the folder of a folder collection appears once the cached page
-expires or the cache is flushed, like on the frontend.
+collections or a reference of a static one is edited and, for category
+collections, when any file metadata or category is edited, and it expires
+when a collection starts or ends. A file added to the folder of a folder
+collection appears once the cached page expires or the cache is flushed, like
+on the frontend.
 
 ..  _resources-bodytext:
 

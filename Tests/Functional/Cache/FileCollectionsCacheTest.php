@@ -41,6 +41,18 @@ final class FileCollectionsCacheTest extends AbstractCacheTestCase
     }
 
     #[Test]
+    public function editingAReferenceOfAStaticCollectionFlushesThePage(): void
+    {
+        $this->warm('/_api/headless_pages/8400');
+
+        // The references are stored with their collection on page 8402.
+        $this->process(['sys_file_reference' => [8402 => ['title' => 'Omega']]]);
+
+        $page = $this->fetch('/_api/headless_pages/8400', 'MISS');
+        self::assertSame([null, 'Omega'], array_column(array_column($page['regions']['main'][0]['media'], 'metadata'), 'title'));
+    }
+
+    #[Test]
     public function editingTheFolderOfACollectionFlushesThePage(): void
     {
         $this->warm('/_api/headless_pages/8400');

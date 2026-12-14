@@ -2,6 +2,7 @@
 ,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent"
 ,8400,1,"File collections","/file-collections",1,8400,0,0
 ,8401,1,"More file collections","/more-file-collections",1,8401,0,0
+,8402,1,"Collections","/collections",254,8402,0,0
 ,8450,1,"Dateisammlungen","/dateisammlungen",1,8400,1,8400
 "sys_file_storage"
 ,"uid","pid","name","driver","configuration","is_default","is_browsable","is_public","is_writable","is_online"
@@ -29,15 +30,15 @@
 ,8400,8406,"sys_file_metadata","categories",2,1
 "sys_file_collection"
 ,"uid","pid","title","type","files","folder_identifier","recursive","category","hidden","starttime"
-,8401,8400,"Static","static",2,"",0,0,0,0
-,8402,8400,"Folder","folder",0,"1:/file-collections/folder/",0,0,0,0
-,8403,8400,"Recursive folder","folder",0,"1:/file-collections/folder/",1,0,0,0
-,8404,8400,"Category","category",0,"",0,8400,0,0
-,8405,8400,"Hidden","static",1,"",0,0,1,0
-,8406,8400,"Missing folder","folder",0,"1:/file-collections/missing/",0,0,0,0
-,8407,8400,"Private folder","folder",0,"3:/",0,0,0,0
-,8408,8400,"Private file","static",1,"",0,0,0,0
-,8409,8400,"Scheduled","static",1,"",0,0,0,1893456000
+,8401,8402,"Static","static",2,"",0,0,0,0
+,8402,8402,"Folder","folder",0,"1:/file-collections/folder/",0,0,0,0
+,8403,8402,"Recursive folder","folder",0,"1:/file-collections/folder/",1,0,0,0
+,8404,8402,"Category","category",0,"",0,8400,0,0
+,8405,8402,"Hidden","static",1,"",0,0,1,0
+,8406,8402,"Missing folder","folder",0,"1:/file-collections/missing/",0,0,0,0
+,8407,8402,"Private folder","folder",0,"3:/",0,0,0,0
+,8408,8402,"Private file","static",1,"",0,0,0,0
+,8409,8402,"Scheduled","static",1,"",0,0,0,1893456000
 "tt_content"
 ,"uid","pid","sorting","colPos","CType","header","media","file_collections","filelink_sorting","filelink_sorting_direction","sys_language_uid","l18n_parent"
 ,8401,8400,256,0,"uploads","Static",0,"8401","","",0,0
@@ -50,10 +51,10 @@
 ,8450,8400,1024,0,"uploads","Kategorie",0,"8404","","",1,8404
 "sys_file_reference"
 ,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign","title"
-,8401,8400,8402,8401,"sys_file_collection","files",1,\NULL
-,8402,8400,8401,8401,"sys_file_collection","files",2,"Zeta"
-,8403,8400,8404,8405,"sys_file_collection","files",1,\NULL
-,8404,8400,8405,8408,"sys_file_collection","files",1,\NULL
-,8405,8400,8404,8409,"sys_file_collection","files",1,\NULL
+,8401,8402,8402,8401,"sys_file_collection","files",1,\NULL
+,8402,8402,8401,8401,"sys_file_collection","files",2,"Zeta"
+,8403,8402,8404,8405,"sys_file_collection","files",1,\NULL
+,8404,8402,8405,8408,"sys_file_collection","files",1,\NULL
+,8405,8402,8404,8409,"sys_file_collection","files",1,\NULL
 ,8406,8401,8406,8406,"tt_content","media",1,\NULL
 ,8407,8401,8406,8407,"tt_content","media",1,\NULL
