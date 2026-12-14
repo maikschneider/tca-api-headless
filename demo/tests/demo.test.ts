@@ -143,6 +143,20 @@ describe('public pages', () => {
     expect(page.html).toMatch(/<div class="shortcut">.*Listed fallback type.*<p>Shared<\/p>.*<\/div>/s);
   });
 
+  test('renders images as <picture> from the variants the API processed', async () => {
+    const { html } = await render('/content-types');
+    const picture = html.match(/<picture>(.*?)<\/picture>/gs)?.find((markup) => markup.includes('alt="A landscape"')) ?? '';
+    const srcset = picture.match(/<source type="image\/webp" srcset="([^"]+)" sizes="[^"]+">/)?.[1] ?? '';
+    const candidates = srcset.split(', ').map((candidate) => candidate.split(' '));
+    const fallback = picture.match(/<img src="([^"]+)" alt="A landscape" width="2560" height="1707" loading="lazy">/)?.[1] ?? '';
+
+    expect(candidates.map(([, width]) => width)).toEqual(['640w', '1024w', '1440w', '1920w', '2560w']);
+    for (const [url, type] of [[fallback, 'image/jpeg'], ...candidates.map(([url]) => [url, 'image/webp'])]) {
+      const response = await fetch(url.replaceAll('&amp;', '&'));
+      expect([url.startsWith(`${typo3Origin}/fileadmin/`), response.status, response.headers.get('content-type')]).toEqual([true, 200, type]);
+    }
+  });
+
   test('renders the Twitter card tags EXT:seo renders, per language', async () => {
     const tags = (html: string) => [...html.matchAll(/<meta (?:name|property)="((?:twitter|og):[^"]+)" content="([^"]*)"/g)].map(([, name, content]) => [name, content]);
     const image = new RegExp(`^${typo3Origin}/fileadmin/\\S+\\.png$`);

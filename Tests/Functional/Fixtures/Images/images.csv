@@ -1,0 +1,26 @@
+"pages"
+,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent"
+,8500,1,"Images","/images",1,8500,0,0
+,8550,1,"Bilder","/bilder",1,8500,1,8500
+"tt_content"
+,"uid","pid","sorting","colPos","CType","header","image","assets","imageorient","imagecols","imagewidth","imageheight","imageborder","image_zoom","sys_language_uid","l18n_parent"
+,8501,8500,256,0,"textmedia","Text and media",0,2,25,2,300,0,1,1,0,0
+,8502,8500,512,0,"image","Images",1,0,0,1,300,0,0,0,0,0
+,8503,8500,768,0,"textmedia","Other files",0,2,0,1,0,0,0,0,0,0
+,8551,8500,256,0,"textmedia","Text und Medien",0,2,25,2,300,0,1,1,1,8501
+"sys_file"
+,"uid","pid","storage","identifier","identifier_hash","folder_hash","name","extension","mime_type","type","size"
+,8500,0,1,"/vector.svg","d84039c4ab92d9dc009a0df00da235f857648d8c","42099b4af021e53fd8fd4e056c2568d7c2e3ffa8","vector.svg","svg","image/svg+xml",2,138
+"sys_file_metadata"
+,"uid","pid","file","sys_language_uid","width","height"
+,8500,0,8500,0,100,50
+,8501,0,1,0,0,0
+"sys_file_reference"
+,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign","title","description","alternative","crop","sys_language_uid","l10n_parent"
+,8510,8500,3,8501,"tt_content","assets",1,"Evening","A gradient","Landscape","{""default"":{""cropArea"":{""x"":0,""y"":0,""width"":1,""height"":1},""selectedRatio"":""NaN"",""focusArea"":null},""square"":{""cropArea"":{""x"":0.25,""y"":0.125,""width"":0.5,""height"":0.75},""selectedRatio"":""1:1"",""focusArea"":null}}",0,0
+,8511,8500,2,8501,"tt_content","assets",2,"","","","",0,0
+,8512,8500,3,8502,"tt_content","image",1,"","","","",0,0
+,8513,8500,1,8503,"tt_content","assets",1,"","","","",0,0
+,8514,8500,8500,8503,"tt_content","assets",2,"","","Vector","",0,0
+,8560,8500,3,8551,"tt_content","assets",1,"Abend","Ein Verlauf","Landschaft","{""default"":{""cropArea"":{""x"":0,""y"":0,""width"":1,""height"":1},""selectedRatio"":""NaN"",""focusArea"":null},""square"":{""cropArea"":{""x"":0.25,""y"":0.125,""width"":0.5,""height"":0.75},""selectedRatio"":""1:1"",""focusArea"":null}}",1,8510
+,8561,8500,2,8551,"tt_content","assets",2,"","","","",1,8511

@@ -69,6 +69,31 @@ settings:
     type: string
     default: ''
 
+  tca_api_headless.images.widths:
+    category: TcaApiHeadless
+    type: stringlist
+    default:
+      - '640'
+      - '1024'
+      - '1440'
+      - '1920'
+
+  tca_api_headless.images.formats:
+    category: TcaApiHeadless
+    type: stringlist
+    default:
+      - webp
+
+  tca_api_headless.images.maxWidth:
+    category: TcaApiHeadless
+    type: int
+    default: 2560
+
+  tca_api_headless.files.baseUrl:
+    category: TcaApiHeadless
+    type: string
+    default: ''
+
   tca_api_headless.cache.enabled:
     category: TcaApiHeadless
     type: bool

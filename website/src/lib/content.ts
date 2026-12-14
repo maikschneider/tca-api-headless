@@ -154,6 +154,8 @@ export async function prepare(): Promise<void> {
     if (Array.isArray(value)) return value.map(rewrite);
     if (!value || typeof value !== 'object') return value;
     return Object.fromEntries(Object.entries(value).map(([key, item]) => {
+      // The website builds its responsive images from the originals (astro:assets).
+      if (key === 'variants') return [key, {}];
       if (typeof item === 'string' && ['href', 'url', 'canonical', 'publicUrl'].includes(key)) {
         const mapped = rewriteHref(item, pages, files);
         return [key, ['canonical', 'url'].includes(key) ? new URL(mapped, deployment).href : mapped];

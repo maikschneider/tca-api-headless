@@ -75,6 +75,38 @@
 				<source>Absolute URL of the frontend, e.g. https://www.example.org/, when it runs on another host than TYPO3. Page URLs and links use it instead of the site base; file and image URLs stay on TYPO3. Empty: the site base.</source>
 				<target>Absolute URL des Frontends, z. B. https://www.example.org/, wenn es auf einem anderen Host als TYPO3 läuft. Seiten-URLs und Links verwenden sie statt der Basis der Site; Datei- und Bild-URLs bleiben bei TYPO3. Leer: die Basis der Site.</target>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.images.widths" resname="settings.tca_api_headless.images.widths">
+				<source>Image widths</source>
+				<target>Bildbreiten</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.images.widths" resname="settings.description.tca_api_headless.images.widths">
+				<source>Widths in pixels of the srcset of content images; an image gets those smaller than its own width, plus its own width.</source>
+				<target>Breiten in Pixeln für das srcset von Inhaltsbildern; ein Bild erhält die, die kleiner als seine eigene Breite sind, und seine eigene Breite.</target>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.images.formats" resname="settings.tca_api_headless.images.formats">
+				<source>Image formats</source>
+				<target>Bildformate</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.images.formats" resname="settings.description.tca_api_headless.images.formats">
+				<source>Formats of the srcsets of content images: webp, avif. A format the graphics backend can't write is left out.</source>
+				<target>Formate der srcsets von Inhaltsbildern: webp, avif. Ein Format, das die Grafikbibliothek nicht schreiben kann, entfällt.</target>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.images.maxWidth" resname="settings.tca_api_headless.images.maxWidth">
+				<source>Maximum image width</source>
+				<target>Maximale Bildbreite</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.images.maxWidth" resname="settings.description.tca_api_headless.images.maxWidth">
+				<source>Content images are scaled down to this width in pixels at most.</source>
+				<target>Inhaltsbilder werden höchstens auf diese Breite in Pixeln verkleinert.</target>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.files.baseUrl" resname="settings.tca_api_headless.files.baseUrl">
+				<source>Files base URL</source>
+				<target>Basis-URL für Dateien</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.files.baseUrl" resname="settings.description.tca_api_headless.files.baseUrl">
+				<source>Absolute URL of a CDN or proxy for the public directory of TYPO3, e.g. https://cdn.example.org/. Content image URLs use it instead of the TYPO3 host. Empty: the TYPO3 host.</source>
+				<target>Absolute URL eines CDN oder Proxys für das öffentliche Verzeichnis von TYPO3, z. B. https://cdn.example.org/. URLs von Inhaltsbildern verwenden sie statt des TYPO3-Hosts. Leer: der TYPO3-Host.</target>
+			</trans-unit>
 			<trans-unit id="settings.tca_api_headless.cache.enabled" resname="settings.tca_api_headless.cache.enabled">
 				<source>Cache responses</source>
 				<target>Antworten cachen</target>

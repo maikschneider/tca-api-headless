@@ -614,12 +614,112 @@ built-in types these are:
     and ``space_after_class`` on every type, as the values stored in the
     database.
 *   Files in ``assets`` (``textmedia``), ``image`` (``textpic``, ``image``) and
-    ``media`` (``uploads``, see :ref:`resources-file-links`).
+    ``media`` (``uploads``, see :ref:`resources-file-links`). ``assets`` and
+    ``image`` are :ref:`images <resources-content-images>`.
+*   The gallery fields ``imageorient``, ``imagecols``, ``imagewidth``,
+    ``imageheight``, ``imageborder`` and ``image_zoom`` on ``textmedia``,
+    ``textpic`` and ``image``, as stored.
 *   ``categories`` on every type, see :ref:`resources-categories`.
 
 The resource has no endpoint of its own; requests to it answer with
 ``405 Method Not Allowed``. Content elements are delivered inside a page's
 ``regions``, without ``@id`` and ``@type``.
+
+..  _resources-content-images:
+
+Images
+------
+
+``assets`` and ``image`` send each file with absolute URLs, its metadata (the
+reference's title, alternative text and description, else the file's, and the
+file's copyright) and in ``variants`` the image to render per crop variant: a
+``fallback`` in the format of the original, scaled down to
+:confval:`tca-api-headless-images-maxwidth`, and per format of
+:confval:`tca-api-headless-images-formats` a ``srcset`` of the
+:confval:`tca-api-headless-images-widths` up to the fallback's width. Files
+that are no images (videos, online media, PDFs) have no variants; SVG images
+have no ``sources``. The OpenAPI document types them as ``HeadlessImage``.
+
+..  code-block:: json
+
+    {
+        "uid": 3,
+        "name": "landscape.jpg",
+        "extension": "jpg",
+        "publicUrl": "https://cms.example.org/fileadmin/landscape.jpg",
+        "mimeType": "image/jpeg",
+        "fileSize": 38666,
+        "metadata": {"title": "Evening", "alternative": "Landscape", "description": null, "copyright": null},
+        "variants": {
+            "default": {
+                "fallback": {"url": "https://cms.example.org/fileadmin/_processed_/6/2/csm_landscape_1e9aff5e31.jpg", "width": 2560, "height": 1707},
+                "sources": [
+                    {"format": "webp", "srcset": [
+                        {"url": "https://cms.example.org/fileadmin/_processed_/6/2/csm_landscape_4893a18bc5.webp", "width": 640},
+                        {"url": "https://cms.example.org/fileadmin/_processed_/6/2/csm_landscape_6e5a198407.webp", "width": 2560}
+                    ]}
+                ]
+            }
+        }
+    }
+
+The variants are the crop variants the reference stores, or ``default``
+(uncropped) when it stores none. A column of a project's resource can name
+the one variant to send with TCA API's ``image.cropVariant``; a variant the
+reference doesn't store is the uncropped image. Other ``image`` options don't
+apply.
+
+..  code-block:: php
+    :caption: EXT:site_package/Configuration/TcaApi/Overrides/HeadlessContent.php
+
+    use MaikSchneider\TcaApiHeadless\Processing\ResponsiveImageProcessor;
+
+    $GLOBALS['TCA_API']['headless_content']['columns']['tx_site_hero'] = [
+        'groups' => ['list', 'show'],
+        'processor' => ResponsiveImageProcessor::class,
+        'image' => ['cropVariant' => 'hero'],
+    ];
+
+Images are processed when a page is first composed, like the frontend
+processes them when it first renders a page, and then come from the response
+cache. A static frontend renders a variant as ``<picture>`` without processing
+images itself:
+
+..  code-block:: astro
+
+    ---
+    const variant = image.variants.default;
+    ---
+    <picture>
+      {variant.sources.map((source) => (
+        <source type={`image/${source.format}`} sizes={sizes}
+          srcset={source.srcset.map((candidate) => `${candidate.url} ${candidate.width}w`).join(', ')} />
+      ))}
+      <img src={variant.fallback.url} width={variant.fallback.width} height={variant.fallback.height}
+        alt={image.metadata.alternative ?? ''} loading="lazy" />
+    </picture>
+
+``sizes`` is the frontend's decision, e.g. from the gallery fields:
+``imagewidth`` is the width the editor set (``0``: none) and ``imagecols`` the
+number of columns. ``imageorient`` places the gallery like
+fluid_styled_content's ``ce-<horizontal> ce-<vertical>`` classes:
+
+======  ==========  ========  ===============
+Value   Horizontal  Vertical  Text wraps
+======  ==========  ========  ===============
+0       center      above     \-
+1       right       above     \-
+2       left        above     \-
+8       center      below     \-
+9       right       below     \-
+10      left        below     \-
+17      right       in text   yes
+18      left        in text   yes
+25      right       in text   no
+26      left        in text   no
+======  ==========  ========  ===============
+
+``imageborder`` and ``image_zoom`` (enlarge on click) are ``0`` or ``1``.
 
 ..  _resources-content-project-types:
 
