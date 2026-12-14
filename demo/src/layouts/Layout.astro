@@ -1,14 +1,20 @@
 ---
-import type { HeadlessNavigationRead, HeadlessPagesRead } from '../api/schema';
+import type { HeadlessBootstrapRead, HeadlessPagesRead } from '../api/schema';
 import { demoHref, jsonLd, languages, type Language } from '../lib/api';
 import Navigation from '../components/Navigation.astro';
 
-export type Props = { language: Language; page: HeadlessPagesRead; navigation: HeadlessNavigationRead };
+export type Props = { language: Language; page: HeadlessPagesRead; bootstrap: HeadlessBootstrapRead };
 
-const { language, page, navigation } = Astro.props;
+const { language, page, bootstrap } = Astro.props;
 const { meta } = page;
-// A spacer, the only entry without URL, is never a navigation root.
-const home = navigation.url === null ? undefined : demoHref(navigation.url);
+// Null where the site root isn't available in the language. A spacer, the only entry without URL, is never a navigation root.
+const navigation = bootstrap.navigations.main;
+const home = navigation?.url == null ? undefined : demoHref(navigation.url);
+// The page and its ancestors, its breadcrumb trail: the active entries of the navigation.
+const activeUids = page.breadcrumbs.map((crumb) => crumb.uid);
+// The languages of the site the demo routes, by their base on the frontend.
+const prefixes: Record<string, Language> = Object.fromEntries(Object.entries(languages).map(([code, { prefix }]) => [prefix + '/', code as Language]));
+const switcher = bootstrap.languages.filter((siteLanguage) => demoHref(siteLanguage.base) in prefixes);
 ---
 
 <!doctype html>
@@ -24,16 +30,16 @@ const home = navigation.url === null ? undefined : demoHref(navigation.url);
   </head>
   <body>
     <header>
-      <a class="home" href={home}>{navigation.nav_title || navigation.title}</a>
+      {navigation && <a class="home" href={home}>{navigation.nav_title || navigation.title}</a>}
       <nav aria-label="Language">
-        {Object.entries(languages).map(([code, { prefix, label }]) => (
-          <a href={prefix + '/'} aria-current={code === language ? 'true' : undefined}>{label}</a>
+        {switcher.map((siteLanguage) => (
+          <a href={demoHref(siteLanguage.base)} aria-current={prefixes[demoHref(siteLanguage.base)] === language ? 'true' : undefined}>{siteLanguage.navigationTitle}</a>
         ))}
       </nav>
     </header>
     <div class="layout">
       <nav aria-label="Main">
-        <Navigation entries={navigation.children} />
+        {navigation && <Navigation entries={navigation.children} currentUid={page.uid} activeUids={activeUids} />}
       </nav>
       <main>
         <h1>{page.title}</h1>

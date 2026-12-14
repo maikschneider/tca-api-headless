@@ -118,3 +118,13 @@ settings:
     category: TcaApiHeadless
     type: int
     default: 1000
+
+  tca_api_headless.bootstrap.navigations:
+    category: TcaApiHeadless
+    type: stringlist
+    default: []
+
+  tca_api_headless.bootstrap.settings:
+    category: TcaApiHeadless
+    type: stringlist
+    default: []

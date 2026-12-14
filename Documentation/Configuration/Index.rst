@@ -99,6 +99,25 @@ The site set defines these site settings. Change them in the backend module
     with ``url: null``, see :ref:`resources-navigation`. Without it, spacers
     and their subpages are left out like in a frontend menu without ``SPC``.
 
+..  confval:: tca_api_headless.bootstrap.navigations
+    :name: tca-api-headless-bootstrap-navigations
+    :type: stringlist
+    :default: []
+
+    The navigations of the bootstrap, each as ``name:uid`` of the page it
+    starts from, e.g. ``main:1`` and ``footer:42``, see
+    :ref:`resources-bootstrap`. Names consist of letters, digits, ``-`` and
+    ``_`` and are unique; any other entry makes the bootstrap fail.
+
+..  confval:: tca_api_headless.bootstrap.settings
+    :name: tca-api-headless-bootstrap-settings
+    :type: stringlist
+    :default: []
+
+    The site settings the bootstrap delivers, by key, e.g.
+    ``tca_api_headless.navigation.maxDepth``, see :ref:`resources-bootstrap`.
+    The bootstrap is public: list no setting that holds a secret.
+
 ..  confval:: tca_api_headless.contentTypes
     :name: tca-api-headless-contenttypes
     :type: stringlist
@@ -283,7 +302,9 @@ response cache stores its composed pages, path lookups and navigation trees
 (default lifetime: one day). Sites without the setting are not cached.
 
 *   The lookup is cached per ``path``, the navigation per ``depth``, the
-    JSON sitemap per ``sitemap`` and ``page``.
+    JSON sitemap per ``sitemap`` and ``page``, the
+    :ref:`bootstrap <resources-bootstrap>` once per language; it is flushed
+    and expires with the pages of its navigations.
 *   Editing a record in the backend flushes every response it is part of:
     content elements created on, moved to or from, changed on or deleted from
     a page, edits of pages and their translations, new, moved or hidden

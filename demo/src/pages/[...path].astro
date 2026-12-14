@@ -20,11 +20,11 @@ if ('url' in loaded) {
   Astro.response.headers.set('Location', loaded.url);
   return new Response(null, { status: loaded.status, headers: Astro.response.headers });
 }
-const { page, navigation, status } = loaded;
+const { page, bootstrap, status } = loaded;
 Astro.response.status = status;
 ---
 
-<Layout language={language} page={page} navigation={navigation}>
+<Layout language={language} page={page} bootstrap={bootstrap}>
   {
     Object.entries(page.regions).map(([region, contents]) => (
       <div class="region" data-region={region}>

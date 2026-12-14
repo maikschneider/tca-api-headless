@@ -4,6 +4,11 @@ tca_api_headless:
     - form_formframework
   navigation:
     maxDepth: 3
+  bootstrap:
+    navigations:
+      - 'main:1'
+    settings:
+      - tca_api_headless.navigation.maxDepth
   forms:
     enabled: true
     allowedOrigins:

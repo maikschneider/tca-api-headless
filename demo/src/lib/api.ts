@@ -1,5 +1,5 @@
 import { ApiError, createApiClient, hydraItems } from '@xima-media/tca-api-client';
-import type { HeadlessNavigationRead, HeadlessPagesRead, HeadlessPagesRedirect, paths } from '../api/schema';
+import type { HeadlessBootstrapRead, HeadlessPagesRead, HeadlessPagesRedirect, paths } from '../api/schema';
 
 // The TYPO3 site that serves the API. Only this origin ever gets the visitor's cookie.
 export const typo3Origin = new URL(process.env.TYPO3_BASE_URL ?? 'http://tca-api-headless.ddev.site').origin;
@@ -16,8 +16,8 @@ export interface Visitor {
 }
 
 export const languages = {
-  en: { prefix: '', label: 'English', htmlLang: 'en' },
-  de: { prefix: '/de', label: 'Deutsch', htmlLang: 'de' },
+  en: { prefix: '', htmlLang: 'en' },
+  de: { prefix: '/de', htmlLang: 'de' },
 } as const;
 export type Language = keyof typeof languages;
 
@@ -74,7 +74,8 @@ function requestOptions(language: Language, visitor: Visitor, preview: boolean) 
 
 export interface LoadedPage {
   page: HeadlessPagesRead;
-  navigation: HeadlessNavigationRead;
+  // The site data the demo shows on every page: its languages and its navigation "main".
+  bootstrap: HeadlessBootstrapRead;
   // 404 for the site's error page, shown for a path without a page.
   status: 200 | 404;
 }
@@ -85,12 +86,11 @@ export interface Redirect {
   status: number;
 }
 
-// The page at the path with the navigation from the site root, in which the
-// page is current, as the visitor may see them, or where the visitor is sent
-// instead: the redirect of
+// The page at the path with the site data of the language, as the visitor may
+// see them, or where the visitor is sent instead: the redirect of
 // EXT:redirects for the path, or the target of a link page or shortcut like
 // the frontend's redirect (307). Null if there is neither. Path lookup first, then
-// the composed page, whose breadcrumb trail starts at the site root. A path
+// the composed page; the site data is loaded alongside. A path
 // without a page shows the site's error page with 404, if TYPO3 sends one.
 // A visitor with a backend session gets the preview, or the live page if
 // TYPO3 doesn't let that user preview (403).
@@ -115,7 +115,7 @@ async function load(language: Language, path: string, options: ReturnType<typeof
   }
   try {
     if (found.uid === null) {
-      return found.errorPage === undefined ? null : await withNavigation(found.errorPage, 404, language, options);
+      return found.errorPage === undefined ? null : await withBootstrap(found.errorPage, 404, language, options);
     }
     const shown = await api.GET('/_api/headless_pages/{uid}', { ...options, params: { path: { uid: found.uid } } });
     if (shown.data === undefined) {
@@ -126,7 +126,7 @@ async function load(language: Language, path: string, options: ReturnType<typeof
       return target === null ? null : { url: target.uid === null ? target.url : demoHref(target.url), status: 307 };
     }
 
-    return await withNavigation(shown.data, 200, language, options);
+    return await withBootstrap(shown.data, 200, language, options);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) {
       return null;
@@ -135,15 +135,14 @@ async function load(language: Language, path: string, options: ReturnType<typeof
   }
 }
 
-// The navigation from the site root, in which the page is current.
-async function withNavigation(page: HeadlessPagesRead, status: LoadedPage['status'], language: Language, options: ReturnType<typeof requestOptions>): Promise<LoadedPage> {
-  const root = page.breadcrumbs[0]?.uid ?? page.uid;
-  const navigation = await api.GET('/_api/headless_navigation/{uid}', { ...options, params: { path: { uid: root }, query: { current: page.uid } } });
-  if (navigation.data === undefined) {
-    throw new Error(`No navigation data for ${language}:${page.uid}`);
+// The site data of the language. It is the same on every page, so TYPO3 caches it once.
+async function withBootstrap(page: HeadlessPagesRead, status: LoadedPage['status'], language: Language, options: ReturnType<typeof requestOptions>): Promise<LoadedPage> {
+  const bootstrap = await api.GET('/_api/headless_bootstrap', options);
+  if (bootstrap.data === undefined) {
+    throw new Error(`No site data for ${language}`);
   }
 
-  return { page, navigation: navigation.data, status };
+  return { page, bootstrap: bootstrap.data, status };
 }
 
 async function lookUp(path: string, options: ReturnType<typeof requestOptions>): Promise<{ uid: number | null; redirect?: HeadlessPagesRedirect; errorPage?: HeadlessPagesRead }> {

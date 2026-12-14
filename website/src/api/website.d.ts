@@ -1,4 +1,24 @@
 export interface paths {
+    "/_api/headless_bootstrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Site data for the start of a frontend
+         * @description The site, its languages, its navigations and its listed settings, in the request language. The same for every visitor but for the pages the navigations show to the visitor's frontend groups.
+         */
+        get: operations["listHeadless_bootstrap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/_api/headless_navigation/{uid}": {
         parameters: {
             query?: never;
@@ -799,6 +819,41 @@ export interface components {
             /** @description Footer row; empty without one. */
             foot: string[];
         };
+        HeadlessBootstrapRead: {
+            site: components["schemas"]["HeadlessBootstrapSite"];
+            /** @description The enabled languages of the site. */
+            languages: components["schemas"]["HeadlessBootstrapLanguage"][];
+            /** @description The navigations of the site setting tca_api_headless.bootstrap.navigations, by name. */
+            navigations: Record<string, never>;
+            /** @description The site settings listed in tca_api_headless.bootstrap.settings, by key; null when not set. */
+            settings: Record<string, never>;
+        };
+        HeadlessBootstrapSite: {
+            identifier: string;
+            rootPageId: number;
+            /** @description Website title of the request language, else of the site; null without one. */
+            websiteTitle: string | null;
+            /**
+             * Format: uri
+             * @description Absolute base URL of the site on the frontend (site setting tca_api_headless.frontendBase), else the site base.
+             */
+            frontendBase: string;
+        };
+        HeadlessBootstrapLanguage: {
+            languageId: number;
+            /** @description Locale of the site language, e.g. "de-DE". */
+            locale: string;
+            hreflang: string;
+            title: string;
+            navigationTitle: string;
+            /**
+             * Format: uri
+             * @description Absolute base URL of the language on the frontend, with a trailing slash.
+             */
+            base: string;
+            /** @description Language ids the language falls back to, in order. */
+            fallbacks: number[];
+        };
         HeadlessPagesBreadcrumb: {
             uid: number;
             title: string;
@@ -957,6 +1012,38 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listHeadless_bootstrap: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Preview: also return hidden and scheduled records and the versions of the backend user's workspace, each with its previewState. Needs a backend user who may read the records in the backend; an API key also needs the scope "headless_bootstrap:preview". Anyone else gets 403. Preview responses are never cached. */
+                "X-TCA-API-Preview"?: "1" | "true";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The site data */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HeadlessBootstrapRead"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+        };
+    };
     showHeadless_navigation: {
         parameters: {
             query?: {
