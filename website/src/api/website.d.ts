@@ -497,6 +497,10 @@ export interface components {
             header_link?: components["schemas"]["HeadlessLink"] | null;
             subheader?: string;
             media?: components["schemas"]["FileObject"][];
+            target?: string;
+            filelink_size?: number;
+            uploads_description?: number;
+            uploads_type?: number;
             layout?: number;
             frame_class?: string;
             space_before_class?: string;

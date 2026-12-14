@@ -45,6 +45,10 @@ return [
         'image' => ['groups' => ['list', 'show'], 'processor' => ImageProcessor::class],
         'assets' => ['groups' => ['list', 'show'], 'processor' => FileProcessor::class],
         'media' => ['groups' => ['list', 'show'], 'processor' => FileProcessor::class],
+        'filelink_size' => ['groups' => ['list', 'show']],
+        'uploads_description' => ['groups' => ['list', 'show']],
+        'uploads_type' => ['groups' => ['list', 'show']],
+        'target' => ['groups' => ['list', 'show']],
         'categories' => ['groups' => ['list', 'show'], 'embed' => ['depth' => 3]],
         // Only the values a FlexFormMapping of the content type names.
         'pi_flexform' => ['groups' => ['list', 'show'], 'processor' => FlexFormProcessor::class],

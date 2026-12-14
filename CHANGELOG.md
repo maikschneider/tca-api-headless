@@ -11,6 +11,7 @@ All notable changes to this project are documented in this file. The format foll
 - Twitter card metadata: pages send EXT:seo's `twitter_title`, `twitter_description`, `twitter_card` and `twitter_image` (processed like `og_image`, absolute), and `meta.twitter` holds the tags EXT:seo renders from them in the request language: `title`, `description`, `images` with `url` and `alt`, and `card`, which without `twitter_card` is `summary` once the page renders any Open Graph or Twitter tag. The OpenAPI document types it; the demo renders the Open Graph and Twitter tags.
 - Page titles from TYPO3's page title providers, without TypoScript: `meta.title` of a page and the new required `title` of the path lookup (`HeadlessPagesTitle`) carry `page`, the first title a provider returns, and `document`, the `<title>` that joins it with the website title of the site language by the new site settings `tca_api_headless.pageTitle.separator` (`': '`) and `tca_api_headless.pageTitle.titleFirst` (TypoScript's `config.noPageTitle`, `showWebsiteTitle` and `pageTitle` are not applied). Providers count once their service is tagged `tca_api_headless.page_title_provider` with `identifier`, `before` and `after`, a new public extension point; core's and EXT:seo's are tagged (`seo` before `record`). A provider gets the route of the URL (`routing`) and the page (`frontend.page.information`), so an extension titles a detail URL by the record of its route; one that needs the frontend renderer fails with an exception naming it. `meta.schema.name` is the resolved page title. The demo renders `<title>` from it.
 - Table elements send `table_class`, the stored value of the table class select (`''`, `striped`, `bordered` or a project's own), typed in the OpenAPI document. The delimiter, enclosure, column count and footer setting stay applied to `bodytext` and are not sent.
+- File links elements send their display settings as stored, typed in the OpenAPI document: `filelink_size`, `uploads_description`, `uploads_type` and the link target `target`.
 
 ### Changed
 
@@ -19,6 +20,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Fixed
 
 - A table element without an enclosure reads double-quoted cells like fluid_styled_content, which falls back to double quotes, instead of keeping the quotes.
+- File links elements list their files in the order of `filelink_sorting` and `filelink_sorting_direction` like fluid_styled_content, instead of as referenced. A cached page with file links is flushed when the metadata of one of their files is edited and, on TYPO3 14 with core's `frontend.cache.autoTagging`, when one of the files changes.
 
 ## [0.6.0] - 2026-12-13
 
