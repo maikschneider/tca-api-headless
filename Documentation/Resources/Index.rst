@@ -240,7 +240,7 @@ and have an absolute ``publicUrl``.
 ``meta`` is derived from these fields (schema ``HeadlessPagesMeta``):
 
 ``title``
-    The title as the frontend renders it (schema ``HeadlessPagesTitle``):
+    The resolved title (schema ``HeadlessPagesTitle``):
     ``page`` is the first title the :ref:`page title providers
     <extension-points-page-title-providers>` return, by default ``seo_title``,
     otherwise ``title``; ``document`` is the ``<title>`` of the page, ``page``

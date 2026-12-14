@@ -2202,11 +2202,11 @@ export interface components {
              */
             url: string;
         };
-        /** @description The title as the frontend renders it, resolved by the page title providers: in the path lookup the title of the URL, which a provider may take from the record of a route (e.g. a detail page). */
+        /** @description The title resolved by the page title providers: in the path lookup the title of the URL, which a provider may take from the record of a route (e.g. a detail page). */
         HeadlessPagesTitle: {
             /** @description The first title a page title provider returns, e.g. seo_title, else title; empty when none does. */
             page: string;
-            /** @description The document title (<title>): the page title joined with the website title of the site language. */
+            /** @description The document title (<title>): the page title joined with the website title of the site language by the site settings tca_api_headless.pageTitle.*. TypoScript title options (e.g. config.noPageTitle) are not applied. */
             document: string;
         };
         HeadlessPagesMeta: {

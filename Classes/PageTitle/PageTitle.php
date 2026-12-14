@@ -14,9 +14,9 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
 use TYPO3\CMS\Frontend\Page\PageInformation;
 
 /**
- * The title of a page as the frontend renders it: the first title a page title
- * provider returns, and the document title (<title>) that joins it with the
- * website title of the site language.
+ * The title of a page: the first title a page title provider returns, and
+ * the document title (<title>) that joins it with the website title of the
+ * site language like the frontend, by site settings instead of TypoScript.
  *
  * Providers run without the frontend renderer. Their request carries the
  * site, the language, the route arguments ("routing", also as query
@@ -112,10 +112,10 @@ final readonly class PageTitle
     {
         return [
             'type' => 'object',
-            'description' => 'The title as the frontend renders it, resolved by the page title providers: in the path lookup the title of the URL, which a provider may take from the record of a route (e.g. a detail page).',
+            'description' => 'The title resolved by the page title providers: in the path lookup the title of the URL, which a provider may take from the record of a route (e.g. a detail page).',
             'properties' => [
                 'page' => ['type' => 'string', 'description' => 'The first title a page title provider returns, e.g. seo_title, else title; empty when none does.'],
-                'document' => ['type' => 'string', 'description' => 'The document title (<title>): the page title joined with the website title of the site language.'],
+                'document' => ['type' => 'string', 'description' => 'The document title (<title>): the page title joined with the website title of the site language by the site settings tca_api_headless.pageTitle.*. TypoScript title options (e.g. config.noPageTitle) are not applied.'],
             ],
             'required' => ['page', 'document'],
             'additionalProperties' => false,
