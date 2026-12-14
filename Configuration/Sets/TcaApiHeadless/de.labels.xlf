@@ -155,6 +155,22 @@
 				<source>How many URLs a page of a sitemap of the resource headless_sitemap lists; the sitemap index lists every page.</source>
 				<target>Wie viele URLs eine Seite einer Sitemap der Ressource headless_sitemap enthält; der Sitemap-Index listet jede Seite.</target>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.bootstrap.navigations" resname="settings.tca_api_headless.bootstrap.navigations">
+				<source>Bootstrap navigations</source>
+				<target>Bootstrap-Navigationen</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.bootstrap.navigations" resname="settings.description.tca_api_headless.bootstrap.navigations">
+				<source>The navigations of the resource headless_bootstrap, as "name:uid" of the page each starts from, e.g. "main:1"; read like headless_navigation at its default depth.</source>
+				<target>Die Navigationen der Ressource headless_bootstrap, als „Name:uid“ der Seite, an der jede beginnt, z. B. „main:1“; gelesen wie headless_navigation in deren Standardtiefe.</target>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.bootstrap.settings" resname="settings.tca_api_headless.bootstrap.settings">
+				<source>Bootstrap settings</source>
+				<target>Bootstrap-Einstellungen</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.bootstrap.settings" resname="settings.description.tca_api_headless.bootstrap.settings">
+				<source>The site settings the resource headless_bootstrap delivers to anyone, by key; none by default.</source>
+				<target>Die Site-Einstellungen, die die Ressource headless_bootstrap an alle ausliefert, nach Schlüssel; standardmäßig keine.</target>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

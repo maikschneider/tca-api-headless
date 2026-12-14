@@ -17,7 +17,7 @@ bun run build
 TYPO3_BASE_URL=http://tca-api-headless.ddev.site bun run start
 ```
 
-- `src/lib/api.ts`: one client; every request gets the language's base URL and, only for a visitor with a TYPO3 session, the session cookie. A page is a path lookup plus the composed page.
+- `src/lib/api.ts`: one client; every request gets the language's base URL and, only for a visitor with a TYPO3 session, the session cookie. A page is a path lookup plus the composed page; the navigation and the language switcher come from the site's bootstrap (`headless_bootstrap`), the current and active entries from the page's breadcrumbs.
 - `src/components/blocks/index.ts`: one component per content type, typed by `CType`.
 - `src/lib/catalog.ts`: a client of the fixture site "catalog" (`/catalog/`), typed by its own OpenAPI document (`src/api/catalog.d.ts`), narrowing the project content types of the `content_catalog` fixture; `tests/catalog.test.ts` runs it against the site.
 - Every page renders per request and is never prerendered. Responses for a visitor with a session are `private, no-store`, others `public, max-age=60`, both `Vary: Cookie`.

@@ -498,6 +498,62 @@ The targets of all its link pages and shortcuts are resolved together, with a
 few queries per step of their chains, not per entry. A current page costs a
 few more queries, whatever the size of the tree.
 
+..  _resources-bootstrap:
+
+Bootstrap
+=========
+
+``GET /_api/headless_bootstrap``
+    What a frontend loads once at its start, in the request language, in one
+    cacheable request: the site, its languages, its navigations and the
+    settings it lists.
+
+..  code-block:: json
+    :caption: GET /de/_api/headless_bootstrap
+
+    {
+        "site": {"identifier": "main", "rootPageId": 1, "websiteTitle": "Beispiel", "frontendBase": "https://example.org/"},
+        "languages": [
+            {"languageId": 0, "locale": "en-US", "hreflang": "en-US", "title": "English", "navigationTitle": "English", "base": "https://example.org/", "fallbacks": []},
+            {"languageId": 1, "locale": "de-DE", "hreflang": "de-DE", "title": "German", "navigationTitle": "Deutsch", "base": "https://example.org/de/", "fallbacks": [0]}
+        ],
+        "navigations": {
+            "main": {"@type": "HeadlessNavigation", "@id": "/_api/headless_navigation/1", "uid": 1, "title": "Start", "url": "https://example.org/de/", "children": []}
+        },
+        "settings": {"tca_api_headless.navigation.maxDepth": 5}
+    }
+
+``site``
+    Its identifier, root page, website title (of the request language, else
+    of the site; ``null`` without one, like the frontend's title tag) and its
+    base on the :confval:`frontend base <tca-api-headless-frontendbase>`.
+
+``languages``
+    The enabled languages of the site with their bases on the frontend base
+    and the languages they fall back to. Which languages a page exists in is
+    part of the page, see :ref:`resources-languages`.
+
+``navigations``
+    The navigations :confval:`tca-api-headless-bootstrap-navigations` names,
+    each exactly as ``GET /_api/headless_navigation/{uid}`` answers it without
+    ``current`` (shortened above): ``current`` and ``active`` are always
+    false, a frontend derives them from the page it shows, e.g. from its
+    ``breadcrumbs``. A navigation whose page the request language doesn't
+    deliver is ``null``, and so is every navigation on a site that doesn't
+    serve ``headless_navigation`` to anyone (disabled, left out of
+    ``tca_api.allowedResources`` or with a non-public ``show`` role), also for
+    logged-in visitors. Like the navigation, it shows login-protected pages
+    to members of their groups only, and the response is cached per group.
+
+``settings``
+    The site settings :confval:`tca-api-headless-bootstrap-settings` lists,
+    by key; ``null`` for a setting that isn't set. None by default.
+
+The bootstrap takes no parameters and carries nothing about the visitor
+beyond the pages a navigation shows: the session stays with
+:ref:`login`. The site sections cost no query, each navigation at most what
+its own request costs. Previews (:ref:`preview`) apply to the navigations.
+
 ..  _resources-content:
 
 Content

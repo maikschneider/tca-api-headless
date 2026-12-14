@@ -2,9 +2,10 @@
 import type { HeadlessNavigationRead } from '../api/schema';
 import { demoHref } from '../lib/api';
 
-export type Props = { entries: HeadlessNavigationRead[] };
+// The page the visitor is on and its rootline, from its breadcrumbs.
+export type Props = { entries: HeadlessNavigationRead[]; currentUid: number | undefined; activeUids: number[] };
 
-const { entries } = Astro.props;
+const { entries, currentUid, activeUids } = Astro.props;
 ---
 
 {
@@ -13,16 +14,20 @@ const { entries } = Astro.props;
       {entries.map((entry) => {
         // Link pages and shortcuts link where they lead, URLs outside the site as they are; without a target, they aren't linked, nor are spacers.
         const href = entry.url === null ? undefined : entry.target === undefined ? demoHref(entry.url) : entry.target === null ? undefined : entry.target.uid === null ? entry.target.url : demoHref(entry.target.url);
+        // Like a frontend menu, a shortcut is current and active by the page it leads to, a link page isn't.
+        const uids = entry.doktype === 4 && typeof entry.target?.uid === 'number' ? [entry.uid, entry.target.uid] : [entry.uid];
+        const current = currentUid !== undefined && uids.includes(currentUid);
+        const active = uids.some((uid) => activeUids.includes(uid));
         return (
           <li>
             {href === undefined ? (
               <span>{entry.nav_title || entry.title}</span>
             ) : (
-              <a href={href} aria-current={entry.current ? 'page' : entry.active ? 'true' : undefined}>
+              <a href={href} aria-current={current ? 'page' : active ? 'true' : undefined}>
                 {entry.nav_title || entry.title}
               </a>
             )}
-            <Astro.self entries={entry.children} />
+            <Astro.self entries={entry.children} currentUid={currentUid} activeUids={activeUids} />
           </li>
         );
       })}

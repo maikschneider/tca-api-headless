@@ -53,7 +53,20 @@ final readonly class FrontendBase
      */
     public function languageBase(Site $site, SiteLanguage $language, ServerRequestInterface $request): string
     {
-        $url = $this->withRequestOrigin($this->move((string)$language->getBase(), $site), $request);
+        return $this->base($language->getBase(), $site, $request);
+    }
+
+    /**
+     * The absolute URL of the base of a site, with a trailing slash.
+     */
+    public function siteBase(Site $site, ServerRequestInterface $request): string
+    {
+        return $this->base($site->getBase(), $site, $request);
+    }
+
+    private function base(UriInterface $base, Site $site, ServerRequestInterface $request): string
+    {
+        $url = $this->withRequestOrigin($this->move((string)$base, $site), $request);
         if (str_starts_with($url, '//')) {
             $url = $request->getUri()->getScheme() . ':' . $url;
         }

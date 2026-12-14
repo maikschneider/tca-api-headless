@@ -117,6 +117,18 @@
 			<trans-unit id="settings.description.tca_api_headless.sitemap.itemsPerPage" resname="settings.description.tca_api_headless.sitemap.itemsPerPage">
 				<source>How many URLs a page of a sitemap of the resource headless_sitemap lists; the sitemap index lists every page.</source>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.bootstrap.navigations" resname="settings.tca_api_headless.bootstrap.navigations">
+				<source>Bootstrap navigations</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.bootstrap.navigations" resname="settings.description.tca_api_headless.bootstrap.navigations">
+				<source>The navigations of the resource headless_bootstrap, as "name:uid" of the page each starts from, e.g. "main:1"; read like headless_navigation at its default depth.</source>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.bootstrap.settings" resname="settings.tca_api_headless.bootstrap.settings">
+				<source>Bootstrap settings</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.bootstrap.settings" resname="settings.description.tca_api_headless.bootstrap.settings">
+				<source>The site settings the resource headless_bootstrap delivers to anyone, by key; none by default.</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

@@ -32,6 +32,7 @@ final class AudienceCacheTest extends AbstractCacheTestCase
         '/de/_api/headless_pages?path=/zugang/mitglieder', '/de/_api/headless_pages?path=/zugang/uebersetzt-fuer-mitglieder',
         '/_api/headless_navigation/400', '/de/_api/headless_navigation/400',
         '/_api/headless_navigation/400?depth=1',
+        '/_api/headless_bootstrap', '/de/_api/headless_bootstrap',
     ];
 
     protected function setUp(): void
@@ -80,7 +81,7 @@ final class AudienceCacheTest extends AbstractCacheTestCase
     #[Test]
     public function everyAudienceGetsHitsOfItsOwn(): void
     {
-        foreach (['/_api/headless_pages/400', '/_api/headless_pages?path=/access', '/_api/headless_navigation/400'] as $path) {
+        foreach (['/_api/headless_pages/400', '/_api/headless_pages?path=/access', '/_api/headless_navigation/400', '/_api/headless_bootstrap'] as $path) {
             foreach (array_keys(self::USERS) as $audience) {
                 self::assertSame('MISS', $this->requestAs($path, $audience)->getHeaderLine('X-TCA-API-Cache'), $audience . ' ' . $path);
                 self::assertSame('HIT', $this->requestAs($path, $audience)->getHeaderLine('X-TCA-API-Cache'), $audience . ' ' . $path);

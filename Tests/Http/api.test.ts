@@ -1,5 +1,5 @@
 // Real HTTP against the DDEV site set up by `ddev init-typo3`: path lookup,
-// composed pages, meta, navigation, forms, login, search and sitemaps in
+// composed pages, meta, navigation, bootstrap, forms, login, search and sitemaps in
 // English and German. Every body is
 // validated against the OpenAPI document written by `tca-api:openapi`, which
 // must also equal the one served over HTTP.
@@ -526,6 +526,17 @@ describe('login-protected pages', () => {
     expect(titles(await get('/_api/headless_navigation/400'))).toEqual(['Hide at login', 'Translated for members']);
     expect(titles(await get('/de/_api/headless_navigation/400', 200, member))).toEqual(['Mitglieder', 'Übersetzt für Mitglieder']);
   });
+
+  test('show a member the pages of its groups in the bootstrap, with no user data', async () => {
+    const access = (bootstrap: Json): Json => bootstrap.navigations.main.children.find((child: Json) => child.uid === 400);
+
+    const anonymous = await get('/_api/headless_bootstrap');
+    const forMember = await get('/_api/headless_bootstrap', 200, member);
+    expect(forMember.navigations.main).toEqual(await get('/_api/headless_navigation/1', 200, member));
+    expect(access(forMember).children.map((child: Json) => child.uid)).toContain(401);
+    expect(access(anonymous).children.map((child: Json) => child.uid)).not.toContain(401);
+    expect({ ...forMember, navigations: null }).toEqual({ ...anonymous, navigations: null });
+  });
 });
 
 describe('preview', () => {
@@ -540,6 +551,8 @@ describe('preview', () => {
     expect(lookup['hydra:member'].map((page: Json) => [page.uid, page.previewState.versionState])).toEqual([[407, 'live']]);
     expect((await get('/_api/headless_pages/406', 200, editor)).previewState.hidden).toBe(true);
     expect((await get('/_api/headless_navigation/400', 200, editor)).children.map((child: Json) => child.uid)).toContain(406);
+    const access = (await get('/_api/headless_bootstrap', 200, editor)).navigations.main.children.find((child: Json) => child.uid === 400);
+    expect(access.children.map((child: Json) => child.uid)).toContain(406);
   });
 });
 
@@ -1034,5 +1047,21 @@ describe('sitemap', () => {
   test('rejects invalid parameters and unknown sitemaps', async () => {
     await get('/_api/headless_sitemap?format=json', 400);
     await get('/_api/headless_sitemap?sitemap=news', 404);
+  });
+});
+
+describe('bootstrap', () => {
+  test('answers the site, its languages, its navigation and its listed settings in every language', async () => {
+    for (const language of ['', '/de']) {
+      const bootstrap = await get(`${language}/_api/headless_bootstrap`);
+
+      expect(Object.keys(bootstrap)).toEqual(['site', 'languages', 'navigations', 'settings']);
+      expect(bootstrap.site).toEqual({ identifier: 'main', rootPageId: 1, websiteTitle: null, frontendBase: `${base}/` });
+      expect(bootstrap.languages.slice(0, 2).map((siteLanguage: Json) => [siteLanguage.navigationTitle, siteLanguage.base])).toEqual([['English', `${base}/`], ['Deutsch', `${base}/de/`]]);
+      expect(bootstrap.navigations.main).toEqual(await get(`${language}/_api/headless_navigation/1`));
+      expect(bootstrap.settings).toEqual({ 'tca_api_headless.navigation.maxDepth': 3 });
+    }
+    // The site root is not translated to French.
+    expect((await get('/fr/_api/headless_bootstrap')).navigations.main).toBeNull();
   });
 });
