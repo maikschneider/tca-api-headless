@@ -237,13 +237,14 @@ final class BootstrapTest extends AbstractApiTestCase
     public function theResponsesMatchTheOpenApiDocument(): void
     {
         $this->changeSettings(['tca_api_headless' => ['bootstrap' => [
-            'navigations' => ['main:1', 'missing:99999'],
+            'navigations' => ['main:1', 'missing:99999', '123:1'],
             'settings' => ['tca_api_headless.navigation.maxDepth', 'tca_api_headless.enabled', 'tca_api_headless.frontendBase', 'tca_api_headless.contentTypes', 'unknown.setting'],
         ]]]);
         $document = $this->openApiDocument('main');
         $read = $document['components']['schemas']['HeadlessBootstrapRead']['properties'];
 
-        self::assertSame(['main', 'missing'], $document['components']['schemas']['HeadlessBootstrapRead']['properties']['navigations']['required']);
+        // A numeric name is a property name too, a string.
+        self::assertSame(['main', 'missing', '123'], $document['components']['schemas']['HeadlessBootstrapRead']['properties']['navigations']['required']);
         self::assertSame(
             ['integer', 'boolean', 'string', 'array', 'null'],
             array_column(array_values($read['settings']['properties']), 'type'),

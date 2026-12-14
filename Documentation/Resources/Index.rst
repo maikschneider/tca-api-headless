@@ -539,7 +539,10 @@ Bootstrap
     ``current`` (shortened above): ``current`` and ``active`` are always
     false, a frontend derives them from the page it shows, e.g. from its
     ``breadcrumbs``. A navigation whose page the request language doesn't
-    deliver is ``null``. Like the navigation, it shows login-protected pages
+    deliver is ``null``, and so is every navigation on a site that doesn't
+    serve ``headless_navigation`` to anyone (disabled, left out of
+    ``tca_api.allowedResources`` or with a non-public ``show`` role), also for
+    logged-in visitors. Like the navigation, it shows login-protected pages
     to members of their groups only, and the response is cached per group.
 
 ``settings``

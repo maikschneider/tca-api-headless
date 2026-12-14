@@ -39,7 +39,7 @@ final class DescribeBootstrap
         $object = static fn (array $properties): array => [
             'type' => 'object',
             'properties' => (object)$properties,
-            'required' => array_keys($properties),
+            'required' => array_map(strval(...), array_keys($properties)),
             'additionalProperties' => false,
         ];
 
