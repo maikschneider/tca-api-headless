@@ -10,6 +10,9 @@ const { meta } = page;
 const { twitter } = meta;
 // The Open Graph tags EXT:seo renders; X reads them where a Twitter tag is missing.
 const ogImages = (page.og_image ?? []).filter((image) => image.publicUrl);
+// PHP's empty(), which EXT:seo checks these fields with, also skips "0".
+const filled = (value: string | null | undefined) => (value && value !== '0' ? value : undefined);
+const og = { title: filled(page.og_title), description: filled(page.og_description) };
 // Null where the site root isn't available in the language. A spacer, the only entry without URL, is never a navigation root.
 const navigation = bootstrap.navigations.main;
 const home = navigation?.url == null ? undefined : demoHref(navigation.url);
@@ -30,12 +33,12 @@ const switcher = bootstrap.languages.filter((siteLanguage) => demoHref(siteLangu
     {meta.schema.description && <meta name="description" content={meta.schema.description} />}
     {meta.canonical && <link rel="canonical" href={meta.canonical} />}
     <script type="application/ld+json" set:html={jsonLd(meta.schema)} />
-    {page.og_title && <meta property="og:title" content={page.og_title} />}
-    {page.og_description && <meta property="og:description" content={page.og_description} />}
+    {og.title && <meta property="og:title" content={og.title} />}
+    {og.description && <meta property="og:description" content={og.description} />}
     {ogImages.map((image) => (
       <>
         <meta property="og:image" content={image.publicUrl} />
-        {image.metadata?.alternative && <meta property="og:image:alt" content={image.metadata.alternative} />}
+        {filled(image.metadata?.alternative) && <meta property="og:image:alt" content={image.metadata?.alternative} />}
       </>
     ))}
     {twitter.card && <meta name="twitter:card" content={twitter.card} />}
