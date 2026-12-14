@@ -129,6 +129,18 @@
 			<trans-unit id="settings.description.tca_api_headless.bootstrap.settings" resname="settings.description.tca_api_headless.bootstrap.settings">
 				<source>The site settings the resource headless_bootstrap delivers to anyone, by key; none by default.</source>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.pageTitle.separator" resname="settings.tca_api_headless.pageTitle.separator">
+				<source>Page title separator</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.pageTitle.separator" resname="settings.description.tca_api_headless.pageTitle.separator">
+				<source>Stands between the website title and the page title in the document title of a page, as it is, spaces included.</source>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.pageTitle.titleFirst" resname="settings.tca_api_headless.pageTitle.titleFirst">
+				<source>Page title first</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.pageTitle.titleFirst" resname="settings.description.tca_api_headless.pageTitle.titleFirst">
+				<source>Put the page title before the website title in the document title of a page.</source>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

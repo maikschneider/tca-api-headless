@@ -28,7 +28,7 @@ const switcher = bootstrap.languages.filter((siteLanguage) => demoHref(siteLangu
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{meta.schema.name}</title>
+    <title>{meta.title.document}</title>
     <meta name="robots" content={meta.robots} />
     {meta.schema.description && <meta name="description" content={meta.schema.description} />}
     {meta.canonical && <link rel="canonical" href={meta.canonical} />}

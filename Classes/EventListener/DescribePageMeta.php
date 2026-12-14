@@ -6,10 +6,12 @@ namespace MaikSchneider\TcaApiHeadless\EventListener;
 
 use MaikSchneider\TcaApi\Event\ModifyOpenApiDocumentEvent;
 use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
+use MaikSchneider\TcaApiHeadless\PageTitle\PageTitle;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 
 /**
- * Types the meta object that AddPageMeta adds to a page.
+ * Types the meta object that AddPageMeta adds to a page, and the page title
+ * shared with the path lookup.
  *
  * @internal
  */
@@ -31,10 +33,13 @@ final class DescribePageMeta
         }
 
         $string = ['type' => 'string'];
+        $titleSchema = $schemaNames->of($pages) . 'Title';
+        $document['components']['schemas'][$titleSchema] = PageTitle::schema();
         $metaSchema = $schemaNames->of($pages) . 'Meta';
         $document['components']['schemas'][$metaSchema] = [
             'type' => 'object',
             'properties' => [
+                'title' => ['$ref' => '#/components/schemas/' . $titleSchema],
                 'robots' => ['type' => 'string', 'enum' => ['index,follow', 'index,nofollow', 'noindex,follow', 'noindex,nofollow']],
                 'canonical' => [
                     'description' => 'Absolute canonical URL; null when the page must not be indexed.',
@@ -95,7 +100,7 @@ final class DescribePageMeta
                     'additionalProperties' => false,
                 ],
             ],
-            'required' => ['robots', 'canonical', 'schema', 'alternates', 'twitter'],
+            'required' => ['title', 'robots', 'canonical', 'schema', 'alternates', 'twitter'],
             'additionalProperties' => false,
         ];
         $page = &$document['components']['schemas'][$pageSchema];

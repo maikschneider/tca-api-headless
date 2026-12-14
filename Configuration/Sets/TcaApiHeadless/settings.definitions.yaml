@@ -128,3 +128,13 @@ settings:
     category: TcaApiHeadless
     type: stringlist
     default: []
+
+  tca_api_headless.pageTitle.separator:
+    category: TcaApiHeadless
+    type: string
+    default: ': '
+
+  tca_api_headless.pageTitle.titleFirst:
+    category: TcaApiHeadless
+    type: bool
+    default: false

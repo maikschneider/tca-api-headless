@@ -43,7 +43,8 @@ Shapes
             ``hreflang``, ``title``, ``url`` (absolute or ``null``),
             ``available`` and ``active``, see :ref:`resources-languages`.
     *   -   ``HeadlessPagesMeta``
-        -   ``robots`` (enum), ``canonical`` (absolute URL or ``null``),
+        -   ``title`` (``HeadlessPagesTitle``: ``page``, ``document``),
+            ``robots`` (enum), ``canonical`` (absolute URL or ``null``),
             ``schema`` (schema.org ``WebPage``) and ``alternates`` (hreflang),
             see :ref:`resources`.
     *   -   ``regions``
@@ -76,7 +77,8 @@ Shapes
     *   -   ``HeadlessPagesCollection``
         -   The path lookup (``GET /_api/headless_pages?path=``): ``path`` is a
             required query parameter, ``hydra:member`` holds at most one
-            ``HeadlessPagesLookup`` (``@type``, ``@id``, ``uid``, and
+            ``HeadlessPagesLookup`` (``@type``, ``@id``, ``uid``, ``title``
+            of the URL (``HeadlessPagesTitle``), and
             ``plugins`` with the route arguments of domain plugins, see
             :ref:`extension-points-domain-plugins`). With
             EXT:redirects it may carry ``redirect``

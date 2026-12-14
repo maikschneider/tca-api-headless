@@ -63,7 +63,7 @@ final class PathLookupTest extends AbstractApiTestCase
             '@id' => '/_api/headless_pages',
             'hydra:totalItems' => 1,
             'hydra:member' => [
-                ['@type' => 'HeadlessPages', '@id' => '/_api/headless_pages/1', 'uid' => 1],
+                ['@type' => 'HeadlessPages', '@id' => '/_api/headless_pages/1', 'uid' => 1, 'title' => ['page' => 'Home', 'document' => 'Home']],
             ],
             'hydra:view' => [
                 '@type' => 'hydra:PartialCollectionView',

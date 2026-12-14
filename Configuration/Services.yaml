@@ -14,6 +14,7 @@ services:
     resource: '../Classes/*'
     exclude:
       - '../Classes/Command/'
+      - '../Classes/DependencyInjection/'
       - '../Classes/EventListener/DescribeForms.php'
       - '../Classes/Form/'
       - '../Classes/Login/'
@@ -38,3 +39,18 @@ services:
 
   MaikSchneider\TcaApiHeadless\Processing\RouteProcessor:
     public: true
+
+  # The page title providers of core and EXT:seo, ordered as their TypoScript
+  # (config.pageTitleProviders) does; see PageTitleProviders.
+  tca_api_headless.page_title_provider.record:
+    class: TYPO3\CMS\Core\PageTitle\RecordPageTitleProvider
+    tags:
+      - name: tca_api_headless.page_title_provider
+        identifier: record
+
+  tca_api_headless.page_title_provider.seo:
+    class: TYPO3\CMS\Seo\PageTitle\SeoTitlePageTitleProvider
+    tags:
+      - name: tca_api_headless.page_title_provider
+        identifier: seo
+        before: record

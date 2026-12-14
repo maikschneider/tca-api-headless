@@ -38,6 +38,11 @@ Public extension points
             ``MaikSchneider\TcaApiHeadless\Plugin\DomainPlugin`` sends the
             route arguments a plugin allows with the path lookup, see
             :ref:`extension-points-domain-plugins`.
+    *   -   Page title providers
+        -   A TYPO3 ``PageTitleProviderInterface`` service tagged
+            ``tca_api_headless.page_title_provider`` resolves page titles, also
+            of a route's record, see
+            :ref:`extension-points-page-title-providers`.
     *   -   Record sitemaps
         -   A class implementing
             ``MaikSchneider\TcaApiHeadless\Sitemap\RecordSitemap`` lists the
@@ -84,7 +89,7 @@ The responses and the OpenAPI document are a contract of their own, see
 Everything else is internal: the PHP classes of the extension marked
 ``@internal``, their services, and the identifiers and order of its event
 listeners. Further extension points arrive with their features: online media
-providers and page title providers.
+providers.
 
 ..  _extension-points-upload-scan:
 
@@ -282,6 +287,74 @@ content type, with an invalid namespace, without arguments, with an unknown
 ``type`` or option, invalid ``values``, a ``record`` without a resource with a
 ``show`` endpoint, or two domain plugins of one content type or namespace make
 the path lookup and the OpenAPI document fail.
+
+..  _extension-points-page-title-providers:
+
+Page title providers
+====================
+
+``meta.title`` of a page and ``title`` of the path lookup come from TYPO3 page
+title providers (``TYPO3\CMS\Core\PageTitle\PageTitleProviderInterface``), the
+first non-empty title wins. TYPO3 orders them by TypoScript
+(``config.pageTitleProviders``), which the API never parses, so a provider
+counts once its service is tagged ``tca_api_headless.page_title_provider``
+with an ``identifier`` and, optionally, ``before`` and ``after``
+(comma-separated identifiers), ordered like the TypoScript configuration. The
+extension tags those of core and EXT:seo: ``seo`` (``seo_title``) before
+``record`` (``title``).
+
+A provider gets the request of the API with the site and language, the route
+of the URL as ``routing`` (``PageArguments``, its arguments also as query
+parameters) and the page as ``frontend.page.information`` (``getId()``,
+``getPageRecord()`` in the request language, ``getRootLine()``). A provider
+of a domain plugin titles a detail URL by the record of its route:
+
+..  code-block:: yaml
+    :caption: EXT:my_calendar/Configuration/Services.yaml
+
+    services:
+      MyVendor\MyCalendar\PageTitle\EventTitleProvider:
+        tags:
+          - name: tca_api_headless.page_title_provider
+            identifier: calendar
+            before: seo
+
+..  code-block:: php
+    :caption: EXT:my_calendar/Classes/PageTitle/EventTitleProvider.php
+
+    use TYPO3\CMS\Core\PageTitle\AbstractPageTitleProvider;
+    use TYPO3\CMS\Core\Routing\PageArguments;
+
+    final class EventTitleProvider extends AbstractPageTitleProvider
+    {
+        public function getTitle(): string
+        {
+            $routing = $this->request->getAttribute('routing');
+            $uid = $routing instanceof PageArguments
+                ? ($routing->getRouteArguments()['tx_mycalendar_eventdetail']['event'] ?? null)
+                : null;
+
+            // Read the event as the visitor may see it, in the request
+            // language; '' leaves the title to the next provider.
+            return $uid !== null ? $this->eventTitle((int)$uid) : '';
+        }
+    }
+
+The fixture ``headless_calendar`` has a complete one. The page itself
+(``GET /_api/headless_pages/{uid}``) has no route: its ``routing`` holds the
+page only.
+
+Providers run without the frontend renderer: no TypoScript
+(``frontend.typoscript``), no plugin output. A provider whose title a plugin
+sets while it renders, like core's ``RecordTitleProvider`` (TYPO3 14) or the
+title providers of most extensions, stays empty and is not tagged; read the
+record of the route instead. A provider that relies on the renderer and throws
+makes the response fail with an exception naming it. A tag without
+``identifier``, an identifier used twice, ``before``/``after`` that are no
+string, or a tagged service that is no page title provider make every page
+fail. The title is cached with the response, which an edit of the page or of
+a record of a domain plugin's ``record`` resource flushes; a title read from
+other records lasts until the cached response expires.
 
 ..  _extension-points-processors:
 

@@ -259,6 +259,25 @@ The site set defines these site settings. Change them in the backend module
     URLs per page of a sitemap, see :ref:`sitemap`. The sitemap index lists
     every page.
 
+..  confval:: tca_api_headless.pageTitle.separator
+    :name: tca-api-headless-pagetitle-separator
+    :type: string
+    :default: ': '
+
+    Stands between the website title and the page title in the document title
+    of a page (``meta.title.document``), as it is, spaces included, e.g.
+    ``' | '``. Replaces ``config.pageTitleSeparator``, which TYPO3 reads from
+    TypoScript and the API doesn't parse; unlike it, the value gets no space
+    appended.
+
+..  confval:: tca_api_headless.pageTitle.titleFirst
+    :name: tca-api-headless-pagetitle-titlefirst
+    :type: bool
+    :default: false
+
+    Puts the page title before the website title in the document title,
+    like ``config.pageTitleFirst``.
+
 ..  _configuration-urls:
 
 URLs

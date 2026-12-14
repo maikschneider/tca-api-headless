@@ -8,3 +8,10 @@ services:
   MaikSchneider\TcaApiHeadless\Tests\Functional\ExtensionPoints\Fixture\EventDetailPlugin: ~
   MaikSchneider\TcaApiHeadless\Tests\Functional\ExtensionPoints\Fixture\EventListFlexForm: ~
   MaikSchneider\TcaApiHeadless\Tests\Functional\ExtensionPoints\Fixture\EventSitemap: ~
+
+  # The title of an event detail URL comes before the page's own titles.
+  MaikSchneider\TcaApiHeadless\Tests\Functional\ExtensionPoints\Fixture\EventTitleProvider:
+    tags:
+      - name: tca_api_headless.page_title_provider
+        identifier: calendar
+        before: seo
