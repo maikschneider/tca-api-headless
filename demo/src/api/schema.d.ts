@@ -1294,6 +1294,10 @@ export interface components {
             og_title?: string;
             og_description?: string | null;
             og_image?: components["schemas"]["FileObject"][];
+            twitter_title?: string;
+            twitter_description?: string | null;
+            twitter_image?: components["schemas"]["FileObject"][];
+            twitter_card?: string;
             categories?: {
                 /** @example HeadlessCategory */
                 "@type"?: string;
@@ -2222,6 +2226,21 @@ export interface components {
                 /** Format: uri */
                 href: string;
             }[];
+            /** @description The Twitter card tags as EXT:seo renders them; null or empty for a tag it does not render. */
+            twitter: {
+                /** @description twitter_card (core: "summary" or "summary_large_image"); without it "summary" once the page renders any Open Graph or Twitter tag. */
+                card: string | null;
+                /** @description twitter_title */
+                title: string | null;
+                /** @description twitter_description */
+                description: string | null;
+                /** @description twitter_image, processed like og_image. */
+                images: {
+                    /** Format: uri */
+                    url: string;
+                    alt: string | null;
+                }[];
+            };
         };
         HeadlessPagesTarget: {
             /** @description uid of the target page in the default language; null for a URL outside the site: an external link or a page of another site. */

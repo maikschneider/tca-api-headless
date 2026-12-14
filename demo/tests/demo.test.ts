@@ -142,6 +142,28 @@ describe('public pages', () => {
     expect(page.html).toContain('<p class="subheader">Below the header</p>');
     expect(page.html).toMatch(/<div class="shortcut">.*Listed fallback type.*<p>Shared<\/p>.*<\/div>/s);
   });
+
+  test('renders the Twitter card tags EXT:seo renders, per language', async () => {
+    const tags = (html: string) => [...html.matchAll(/<meta (?:name|property)="((?:twitter|og):[^"]+)" content="([^"]*)"/g)].map(([, name, content]) => [name, content]);
+    const image = new RegExp(`^${typo3Origin}/fileadmin/\\S+\\.png$`);
+
+    const en = tags((await render('/twitter-card')).html);
+    expect(en.map(([name]) => name)).toEqual(['twitter:card', 'twitter:title', 'twitter:description', 'twitter:image', 'twitter:image:alt']);
+    expect(en.slice(0, 3)).toEqual([['twitter:card', 'summary_large_image'], ['twitter:title', 'Twitter title'], ['twitter:description', 'Twitter description']]);
+    expect(en[3][1]).toMatch(image);
+    expect(en[4]).toEqual(['twitter:image:alt', 'Twitter image']);
+
+    // The translation has its own fields and no twitter_card: a summary.
+    const de = tags((await render('/de/twitter-karte')).html);
+    expect(de.map(([name]) => name)).toEqual(['twitter:card', 'twitter:title', 'twitter:image', 'twitter:image:alt']);
+    expect(de[0]).toEqual(['twitter:card', 'summary']);
+    expect(de[1]).toEqual(['twitter:title', 'Twitter-Titel']);
+    expect(de[3]).toEqual(['twitter:image:alt', 'Twitter-Bild']);
+
+    // An Open Graph tag alone makes a summary card, a page with neither has no tags.
+    expect(tags((await render('/open-graph-title')).html)).toEqual([['og:title', 'Open Graph title'], ['twitter:card', 'summary']]);
+    expect(tags((await render('/meta-defaults')).html)).toEqual([]);
+  });
 });
 
 describe('login-protected pages', () => {

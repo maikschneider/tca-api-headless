@@ -33,6 +33,10 @@ Pages
         "og_title": "",
         "og_description": null,
         "og_image": [],
+        "twitter_title": "",
+        "twitter_description": null,
+        "twitter_image": [],
+        "twitter_card": "",
         "categories": [],
         "breadcrumbs": [
             {"uid": 1, "title": "Home", "nav_title": "", "url": "https://example.org/", "doktype": 1},
@@ -57,7 +61,8 @@ Pages
                 {"hreflang": "en-US", "href": "https://example.org/composed"},
                 {"hreflang": "de-DE", "href": "https://example.org/de/zusammengesetzt"},
                 {"hreflang": "x-default", "href": "https://example.org/composed"}
-            ]
+            ],
+            "twitter": {"card": null, "title": null, "description": null, "images": []}
         },
         "regions": {
             "main": [
@@ -219,11 +224,12 @@ SEO fields and meta
 -------------------
 
 The page sends the EXT:seo fields ``seo_title``, ``description``, ``no_index``,
-``no_follow``, ``canonical_link``, ``og_title``, ``og_description`` and
-``og_image`` in the language of the request. ``canonical_link`` is a
-:ref:`link <resources-links>`. ``og_image`` is processed like
-EXT:seo's ``og:image`` (crop variant ``social``, at most 2000 pixels wide) and
-has an absolute ``publicUrl``.
+``no_follow``, ``canonical_link``, ``og_title``, ``og_description``,
+``og_image``, ``twitter_title``, ``twitter_description``, ``twitter_image``
+and ``twitter_card`` in the language of the request. ``canonical_link`` is a
+:ref:`link <resources-links>`. ``og_image`` and ``twitter_image`` are processed
+like EXT:seo's ``og:image`` (crop variant ``social``, at most 2000 pixels wide)
+and have an absolute ``publicUrl``.
 
 ``meta`` is derived from these fields (schema ``HeadlessPagesMeta``):
 
@@ -248,6 +254,15 @@ has an absolute ``publicUrl``.
     are translated (and the default language), without those that have a
     ``canonical_link`` of their own, plus ``x-default`` for the default
     language. A page with ``no_index`` or with a single alternate has none.
+
+``twitter``
+    The Twitter card tags EXT:seo renders: ``title``, ``description`` and
+    ``images`` (``[{url, alt}]``, absolute) from the ``twitter_*`` fields,
+    ``null`` or ``[]`` where a field is empty; EXT:seo copies no Open Graph
+    field into them, X reads those itself. ``card`` is ``twitter_card``,
+    otherwise ``summary`` if the page renders any Open Graph or Twitter tag,
+    otherwise ``null``. A translation has its own fields, ``twitter_card``
+    too.
 
 ..  _resources-languages:
 

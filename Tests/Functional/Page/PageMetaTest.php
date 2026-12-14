@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\Tests\Functional\Page;
 
 use MaikSchneider\TcaApiHeadless\Tests\Functional\AbstractApiTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 
 /**
  * Pages 40–44 of Fixtures/pages_meta.csv and their German translations;
- * page 41 has an og_image.
+ * page 41 has an og_image. Pages 50 and 52 of Fixtures/pages_twitter.csv
+ * (images in sys_file_reference_twitter.csv) have Twitter and Open Graph
+ * fields, 50 a German translation.
  */
 final class PageMetaTest extends AbstractApiTestCase
 {
@@ -19,11 +23,13 @@ final class PageMetaTest extends AbstractApiTestCase
         ['hreflang' => 'x-default', 'href' => 'http://localhost/meta-defaults'],
     ];
 
+    private const NO_TWITTER_CARD = ['card' => null, 'title' => null, 'description' => null, 'images' => []];
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        foreach (['pages_meta', 'sys_file_storage', 'sys_file', 'sys_file_metadata', 'sys_file_reference'] as $fixture) {
+        foreach (['pages_meta', 'pages_twitter', 'sys_file_storage', 'sys_file', 'sys_file_metadata', 'sys_file_reference', 'sys_file_reference_twitter'] as $fixture) {
             $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
         }
         if (!is_dir($this->instancePath . '/fileadmin')) {
@@ -46,6 +52,7 @@ final class PageMetaTest extends AbstractApiTestCase
                 'inLanguage' => 'en-US',
             ],
             'alternates' => self::ALTERNATES_OF_PAGE_40,
+            'twitter' => self::NO_TWITTER_CARD,
         ], $this->meta('http://localhost/_api/headless_pages/40'));
 
         self::assertSame([
@@ -59,6 +66,7 @@ final class PageMetaTest extends AbstractApiTestCase
                 'inLanguage' => 'de-DE',
             ],
             'alternates' => self::ALTERNATES_OF_PAGE_40,
+            'twitter' => self::NO_TWITTER_CARD,
         ], $this->meta('http://localhost/de/_api/headless_pages/40'));
     }
 
@@ -96,6 +104,7 @@ final class PageMetaTest extends AbstractApiTestCase
             ],
             // Its only version has a canonical URL of its own.
             'alternates' => [],
+            'twitter' => ['card' => 'summary', 'title' => null, 'description' => null, 'images' => []],
         ], $this->meta('http://localhost/_api/headless_pages/41'));
     }
 
@@ -150,17 +159,120 @@ final class PageMetaTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function theTwitterCardHasTheTwitterFieldsThatAreSet(): void
+    {
+        $twitter = $this->meta('http://localhost/_api/headless_pages/50')['twitter'];
+
+        self::assertSame('summary_large_image', $twitter['card']);
+        self::assertSame('Twitter title', $twitter['title']);
+        self::assertSame('Twitter description', $twitter['description']);
+        self::assertCount(1, $twitter['images']);
+        self::assertMatchesRegularExpression('#^http://localhost/fileadmin/\S+\.png$#', $twitter['images'][0]['url']);
+        self::assertSame('Twitter image', $twitter['images'][0]['alt']);
+    }
+
+    #[Test]
+    public function aTranslationHasItsOwnTwitterCard(): void
+    {
+        $twitter = $this->meta('http://localhost/de/_api/headless_pages/50')['twitter'];
+
+        // Its own twitter_card is empty, so the tags it renders make it a summary.
+        self::assertSame('summary', $twitter['card']);
+        self::assertSame('Twitter-Titel', $twitter['title']);
+        self::assertNull($twitter['description']);
+        self::assertCount(1, $twitter['images']);
+        self::assertMatchesRegularExpression('#^http://localhost/fileadmin/\S+\.png$#', $twitter['images'][0]['url']);
+        self::assertSame('Twitter-Bild', $twitter['images'][0]['alt']);
+    }
+
+    #[Test]
+    public function withoutTwitterCardAnyOpenGraphOrTwitterTagMakesTheCardASummary(): void
+    {
+        self::assertSame(self::NO_TWITTER_CARD, $this->meta('http://localhost/_api/headless_pages/40')['twitter']);
+        // An og_image only.
+        self::assertSame(
+            ['card' => 'summary', 'title' => null, 'description' => null, 'images' => []],
+            $this->meta('http://localhost/_api/headless_pages/41')['twitter'],
+        );
+        // An og_title only.
+        self::assertSame(
+            ['card' => 'summary', 'title' => null, 'description' => null, 'images' => []],
+            $this->meta('http://localhost/_api/headless_pages/52')['twitter'],
+        );
+    }
+
+    /**
+     * @return array<string, array{string, int}>
+     */
+    public static function twitterPages(): array
+    {
+        return [
+            'no social fields' => ['', 40],
+            'og_image only' => ['', 41],
+            'og_title only' => ['', 52],
+            'Twitter fields' => ['', 50],
+            'translated Twitter fields' => ['/de', 50],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('twitterPages')]
+    public function theTwitterCardHasTheTagsTheFrontendRenders(string $language, int $uid): void
+    {
+        $this->setUpFrontendRootPage(1, ['EXT:tca_api_headless/Tests/Functional/Fixtures/TypoScript/page.typoscript']);
+        $html = (string)$this->executeFrontendSubRequest(new InternalRequest('http://localhost' . $language . '/?id=' . $uid))->getBody();
+        preg_match_all('#<meta name="(twitter:[^"]+)" content="([^"]*)"#', $html, $matches, PREG_SET_ORDER);
+        $frontend = array_map(static fn (array $match): array => [$match[1], html_entity_decode($match[2])], $matches);
+
+        $twitter = $this->meta('http://localhost' . $language . '/_api/headless_pages/' . $uid)['twitter'];
+        $api = [];
+        foreach (['card', 'title', 'description'] as $name) {
+            if ($twitter[$name] !== null) {
+                $api[] = ['twitter:' . $name, $twitter[$name]];
+            }
+        }
+        foreach ($twitter['images'] as $image) {
+            $api[] = ['twitter:image', $image['url']];
+            if ($image['alt'] !== null) {
+                $api[] = ['twitter:image:alt', $image['alt']];
+            }
+        }
+
+        $sort = static function (array $tags): array {
+            sort($tags);
+            return $tags;
+        };
+        self::assertSame($sort($frontend), $sort($api));
+    }
+
+    #[Test]
+    public function theTwitterImageHasAnAbsoluteUrl(): void
+    {
+        $images = $this->page('http://localhost/_api/headless_pages/50')['twitter_image'];
+
+        self::assertCount(1, $images);
+        self::assertMatchesRegularExpression('#^http://localhost/fileadmin/\S+\.png$#', $images[0]['publicUrl']);
+        self::assertSame('Twitter image', $images[0]['metadata']['alternative']);
+    }
+
+    #[Test]
     public function theMetaIsTyped(): void
     {
         $schemas = $this->openApiDocument('main')['components']['schemas'];
 
         self::assertSame(['$ref' => '#/components/schemas/HeadlessPagesMeta'], $schemas['HeadlessPagesRead']['properties']['meta']);
-        self::assertSame(['robots', 'canonical', 'schema', 'alternates'], $schemas['HeadlessPagesMeta']['required']);
+        self::assertSame(['robots', 'canonical', 'schema', 'alternates', 'twitter'], $schemas['HeadlessPagesMeta']['required']);
         self::assertSame(
             ['@context', '@type', 'url', 'name', 'inLanguage', 'description'],
             array_keys($schemas['HeadlessPagesMeta']['properties']['schema']['properties']),
         );
+        self::assertSame(['card', 'title', 'description', 'images'], $schemas['HeadlessPagesMeta']['properties']['twitter']['required']);
+        self::assertSame(['url', 'alt'], $schemas['HeadlessPagesMeta']['properties']['twitter']['properties']['images']['items']['required']);
         self::assertSame(['$ref' => '#/components/schemas/FileObject'], $schemas['HeadlessPagesRead']['properties']['og_image']['items']);
+        self::assertSame(['$ref' => '#/components/schemas/FileObject'], $schemas['HeadlessPagesRead']['properties']['twitter_image']['items']);
+        foreach (['twitter_title', 'twitter_description', 'twitter_card'] as $column) {
+            self::assertArrayHasKey($column, $schemas['HeadlessPagesRead']['properties']);
+        }
     }
 
     #[Test]

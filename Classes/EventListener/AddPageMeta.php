@@ -12,8 +12,8 @@ use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 
 /**
- * Adds robots, canonical URL, a schema.org WebPage and the hreflang
- * alternates to a headless_pages show response.
+ * Adds robots, canonical URL, a schema.org WebPage, the hreflang
+ * alternates and the Twitter card to a headless_pages show response.
  *
  * @internal
  */
@@ -58,8 +58,38 @@ final readonly class AddPageMeta
             'schema' => $schema,
             // As in EXT:seo, a page that must not be indexed gets no hreflang alternates.
             'alternates' => $noIndex ? [] : $this->languageVersions->alternates((int)$data['uid'], $site, $request),
+            'twitter' => $this->twitterCard($data),
         ];
         $event->setData($data);
+    }
+
+    /**
+     * The Twitter card tags EXT:seo renders: the twitter_* fields that are
+     * set and, without twitter_card, a summary card once the page renders
+     * any Open Graph or Twitter tag.
+     *
+     * @param array<string, mixed> $data
+     * @return array{card: ?string, title: ?string, description: ?string, images: list<array{url: string, alt: ?string}>}
+     */
+    private function twitterCard(array $data): array
+    {
+        $images = [];
+        foreach ($data['twitter_image'] ?? [] as $image) {
+            if (is_string($image['publicUrl'] ?? null)) {
+                $images[] = ['url' => $image['publicUrl'], 'alt' => ($image['metadata']['alternative'] ?? null) ?: null];
+            }
+        }
+        $title = (string)($data['twitter_title'] ?? '') ?: null;
+        $description = (string)($data['twitter_description'] ?? '') ?: null;
+        $tagged = $title !== null || $description !== null || $images !== []
+            || ($data['og_title'] ?? '') || ($data['og_description'] ?? '') || ($data['og_image'] ?? []) !== [];
+
+        return [
+            'card' => (string)($data['twitter_card'] ?? '') ?: ($tagged ? 'summary' : null),
+            'title' => $title,
+            'description' => $description,
+            'images' => $images,
+        ];
     }
 
     /**

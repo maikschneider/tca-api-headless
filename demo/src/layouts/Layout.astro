@@ -7,6 +7,9 @@ export type Props = { language: Language; page: HeadlessPagesRead; bootstrap: He
 
 const { language, page, bootstrap } = Astro.props;
 const { meta } = page;
+const { twitter } = meta;
+// The Open Graph tags EXT:seo renders; X reads them where a Twitter tag is missing.
+const ogImages = (page.og_image ?? []).filter((image) => image.publicUrl);
 // Null where the site root isn't available in the language. A spacer, the only entry without URL, is never a navigation root.
 const navigation = bootstrap.navigations.main;
 const home = navigation?.url == null ? undefined : demoHref(navigation.url);
@@ -27,6 +30,23 @@ const switcher = bootstrap.languages.filter((siteLanguage) => demoHref(siteLangu
     {meta.schema.description && <meta name="description" content={meta.schema.description} />}
     {meta.canonical && <link rel="canonical" href={meta.canonical} />}
     <script type="application/ld+json" set:html={jsonLd(meta.schema)} />
+    {page.og_title && <meta property="og:title" content={page.og_title} />}
+    {page.og_description && <meta property="og:description" content={page.og_description} />}
+    {ogImages.map((image) => (
+      <>
+        <meta property="og:image" content={image.publicUrl} />
+        {image.metadata?.alternative && <meta property="og:image:alt" content={image.metadata.alternative} />}
+      </>
+    ))}
+    {twitter.card && <meta name="twitter:card" content={twitter.card} />}
+    {twitter.title && <meta name="twitter:title" content={twitter.title} />}
+    {twitter.description && <meta name="twitter:description" content={twitter.description} />}
+    {twitter.images.map((image) => (
+      <>
+        <meta name="twitter:image" content={image.url} />
+        {image.alt && <meta name="twitter:image:alt" content={image.alt} />}
+      </>
+    ))}
   </head>
   <body>
     <header>
