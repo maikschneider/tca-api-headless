@@ -118,7 +118,7 @@ final class ImageProfilesTest extends AbstractImageTestCase
             ->withAttribute('site', $site)
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE);
         $previous = $GLOBALS['TYPO3_REQUEST'] ?? null;
-        $GLOBALS['TYPO3_REQUEST'] = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
+        $GLOBALS['TYPO3_REQUEST'] = $request->withAttribute('normalizedParams', new NormalizedParams($request->getServerParams(), [], \TYPO3\CMS\Core\Core\Environment::getPublicPath() . '/index.php', \TYPO3\CMS\Core\Core\Environment::getPublicPath()));
         try {
             $processor = GeneralUtility::makeInstance(ResponsiveImageProcessor::class);
             $square = $processor->process($reference, ColumnDefinition::fromArray(['image' => ['cropVariant' => 'square']]));
@@ -150,7 +150,7 @@ final class ImageProfilesTest extends AbstractImageTestCase
             ->withAttribute('site', $site)
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE);
         $previous = $GLOBALS['TYPO3_REQUEST'] ?? null;
-        $GLOBALS['TYPO3_REQUEST'] = $request->withAttribute('normalizedParams', NormalizedParams::createFromRequest($request));
+        $GLOBALS['TYPO3_REQUEST'] = $request->withAttribute('normalizedParams', new NormalizedParams($request->getServerParams(), [], \TYPO3\CMS\Core\Core\Environment::getPublicPath() . '/index.php', \TYPO3\CMS\Core\Core\Environment::getPublicPath()));
         try {
             $image = GeneralUtility::makeInstance(ResponsiveImageProcessor::class)->process($reference, ColumnDefinition::fromArray([]));
         } finally {

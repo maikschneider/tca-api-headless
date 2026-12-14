@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Processing;
 
+use GuzzleHttp\Psr7\UriResolver;
 use MaikSchneider\TcaApi\Configuration\ColumnDefinition;
 use MaikSchneider\TcaApi\Serializer\FileProcessing\FileProcessor;
 use MaikSchneider\TcaApi\Serializer\FileProcessing\FileProcessorInterface;
@@ -82,13 +83,17 @@ final readonly class ResponsiveImageProcessor implements FileProcessorInterface
 
             $fallback = $this->imageService->applyProcessingInstructions($fileReference, ['maxWidth' => $maxWidth, 'crop' => $crop]);
             $width = (int)$fallback->getProperty('width');
+            if ($original->getExtension() !== 'svg' && $width > $maxWidth) {
+                $this->logger->error('Image {file} could not be scaled to the configured maximum width {width}', ['file' => $original->getUid(), 'width' => $maxWidth]);
+                continue;
+            }
             $sources = [];
             foreach ($width > 0 ? $formats : [] as $format) {
                 $srcset = [];
                 foreach ([...array_filter($widths, static fn (int $candidate): bool => $candidate < $width), $width] as $candidate) {
                     $processed = $this->imageService->applyProcessingInstructions($fileReference, ['width' => (string)$candidate, 'crop' => $crop, 'fileExtension' => $format]);
                     // Core writes another format when the graphics backend can't write this one.
-                    if (strtolower($processed->getExtension()) !== $format) {
+                    if (strtolower($processed->getExtension()) !== $format || (int)$processed->getProperty('width') !== $candidate) {
                         continue 2;
                     }
                     $srcset[] = ['url' => $this->url($processed, $request, $baseUrl), 'width' => (int)$processed->getProperty('width')];
@@ -126,13 +131,17 @@ final readonly class ResponsiveImageProcessor implements FileProcessorInterface
      */
     private function url(FileInterface $file, mixed $request, ?string $baseUrl): ?string
     {
-        $url = $this->imageService->getImageUri($file, true);
+        $url = $this->imageService->getImageUri($file);
         if ($url === '') {
             return null;
         }
         $normalizedParams = $request instanceof ServerRequestInterface ? $request->getAttribute('normalizedParams') : null;
         $siteUrl = $normalizedParams instanceof NormalizedParams ? $normalizedParams->getSiteUrl() : '';
-        if ($siteUrl === '' || !str_starts_with($url, $siteUrl)) {
+        if ($siteUrl === '') {
+            return $this->imageService->getImageUri($file, true);
+        }
+        $url = (string)UriResolver::resolve(new Uri($siteUrl), new Uri($url));
+        if (!str_starts_with($url, $siteUrl)) {
             return $url;
         }
         if ($baseUrl === null) {

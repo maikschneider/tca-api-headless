@@ -28,6 +28,7 @@ abstract class AbstractImageTestCase extends AbstractApiTestCase
         (new Testbase())->providePathsInTestInstance($this->instancePath, [
             'typo3conf/ext/tca_api_headless/Tests/Functional/Fixtures/Sites' => 'typo3conf/sites',
         ]);
+        $this->get(CacheManager::class)->getCache('core')->flush();
         foreach (['sys_file_storage', 'sys_file', 'sys_file_metadata'] as $fixture) {
             $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
         }

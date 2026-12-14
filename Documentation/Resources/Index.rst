@@ -638,7 +638,10 @@ file's copyright) and in ``variants`` the image to render per crop variant: a
 :confval:`tca-api-headless-images-formats` a ``srcset`` of the
 :confval:`tca-api-headless-images-widths` up to the fallback's width. Files
 that are no images (videos, online media, PDFs) have no variants; SVG images
-have no ``sources``. The OpenAPI document types them as ``HeadlessImage``.
+keep their intrinsic dimensions and have no ``sources``. The OpenAPI document
+types them as ``HeadlessImage``. A raster variant that the graphics backend
+cannot scale to ``maxWidth`` is omitted and an error is logged; a source whose
+format or width could not be produced is omitted too.
 
 ..  code-block:: json
 
@@ -689,16 +692,16 @@ images itself:
     :caption: Astro template (expressions are escaped by the template engine)
 
     ---
-    const variant = image.variants.default;
+    const variant = image.variants.default ?? Object.values(image.variants)[0];
     ---
-    <picture>
+    {variant && <picture>
       {variant.sources.map((source) => (
         <source type={`image/${source.format}`} sizes={sizes}
           srcset={source.srcset.map((candidate) => `${candidate.url} ${candidate.width}w`).join(', ')} />
       ))}
       <img src={variant.fallback.url} width={variant.fallback.width} height={variant.fallback.height}
         alt={image.metadata.alternative ?? ''} loading="lazy" />
-    </picture>
+    </picture>}
 
 ``sizes`` is the frontend's decision, e.g. from the gallery fields:
 ``imagewidth`` is the width the editor set (``0``: none) and ``imagecols`` the

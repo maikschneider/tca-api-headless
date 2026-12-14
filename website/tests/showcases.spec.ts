@@ -123,6 +123,13 @@ test('strict-missing language leads to the labelled home; free mode owns its ord
   expect(document.regions.main.some((element: { CType: string }) => element.CType === 'image')).toBe(true);
 });
 
+test('vector images retain intrinsic dimensions in the static build', async ({ page }) => {
+  await page.goto(path('website', 2009, 'en'));
+  const image = page.locator('img[src$="/diagram.svg"]');
+  await expect(image).toHaveAttribute('width', '160');
+  await expect(image).toHaveAttribute('height', '80');
+});
+
 test('a single specimen photograph fills its desktop content column', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(path('kettenblatt', 3000, 'en'));
