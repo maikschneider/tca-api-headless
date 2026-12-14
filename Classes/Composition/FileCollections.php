@@ -73,7 +73,7 @@ final readonly class FileCollections
                 }
                 if ($collection instanceof StaticFileCollection) {
                     // DataHandler flushes the page of a reference that is edited, added or shown.
-                    $this->cacheDependencies->addTag('pageId_' . (int)$row['pid']);
+                    $this->cacheDependencies->dependOnPage((int)$row['pid']);
                     $static[] = $uid;
                     continue;
                 }

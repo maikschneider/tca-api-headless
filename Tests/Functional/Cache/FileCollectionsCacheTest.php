@@ -83,6 +83,18 @@ final class FileCollectionsCacheTest extends AbstractCacheTestCase
         self::assertSame(['delta.zip'], self::fileNames($this->fetch('/_api/headless_pages/8401', 'MISS'), 'Restricted'));
     }
 
+    #[Test]
+    public function thePageExpiresWithThePageOfItsStaticCollections(): void
+    {
+        $this->getConnectionPool()->getConnectionForTable('pages')->update('pages', ['endtime' => self::START - 1800], ['uid' => 8402]);
+        $this->moveClockTo(self::START - 3600);
+        $this->warm('/_api/headless_pages/8400');
+
+        $this->moveClockTo(self::START - 1740);
+
+        $this->fetch('/_api/headless_pages/8400', 'MISS');
+    }
+
     /**
      * @param array<string, mixed> $page
      * @return list<string>

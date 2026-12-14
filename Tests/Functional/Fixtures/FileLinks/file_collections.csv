@@ -2,7 +2,7 @@
 ,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent"
 ,8400,1,"File collections","/file-collections",1,8400,0,0
 ,8401,1,"More file collections","/more-file-collections",1,8401,0,0
-,8402,1,"Collections","/collections",254,8402,0,0
+,8402,8401,"Collections","/more-file-collections/collections",254,8402,0,0
 ,8450,1,"Dateisammlungen","/dateisammlungen",1,8400,1,8400
 "sys_file_storage"
 ,"uid","pid","name","driver","configuration","is_default","is_browsable","is_public","is_writable","is_online"
