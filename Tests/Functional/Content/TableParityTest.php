@@ -42,7 +42,7 @@ final class TableParityTest extends AbstractApiTestCase
             $tables[$content['uid']] = self::table($content);
         }
 
-        self::assertSame([7901, 7902, 7903, 7904, 7905], array_keys($tables));
+        self::assertSame([7901, 7902, 7903, 7904, 7905, 7906], array_keys($tables));
         foreach ($tables as $uid => $table) {
             self::assertSame($frontend[$uid] ?? null, $table, 'Table ' . $uid);
         }
@@ -53,7 +53,7 @@ final class TableParityTest extends AbstractApiTestCase
     {
         $page = $this->json($this->request('http://localhost/_api/headless_pages/7900'));
 
-        self::assertSame(['', 'striped', 'bordered', '', 'compact'], array_column($page['regions']['main'], 'table_class'));
+        self::assertSame(['', 'striped', 'bordered', '', 'compact', ''], array_column($page['regions']['main'], 'table_class'));
     }
 
     #[Test]

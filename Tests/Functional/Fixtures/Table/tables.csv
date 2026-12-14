@@ -8,6 +8,7 @@
 Ben|","","",124,0,0,0,0
 ,7902,7900,512,0,"table","Striped","Name;Age
 ""a;b"";30
+
 Sum;30","Ages","striped",59,34,1,1,0
 ,7903,7900,768,0,"table","Bordered","Name,Age,City
 Anna,30,Dresden
@@ -16,3 +17,6 @@ Sum,70,-","","bordered",44,0,2,1,2
 ,7904,7900,1024,0,"table","Head only","Name|Age","","",124,0,1,1,0
 ,7905,7900,1280,0,"table","Custom class","'a:b':c
 1:2:3","Padded","compact",58,39,2,0,4
+,7906,7900,1536,0,"table","Empty footer","A|B
+C|D
+""""|""""","","",124,0,1,1,0

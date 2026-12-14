@@ -970,8 +970,8 @@ Body text
     element sets none, like fluid_styled_content) and column count of the
     content element (schema ``HeadlessTable``). ``head`` holds the header row
     when ``table_header_position`` is 1, ``foot`` the last row when the
-    element has a table footer; both are empty otherwise. Blank lines are
-    dropped, where the frontend renders an empty row. ``table_caption``,
+    element has a table footer; both are empty otherwise. A blank line is a
+    row of empty cells, like in the frontend. ``table_caption``,
     ``table_header_position`` (2 = first column of every row) and
     ``table_class`` (the stored value of the table class select, ``''`` by
     default, ``striped`` or ``bordered`` in core, the frontend's

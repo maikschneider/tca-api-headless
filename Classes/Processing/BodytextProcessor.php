@@ -53,17 +53,22 @@ final readonly class BodytextProcessor implements ColumnProcessorInterface
      */
     private function definitionList(string $bodytext): array
     {
+        $rows = array_filter(
+            $this->rows($bodytext, '|', '"', 0),
+            static fn (array $cells): bool => implode('', $cells) !== '',
+        );
+
         return array_map(
             static fn (array $cells): array => ['term' => $cells[0], 'definition' => $cells[1] ?? ''],
-            $this->rows($bodytext, '|', '"', 0),
+            array_values($rows),
         );
     }
 
     /**
-     * Header row and footer row follow table_header_position (1 = top) and
-     * table_tfoot like the frontend rendering; a single row is never a footer.
-     * Without an enclosure, fluid_styled_content's CSV processor falls back to
-     * double quotes.
+     * Every row the frontend renders, blank lines too. Header row and footer
+     * row follow table_header_position (1 = top) and table_tfoot like the
+     * frontend rendering; a single row is never a footer. Without an enclosure,
+     * fluid_styled_content's CSV processor falls back to double quotes.
      *
      * @param array<string, mixed> $row
      * @return array{head: list<string>, body: list<list<string>>, foot: list<string>}
@@ -84,18 +89,13 @@ final readonly class BodytextProcessor implements ColumnProcessorInterface
     }
 
     /**
-     * @return list<list<string>> rows without blank lines
+     * @return list<list<string>>
      */
     private function rows(string $bodytext, string $delimiter, string $enclosure, int $maximumColumns): array
     {
-        $rows = [];
-        foreach (CsvUtility::csvToArray($bodytext, $delimiter, $enclosure, $maximumColumns) as $cells) {
-            $cells = array_map(static fn (mixed $cell): string => trim((string)$cell), array_values($cells));
-            if (implode('', $cells) !== '') {
-                $rows[] = $cells;
-            }
-        }
-
-        return $rows;
+        return array_values(array_map(
+            static fn (array $cells): array => array_map(static fn (mixed $cell): string => trim((string)$cell), array_values($cells)),
+            CsvUtility::csvToArray($bodytext, $delimiter, $enclosure, $maximumColumns),
+        ));
     }
 }

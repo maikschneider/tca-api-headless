@@ -12,6 +12,10 @@ All notable changes to this project are documented in this file. The format foll
 - Page titles from TYPO3's page title providers, without TypoScript: `meta.title` of a page and the new required `title` of the path lookup (`HeadlessPagesTitle`) carry `page`, the first title a provider returns, and `document`, the `<title>` that joins it with the website title of the site language by the new site settings `tca_api_headless.pageTitle.separator` (`': '`) and `tca_api_headless.pageTitle.titleFirst` (TypoScript's `config.noPageTitle`, `showWebsiteTitle` and `pageTitle` are not applied). Providers count once their service is tagged `tca_api_headless.page_title_provider` with `identifier`, `before` and `after`, a new public extension point; core's and EXT:seo's are tagged (`seo` before `record`). A provider gets the route of the URL (`routing`) and the page (`frontend.page.information`), so an extension titles a detail URL by the record of its route; one that needs the frontend renderer fails with an exception naming it. `meta.schema.name` is the resolved page title. The demo renders `<title>` from it.
 - Table elements send `table_class`, the stored value of the table class select (`''`, `striped`, `bordered` or a project's own), typed in the OpenAPI document. The delimiter, enclosure, column count and footer setting stay applied to `bodytext` and are not sent.
 
+### Changed
+
+- **Breaking:** A blank line in the `bodytext` of a table element is a row of empty cells, like the frontend renders it, instead of being dropped; so is a row of quoted empty cells (`""|""`), which also counts as footer row.
+
 ### Fixed
 
 - A table element without an enclosure reads double-quoted cells like fluid_styled_content, which falls back to double quotes, instead of keeping the quotes.
