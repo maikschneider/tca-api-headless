@@ -593,6 +593,7 @@ export interface components {
             frame_class?: string;
             space_before_class?: string;
             space_after_class?: string;
+            table_class?: string;
             table_header_position?: number;
             categories?: {
                 /** @example HeadlessCategory */

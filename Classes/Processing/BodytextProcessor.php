@@ -62,6 +62,8 @@ final readonly class BodytextProcessor implements ColumnProcessorInterface
     /**
      * Header row and footer row follow table_header_position (1 = top) and
      * table_tfoot like the frontend rendering; a single row is never a footer.
+     * Without an enclosure, fluid_styled_content's CSV processor falls back to
+     * double quotes.
      *
      * @param array<string, mixed> $row
      * @return array{head: list<string>, body: list<list<string>>, foot: list<string>}
@@ -71,7 +73,7 @@ final readonly class BodytextProcessor implements ColumnProcessorInterface
         $rows = $this->rows(
             $bodytext,
             \chr((int)($row['table_delimiter'] ?? 0) ?: 124),
-            \chr((int)($row['table_enclosure'] ?? 0)),
+            \chr((int)($row['table_enclosure'] ?? 0) ?: 34),
             (int)($row['cols'] ?? 0),
         );
 

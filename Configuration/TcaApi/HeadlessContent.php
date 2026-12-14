@@ -40,6 +40,7 @@ return [
         'bodytext' => ['groups' => ['list', 'show'], 'processor' => BodytextProcessor::class],
         'bullets_type' => ['groups' => ['list', 'show']],
         'table_caption' => ['groups' => ['list', 'show']],
+        'table_class' => ['groups' => ['list', 'show']],
         'table_header_position' => ['groups' => ['list', 'show']],
         'image' => ['groups' => ['list', 'show'], 'processor' => ImageProcessor::class],
         'assets' => ['groups' => ['list', 'show'], 'processor' => FileProcessor::class],

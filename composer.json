@@ -53,6 +53,7 @@
 		"symfony/translation": "^7.2",
 		"symfony/yaml": "^7.2",
 		"typo3/cms-felogin": "^13.4 || ^14.3",
+		"typo3/cms-fluid-styled-content": "^13.4 || ^14.3",
 		"typo3/cms-form": "^13.4 || ^14.3",
 		"typo3/cms-indexed-search": "^13.4 || ^14.3",
 		"typo3/cms-install": "^13.4 || ^14.3",
