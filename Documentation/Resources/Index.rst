@@ -949,13 +949,25 @@ and describes their output with the :ref:`extension points <extension-points>`.
 File links
 ----------
 
-``media`` of a file links element (``uploads``) lists its files in the order
-the frontend lists them: sorted by ``filelink_sorting`` (name, extension, type,
-size, creation date, modification date or title) and
-``filelink_sorting_direction`` like fluid_styled_content, or as referenced when
-the element sets no sorting. Both fields are already applied and not sent. A
-file's ``metadata.title`` is the title of its reference, else the title of the
-file's metadata in the request language.
+``media`` of a file links element (``uploads``) lists its referenced files
+followed by the files of its file collections (``file_collections``, not sent)
+in their order, each file once, in the order the frontend lists them: sorted
+by ``filelink_sorting`` (name, extension, type, size, creation date,
+modification date or title) and ``filelink_sorting_direction`` like
+fluid_styled_content, or as listed when the element sets no sorting. Both
+fields are already applied and not sent. A file's ``metadata.title`` is the
+title of its reference, else the title of the file's metadata in the request
+language.
+
+All file collection types of TYPO3's ``FileCollectionRegistry`` are read: a
+static collection lists its file references (with their titles and
+descriptions), a folder collection the files of its folder (and its subfolders
+with ``recursive``), a category collection the files whose metadata has its
+category, and a collection type an extension registers its items. Collections
+are read as stored in the element, with the request's restrictions: hidden,
+scheduled and deleted collections list nothing, and neither does a collection
+whose folder or type doesn't exist (logged as a warning). Only files of public
+storages are listed.
 
 The display settings are sent as stored: ``filelink_size`` (1 = show the
 file's ``fileSize``), ``uploads_description`` (1 = show
@@ -968,7 +980,11 @@ and 14.3.
 A cached page is flushed when a file links element on it or the metadata of
 one of its files is edited and, on TYPO3 14 with core's
 ``frontend.cache.autoTagging`` feature, when one of its files changes
-(renamed, replaced, moved or deleted).
+(renamed, replaced, moved or deleted). It is also flushed when one of its
+collections is edited and, for category collections, when any file metadata or
+category is edited, and it expires when a collection starts or ends. A file
+added to the folder of a folder collection appears once the cached page
+expires or the cache is flushed, like on the frontend.
 
 ..  _resources-bodytext:
 

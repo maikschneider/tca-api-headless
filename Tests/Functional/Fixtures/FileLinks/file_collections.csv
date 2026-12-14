@@ -1,0 +1,59 @@
+"pages"
+,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent"
+,8400,1,"File collections","/file-collections",1,8400,0,0
+,8401,1,"More file collections","/more-file-collections",1,8401,0,0
+,8450,1,"Dateisammlungen","/dateisammlungen",1,8400,1,8400
+"sys_file_storage"
+,"uid","pid","name","driver","configuration","is_default","is_browsable","is_public","is_writable","is_online"
+,3,0,"Private files","Local","<?xml version=""1.0"" encoding=""utf-8"" standalone=""yes"" ?><T3FlexForms><data><sheet index=""sDEF""><language index=""lDEF""><field index=""basePath""><value index=""vDEF"">private-files/</value></field><field index=""pathType""><value index=""vDEF"">relative</value></field><field index=""caseSensitive""><value index=""vDEF"">1</value></field></language></sheet></data></T3FlexForms>",0,1,0,1,1
+"sys_file"
+,"uid","pid","storage","identifier","identifier_hash","folder_hash","name","extension","mime_type","type","size","creation_date","modification_date"
+,8401,0,1,"/file-collections/static/alpha.pdf","8401000000000000000000000000000000000001","8400000000000000000000000000000000000000","alpha.pdf","pdf","application/pdf",5,3000,1700000300,1700000100
+,8402,0,1,"/file-collections/static/beta.txt","8402000000000000000000000000000000000002","8400000000000000000000000000000000000000","beta.txt","txt","text/plain",1,1000,1700000100,1700000300
+,8403,0,1,"/file-collections/static/gamma.jpg","8403000000000000000000000000000000000003","8400000000000000000000000000000000000000","gamma.jpg","jpg","image/jpeg",2,2000,1700000200,1700000200
+,8404,0,1,"/file-collections/static/delta.zip","8404000000000000000000000000000000000004","8400000000000000000000000000000000000000","delta.zip","zip","application/zip",5,500,1700000400,1700000050
+,8405,0,3,"/secret.pdf","8405000000000000000000000000000000000005","8401000000000000000000000000000000000000","secret.pdf","pdf","application/pdf",5,700,1700000400,1700000050
+,8406,0,1,"/file-collections/static/epsilon.txt","8406000000000000000000000000000000000006","8400000000000000000000000000000000000000","epsilon.txt","txt","text/plain",1,600,1700000500,1700000500
+"sys_file_metadata"
+,"uid","pid","file","sys_language_uid","l10n_parent","title","description","categories"
+,8403,0,8403,0,0,"Gamma","A photo",1
+,8406,0,8406,0,0,"","",1
+,8404,0,8404,0,0,"","",0
+,8453,0,8403,1,8403,"Gamma DE","Ein Foto",0
+"sys_category"
+,"uid","pid","title","parent"
+,8400,0,"Downloads",0
+"sys_category_record_mm"
+,"uid_local","uid_foreign","tablenames","fieldname","sorting","sorting_foreign"
+,8400,8403,"sys_file_metadata","categories",1,1
+,8400,8406,"sys_file_metadata","categories",2,1
+"sys_file_collection"
+,"uid","pid","title","type","files","folder_identifier","recursive","category","hidden","starttime"
+,8401,8400,"Static","static",2,"",0,0,0,0
+,8402,8400,"Folder","folder",0,"1:/file-collections/folder/",0,0,0,0
+,8403,8400,"Recursive folder","folder",0,"1:/file-collections/folder/",1,0,0,0
+,8404,8400,"Category","category",0,"",0,8400,0,0
+,8405,8400,"Hidden","static",1,"",0,0,1,0
+,8406,8400,"Missing folder","folder",0,"1:/file-collections/missing/",0,0,0,0
+,8407,8400,"Private folder","folder",0,"3:/",0,0,0,0
+,8408,8400,"Private file","static",1,"",0,0,0,0
+,8409,8400,"Scheduled","static",1,"",0,0,0,1893456000
+"tt_content"
+,"uid","pid","sorting","colPos","CType","header","media","file_collections","filelink_sorting","filelink_sorting_direction","sys_language_uid","l18n_parent"
+,8401,8400,256,0,"uploads","Static",0,"8401","","",0,0
+,8402,8400,512,0,"uploads","Folder",0,"8402","","",0,0
+,8403,8400,768,0,"uploads","Recursive folder",0,"8403","","",0,0
+,8404,8400,1024,0,"uploads","Category",0,"8404","","",0,0
+,8405,8401,256,0,"uploads","Restricted",0,"8405,8406,8407,8408,8409","","",0,0
+,8406,8401,512,0,"uploads","Mixed",1,"8404,8401,8402","","",0,0
+,8407,8401,768,0,"uploads","Mixed by name descending",1,"8404,8401,8402","name","desc",0,0
+,8450,8400,1024,0,"uploads","Kategorie",0,"8404","","",1,8404
+"sys_file_reference"
+,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign","title"
+,8401,8400,8402,8401,"sys_file_collection","files",1,\NULL
+,8402,8400,8401,8401,"sys_file_collection","files",2,"Zeta"
+,8403,8400,8404,8405,"sys_file_collection","files",1,\NULL
+,8404,8400,8405,8408,"sys_file_collection","files",1,\NULL
+,8405,8400,8404,8409,"sys_file_collection","files",1,\NULL
+,8406,8401,8406,8406,"tt_content","media",1,\NULL
+,8407,8401,8406,8407,"tt_content","media",1,\NULL
