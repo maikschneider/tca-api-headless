@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use MaikSchneider\TcaApiHeadless\Command\CleanUpFormInteractionsCommand;
+use MaikSchneider\TcaApiHeadless\DependencyInjection\PageTitleProviderPass;
 use MaikSchneider\TcaApiHeadless\EventListener\DescribeForms;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiConfirmationFinisher;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiFlashMessageFinisher;
@@ -15,6 +16,7 @@ use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessPasswordHandler;
 use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessSearchHandler;
 use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessSessionHandler;
 use MaikSchneider\TcaApiHeadless\Search\SearchIndex;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
@@ -22,7 +24,9 @@ use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 use TYPO3\CMS\FrontendLogin\Domain\Repository\FrontendUserRepository;
 use TYPO3\CMS\IndexedSearch\Domain\Repository\IndexSearchRepository;
 
-return static function (ContainerConfigurator $configurator): void {
+return static function (ContainerConfigurator $configurator, ContainerBuilder $containerBuilder): void {
+    $containerBuilder->addCompilerPass(new PageTitleProviderPass());
+
     $services = $configurator->services()->defaults()->autowire()->autoconfigure()->private();
 
     if (class_exists(FrontendUserRepository::class)) {

@@ -171,6 +171,22 @@
 				<source>The site settings the resource headless_bootstrap delivers to anyone, by key; none by default.</source>
 				<target>Die Site-Einstellungen, die die Ressource headless_bootstrap an alle ausliefert, nach Schlüssel; standardmäßig keine.</target>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.pageTitle.separator" resname="settings.tca_api_headless.pageTitle.separator">
+				<source>Page title separator</source>
+				<target>Trennzeichen im Seitentitel</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.pageTitle.separator" resname="settings.description.tca_api_headless.pageTitle.separator">
+				<source>Stands between the website title and the page title in the document title of a page, as it is, spaces included.</source>
+				<target>Steht im Dokumenttitel einer Seite zwischen Website-Titel und Seitentitel, so wie es ist, mit Leerzeichen.</target>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.pageTitle.titleFirst" resname="settings.tca_api_headless.pageTitle.titleFirst">
+				<source>Page title first</source>
+				<target>Seitentitel zuerst</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.pageTitle.titleFirst" resname="settings.description.tca_api_headless.pageTitle.titleFirst">
+				<source>Put the page title before the website title in the document title of a page.</source>
+				<target>Den Seitentitel im Dokumenttitel einer Seite vor den Website-Titel stellen.</target>
+			</trans-unit>
 		</body>
 	</file>
 </xliff>

@@ -9,6 +9,7 @@ use MaikSchneider\TcaApi\OpenApi\OpenApiSchemaNames;
 use MaikSchneider\TcaApi\Registry\ApiRegistry;
 use MaikSchneider\TcaApi\Serializer\ResourceSerializer;
 use MaikSchneider\TcaApiHeadless\OperationHandler\HeadlessPageHandler;
+use MaikSchneider\TcaApiHeadless\PageTitle\PageTitle;
 use MaikSchneider\TcaApiHeadless\Plugin\DomainPlugins;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
@@ -47,6 +48,8 @@ final readonly class DescribePathLookup
         }
 
         $lookupSchema = $schemaName . 'Lookup';
+        $titleSchema = $schemaName . 'Title';
+        $document['components']['schemas'][$titleSchema] = PageTitle::schema();
         $document['components']['schemas'][$lookupSchema] = [
             'type' => 'object',
             'description' => 'The page found at the path; fetch the page itself by its uid.',
@@ -54,8 +57,9 @@ final readonly class DescribePathLookup
                 '@type' => ['type' => 'string'],
                 '@id' => ['type' => 'string'],
                 'uid' => ['type' => 'integer', 'description' => 'uid of the page in the default language.'],
+                HeadlessPageHandler::TITLE => ['$ref' => self::SCHEMA_PREFIX . $titleSchema],
             ],
-            'required' => ['@type', '@id', 'uid'],
+            'required' => ['@type', '@id', 'uid', HeadlessPageHandler::TITLE],
             'additionalProperties' => false,
         ];
         // In a preview, the page found carries its previewState like the page itself.

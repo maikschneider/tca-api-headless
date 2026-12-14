@@ -16,6 +16,7 @@ use MaikSchneider\TcaApiHeadless\Composition\PageDelivery;
 use MaikSchneider\TcaApiHeadless\EventListener\BuildNavigationTree;
 use MaikSchneider\TcaApiHeadless\Navigation\NavigationQuery;
 use MaikSchneider\TcaApiHeadless\Navigation\PageTree;
+use MaikSchneider\TcaApiHeadless\PageTitle\PageTitle;
 use MaikSchneider\TcaApiHeadless\Plugin\DomainPlugins;
 use MaikSchneider\TcaApiHeadless\Routing\PathRedirect;
 use Psr\Http\Message\ResponseInterface;
@@ -39,7 +40,8 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
  * resolved by the site router like a frontend request in the request language.
  * As in the frontend, a redirect of EXT:redirects for the path comes first. The
  * page found carries the route arguments its domain plugins allow, see
- * DomainPlugins.
+ * DomainPlugins, and the title of its URL, which may name the record of a
+ * route, see PageTitle.
  *
  * A page that is not found, by its uid or its path, comes with the error page
  * the site configures for a 404, see ErrorPage. The status stays: 404 for the
@@ -56,6 +58,9 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
     /** The page found carries the route arguments its domain plugins allow under this key. */
     public const PLUGINS = 'plugins';
 
+    /** The page found carries the title of its URL under this key, see PageTitle. */
+    public const TITLE = 'title';
+
     public function __construct(
         private GetItemHandler $getItemHandler,
         private HydraResponseBuilder $hydraResponseBuilder,
@@ -66,6 +71,7 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
         private CacheDependencies $cacheDependencies,
         private ErrorPage $errorPage,
         private DomainPlugins $domainPlugins,
+        private PageTitle $pageTitle,
     ) {
     }
 
@@ -158,6 +164,7 @@ final readonly class HeadlessPageHandler implements OperationHandlerInterface
             $row = $this->dataRepository->findById($config->table, $pageUid, $config, $language);
             if ($row !== null) {
                 $member = $this->serializer->serialize($row, $config, $baseUrl, [], ['__request' => $request], operation: 'list');
+                $member[self::TITLE] = $this->pageTitle->of($pageUid, $request, $pageArguments);
                 $plugins = $this->domainPlugins->routeArguments($pageArguments->getRouteArguments(), (string)$request->getAttribute('tca_api.api_prefix', '/_api'));
                 if ($plugins !== []) {
                     $member[self::PLUGINS] = (object)$plugins;

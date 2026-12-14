@@ -66,6 +66,20 @@ final readonly class LanguageVersions
         return $defaultPage !== [] && $this->version($defaultPage, $language, $pageRepository)[1];
     }
 
+    /**
+     * The page row in the language, as the frontend's page record: overlaid
+     * along the language's fallback chain; empty for a page not found.
+     *
+     * @return array<string, mixed>
+     */
+    public function page(int $pageUid, Site $site, SiteLanguage $language): array
+    {
+        $pageRepository = $this->pageRepository($site);
+        $defaultPage = $pageRepository->getPage($pageUid);
+
+        return $defaultPage === [] ? [] : $this->version($defaultPage, $language, $pageRepository)[0];
+    }
+
     private function pageRepository(Site $site): PageRepository
     {
         $context = clone $this->context;

@@ -44,7 +44,7 @@ final class OpenApiContractTest extends AbstractApiTestCase
             ['type' => 'array', 'maxItems' => 1, 'items' => ['$ref' => '#/components/schemas/HeadlessPagesLookup']],
             $document['components']['schemas']['HeadlessPagesCollection']['properties']['hydra:member'],
         );
-        self::assertSame(['@type', '@id', 'uid'], $document['components']['schemas']['HeadlessPagesLookup']['required']);
+        self::assertSame(['@type', '@id', 'uid', 'title'], $document['components']['schemas']['HeadlessPagesLookup']['required']);
         self::assertFalse($document['components']['schemas']['HeadlessPagesLookup']['additionalProperties']);
         self::assertSame(['$ref' => '#/components/schemas/PreviewState'], $document['components']['schemas']['HeadlessPagesLookup']['properties']['previewState']);
     }
@@ -91,7 +91,7 @@ final class OpenApiContractTest extends AbstractApiTestCase
         self::assertSame(['/_api/headless_pages', '/_api/headless_pages/{uid}'], array_keys($document['paths']));
         self::assertSame('path', $document['paths']['/_api/headless_pages']['get']['parameters'][0]['name']);
         self::assertSame(
-            ['HeadlessLink', 'HeadlessPagesBreadcrumb', 'HeadlessPagesCollection', 'HeadlessPagesLanguage', 'HeadlessPagesLookup', 'HeadlessPagesMeta', 'HeadlessPagesNotFound', 'HeadlessPagesRead', 'HeadlessPagesTarget'],
+            ['HeadlessLink', 'HeadlessPagesBreadcrumb', 'HeadlessPagesCollection', 'HeadlessPagesLanguage', 'HeadlessPagesLookup', 'HeadlessPagesMeta', 'HeadlessPagesNotFound', 'HeadlessPagesRead', 'HeadlessPagesTarget', 'HeadlessPagesTitle'],
             $this->addedSchemas($schemas),
         );
         self::assertArrayNotHasKey('regions', $schemas['HeadlessPagesRead']['properties']);

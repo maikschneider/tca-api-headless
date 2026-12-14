@@ -96,6 +96,11 @@ describe('path lookup', () => {
     expect(await lookUp('/de', '/ueber-uns')).toEqual([2]);
   });
 
+  test('carries the title of the URL', async () => {
+    const member = (await get('/_api/headless_pages?path=/meta-explicit'))['hydra:member'][0];
+    expect(member.title).toEqual({ page: 'Explicit SEO title', document: 'Explicit SEO title' });
+  });
+
   test('answers a miss with an empty collection', async () => {
     expect(await lookUp('', '/missing')).toEqual([]);
     expect(await lookUp('/de', '/about')).toEqual([]);
@@ -335,6 +340,7 @@ describe('meta', () => {
     const de = await get('/de/_api/headless_pages/40');
 
     expect(en.meta).toEqual({
+      title: { page: 'Meta defaults', document: 'Meta defaults' },
       robots: 'index,follow',
       canonical: `${base}/meta-defaults`,
       schema: { '@context': 'https://schema.org', '@type': 'WebPage', url: `${base}/meta-defaults`, name: 'Meta defaults', inLanguage: 'en-US' },
@@ -347,6 +353,7 @@ describe('meta', () => {
     });
     expect(de.meta.canonical).toBe(`${base}/de/meta-standard`);
     expect(de.meta.schema.inLanguage).toBe('de-DE');
+    expect(de.meta.title).toEqual({ page: 'Meta Standard', document: 'Meta Standard' });
   });
 
   test('robots reflects no_index and no_follow, noindex drops the canonical', async () => {

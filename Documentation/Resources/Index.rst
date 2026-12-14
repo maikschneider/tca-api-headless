@@ -47,6 +47,7 @@ Pages
             {"languageId": 1, "locale": "de-DE", "hreflang": "de-DE", "title": "German", "url": "https://example.org/de/zusammengesetzt", "available": true, "active": false}
         ],
         "meta": {
+            "title": {"page": "Composed", "document": "Composed"},
             "robots": "index,follow",
             "canonical": "https://example.org/composed",
             "schema": {
@@ -81,14 +82,16 @@ mount point), a page that isn't available in the request language (see
 ``404 Not Found``. A link page or shortcut also tells where it leads, see
 `Link pages and shortcuts`_.
 
+..  _resources-lookup:
+
 Page by path
 ------------
 
 ``GET /_api/headless_pages?path={path}``
     Looks up the page the frontend serves at ``path`` and returns it as a
-    collection of at most one page with ``@id`` and ``uid``. Fetch the page
-    itself in a second request, below the same language base
-    (``/de/_api/headless_pages/2`` for the example).
+    collection of at most one page with ``@id``, ``uid`` and the ``title`` of
+    the URL. Fetch the page itself in a second request, below the same
+    language base (``/de/_api/headless_pages/2`` for the example).
 
 ``path`` is relative to the base of the site language, so ``/de/ueber-uns``
 becomes ``GET /de/_api/headless_pages?path=/ueber-uns``. The site router
@@ -105,7 +108,7 @@ fallback only its own slugs match. ``/`` is the site root.
         "@id": "/_api/headless_pages",
         "hydra:totalItems": 1,
         "hydra:member": [
-            {"@type": "HeadlessPages", "@id": "/_api/headless_pages/2", "uid": 2}
+            {"@type": "HeadlessPages", "@id": "/_api/headless_pages/2", "uid": 2, "title": {"page": "Über uns", "document": "Über uns"}}
         ],
         "hydra:view": {
             "@type": "hydra:PartialCollectionView",
@@ -124,7 +127,10 @@ login-protected pages below), returns an empty collection. Without a ``path``
 
 A path that a route enhancer of a domain plugin resolves, like the detail URL
 of a news record, carries the route arguments the plugin allows as
-``plugins``, see :ref:`extension-points-domain-plugins`.
+``plugins``, see :ref:`extension-points-domain-plugins`. Its ``title`` is the
+title of the URL (schema ``HeadlessPagesTitle``, see ``meta.title`` below): a
+:ref:`page title provider <extension-points-page-title-providers>` may take it
+from the record of the route; without one it is the title of the page.
 
 ..  _resources-redirects:
 
@@ -233,6 +239,18 @@ and have an absolute ``publicUrl``.
 
 ``meta`` is derived from these fields (schema ``HeadlessPagesMeta``):
 
+``title``
+    The title as the frontend renders it (schema ``HeadlessPagesTitle``):
+    ``page`` is the first title the :ref:`page title providers
+    <extension-points-page-title-providers>` return, by default ``seo_title``,
+    otherwise ``title``; ``document`` is the ``<title>`` of the page, ``page``
+    joined with the website title of the site language (or of the site) by
+    :confval:`tca-api-headless-pagetitle-separator`, the website title first
+    unless :confval:`tca-api-headless-pagetitle-titlefirst` is set. Without a
+    website title it is ``page``. ``title`` of the page itself stays the raw
+    editorial title. The :ref:`path lookup <resources-lookup>` carries the
+    title of its URL, which may name the record of a route.
+
 ``robots``
     ``index`` or ``noindex``, then ``follow`` or ``nofollow``.
 
@@ -245,7 +263,7 @@ and have an absolute ``publicUrl``.
 
 ``schema``
     A schema.org ``WebPage`` as JSON-LD: ``url`` (the canonical URL, or the
-    page URL without one), ``name`` (``seo_title`` or ``title``),
+    page URL without one), ``name`` (``title.page``),
     ``inLanguage`` and, if set, ``description``.
 
 ``alternates``

@@ -2202,7 +2202,15 @@ export interface components {
              */
             url: string;
         };
+        /** @description The title as the frontend renders it, resolved by the page title providers: in the path lookup the title of the URL, which a provider may take from the record of a route (e.g. a detail page). */
+        HeadlessPagesTitle: {
+            /** @description The first title a page title provider returns, e.g. seo_title, else title; empty when none does. */
+            page: string;
+            /** @description The document title (<title>): the page title joined with the website title of the site language. */
+            document: string;
+        };
         HeadlessPagesMeta: {
+            title: components["schemas"]["HeadlessPagesTitle"];
             /** @enum {string} */
             robots: "index,follow" | "index,nofollow" | "noindex,follow" | "noindex,nofollow";
             /** @description Absolute canonical URL; null when the page must not be indexed. */
@@ -2257,6 +2265,7 @@ export interface components {
             "@id": string;
             /** @description uid of the page in the default language. */
             uid: number;
+            title: components["schemas"]["HeadlessPagesTitle"];
             previewState?: components["schemas"]["PreviewState"];
         };
         /** @description The redirect of EXT:redirects for the path. */
@@ -2566,6 +2575,7 @@ export type HeadlessPasswordResetChanged = components['schemas']['HeadlessPasswo
 export type HeadlessPasswordResetRejected = components['schemas']['HeadlessPasswordResetRejected'];
 export type HeadlessPasswordResetError = components['schemas']['HeadlessPasswordResetError'];
 export type HeadlessNavigationTarget = components['schemas']['HeadlessNavigationTarget'];
+export type HeadlessPagesTitle = components['schemas']['HeadlessPagesTitle'];
 export type HeadlessPagesMeta = components['schemas']['HeadlessPagesMeta'];
 export type HeadlessPagesTarget = components['schemas']['HeadlessPagesTarget'];
 export type HeadlessPagesLookup = components['schemas']['HeadlessPagesLookup'];

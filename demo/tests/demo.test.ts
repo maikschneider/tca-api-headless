@@ -164,6 +164,11 @@ describe('public pages', () => {
     expect(tags((await render('/open-graph-title')).html)).toEqual([['og:title', 'Open Graph title'], ['twitter:card', 'summary']]);
     expect(tags((await render('/meta-defaults')).html)).toEqual([]);
   });
+
+  test('renders the document title of the page title providers', async () => {
+    expect((await render('/meta-explicit')).html).toContain('<title>Explicit SEO title</title>');
+    expect((await render('/meta-defaults')).html).toContain('<title>Meta defaults</title>');
+  });
 });
 
 describe('login-protected pages', () => {

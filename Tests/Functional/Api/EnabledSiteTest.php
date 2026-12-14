@@ -48,6 +48,7 @@ final class EnabledSiteTest extends AbstractApiTestCase
                 ['languageId' => 4, 'locale' => 'it-IT', 'hreflang' => 'it-IT', 'title' => 'Italian', 'url' => 'http://localhost/it/about', 'available' => true, 'active' => false],
             ],
             'meta' => [
+                'title' => ['page' => 'About', 'document' => 'About'],
                 'robots' => 'index,follow',
                 'canonical' => 'http://localhost/about',
                 'schema' => [

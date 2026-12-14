@@ -57,6 +57,7 @@ final class DomainPluginTest extends AbstractApiTestCase
             '@type' => 'HeadlessPages',
             '@id' => '/_api/headless_pages/1903',
             'uid' => 1903,
+            'title' => ['page' => 'Concert', 'document' => 'Concert'],
             'plugins' => [
                 'headlesscalendar_eventdetail' => [
                     'controller' => 'Event',

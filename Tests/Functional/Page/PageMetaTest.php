@@ -42,6 +42,7 @@ final class PageMetaTest extends AbstractApiTestCase
     public function withoutCanonicalLinkTheCanonicalIsTheAbsolutePageUrlInTheRequestLanguage(): void
     {
         self::assertSame([
+            'title' => ['page' => 'Meta defaults', 'document' => 'Meta defaults'],
             'robots' => 'index,follow',
             'canonical' => 'http://localhost/meta-defaults',
             'schema' => [
@@ -56,6 +57,7 @@ final class PageMetaTest extends AbstractApiTestCase
         ], $this->meta('http://localhost/_api/headless_pages/40'));
 
         self::assertSame([
+            'title' => ['page' => 'Meta Standard', 'document' => 'Meta Standard'],
             'robots' => 'index,follow',
             'canonical' => 'http://localhost/de/meta-standard',
             'schema' => [
@@ -92,6 +94,7 @@ final class PageMetaTest extends AbstractApiTestCase
     public function anExplicitCanonicalLinkWins(): void
     {
         self::assertSame([
+            'title' => ['page' => 'Explicit SEO title', 'document' => 'Explicit SEO title'],
             'robots' => 'index,follow',
             'canonical' => 'https://example.com/canonical',
             'schema' => [
@@ -261,7 +264,7 @@ final class PageMetaTest extends AbstractApiTestCase
         $schemas = $this->openApiDocument('main')['components']['schemas'];
 
         self::assertSame(['$ref' => '#/components/schemas/HeadlessPagesMeta'], $schemas['HeadlessPagesRead']['properties']['meta']);
-        self::assertSame(['robots', 'canonical', 'schema', 'alternates', 'twitter'], $schemas['HeadlessPagesMeta']['required']);
+        self::assertSame(['title', 'robots', 'canonical', 'schema', 'alternates', 'twitter'], $schemas['HeadlessPagesMeta']['required']);
         self::assertSame(
             ['@context', '@type', 'url', 'name', 'inLanguage', 'description'],
             array_keys($schemas['HeadlessPagesMeta']['properties']['schema']['properties']),

@@ -1,0 +1,3 @@
+config.pageTitleFirst = 1
+config.pageTitleSeparator = |
+config.pageTitleSeparator.noTrimWrap = | | |

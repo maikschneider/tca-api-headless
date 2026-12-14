@@ -6,14 +6,15 @@ namespace MaikSchneider\TcaApiHeadless\EventListener;
 
 use MaikSchneider\TcaApi\Event\AfterOperationEvent;
 use MaikSchneider\TcaApiHeadless\Composition\LanguageVersions;
+use MaikSchneider\TcaApiHeadless\PageTitle\PageTitle;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 
 /**
- * Adds robots, canonical URL, a schema.org WebPage, the hreflang
- * alternates and the Twitter card to a headless_pages show response.
+ * Adds the resolved title, robots, canonical URL, a schema.org WebPage, the
+ * hreflang alternates and the Twitter card to a headless_pages show response.
  *
  * @internal
  */
@@ -23,6 +24,7 @@ final readonly class AddPageMeta
     public function __construct(
         private LanguageVersions $languageVersions,
         private FrontendBase $frontendBase,
+        private PageTitle $pageTitle,
     ) {
     }
 
@@ -41,11 +43,13 @@ final readonly class AddPageMeta
         // As in EXT:seo, a page that must not be indexed gets no canonical URL.
         $canonical = $noIndex ? null : $this->httpUrl($data['canonical_link']['href'] ?? null) ?? $url;
 
+        $title = $this->pageTitle->of((int)$data['uid'], $request);
+
         $schema = [
             '@context' => 'https://schema.org',
             '@type' => 'WebPage',
             'url' => $canonical ?? $url,
-            'name' => (string)(($data['seo_title'] ?? '') ?: ($data['title'] ?? '')),
+            'name' => $title['page'],
             'inLanguage' => $language->getHreflang(),
         ];
         if (($data['description'] ?? '') !== '') {
@@ -53,6 +57,7 @@ final readonly class AddPageMeta
         }
 
         $data['meta'] = [
+            'title' => $title,
             'robots' => ($noIndex ? 'noindex' : 'index') . ',' . (($data['no_follow'] ?? false) ? 'nofollow' : 'follow'),
             'canonical' => $canonical,
             'schema' => $schema,
