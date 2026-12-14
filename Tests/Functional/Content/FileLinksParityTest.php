@@ -44,6 +44,16 @@ final class FileLinksParityTest extends AbstractApiTestCase
         $this->assertParity('http://localhost/de/?id=8300', 'http://localhost/de/_api/headless_pages/8300', [8310]);
     }
 
+    #[Test]
+    public function fileLinksWithCollectionsListWhatTheFrontendLists(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/FileLinks/file_collections.csv');
+        FileCollectionsTest::writeCollectionFiles($this->instancePath);
+
+        $this->assertParity('http://localhost/?id=8400', 'http://localhost/_api/headless_pages/8400', range(8401, 8404));
+        $this->assertParity('http://localhost/de/?id=8400', 'http://localhost/de/_api/headless_pages/8400', [8404]);
+    }
+
     /**
      * @param list<int> $uids the default-language uids of the elements on the page
      */

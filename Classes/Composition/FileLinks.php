@@ -8,11 +8,13 @@ use MaikSchneider\TcaApi\DataAccess\PreloadedFileReferences;
 use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use TYPO3\CMS\Core\Resource\FileReference;
 use TYPO3\CMS\Core\Resource\FileRepository;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * The files of file links elements (`uploads`) in the order the frontend lists
- * them: by `filelink_sorting` and `filelink_sorting_direction` like
- * fluid_styled_content's files processor, else as referenced.
+ * them: the referenced files followed by those of the file collections, each
+ * file once, by `filelink_sorting` and `filelink_sorting_direction` like
+ * fluid_styled_content's files processor, else as listed.
  *
  * @internal
  */
@@ -23,14 +25,16 @@ final readonly class FileLinks
 
     public function __construct(
         private FileRepository $fileRepository,
+        private FileCollections $fileCollections,
         private CacheDependencies $cacheDependencies,
     ) {
     }
 
     /**
      * The preloaded file references of $rows with those of their file links
-     * elements sorted, read here only for elements the preload doesn't cover, so
-     * the serializer reads them no second time.
+     * elements completed by their collections and sorted, read here only for
+     * elements the preload doesn't cover, so the serializer reads them no
+     * second time.
      *
      * @param list<array<string, mixed>> $rows
      */
@@ -40,14 +44,19 @@ final readonly class FileLinks
             return $preloaded;
         }
 
+        $rows = array_values(array_filter($rows, static fn (array $row): bool => ($row['CType'] ?? '') === 'uploads'));
+        $collectionUids = array_map(self::collectionUids(...), $rows);
+        $collections = $this->fileCollections->files(array_values(array_unique(array_merge(...$collectionUids))));
+
         $sorted = [];
-        foreach ($rows as $row) {
-            if (($row['CType'] ?? '') !== 'uploads') {
-                continue;
-            }
+        foreach ($rows as $index => $row) {
             // A translation owns its file references, stored against its own uid.
             $owner = (int)($row['_LOCALIZED_UID'] ?? $row['uid']);
             $references = array_values($preloaded?->find(self::COLUMN, $owner) ?? $this->fileRepository->findByRelation(self::TABLE, self::COLUMN, $owner));
+            foreach ($collectionUids[$index] as $uid) {
+                $references = [...$references, ...$collections[$uid] ?? []];
+            }
+            $references = self::unique($references);
             $this->dependOnFiles($references);
             $sorted[$owner] = self::sort($references, (string)($row['filelink_sorting'] ?? ''), (string)($row['filelink_sorting_direction'] ?? ''));
         }
@@ -58,6 +67,31 @@ final readonly class FileLinks
         $sortedPreload = new PreloadedFileReferences([], [self::COLUMN => $sorted]);
 
         return $preloaded === null ? $sortedPreload : $sortedPreload->merge($preloaded);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return list<int>
+     */
+    private static function collectionUids(array $row): array
+    {
+        return array_values(array_unique(array_filter(GeneralUtility::intExplode(',', (string)($row['file_collections'] ?? ''), true), static fn (int $uid): bool => $uid > 0)));
+    }
+
+    /**
+     * The references without later ones to a file listed before.
+     *
+     * @param list<FileReference> $references
+     * @return list<FileReference>
+     */
+    private static function unique(array $references): array
+    {
+        $unique = [];
+        foreach ($references as $reference) {
+            $unique[$reference->getOriginalFile()->getUid()] ??= $reference;
+        }
+
+        return array_values($unique);
     }
 
     /**

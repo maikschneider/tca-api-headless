@@ -85,6 +85,23 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function fileLinksWithStaticCollectionsCostAConstantNumberOfQueries(): void
+    {
+        $this->createPages(withMedia: true, cType: 'uploads');
+        $this->addStaticCollections();
+
+        $counts = $this->queryCounts();
+
+        self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        // Four more than without collections: the collections, their next start or
+        // end, their file references and the file only they list. Like on the
+        // frontend, every further file only collections list is read on its own.
+        self::assertLessThanOrEqual(28, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        $content = $this->json($this->request('http://localhost/_api/headless_pages/62'))['regions']['main'];
+        self::assertSame([[1, 2, 3], [1, 2, 3]], [array_column($content[0]['media'], 'uid'), array_column($content[49]['media'], 'uid')]);
+    }
+
+    #[Test]
     public function shortcutsCostAConstantNumberOfQueries(): void
     {
         $this->createShortcutPages();
@@ -167,6 +184,49 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
                         'sorting_foreign' => $position,
                     ]);
                 }
+            }
+        }
+    }
+
+    /**
+     * A static file collection for every file links element, with the first of
+     * the element's files and a third one.
+     */
+    private function addStaticCollections(): void
+    {
+        $connectionPool = $this->getConnectionPool();
+        $connectionPool->getConnectionForTable('sys_file')->insert('sys_file', [
+            'uid' => 3,
+            'storage' => 1,
+            'identifier' => '/price-list.pdf',
+            'name' => 'price-list.pdf',
+            'extension' => 'pdf',
+            'mime_type' => 'application/pdf',
+            'type' => 5,
+            'size' => 2048,
+        ]);
+        $contentUid = 1000;
+        foreach (self::CONTENT_COUNTS as $pageUid => $contentCount) {
+            for ($i = 0; $i < $contentCount; $i++) {
+                $contentUid++;
+                $connectionPool->getConnectionForTable('sys_file_collection')->insert('sys_file_collection', [
+                    'uid' => $contentUid,
+                    'pid' => $pageUid,
+                    'title' => 'Collection ' . $contentUid,
+                    'type' => 'static',
+                    'files' => 2,
+                ]);
+                foreach ([1 => 1, 2 => 3] as $position => $file) {
+                    $connectionPool->getConnectionForTable('sys_file_reference')->insert('sys_file_reference', [
+                        'pid' => $pageUid,
+                        'uid_local' => $file,
+                        'uid_foreign' => $contentUid,
+                        'tablenames' => 'sys_file_collection',
+                        'fieldname' => 'files',
+                        'sorting_foreign' => $position,
+                    ]);
+                }
+                $connectionPool->getConnectionForTable('tt_content')->update('tt_content', ['file_collections' => (string)$contentUid], ['uid' => $contentUid]);
             }
         }
     }
