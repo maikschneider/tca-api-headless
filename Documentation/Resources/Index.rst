@@ -685,7 +685,8 @@ processes them when it first renders a page, and then come from the response
 cache. A static frontend renders a variant as ``<picture>`` without processing
 images itself:
 
-..  code-block:: astro
+..  code-block:: html
+    :caption: Astro template (expressions are escaped by the template engine)
 
     ---
     const variant = image.variants.default;

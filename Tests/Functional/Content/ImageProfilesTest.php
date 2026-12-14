@@ -123,11 +123,15 @@ final class ImageProfilesTest extends AbstractImageTestCase
             $processor = GeneralUtility::makeInstance(ResponsiveImageProcessor::class);
             $square = $processor->process($reference, ColumnDefinition::fromArray(['image' => ['cropVariant' => 'square']]));
             $unknown = $processor->process($reference, ColumnDefinition::fromArray(['image' => ['cropVariant' => 'portrait']]));
+            $numeric = $processor->process($reference, ColumnDefinition::fromArray(['image' => ['cropVariant' => '0']]));
         } finally {
             $GLOBALS['TYPO3_REQUEST'] = $previous;
         }
 
+        $square['variants'] = (array)$square['variants'];
+        $unknown['variants'] = (array)$unknown['variants'];
         self::assertSame(['square'], array_keys($square['variants']));
+        self::assertInstanceOf(\stdClass::class, json_decode(json_encode($numeric, JSON_THROW_ON_ERROR), false, 512, JSON_THROW_ON_ERROR)->variants);
         $this->assertVariant($square['variants']['square'], 'jpg', [1500, 1500], ['webp' => [640, 1024, 1440, 1500]]);
         // A variant the reference doesn't store is the uncropped image.
         self::assertSame(['portrait'], array_keys($unknown['variants']));
@@ -154,7 +158,7 @@ final class ImageProfilesTest extends AbstractImageTestCase
         }
 
         self::assertSame('https://cms.example.org/fileadmin/landscape.jpg', $image['publicUrl']);
-        self::assertStringStartsWith('https://cms.example.org/fileadmin/', $image['variants']['default']['fallback']['url']);
+        self::assertStringStartsWith('https://cms.example.org/fileadmin/', $image['variants']->default['fallback']['url']);
     }
 
     #[Test]

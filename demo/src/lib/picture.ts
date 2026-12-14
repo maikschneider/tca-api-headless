@@ -6,8 +6,10 @@ export type Picture = {
 };
 
 /** A crop variant of an image as `<picture>`: the API processed every file, the frontend only picks. */
-export function picture(image: HeadlessImage, variant = 'default'): Picture | null {
-  const processed = image.variants[variant];
+export function picture(image: HeadlessImage, variant?: string): Picture | null {
+  const processed = variant === undefined
+    ? image.variants.default ?? Object.values(image.variants)[0]
+    : image.variants[variant];
   if (!processed) return null;
 
   return {

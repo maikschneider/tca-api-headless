@@ -101,7 +101,7 @@ final readonly class ResponsiveImageProcessor implements FileProcessorInterface
                 'sources' => $sources,
             ];
         }
-        $file['variants'] = $variants;
+        $file['variants'] = (object)$variants;
 
         return $file;
     }
