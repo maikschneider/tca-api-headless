@@ -966,11 +966,18 @@ Body text
     ``definition``.
 
 ``table``
-    Rows of cells, read with the delimiter, enclosure and column count of the
+    Rows of cells, read with the delimiter, enclosure (double quotes when the
+    element sets none, like fluid_styled_content) and column count of the
     content element (schema ``HeadlessTable``). ``head`` holds the header row
     when ``table_header_position`` is 1, ``foot`` the last row when the
-    element has a table footer; both are empty otherwise. ``table_caption``
-    and ``table_header_position`` (2 = first column) are sent as well.
+    element has a table footer; both are empty otherwise. A blank line is a
+    row of empty cells, like in the frontend. ``table_caption``,
+    ``table_header_position`` (2 = first column of every row) and
+    ``table_class`` (the stored value of the table class select, ``''`` by
+    default, ``striped`` or ``bordered`` in core, the frontend's
+    ``ce-table-<value>``) are sent as well. ``table_delimiter``,
+    ``table_enclosure``, ``cols`` and ``table_tfoot`` are already applied to
+    the rows and not sent. The fields are the same on TYPO3 13.4 and 14.3.
 
 ``html``
     The HTML as the editor entered it (schema ``HeadlessHtml``), neither

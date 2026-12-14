@@ -129,7 +129,7 @@ final class BodytextTest extends AbstractApiTestCase
         $table = $this->content('http://localhost/_api/headless_content/5');
         self::assertSame('Ages', $table['table_caption']);
         self::assertSame(1, $table['table_header_position']);
-        self::assertSame(['head' => ['Name', 'Age'], 'body' => [['Anna', '30'], ['Ben', '40']], 'foot' => ['Sum', '70']], $table['bodytext']);
+        self::assertSame(['head' => ['Name', 'Age'], 'body' => [['Anna', '30'], ['Ben', '40'], ['', '']], 'foot' => ['Sum', '70']], $table['bodytext']);
 
         $semicolons = $this->content('http://localhost/_api/headless_content/6');
         self::assertSame(['head' => [], 'body' => [['a;b', 'c'], ['1', '2']], 'foot' => []], $semicolons['bodytext']);

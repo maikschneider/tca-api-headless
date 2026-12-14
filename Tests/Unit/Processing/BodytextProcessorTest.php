@@ -102,9 +102,10 @@ final class BodytextProcessorTest extends UnitTestCase
             'tab' => ["a\tb", ['table_delimiter' => 9], ['head' => [], 'body' => [['a', 'b']], 'foot' => []]],
             'double-quote enclosure keeps delimiters and line breaks' => ["\"a|b\"|\"c\nd\"", ['table_enclosure' => 34], ['head' => [], 'body' => [['a|b', "c\nd"]], 'foot' => []]],
             'single-quote enclosure' => ["'a|b'|c", ['table_enclosure' => 39], ['head' => [], 'body' => [['a|b', 'c']], 'foot' => []]],
-            'no enclosure keeps quotes' => ['"a"|b', ['table_enclosure' => 0], ['head' => [], 'body' => [['"a"', 'b']], 'foot' => []]],
+            'no enclosure falls back to double quotes like the frontend' => ['"a|b"|\'c\'', ['table_enclosure' => 0], ['head' => [], 'body' => [['a|b', "'c'"]], 'foot' => []]],
             'br is a line break' => ['a<br>b|c<br />d', [], ['head' => [], 'body' => [["a\nb", "c\nd"]], 'foot' => []]],
-            'short rows are padded, blank rows dropped' => ["a|b|c\n\n1", [], ['head' => [], 'body' => [['a', 'b', 'c'], ['1', '', '']], 'foot' => []]],
+            'short rows are padded, blank lines are empty rows like in the frontend' => ["a|b|c\n\n1", [], ['head' => [], 'body' => [['a', 'b', 'c'], ['', '', ''], ['1', '', '']], 'foot' => []]],
+            'a quoted empty last row is the footer' => ["a|b\nc|d\n\"\"|\"\"", ['table_header_position' => 1, 'table_tfoot' => 1], ['head' => ['a', 'b'], 'body' => [['c', 'd']], 'foot' => ['', '']]],
             'cols limits the columns' => ["a|b|c\n1", ['cols' => 2], ['head' => [], 'body' => [['a', 'b'], ['1', '']], 'foot' => []]],
             'empty' => ['', ['table_header_position' => 1, 'table_tfoot' => 1], ['head' => [], 'body' => [], 'foot' => []]],
         ];
