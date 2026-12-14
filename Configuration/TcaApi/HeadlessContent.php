@@ -5,6 +5,7 @@ declare(strict_types=1);
 use MaikSchneider\TcaApi\Serializer\FileProcessing\FileProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\BodytextProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\FlexFormProcessor;
+use MaikSchneider\TcaApiHeadless\Processing\ImageDimensionProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\LinkProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\ResponsiveImageProcessor;
 
@@ -46,8 +47,8 @@ return [
         'assets' => ['groups' => ['list', 'show'], 'processor' => ResponsiveImageProcessor::class],
         'imageorient' => ['groups' => ['list', 'show']],
         'imagecols' => ['groups' => ['list', 'show']],
-        'imagewidth' => ['groups' => ['list', 'show']],
-        'imageheight' => ['groups' => ['list', 'show']],
+        'imagewidth' => ['groups' => ['list', 'show'], 'type' => 'integer', 'processor' => ImageDimensionProcessor::class],
+        'imageheight' => ['groups' => ['list', 'show'], 'type' => 'integer', 'processor' => ImageDimensionProcessor::class],
         'imageborder' => ['groups' => ['list', 'show']],
         'image_zoom' => ['groups' => ['list', 'show']],
         'media' => ['groups' => ['list', 'show'], 'processor' => FileProcessor::class],

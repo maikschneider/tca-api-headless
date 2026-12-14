@@ -17,10 +17,10 @@
 ,8501,0,1,0,0,0
 "sys_file_reference"
 ,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign","title","description","alternative","crop","sys_language_uid","l10n_parent"
-,8510,8500,3,8501,"tt_content","assets",1,"Evening","A gradient","Landscape","{""default"":{""cropArea"":{""x"":0,""y"":0,""width"":1,""height"":1},""selectedRatio"":""NaN"",""focusArea"":null},""square"":{""cropArea"":{""x"":0.25,""y"":0.125,""width"":0.5,""height"":0.75},""selectedRatio"":""1:1"",""focusArea"":null}}",0,0
+,8510,8500,8503,8501,"tt_content","assets",1,"Evening","A gradient","Landscape","{""default"":{""cropArea"":{""x"":0,""y"":0,""width"":1,""height"":1},""selectedRatio"":""NaN"",""focusArea"":null},""square"":{""cropArea"":{""x"":0.25,""y"":0.125,""width"":0.5,""height"":0.75},""selectedRatio"":""1:1"",""focusArea"":null}}",0,0
 ,8511,8500,2,8501,"tt_content","assets",2,"","","","",0,0
-,8512,8500,3,8502,"tt_content","image",1,"","","","",0,0
+,8512,8500,8503,8502,"tt_content","image",1,"","","","",0,0
 ,8513,8500,1,8503,"tt_content","assets",1,"","","","",0,0
 ,8514,8500,8500,8503,"tt_content","assets",2,"","","Vector","",0,0
-,8560,8500,3,8551,"tt_content","assets",1,"Abend","Ein Verlauf","Landschaft","{""default"":{""cropArea"":{""x"":0,""y"":0,""width"":1,""height"":1},""selectedRatio"":""NaN"",""focusArea"":null},""square"":{""cropArea"":{""x"":0.25,""y"":0.125,""width"":0.5,""height"":0.75},""selectedRatio"":""1:1"",""focusArea"":null}}",1,8510
+,8560,8500,8503,8551,"tt_content","assets",1,"Abend","Ein Verlauf","Landschaft","{""default"":{""cropArea"":{""x"":0,""y"":0,""width"":1,""height"":1},""selectedRatio"":""NaN"",""focusArea"":null},""square"":{""cropArea"":{""x"":0.25,""y"":0.125,""width"":0.5,""height"":0.75},""selectedRatio"":""1:1"",""focusArea"":null}}",1,8510
 ,8561,8500,2,8551,"tt_content","assets",2,"","","","",1,8511

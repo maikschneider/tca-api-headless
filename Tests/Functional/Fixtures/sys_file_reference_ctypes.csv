@@ -1,4 +1,4 @@
 "sys_file_reference"
 ,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign","alternative"
 ,900,900,2,901,"tt_content","image",1,"A picture"
-,901,900,3,901,"tt_content","image",2,"A landscape"
+,901,900,8503,901,"tt_content","image",2,"A landscape"

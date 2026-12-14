@@ -49,6 +49,12 @@ abstract class AbstractApiTestCase extends FunctionalTestCase
         $this->get(ApiDefinitionLoader::class)->load();
 
         $this->importCSVDataSet(__DIR__ . '/Fixtures/pages.csv');
+        if (!is_dir($this->instancePath . '/fileadmin')) {
+            mkdir($this->instancePath . '/fileadmin');
+        }
+        foreach (['og-image.png', 'landscape.jpg'] as $image) {
+            copy(__DIR__ . '/Fixtures/Files/' . $image, $this->instancePath . '/fileadmin/' . $image);
+        }
     }
 
     protected function tearDown(): void

@@ -50,7 +50,7 @@ final class ImageProfilesTest extends AbstractImageTestCase
         $landscape = $this->content(8501)['assets'][0];
 
         self::assertSame([
-            'uid' => 3,
+            'uid' => 8503,
             'name' => 'landscape.jpg',
             'extension' => 'jpg',
             'publicUrl' => 'http://localhost/fileadmin/landscape.jpg',
@@ -168,6 +168,8 @@ final class ImageProfilesTest extends AbstractImageTestCase
 
         $schemas = $document['components']['schemas'];
         $images = ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/HeadlessImage']];
+        self::assertSame(['type' => 'integer'], $schemas['HeadlessContentImageRead']['properties']['imagewidth']);
+        self::assertSame(['type' => 'integer'], $schemas['HeadlessContentImageRead']['properties']['imageheight']);
         self::assertSame($images, $schemas['HeadlessContentTextmediaRead']['properties']['assets']);
         self::assertSame($images, $schemas['HeadlessContentImageRead']['properties']['image']);
         self::assertSame($images, $schemas['HeadlessContentTextpicRead']['properties']['image']);

@@ -721,6 +721,8 @@ Value   Horizontal  Vertical  Text wraps
 ======  ==========  ========  ===============
 
 ``imageborder`` and ``image_zoom`` (enlarge on click) are ``0`` or ``1``.
+Unset ``imagewidth`` and ``imageheight`` are ``0``, including TYPO3 14's
+nullable fields.
 
 ..  _resources-content-project-types:
 

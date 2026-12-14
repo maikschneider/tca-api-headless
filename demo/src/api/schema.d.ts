@@ -382,8 +382,8 @@ export interface components {
             subheader?: string;
             bodytext?: components["schemas"]["PortableText"];
             assets?: components["schemas"]["HeadlessImage"][];
-            imagewidth?: number | null;
-            imageheight?: number | null;
+            imagewidth?: number;
+            imageheight?: number;
             imageborder?: number;
             imageorient?: number;
             imagecols?: number;
@@ -430,8 +430,8 @@ export interface components {
             subheader?: string;
             bodytext?: components["schemas"]["PortableText"];
             image?: components["schemas"]["HeadlessImage"][];
-            imagewidth?: number | null;
-            imageheight?: number | null;
+            imagewidth?: number;
+            imageheight?: number;
             imageborder?: number;
             imageorient?: number;
             imagecols?: number;
@@ -477,8 +477,8 @@ export interface components {
             header_link?: components["schemas"]["HeadlessLink"] | null;
             subheader?: string;
             image?: components["schemas"]["HeadlessImage"][];
-            imagewidth?: number | null;
-            imageheight?: number | null;
+            imagewidth?: number;
+            imageheight?: number;
             imageborder?: number;
             imageorient?: number;
             imagecols?: number;
