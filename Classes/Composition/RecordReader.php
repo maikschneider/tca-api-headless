@@ -31,6 +31,7 @@ final readonly class RecordReader
         private FrontendGroups $frontendGroups,
         private TcaSchemaFactory $schemaFactory,
         private CacheDependencies $cacheDependencies,
+        private FileLinks $fileLinks,
     ) {
     }
 
@@ -130,6 +131,7 @@ final readonly class RecordReader
         $allowedResources = \is_array($allowedResources) ? array_values(array_filter($allowedResources, \is_string(...))) : [];
         $this->cacheDependencies->dependOnEmbeds($config);
         $preloaded = $this->embedPreloader->preload($rows, $config, $language, [], 'show', $allowedResources) + ['__request' => $request];
+        $preloaded['files'][$config->table] = $this->fileLinks->preload($config->table, $rows, $preloaded['files'][$config->table] ?? null);
         $apiPrefix = (string)$request->getAttribute('tca_api.api_prefix', '/_api');
         $serialized = $this->serializer->serializeCollection($rows, $config, $apiPrefix . '/' . $config->resourceName, [], $preloaded, 'show');
 

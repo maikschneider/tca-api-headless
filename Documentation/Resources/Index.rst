@@ -614,7 +614,7 @@ built-in types these are:
     and ``space_after_class`` on every type, as the values stored in the
     database.
 *   Files in ``assets`` (``textmedia``), ``image`` (``textpic``, ``image``) and
-    ``media`` (``uploads``).
+    ``media`` (``uploads``, see :ref:`resources-file-links`).
 *   ``categories`` on every type, see :ref:`resources-categories`.
 
 The resource has no endpoint of its own; requests to it answer with
@@ -943,6 +943,32 @@ it, is left out.
 Other content types named ``menu_*`` are not part of the catalog; an extension
 adds them like any :ref:`project content type <resources-content-project-types>`
 and describes their output with the :ref:`extension points <extension-points>`.
+
+..  _resources-file-links:
+
+File links
+----------
+
+``media`` of a file links element (``uploads``) lists its files in the order
+the frontend lists them: sorted by ``filelink_sorting`` (name, extension, type,
+size, creation date, modification date or title) and
+``filelink_sorting_direction`` like fluid_styled_content, or as referenced when
+the element sets no sorting. Both fields are already applied and not sent. A
+file's ``metadata.title`` is the title of its reference, else the title of the
+file's metadata in the request language.
+
+The display settings are sent as stored: ``filelink_size`` (1 = show the
+file's ``fileSize``), ``uploads_description`` (1 = show
+``metadata.description``), ``uploads_type`` (0 = no icon, 1 = an icon of the
+file type by ``extension``, 2 = a thumbnail; the API sends no processed
+thumbnail, only ``publicUrl`` and ``mimeType``) and ``target`` (the link
+target of the files, ``''`` by default). The fields are the same on TYPO3 13.4
+and 14.3.
+
+A cached page is flushed when a file links element on it or the metadata of
+one of its files is edited and, on TYPO3 14 with core's
+``frontend.cache.autoTagging`` feature, when one of its files changes
+(renamed, replaced, moved or deleted).
 
 ..  _resources-bodytext:
 

@@ -72,6 +72,19 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function sortedFileLinksCostAsManyQueriesAsOtherContentWithMedia(): void
+    {
+        $this->createPages(withMedia: true, cType: 'uploads');
+
+        $counts = $this->queryCounts();
+
+        self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        self::assertLessThanOrEqual(24, max($counts), json_encode($counts, JSON_THROW_ON_ERROR));
+        $content = $this->json($this->request('http://localhost/_api/headless_pages/62'))['regions']['main'];
+        self::assertSame([[1, 2], [1, 2]], [array_column($content[0]['media'], 'uid'), array_column($content[49]['media'], 'uid')]);
+    }
+
+    #[Test]
     public function shortcutsCostAConstantNumberOfQueries(): void
     {
         $this->createShortcutPages();
@@ -113,10 +126,12 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
     }
 
     /**
-     * Text elements, or text and media elements with two file references each.
+     * Text elements, or elements with two file references each: text and media
+     * elements, or file links sorted by name, which reverses their references.
      */
-    private function createPages(bool $withMedia): void
+    private function createPages(bool $withMedia, string $cType = 'textmedia'): void
     {
+        $fileColumn = $cType === 'uploads' ? 'media' : 'assets';
         $connectionPool = $this->getConnectionPool();
         $contentUid = 1000;
         foreach (self::CONTENT_COUNTS as $pageUid => $contentCount) {
@@ -133,21 +148,22 @@ final class ComposePageQueryCountTest extends AbstractApiTestCase
                     'uid' => $contentUid,
                     'pid' => $pageUid,
                     'sorting' => $i,
-                    'CType' => $withMedia ? 'textmedia' : 'text',
+                    'CType' => $withMedia ? $cType : 'text',
                     'header' => 'Content ' . $contentUid,
                     'bodytext' => '<p>Text of <strong>' . $contentUid . '</strong></p>',
-                    'assets' => $withMedia ? 2 : 0,
+                    $fileColumn => $withMedia ? 2 : 0,
+                    'filelink_sorting' => $cType === 'uploads' ? 'name' : '',
                 ]);
                 if (!$withMedia) {
                     continue;
                 }
-                foreach ([1, 2] as $position) {
+                foreach ($cType === 'uploads' ? [1 => 2, 2 => 1] : [1 => 1, 2 => 1] as $position => $file) {
                     $connectionPool->getConnectionForTable('sys_file_reference')->insert('sys_file_reference', [
                         'pid' => $pageUid,
-                        'uid_local' => 1,
+                        'uid_local' => $file,
                         'uid_foreign' => $contentUid,
                         'tablenames' => 'tt_content',
-                        'fieldname' => 'assets',
+                        'fieldname' => $fileColumn,
                         'sorting_foreign' => $position,
                     ]);
                 }

@@ -1,0 +1,76 @@
+"pages"
+,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent"
+,8300,1,"File links","/file-links",1,8300,0,0
+,8350,1,"Dateilinks","/dateilinks",1,8300,1,8300
+"sys_file"
+,"uid","pid","storage","identifier","identifier_hash","folder_hash","name","extension","mime_type","type","size","creation_date","modification_date"
+,8301,0,1,"/file-links/file10.pdf","8301000000000000000000000000000000000001","8300000000000000000000000000000000000000","file10.pdf","pdf","application/pdf",5,3000,1700000300,1700000100
+,8302,0,1,"/file-links/File9.jpg","8302000000000000000000000000000000000002","8300000000000000000000000000000000000000","File9.jpg","jpg","image/jpeg",2,1000,1700000100,1700000300
+,8303,0,1,"/file-links/notes.txt","8303000000000000000000000000000000000003","8300000000000000000000000000000000000000","notes.txt","txt","text/plain",1,20000,1700000200,1700000200
+,8304,0,1,"/file-links/archive.zip","8304000000000000000000000000000000000004","8300000000000000000000000000000000000000","archive.zip","zip","application/zip",5,500,1700000400,1700000050
+"sys_file_metadata"
+,"uid","pid","file","sys_language_uid","l10n_parent","title","description"
+,8301,0,8301,0,0,"beta",""
+,8302,0,8302,0,0,"Alpha","A photo"
+,8303,0,8303,0,0,"",""
+,8304,0,8304,0,0,"delta","Old files"
+,8352,0,8302,1,8302,"Alpha DE","Ein Foto"
+"tt_content"
+,"uid","pid","sorting","colPos","CType","header","media","filelink_sorting","filelink_sorting_direction","filelink_size","uploads_description","uploads_type","target","sys_language_uid","l18n_parent"
+,8301,8300,256,0,"uploads","As referenced",4,"","",1,1,1,"_blank",0,0
+,8302,8300,512,0,"uploads","By name",4,"name","asc",0,0,0,"",0,0
+,8303,8300,768,0,"uploads","By name descending",4,"name","desc",0,0,0,"",0,0
+,8304,8300,1024,0,"uploads","By extension",4,"extension","",0,0,0,"",0,0
+,8305,8300,1280,0,"uploads","By type",4,"type","asc",0,0,0,"",0,0
+,8306,8300,1536,0,"uploads","By size",4,"size","asc",1,0,0,"",0,0
+,8307,8300,1792,0,"uploads","By size descending",4,"size","desc",1,0,0,"",0,0
+,8308,8300,2048,0,"uploads","By creation date",4,"creation_date","asc",0,1,0,"",0,0
+,8309,8300,2304,0,"uploads","By modification date",4,"modification_date","asc",0,0,1,"",0,0
+,8310,8300,2560,0,"uploads","By title",4,"title","asc",0,1,0,"_self",0,0
+,8350,8300,2560,0,"uploads","Nach Titel",4,"title","asc",0,1,0,"_self",1,8310
+"sys_file_reference"
+,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign","title"
+,8301,8300,8303,8301,"tt_content","media",1,"Gamma"
+,8302,8300,8301,8301,"tt_content","media",2,\NULL
+,8303,8300,8304,8301,"tt_content","media",3,\NULL
+,8304,8300,8302,8301,"tt_content","media",4,\NULL
+,8305,8300,8303,8302,"tt_content","media",1,"Gamma"
+,8306,8300,8301,8302,"tt_content","media",2,\NULL
+,8307,8300,8304,8302,"tt_content","media",3,\NULL
+,8308,8300,8302,8302,"tt_content","media",4,\NULL
+,8309,8300,8303,8303,"tt_content","media",1,"Gamma"
+,8310,8300,8301,8303,"tt_content","media",2,\NULL
+,8311,8300,8304,8303,"tt_content","media",3,\NULL
+,8312,8300,8302,8303,"tt_content","media",4,\NULL
+,8313,8300,8303,8304,"tt_content","media",1,"Gamma"
+,8314,8300,8301,8304,"tt_content","media",2,\NULL
+,8315,8300,8304,8304,"tt_content","media",3,\NULL
+,8316,8300,8302,8304,"tt_content","media",4,\NULL
+,8317,8300,8303,8305,"tt_content","media",1,"Gamma"
+,8318,8300,8301,8305,"tt_content","media",2,\NULL
+,8319,8300,8304,8305,"tt_content","media",3,\NULL
+,8320,8300,8302,8305,"tt_content","media",4,\NULL
+,8321,8300,8303,8306,"tt_content","media",1,"Gamma"
+,8322,8300,8301,8306,"tt_content","media",2,\NULL
+,8323,8300,8304,8306,"tt_content","media",3,\NULL
+,8324,8300,8302,8306,"tt_content","media",4,\NULL
+,8325,8300,8303,8307,"tt_content","media",1,"Gamma"
+,8326,8300,8301,8307,"tt_content","media",2,\NULL
+,8327,8300,8304,8307,"tt_content","media",3,\NULL
+,8328,8300,8302,8307,"tt_content","media",4,\NULL
+,8329,8300,8303,8308,"tt_content","media",1,"Gamma"
+,8330,8300,8301,8308,"tt_content","media",2,\NULL
+,8331,8300,8304,8308,"tt_content","media",3,\NULL
+,8332,8300,8302,8308,"tt_content","media",4,\NULL
+,8333,8300,8303,8309,"tt_content","media",1,"Gamma"
+,8334,8300,8301,8309,"tt_content","media",2,\NULL
+,8335,8300,8304,8309,"tt_content","media",3,\NULL
+,8336,8300,8302,8309,"tt_content","media",4,\NULL
+,8337,8300,8303,8310,"tt_content","media",1,"Gamma"
+,8338,8300,8301,8310,"tt_content","media",2,\NULL
+,8339,8300,8304,8310,"tt_content","media",3,\NULL
+,8340,8300,8302,8310,"tt_content","media",4,\NULL
+,8351,8300,8303,8350,"tt_content","media",1,"Gamma"
+,8352,8300,8301,8350,"tt_content","media",2,\NULL
+,8353,8300,8304,8350,"tt_content","media",3,\NULL
+,8354,8300,8302,8350,"tt_content","media",4,\NULL
