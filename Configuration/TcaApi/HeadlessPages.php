@@ -32,6 +32,15 @@ return [
             'processor' => ImageProcessor::class,
             'image' => ['cropVariant' => 'social', 'maxWidth' => 2000, 'absolute' => true],
         ],
+        'twitter_title' => ['groups' => ['show']],
+        'twitter_description' => ['groups' => ['show']],
+        // Processed like og_image, as EXT:seo does for twitter:image.
+        'twitter_image' => [
+            'groups' => ['show'],
+            'processor' => ImageProcessor::class,
+            'image' => ['cropVariant' => 'social', 'maxWidth' => 2000, 'absolute' => true],
+        ],
+        'twitter_card' => ['groups' => ['show']],
         'categories' => ['groups' => ['show'], 'embed' => ['depth' => 3]],
     ],
     'cache' => [

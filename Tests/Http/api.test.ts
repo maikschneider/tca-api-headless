@@ -343,6 +343,7 @@ describe('meta', () => {
         { hreflang: 'de-DE', href: `${base}/de/meta-standard` },
         { hreflang: 'x-default', href: `${base}/meta-defaults` },
       ],
+      twitter: { card: null, title: null, description: null, images: [] },
     });
     expect(de.meta.canonical).toBe(`${base}/de/meta-standard`);
     expect(de.meta.schema.inLanguage).toBe('de-DE');
@@ -369,6 +370,24 @@ describe('meta', () => {
     const [image] = (await get('/_api/headless_pages/41')).og_image;
 
     expect(image.publicUrl).toMatch(new RegExp(`^${base}/fileadmin/\\S+\\.png$`));
+  });
+
+  test('twitter holds the Twitter card tags EXT:seo renders, per language', async () => {
+    const image = expect.stringMatching(new RegExp(`^${base}/fileadmin/\\S+\\.png$`));
+
+    expect((await get('/_api/headless_pages/50')).meta.twitter).toEqual({
+      card: 'summary_large_image',
+      title: 'Twitter title',
+      description: 'Twitter description',
+      images: [{ url: image, alt: 'Twitter image' }],
+    });
+    expect((await get('/de/_api/headless_pages/50')).meta.twitter).toEqual({
+      card: 'summary',
+      title: 'Twitter-Titel',
+      description: null,
+      images: [{ url: image, alt: 'Twitter-Bild' }],
+    });
+    expect((await get('/_api/headless_pages/52')).meta.twitter).toEqual({ card: 'summary', title: null, description: null, images: [] });
   });
 });
 

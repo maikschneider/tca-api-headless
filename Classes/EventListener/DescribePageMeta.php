@@ -67,8 +67,35 @@ final class DescribePageMeta
                         'additionalProperties' => false,
                     ],
                 ],
+                'twitter' => [
+                    'type' => 'object',
+                    'description' => 'The Twitter card tags as EXT:seo renders them; null or empty for a tag it does not render.',
+                    'properties' => [
+                        'card' => [
+                            'description' => 'twitter_card (core: "summary" or "summary_large_image"); without it "summary" once the page renders any Open Graph or Twitter tag.',
+                            'oneOf' => [$string, ['type' => 'null']],
+                        ],
+                        'title' => ['description' => 'twitter_title', 'oneOf' => [$string, ['type' => 'null']]],
+                        'description' => ['description' => 'twitter_description', 'oneOf' => [$string, ['type' => 'null']]],
+                        'images' => [
+                            'type' => 'array',
+                            'description' => 'twitter_image, processed like og_image.',
+                            'items' => [
+                                'type' => 'object',
+                                'properties' => [
+                                    'url' => ['type' => 'string', 'format' => 'uri'],
+                                    'alt' => ['oneOf' => [$string, ['type' => 'null']]],
+                                ],
+                                'required' => ['url', 'alt'],
+                                'additionalProperties' => false,
+                            ],
+                        ],
+                    ],
+                    'required' => ['card', 'title', 'description', 'images'],
+                    'additionalProperties' => false,
+                ],
             ],
-            'required' => ['robots', 'canonical', 'schema', 'alternates'],
+            'required' => ['robots', 'canonical', 'schema', 'alternates', 'twitter'],
             'additionalProperties' => false,
         ];
         $page = &$document['components']['schemas'][$pageSchema];

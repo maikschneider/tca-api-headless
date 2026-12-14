@@ -1,0 +1,5 @@
+"pages"
+,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent","og_title","twitter_title","twitter_description","twitter_image","twitter_card"
+,50,1,"Twitter card","/twitter-card",1,3584,0,0,"","Twitter title","Twitter description",1,"summary_large_image"
+,51,1,"Twitter-Karte","/twitter-karte",1,3584,1,50,"","Twitter-Titel","",1,""
+,52,1,"Open Graph title","/open-graph-title",1,3840,0,0,"Open Graph title","","",0,""

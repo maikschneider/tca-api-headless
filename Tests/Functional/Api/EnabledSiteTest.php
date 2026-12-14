@@ -31,6 +31,10 @@ final class EnabledSiteTest extends AbstractApiTestCase
             'og_title' => '',
             'og_description' => null,
             'og_image' => [],
+            'twitter_title' => '',
+            'twitter_description' => null,
+            'twitter_image' => [],
+            'twitter_card' => '',
             'categories' => [],
             'breadcrumbs' => [
                 ['uid' => 1, 'title' => 'Home', 'nav_title' => '', 'url' => 'http://localhost/', 'doktype' => 1],
@@ -58,6 +62,7 @@ final class EnabledSiteTest extends AbstractApiTestCase
                     ['hreflang' => 'de-DE', 'href' => 'http://localhost/de/ueber-uns'],
                     ['hreflang' => 'x-default', 'href' => 'http://localhost/about'],
                 ],
+                'twitter' => ['card' => null, 'title' => null, 'description' => null, 'images' => []],
             ],
             'regions' => [],
         ], $this->json($response));

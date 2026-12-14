@@ -1,0 +1,4 @@
+"sys_file_reference"
+,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign","alternative","sys_language_uid","l10n_parent"
+,310,1,2,50,"pages","twitter_image",1,"Twitter image",0,0
+,311,1,2,51,"pages","twitter_image",1,"Twitter-Bild",1,310

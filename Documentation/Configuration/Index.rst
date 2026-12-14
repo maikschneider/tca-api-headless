@@ -271,8 +271,8 @@ redirect targets and form redirects. They are the URLs TYPO3 generates; whatever
 without scheme or host gets the ones of the API request, the way a browser
 resolves it on the frontend. With :confval:`tca-api-headless-frontendbase`, a
 URL below the site base then moves to the frontend base. File and image URLs
-(``publicUrl``) come from TCA API's processors as configured (``og_image`` is
-absolute) and are not covered by this rule.
+(``publicUrl``) come from TCA API's processors as configured (``og_image`` and
+``twitter_image`` are absolute) and are not covered by this rule.
 
 *   Base with scheme and host (``https://cms.example.org/``): URLs on it as
     they are.
