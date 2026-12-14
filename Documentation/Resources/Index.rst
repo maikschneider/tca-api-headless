@@ -247,7 +247,11 @@ and have an absolute ``publicUrl``.
     joined with the website title of the site language (or of the site) by
     :confval:`tca-api-headless-pagetitle-separator`, the website title first
     unless :confval:`tca-api-headless-pagetitle-titlefirst` is set. Without a
-    website title it is ``page``. ``title`` of the page itself stays the raw
+    website title it is ``page``. These site settings replace TypoScript's
+    ``config.pageTitleSeparator`` and ``config.pageTitleFirst``;
+    ``config.noPageTitle``, ``config.showWebsiteTitle`` and
+    ``config.pageTitle`` are not applied, so a frontend that sets them renders
+    another ``<title>``. ``title`` of the page itself stays the raw
     editorial title. The :ref:`path lookup <resources-lookup>` carries the
     title of its URL, which may name the record of a route.
 

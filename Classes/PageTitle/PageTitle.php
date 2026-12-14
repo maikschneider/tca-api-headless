@@ -87,7 +87,10 @@ final readonly class PageTitle
      */
     private function document(string $pageTitle, Site $site, SiteLanguage $language): string
     {
-        $websiteTitle = trim($language->getWebsiteTitle()) ?: trim((string)($site->getConfiguration()['websiteTitle'] ?? ''));
+        $websiteTitle = trim($language->getWebsiteTitle());
+        if ($websiteTitle === '') {
+            $websiteTitle = trim((string)($site->getConfiguration()['websiteTitle'] ?? ''));
+        }
         if ($pageTitle === '' || $websiteTitle === '') {
             return $pageTitle . $websiteTitle;
         }

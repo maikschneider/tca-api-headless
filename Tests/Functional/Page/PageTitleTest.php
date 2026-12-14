@@ -89,6 +89,22 @@ final class PageTitleTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function aWebsiteTitleOfZeroIsAWebsiteTitle(): void
+    {
+        $this->setUpFrontendRootPage(1, ['EXT:tca_api_headless/Tests/Functional/Fixtures/TypoScript/page.typoscript']);
+        $this->changeConfiguration(static function (array $configuration): array {
+            $configuration['websiteTitle'] = 'Example';
+            $configuration['languages'][0]['websiteTitle'] = ' 0 ';
+            return $configuration;
+        });
+
+        $document = $this->meta('/_api/headless_pages/40')['title']['document'];
+
+        self::assertSame('0: Meta defaults', $document);
+        self::assertSame($this->frontendTitle('/meta-defaults'), $document);
+    }
+
+    #[Test]
     #[DataProvider('pages')]
     public function separatorAndOrderComeFromTheSiteSettings(string $api, string $path, string $title): void
     {
