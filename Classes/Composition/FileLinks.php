@@ -120,23 +120,14 @@ final readonly class FileLinks
     }
 
     /**
-     * Names, sizes, titles and descriptions of the files, which also decide their
-     * order, change with the file (flushed by TYPO3 14 with `frontend.cache.autoTagging`)
-     * and its metadata (flushed by DataHandler, the translation's on its own).
+     * Names, sizes, titles and descriptions of the files decide their order too.
      *
      * @param list<FileReference> $references
      */
     private function dependOnFiles(array $references): void
     {
         foreach ($references as $reference) {
-            $file = $reference->getOriginalFile();
-            $this->cacheDependencies->addTag('sys_file_' . $file->getUid());
-            $metaData = $file->getMetaData()->get();
-            foreach (['uid', '_LOCALIZED_UID'] as $key) {
-                if ((int)($metaData[$key] ?? 0) > 0) {
-                    $this->cacheDependencies->addTag('sys_file_metadata_' . (int)$metaData[$key]);
-                }
-            }
+            $this->cacheDependencies->dependOnFile($reference->getOriginalFile());
         }
     }
 }

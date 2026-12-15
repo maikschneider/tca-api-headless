@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use MaikSchneider\TcaApi\Serializer\FileProcessing\ImageProcessor;
+use MaikSchneider\TcaApiHeadless\Processing\BackendLayoutProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\LinkProcessor;
+use MaikSchneider\TcaApiHeadless\Processing\ResponsiveImageProcessor;
 
 return [
     'general' => [
@@ -18,6 +20,13 @@ return [
     ],
     'columns' => [
         'title' => ['groups' => ['show']],
+        'nav_title' => ['groups' => ['show']],
+        'subtitle' => ['groups' => ['show']],
+        'abstract' => ['groups' => ['show']],
+        'lastUpdated' => ['groups' => ['show']],
+        'layout' => ['groups' => ['show']],
+        'backend_layout' => ['groups' => ['show'], 'type' => 'string', 'processor' => BackendLayoutProcessor::class],
+        'media' => ['groups' => ['show'], 'processor' => ResponsiveImageProcessor::class],
         'slug' => ['groups' => ['show']],
         'seo_title' => ['groups' => ['show']],
         'description' => ['groups' => ['show']],

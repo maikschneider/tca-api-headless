@@ -1,0 +1,13 @@
+"pages"
+,"uid","pid","title","slug","doktype","sorting","sys_language_uid","l10n_parent","nav_title","subtitle","abstract","lastUpdated","layout","author","author_email","backend_layout","backend_layout_next_level","media"
+,8600,5,"Properties","/section/properties",1,8600,0,0,"Props","A subtitle","An abstract",1767225600,2,"Jane Doe","jane@example.com","","pagets__numbered",1
+,8601,8600,"Inherits","/section/properties/inherits",1,256,0,0,"","","",0,0,"","","","",0
+,8602,8601,"No layout","/section/properties/inherits/no-layout",1,256,0,0,"","","",0,0,"","","-1","",0
+,8603,8602,"Below no layout","/section/properties/inherits/no-layout/below",1,256,0,0,"","","",0,0,"","","","",0
+,8604,8600,"Stops","/section/properties/stops",1,512,0,0,"","","",0,0,"","","","-1",0
+,8605,8604,"Below stop","/section/properties/stops/below",1,256,0,0,"","","",0,0,"","","","",0
+,8650,5,"Eigenschaften","/section/eigenschaften",1,8600,1,8600,"Eig.","Ein Untertitel","Eine Zusammenfassung",1767312000,2,"Jane Doe","jane@example.com","","pagets__numbered",1
+"sys_file_reference"
+,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign","title","alternative","sys_language_uid","l10n_parent"
+,8600,8600,8503,8600,"pages","media",1,"Evening","Landscape",0,0
+,8650,8600,8503,8650,"pages","media",1,"Abend","Landschaft",1,8600

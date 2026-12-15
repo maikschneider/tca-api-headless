@@ -384,8 +384,9 @@ response cache stores its composed pages, path lookups and navigation trees
     site (recently updated, related pages or categorized content) expires
     when any page starts or ends, and a recently updated menu when one of its
     pages gets older than seven days.
-*   Changes outside records, such as site configuration, backend layouts
-    defined in records or file metadata, need a cache flush.
+*   Changes outside records, such as site configuration or backend layouts
+    defined in records, need a cache flush. Editing the metadata of a file
+    flushes the pages whose images or file links show it.
 *   Only successful responses are stored. Forms (:ref:`forms`), the login
     resources (:ref:`login`), search (:ref:`search`) and XML sitemaps
     (:ref:`sitemap`) are never cached, nor are the responses of a site whose

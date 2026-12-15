@@ -13,8 +13,9 @@ Pages
 
 ``GET /_api/headless_pages/{uid}``
     A standard page, link or shortcut (doktype 1, 3 or 4) of the requesting
-    site, with its SEO fields, its meta, its breadcrumb trail, its language
-    versions and its content elements grouped by region.
+    site, with its properties and media (see `Page properties`_), its SEO
+    fields, its meta, its breadcrumb trail, its language versions and its
+    content elements grouped by region.
 
 ..  code-block:: json
     :caption: GET /_api/headless_pages/4
@@ -24,6 +25,13 @@ Pages
         "@id": "/_api/headless_pages/4",
         "uid": 4,
         "title": "Composed",
+        "nav_title": "",
+        "subtitle": "",
+        "abstract": null,
+        "lastUpdated": null,
+        "layout": 0,
+        "backend_layout": "default",
+        "media": [],
         "slug": "/composed",
         "seo_title": "",
         "description": "A composed page",
@@ -81,6 +89,38 @@ mount point), a page that isn't available in the request language (see
 :ref:`resources-languages`) and a missing page answer with the same
 ``404 Not Found``. A link page or shortcut also tells where it leads, see
 `Link pages and shortcuts`_.
+
+..  _resources-page-properties:
+
+Page properties
+---------------
+
+Besides the SEO fields, a page sends the core page fields a frontend layout
+uses, in the request language:
+
+*   ``nav_title``, ``subtitle``, ``abstract`` (``null`` when never set) and
+    ``layout`` as stored, and ``lastUpdated`` as an ISO 8601 date or ``null``.
+*   ``backend_layout``: the backend layout the frontend uses for the page, as
+    the TypoScript ``data = pagelayout`` returns it. That is the page's own
+    backend layout, else the "backend layout (subpages of this page)" of the
+    nearest page above it that sets one; ``none`` where the layout is set to
+    none, and ``default`` where no page sets one. The value carries the prefix
+    of its provider, for example ``pagets__twoColumns``.
+*   ``media``: the files of the page's media, the translation's own files in
+    another language, as :ref:`images <resources-content-images>`.
+*   ``categories``, see :ref:`resources-categories`.
+
+Other page fields, such as ``author``, ``author_email`` or the columns of a
+project or extension, are not sent: every field is an explicit choice. A
+project adds a field with a TCA API Override, which applies to every site that
+serves the resource:
+
+..  code-block:: php
+    :caption: EXT:site_package/Configuration/TcaApi/Overrides/HeadlessPages.php
+
+    $GLOBALS['TCA_API']['headless_pages']['columns']['author'] = ['groups' => ['show']];
+
+The OpenAPI document types the added field like TCA API types the column.
 
 ..  _resources-lookup:
 
@@ -685,8 +725,9 @@ apply.
 
 Images are processed when a page is first composed, like the frontend
 processes them when it first renders a page, and then come from the response
-cache. A static frontend renders a variant as ``<picture>`` without processing
-images itself:
+cache. Editing the metadata of an image (its translation too) flushes the
+cached pages that show it. A static frontend renders a variant as
+``<picture>`` without processing images itself:
 
 ..  code-block:: html
     :caption: Astro template (expressions are escaped by the template engine)
