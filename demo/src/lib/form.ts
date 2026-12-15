@@ -544,7 +544,7 @@ class TcaForm extends HTMLElement {
       rich.htmlFor = id;
       element.richLabel.forEach((block, index) => {
         if (index > 0) rich.append(document.createElement('br'));
-        rich.append(...spans(block));
+        rich.append(...(block._type === 'code' ? [block.code] : spans(block)));
       });
       rich.append(element.required ? ' *' : '');
       wrapper.append(input, rich);

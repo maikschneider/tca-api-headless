@@ -200,12 +200,69 @@ final class HtmlToPortableTextTest extends UnitTestCase
     #[Test]
     public function preformattedTextKeepsItsWhitespace(): void
     {
-        $result = $this->subject->convert("<pre><code>if (ready) {\n    run();\n}\n</code></pre><p>a   b</p><ul><li>see <pre>x  y</pre></li></ul>");
+        $result = $this->subject->convert("<pre>if  (ready)\n  <em>run</em>();\n</pre><p>a   b</p><ul><li>see <pre>x  y</pre></li></ul>");
 
         self::assertCount(3, $result);
-        self::assertSame([[['code'], "if (ready) {\n    run();\n}"]], $this->spans($result[0]));
+        self::assertSame([[[], "if  (ready)\n  "], [['em'], 'run'], [[], '();']], $this->spans($result[0]));
         self::assertSame([[[], 'a b']], $this->spans($result[1]));
         self::assertSame("see\nx  y", implode('', array_column($result[2]['children'], 'text')));
+    }
+
+    #[Test]
+    public function aCodeBlockKeepsItsTextAndLanguage(): void
+    {
+        $result = $this->subject->convert(
+            "<pre><code class=\"hljs language-php\">  if (\$a &lt; 1) {\r\n\t<span>run</span>();<br>}\n\n</code></pre>"
+            . "<pre>\n<code>&lt;p&gt;plain&lt;/p&gt;</code>\n</pre>",
+        );
+
+        self::assertSame([
+            ['_type' => 'code', '_key' => 'k0', 'language' => 'php', 'code' => "  if (\$a < 1) {\n\trun();\n}"],
+            ['_type' => 'code', '_key' => 'k1', 'code' => '<p>plain</p>'],
+        ], $result);
+    }
+
+    #[Test]
+    public function aCodeBlockNeverContainsMarkup(): void
+    {
+        $result = $this->subject->convert('<pre><code class="language-html"><b>a</b><script>alert(1)</script><a href="https://example.org">b</a><style>p{}</style></code></pre>');
+
+        self::assertSame([['_type' => 'code', '_key' => 'k0', 'language' => 'html', 'code' => 'ab']], $result);
+    }
+
+    #[Test]
+    public function onlyAPreAroundASingleCodeElementIsACodeBlock(): void
+    {
+        $result = $this->subject->convert(
+            '<pre>see <code>a</code></pre><pre><code>b</code><code>c</code></pre><p><code class="language-php">d</code></p>'
+            . '<pre><code> </code></pre><blockquote><pre><code class="language-bash">e</code></pre></blockquote>',
+        );
+
+        self::assertSame(['block', 'block', 'block', 'code'], array_column($result, '_type'));
+        self::assertSame([[[], 'see '], [['code'], 'a']], $this->spans($result[0]));
+        self::assertSame([[['code'], 'bc']], $this->spans($result[1]));
+        self::assertSame([[['code'], 'd']], $this->spans($result[2]));
+        self::assertSame(['_type' => 'code', '_key' => $result[3]['_key'], 'language' => 'bash', 'code' => 'e'], $result[3]);
+    }
+
+    #[Test]
+    public function aCodeBlockInAListItemEndsTheItem(): void
+    {
+        $result = $this->subject->convert('<ul><li>Run <pre><code class="language-bash">make  all</code></pre>then <em>wait</em></li><li>Done</li></ul>');
+
+        self::assertSame(['block', 'code', 'block', 'block'], array_column($result, '_type'));
+        self::assertSame([[[], 'Run']], $this->spans($result[0]));
+        self::assertSame(['bash', 'make  all'], [$result[1]['language'], $result[1]['code']]);
+        self::assertSame([[[], 'then '], [['em'], 'wait']], $this->spans($result[2]));
+        self::assertSame(['bullet', 'bullet', 'bullet'], array_column([$result[0], $result[2], $result[3]], 'listItem'));
+    }
+
+    #[Test]
+    public function aCodeBlockNeedsBothTags(): void
+    {
+        $result = $this->subject->convert('<pre><code class="language-php">a  b</code></pre>', null, ['pre']);
+
+        self::assertSame([[[], 'a  b']], $this->spans($result[0]));
     }
 
     #[Test]

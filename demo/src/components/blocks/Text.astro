@@ -2,6 +2,7 @@
 import { PortableText } from 'astro-portabletext';
 import type { HeadlessContentTextmediaRead, HeadlessContentTextpicRead, HeadlessContentTextRead } from '../../api/schema';
 import Heading from '../Heading.astro';
+import PortableTextCode from '../PortableTextCode.astro';
 import PortableTextLink from '../PortableTextLink.astro';
 import Figure from '../Figure.astro';
 
@@ -13,6 +14,6 @@ const files = content.CType === 'textmedia' ? (content.assets ?? []) : content.C
 
 <section class="block">
   <Heading header={content.header} link={content.header_link} />
-  <PortableText value={content.bodytext ?? []} components={{ mark: { link: PortableTextLink } }} />
+  <PortableText value={content.bodytext ?? []} components={{ type: { code: PortableTextCode }, mark: { link: PortableTextLink } }} />
   {files.map((file) => <Figure file={file} />)}
 </section>

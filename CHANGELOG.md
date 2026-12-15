@@ -18,6 +18,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- **Breaking:** Code blocks in rich text (a `pre` around a single `code` element, CKEditor's code block) are Portable Text blocks of `_type` `code` (`PortableTextCode`) instead of a `block` whose spans carry the `code` mark: `code` holds the text with line breaks and indentation kept, never markup, `language` the name of a `language-<name>` class of the `code` element (absent without one). `PortableText` items are `PortableTextBlock` or `PortableTextCode`. The demo renders them as `<pre><code>`, the website highlights them in their language.
 - **Breaking:** The files of `image` and `assets` of content elements are images with `variants` (see Added) instead of TCA API's `cropVariants` and `width`/`height`; their `publicUrl` is absolute, and `assets` send the alternative text and copyright too. Files that are no images have no variants.
 - **Breaking:** A blank line in the `bodytext` of a table element is a row of empty cells, like the frontend renders it, instead of being dropped; so is a row of quoted empty cells (`""|""`), which also counts as footer row.
 

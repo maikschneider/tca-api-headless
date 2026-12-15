@@ -229,6 +229,8 @@
   /* Commands: preformatted text from the API, copyable with JS. */
   .command { position: relative; }
   .command > pre { padding: var(--space-s) var(--space-m); padding-inline-end: 5.5rem; background: var(--sheet); border-radius: var(--radius); white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--step--1); line-height: 1.6; }
+  /* Highlighted code blocks keep the sheet that .astro-code clears for proofs. */
+  .command > pre.astro-code { background-color: var(--sheet) !important; }
   @media (max-width: 40rem) {
     .command > pre { padding-inline-end: var(--space-m); padding-block-start: 3rem; }
   }

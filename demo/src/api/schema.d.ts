@@ -1401,7 +1401,7 @@ export interface components {
             versionState: "live" | "new" | "changed" | "moved";
         };
         /** @description Rich text as Portable Text, see https://www.portabletext.org/specification/ */
-        PortableText: components["schemas"]["PortableTextBlock"][];
+        PortableText: (components["schemas"]["PortableTextBlock"] | components["schemas"]["PortableTextCode"])[];
         PortableTextBlock: {
             /** @constant */
             _type: "block";
@@ -1413,6 +1413,16 @@ export interface components {
             /** @enum {string} */
             listItem?: "bullet" | "number";
             level?: number;
+        };
+        /** @description A code block: a pre element around a single code element. */
+        PortableTextCode: {
+            /** @constant */
+            _type: "code";
+            _key: string;
+            /** @description The language of the language-* class of the code element; absent without one. */
+            language?: string;
+            /** @description The text of the code block, whitespace kept, never markup. */
+            code: string;
         };
         PortableTextSpan: {
             /** @constant */
@@ -2565,6 +2575,7 @@ export type HeadlessPagesCollection = components['schemas']['HeadlessPagesCollec
 export type PreviewState = components['schemas']['PreviewState'];
 export type PortableText = components['schemas']['PortableText'];
 export type PortableTextBlock = components['schemas']['PortableTextBlock'];
+export type PortableTextCode = components['schemas']['PortableTextCode'];
 export type PortableTextSpan = components['schemas']['PortableTextSpan'];
 export type PortableTextLink = components['schemas']['PortableTextLink'];
 export type HeadlessHtml = components['schemas']['HeadlessHtml'];

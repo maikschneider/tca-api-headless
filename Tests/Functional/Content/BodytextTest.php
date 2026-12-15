@@ -165,6 +165,16 @@ final class BodytextTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function aCodeBlockKeepsItsLanguageAndWhitespace(): void
+    {
+        self::assertSame([
+            ['_type' => 'code', '_key' => 'k5', 'language' => 'yaml', 'code' => "tca_api_headless:\n    enabled: true"],
+            ['_type' => 'code', '_key' => 'k6', 'code' => "if (a && b) {\n    run();\n}"],
+        ], \array_slice($this->content('http://localhost/_api/headless_content/2')['bodytext'], 1));
+        self::assertMatchesSchema($this->openApiDocument('main'), 'HeadlessPagesRead', $this->request('http://localhost/_api/headless_pages/1'));
+    }
+
+    #[Test]
     public function theBodytextIsTypedPerContentType(): void
     {
         $schemas = $this->openApiDocument('main')['components']['schemas'];
@@ -176,10 +186,11 @@ final class BodytextTest extends AbstractApiTestCase
         self::assertSame(['$ref' => '#/components/schemas/HeadlessTable'], $bodytext('Table'));
         self::assertNull($bodytext('Header'));
 
-        foreach (['PortableText', 'PortableTextBlock', 'PortableTextSpan', 'PortableTextLink', 'HeadlessBulletList', 'HeadlessTable'] as $name) {
+        foreach (['PortableText', 'PortableTextBlock', 'PortableTextCode', 'PortableTextSpan', 'PortableTextLink', 'HeadlessBulletList', 'HeadlessTable'] as $name) {
             self::assertArrayHasKey($name, $schemas);
         }
         self::assertSame(['$ref' => '#/components/schemas/PortableTextLink'], $schemas['PortableTextBlock']['properties']['markDefs']['items']);
+        self::assertSame(['_type', '_key', 'code'], $schemas['PortableTextCode']['required']);
     }
 
     #[Test]

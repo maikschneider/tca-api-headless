@@ -804,7 +804,7 @@ export interface components {
             versionState: "live" | "new" | "changed" | "moved";
         };
         /** @description Rich text as Portable Text, see https://www.portabletext.org/specification/ */
-        PortableText: components["schemas"]["PortableTextBlock"][];
+        PortableText: (components["schemas"]["PortableTextBlock"] | components["schemas"]["PortableTextCode"])[];
         PortableTextBlock: {
             /** @constant */
             _type: "block";
@@ -816,6 +816,16 @@ export interface components {
             /** @enum {string} */
             listItem?: "bullet" | "number";
             level?: number;
+        };
+        /** @description A code block: a pre element around a single code element. */
+        PortableTextCode: {
+            /** @constant */
+            _type: "code";
+            _key: string;
+            /** @description The language of the language-* class of the code element; absent without one. */
+            language?: string;
+            /** @description The text of the code block, whitespace kept, never markup. */
+            code: string;
         };
         PortableTextSpan: {
             /** @constant */

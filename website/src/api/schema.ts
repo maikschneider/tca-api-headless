@@ -16,3 +16,4 @@ export type HeadlessNavigationRead = components['schemas']['HeadlessNavigationRe
 export type HeadlessLink = components['schemas']['HeadlessLink'];
 export type FileObject = components['schemas']['FileObject'];
 export type HeadlessImage = components['schemas']['HeadlessImage'];
+export type PortableTextCode = components['schemas']['PortableTextCode'];

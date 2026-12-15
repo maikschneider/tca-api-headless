@@ -1,4 +1,6 @@
+import type { ElementContent } from 'hast';
 import type { ShikiTransformer, ThemeRegistration } from 'shiki';
+import { codeRuns } from './wrap';
 
 // Wrapped lines hang below their own indentation, so nesting stays readable.
 export const hangingIndent = (code: string): ShikiTransformer => {
@@ -8,6 +10,18 @@ export const hangingIndent = (code: string): ShikiTransformer => {
       if (indents[line - 1]) node.properties.style = `--indent:${indents[line - 1]}ch`;
     },
   };
+};
+
+// Tokens wrap like Wrap.astro: between words and after slashes.
+const wbr: ElementContent = { type: 'element', tagName: 'wbr', properties: {}, children: [] };
+const runs = (text: string): ElementContent[] => codeRuns(text).flatMap((run): ElementContent[] => /^\s/.test(run)
+  ? [{ type: 'text', value: run }]
+  : [{ type: 'element', tagName: 'span', properties: { class: 'run' }, children: [{ type: 'text', value: run }] }, ...(run.endsWith('/') ? [wbr] : [])]);
+
+export const wrapRuns: ShikiTransformer = {
+  span(node) {
+    node.children = node.children.flatMap((child) => child.type === 'text' ? runs(child.value) : [child]);
+  },
 };
 
 // Proof themes: ink for structure, process blue for strings, magenta for

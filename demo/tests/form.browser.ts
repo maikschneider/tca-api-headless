@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import type { HeadlessFormsCheckboxElement, HeadlessFormsStaticTextElement } from '../src/api/schema';
+import type { HeadlessFormsCheckboxElement, HeadlessFormsStaticTextElement, PortableText, PortableTextBlock } from '../src/api/schema';
+
+// Form texts have no code blocks: their RTE presets don't edit any.
+const textBlocks = (items: PortableText): PortableTextBlock[] => items.filter((item): item is PortableTextBlock => item._type === 'block');
 
 // The application form (tt_content 1620) has the pages "About you", "Where you
 // live" and "Your message". Keyboard and screen reader users land on what
@@ -230,8 +233,8 @@ test('renders static text and rich labels from their Portable Text', async ({ pa
   const text = form.locator('.static-text');
   await expect(text.getByRole('heading', { name: intro.label })).toBeVisible();
 
-  const label = form.locator('label', { has: page.getByText(consent.richLabel[0].children[0].text) });
-  for (const [container, blocks] of [[text, intro.text], [label, consent.richLabel]] as const) {
+  const label = form.locator('label', { has: page.getByText(textBlocks(consent.richLabel)[0].children[0].text) });
+  for (const [container, blocks] of [[text, textBlocks(intro.text)], [label, textBlocks(consent.richLabel)]] as const) {
     const shown = await container.innerText();
     const spans = blocks.flatMap((block) => block.children.map((span) => ({ ...span, link: block.markDefs.find((link) => span.marks.includes(link._key)) })));
     for (const line of spans.flatMap((span) => span.text.split('\n'))) {
@@ -244,7 +247,7 @@ test('renders static text and rich labels from their Portable Text', async ({ pa
     await expect(container.locator('strong')).toHaveCount(spans.filter((span) => span.marks.includes('strong')).length);
     await expect(container.locator('em')).toHaveCount(spans.filter((span) => span.marks.includes('em')).length);
   }
-  await expect(text.locator('ul ul li')).toHaveCount(intro.text.filter((block) => block.level === 2).length);
+  await expect(text.locator('ul ul li')).toHaveCount(textBlocks(intro.text).filter((block) => block.level === 2).length);
   await expect(form.locator('script, img')).toHaveCount(0);
   expect(await page.evaluate(() => 'injected' in window)).toBe(false);
 

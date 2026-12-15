@@ -2,15 +2,26 @@
 // element: text reaches the page as text only, never as markup of the editor.
 import type { components } from '../api/schema';
 
+type Item = components['schemas']['PortableText'][number];
 type Block = components['schemas']['PortableTextBlock'];
 
 const DECORATORS: Record<string, string> = { strong: 'strong', em: 'em', underline: 'u', 'strike-through': 's', code: 'code' };
 
-export function portableText(blocks: Block[]): HTMLElement[] {
+export function portableText(blocks: Item[]): HTMLElement[] {
   const nodes: HTMLElement[] = [];
   // The open lists, the one of level n at index n - 1.
   const lists: HTMLElement[] = [];
   for (const block of blocks) {
+    if (block._type === 'code') {
+      lists.length = 0;
+      const code = document.createElement('code');
+      if (block.language !== undefined) code.className = `language-${block.language}`;
+      code.textContent = block.code;
+      const pre = document.createElement('pre');
+      pre.append(code);
+      nodes.push(pre);
+      continue;
+    }
     if (block.listItem === undefined) {
       lists.length = 0;
       const element = document.createElement(block.style === 'normal' ? 'p' : block.style);
