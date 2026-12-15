@@ -48,6 +48,15 @@ Public extension points
             ``MaikSchneider\TcaApiHeadless\Sitemap\RecordSitemap`` lists the
             records of a resource in the sitemaps, see
             :ref:`sitemap-records`.
+    *   -   Online media providers
+        -   A class implementing
+            ``MaikSchneider\TcaApiHeadless\Media\OnlineMediaProvider`` sends
+            the files of another online media helper as external media, see
+            :ref:`extension-points-media`.
+    *   -   Video posters
+        -   A class implementing
+            ``MaikSchneider\TcaApiHeadless\Media\VideoPoster`` gives local
+            videos a poster image, see :ref:`extension-points-media`.
     *   -   Own resources
         -   A TCA API resource with the settings of this extension joins the
             headless sites, see :ref:`extension-points-resources`.
@@ -89,8 +98,7 @@ The responses and the OpenAPI document are a contract of their own, see
 :ref:`contract`; the site settings in :ref:`configuration` are public as well.
 Everything else is internal: the PHP classes of the extension marked
 ``@internal``, their services, and the identifiers and order of its event
-listeners. Further extension points arrive with their features: online media
-providers.
+listeners.
 
 ..  _extension-points-upload-scan:
 
@@ -357,6 +365,69 @@ fail. The title is cached with the response, which an edit of the page or of
 a record of a domain plugin's ``record`` resource flushes; a title read from
 other records lasts until the cached response expires.
 
+..  _extension-points-media:
+
+Online media and video posters
+==============================
+
+TYPO3's online media helpers (``$GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['onlineMediaHelpers']``)
+store a video of a provider as a file holding its id. YouTube and Vimeo are
+sent as :ref:`external media <resources-content-media>`; the files of any
+other helper need an ``OnlineMediaProvider`` for its file extension. It
+returns the URL of the provider's player, id and URL come from the helper. One
+provider per extension: a second one is a configuration error, which empties
+the file columns and is logged (in TCA API's debug mode it fails the response).
+
+..  code-block:: php
+    :caption: EXT:my_dailymotion/Classes/Api/DailymotionProvider.php
+
+    use MaikSchneider\TcaApiHeadless\Media\OnlineMediaProvider;
+    use TYPO3\CMS\Core\Resource\FileReference;
+
+    final class DailymotionProvider implements OnlineMediaProvider
+    {
+        public function extension(): string
+        {
+            return 'dailymotion';
+        }
+
+        public function embedUrl(FileReference $media, string $id): string
+        {
+            return 'https://geo.dailymotion.com/player.html?video=' . rawurlencode($id)
+                . ($media->getProperty('autoplay') ? '&autoplay=1' : '');
+        }
+    }
+
+TYPO3 stores no poster for a local video. A ``VideoPoster`` finds one, for
+example in a field the project adds to the file metadata; the first that
+returns an image wins. The poster is scaled down to
+:confval:`tca-api-headless-images-maxwidth` and sent as absolute URL, and an
+edit of its metadata flushes the cached pages that show the video.
+
+..  code-block:: php
+    :caption: EXT:site_package/Classes/Api/SameNamePoster.php
+
+    use MaikSchneider\TcaApiHeadless\Media\VideoPoster;
+    use TYPO3\CMS\Core\Resource\File;
+    use TYPO3\CMS\Core\Resource\FileReference;
+
+    // The JPEG named like the video, next to it
+    final class SameNamePoster implements VideoPoster
+    {
+        public function poster(FileReference $video): ?File
+        {
+            $file = $video->getOriginalFile();
+            $name = $file->getNameWithoutExtension() . '.jpg';
+            $folder = $file->getParentFolder();
+            $poster = $folder->hasFile($name) ? $folder->getFile($name) : null;
+
+            return $poster instanceof File ? $poster : null;
+        }
+    }
+
+Both are found by their interface in a service of the extension
+(``autoconfigure``).
+
 ..  _extension-points-processors:
 
 Column processors
@@ -386,8 +457,9 @@ keep it exact.
             the frontend base, or ``null``, see :ref:`extbase-records-resource`.
     *   -   ``ResponsiveImageProcessor``
         -   The files of a ``type=file`` column as :ref:`images
-            <resources-content-images>` with the site's image profile, typed as
-            ``HeadlessImage``.
+            <resources-content-images>` with the site's image profile, and
+            how to play :ref:`video, audio and online media
+            <resources-content-media>`, typed as ``HeadlessImage``.
 
 ..  _extension-points-openapi:
 

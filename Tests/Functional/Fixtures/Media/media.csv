@@ -1,0 +1,40 @@
+"pages"
+,"uid","pid","title","slug","doktype","sorting","media"
+,8600,1,"Media","/media",1,8600,1
+,8610,1,"Unknown media","/unknown-media",1,8610,0
+"tt_content"
+,"uid","pid","sorting","colPos","CType","header","assets"
+,8601,8600,256,0,"textmedia","Media",8
+,8611,8610,256,0,"textmedia","Unknown media",1,0
+"sys_file"
+,"uid","pid","storage","identifier","identifier_hash","folder_hash","name","extension","mime_type","type","size"
+,8600,0,1,"/clip.mp4","e45fd50729fd69d98d3ed8dae484128b1b9f26a8","42099b4af021e53fd8fd4e056c2568d7c2e3ffa8","clip.mp4","mp4","video/mp4",4,8
+,8601,0,1,"/clip.webm","d4dbc2e1d4823056398b370d4bd734fb0e663b4c","42099b4af021e53fd8fd4e056c2568d7c2e3ffa8","clip.webm","webm","video/webm",4,8
+,8602,0,1,"/jingle.mp3","2bf84121441be168e6d61b67bc26506045a7528c","42099b4af021e53fd8fd4e056c2568d7c2e3ffa8","jingle.mp3","mp3","audio/mpeg",3,8
+,8603,0,1,"/intro.youtube","75306e99d2b9551043190d7583408281a9c7aba2","42099b4af021e53fd8fd4e056c2568d7c2e3ffa8","intro.youtube","youtube","video/youtube",4,11
+,8604,0,1,"/talk.vimeo","f3345c899903f315d0ba919b26d9fbe400f2dcaa","42099b4af021e53fd8fd4e056c2568d7c2e3ffa8","talk.vimeo","vimeo","video/vimeo",4,8
+,8605,0,1,"/clip.mov","3ed8d328c6f5096af09c212a9134d72a961eebcb","42099b4af021e53fd8fd4e056c2568d7c2e3ffa8","clip.mov","mov","video/quicktime",4,8
+,8606,0,1,"/pitch.dailymotion","6e17af5fb79fd25f05ef73e165ea1908813043c8","42099b4af021e53fd8fd4e056c2568d7c2e3ffa8","pitch.dailymotion","dailymotion","video/dailymotion",4,7
+,8607,0,1,"/lecture.peertube","7dca096ca36ed83f52aff649ba75963353506665","42099b4af021e53fd8fd4e056c2568d7c2e3ffa8","lecture.peertube","peertube","video/peertube",4,6
+"sys_file_metadata"
+,"uid","pid","file","sys_language_uid","width","height"
+,8600,0,8600,0,640,360
+,8601,0,8601,0,640,360
+,8602,0,8602,0,0,0
+,8603,0,8603,0,640,360
+,8604,0,8604,0,640,360
+,8605,0,8605,0,640,360
+,8606,0,8606,0,640,360
+,8607,0,8607,0,640,360
+"sys_file_reference"
+,"uid","pid","uid_local","uid_foreign","tablenames","fieldname","sorting_foreign","title","autoplay","hidden"
+,8610,8600,8600,8601,"tt_content","assets",1,"Autoplaying clip",1,0
+,8611,8600,8601,8601,"tt_content","assets",2,"Clip",0,0
+,8612,8600,8602,8601,"tt_content","assets",3,"Jingle",1,0
+,8613,8600,8603,8601,"tt_content","assets",4,"Intro",1,0
+,8614,8600,8604,8601,"tt_content","assets",5,"Talk",0,0
+,8615,8600,8605,8601,"tt_content","assets",6,"QuickTime clip",0,0
+,8616,8600,8606,8601,"tt_content","assets",7,"Pitch",0,0
+,8617,8610,8607,8611,"tt_content","assets",1,"Lecture",0,0
+,8618,8600,8601,8600,"pages","media",1,"Page clip",0,0
+,8619,8600,8602,8601,"tt_content","assets",8,"Hidden jingle",0,1

@@ -1,25 +1,31 @@
 ---
 import type { HeadlessImage } from '../api/schema';
 import { picture } from '../lib/picture';
+import Media from './Media.astro';
 
 export type Props = { file: HeadlessImage; sizes?: string };
 
 const { file, sizes = '(max-width: 48rem) 100vw, 48rem' } = Astro.props;
 const image = picture(file);
+const { media } = file;
 ---
 
 {
-  file.publicUrl && (
-    <figure>
-      {image ? (
-        <picture>
-          {image.sources.map((source) => <source type={source.type} srcset={source.srcset} sizes={sizes} />)}
-          <img src={image.img.src} alt={image.img.alt} width={image.img.width || undefined} height={image.img.height || undefined} loading="lazy" />
-        </picture>
-      ) : (
-        <a href={file.publicUrl}>{file.name}</a>
-      )}
-      {file.metadata.description && <figcaption>{file.metadata.description}</figcaption>}
-    </figure>
+  media ? (
+    <Media file={{ ...file, media }} />
+  ) : (
+    file.publicUrl && (
+      <figure>
+        {image ? (
+          <picture>
+            {image.sources.map((source) => <source type={source.type} srcset={source.srcset} sizes={sizes} />)}
+            <img src={image.img.src} alt={image.img.alt} width={image.img.width || undefined} height={image.img.height || undefined} loading="lazy" />
+          </picture>
+        ) : (
+          <a href={file.publicUrl}>{file.name}</a>
+        )}
+        {file.metadata.description && <figcaption>{file.metadata.description}</figcaption>}
+      </figure>
+    )
   )
 }

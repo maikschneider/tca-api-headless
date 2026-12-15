@@ -644,6 +644,58 @@ export interface components {
             variants: {
                 [key: string]: components["schemas"]["HeadlessImageVariant"];
             };
+            /** @description How to play a video, audio or online media file; null for any other file. */
+            media: components["schemas"]["HeadlessVideo"] | components["schemas"]["HeadlessAudio"] | components["schemas"]["HeadlessExternalMedia"] | null;
+        };
+        HeadlessVideo: {
+            /** @constant */
+            type: "video";
+            sources: {
+                /** Format: uri */
+                url: string;
+                mimeType: string;
+            }[];
+            /**
+             * Format: uri
+             * @description Absolute URL of the poster image; null unless a video poster provider has one.
+             */
+            poster: string | null;
+            autoplay: boolean;
+            loop: boolean;
+            /** @description Always true for an autoplaying video. */
+            muted: boolean;
+            controls: boolean;
+        };
+        HeadlessAudio: {
+            /** @constant */
+            type: "audio";
+            sources: {
+                /** Format: uri */
+                url: string;
+                mimeType: string;
+            }[];
+            autoplay: boolean;
+            loop: boolean;
+            muted: boolean;
+            controls: boolean;
+        };
+        HeadlessExternalMedia: {
+            /** @constant */
+            type: "external";
+            /** @description The file extension of the online media helper, e.g. "youtube" or "vimeo". */
+            provider: string;
+            /** @description The media id at the provider. */
+            id: string;
+            /**
+             * Format: uri
+             * @description The media on the provider's website.
+             */
+            url: string;
+            /**
+             * Format: uri
+             * @description The provider's player. Loading it is a request to the provider: ask for consent and allow it in the CSP first.
+             */
+            embedUrl: string;
         };
         HeadlessImageVariant: {
             fallback: {
@@ -870,6 +922,9 @@ export type HeadlessBootstrapLanguage = components['schemas']['HeadlessBootstrap
 export type HeadlessPagesBreadcrumb = components['schemas']['HeadlessPagesBreadcrumb'];
 export type HeadlessPagesNotFound = components['schemas']['HeadlessPagesNotFound'];
 export type HeadlessImage = components['schemas']['HeadlessImage'];
+export type HeadlessVideo = components['schemas']['HeadlessVideo'];
+export type HeadlessAudio = components['schemas']['HeadlessAudio'];
+export type HeadlessExternalMedia = components['schemas']['HeadlessExternalMedia'];
 export type HeadlessImageVariant = components['schemas']['HeadlessImageVariant'];
 export type HeadlessPagesLanguage = components['schemas']['HeadlessPagesLanguage'];
 export type HeadlessLink = components['schemas']['HeadlessLink'];

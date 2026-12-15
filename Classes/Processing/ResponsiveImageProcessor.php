@@ -9,12 +9,14 @@ use MaikSchneider\TcaApi\Configuration\ColumnDefinition;
 use MaikSchneider\TcaApi\Serializer\FileProcessing\FileProcessor;
 use MaikSchneider\TcaApi\Serializer\FileProcessing\FileProcessorInterface;
 use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
+use MaikSchneider\TcaApiHeadless\Media\MediaDescriptors;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Http\NormalizedParams;
 use TYPO3\CMS\Core\Http\Uri;
 use TYPO3\CMS\Core\Imaging\ImageManipulation\CropVariantCollection;
+use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\FileReference;
 use TYPO3\CMS\Core\Resource\FileType;
@@ -31,6 +33,7 @@ use TYPO3\CMS\Extbase\Service\ImageService;
  * The column's "image.cropVariant" names the one variant to send; without it,
  * every stored variant is sent, or "default" (uncropped) when none is stored.
  * URLs are absolute on the TYPO3 host, or on tca_api_headless.files.baseUrl.
+ * "media" says how to play a video, audio or online media file (MediaDescriptors).
  * A cached response depends on the file and its metadata.
  */
 final readonly class ResponsiveImageProcessor implements FileProcessorInterface
@@ -45,6 +48,7 @@ final readonly class ResponsiveImageProcessor implements FileProcessorInterface
         private ImageService $imageService,
         private LoggerInterface $logger,
         private CacheDependencies $cacheDependencies,
+        private MediaDescriptors $mediaDescriptors,
     ) {
     }
 
@@ -69,6 +73,11 @@ final readonly class ResponsiveImageProcessor implements FileProcessorInterface
             'copyright' => $original->getProperty('copyright') ?: null,
         ];
         $file['variants'] = new \stdClass();
+        $file['media'] = $this->mediaDescriptors->describe(
+            $fileReference,
+            $file['publicUrl'],
+            fn (File|FileReference $poster): ?string => $this->posterUrl($poster, $site, $request, $baseUrl),
+        );
         if (!$original->isType(FileType::IMAGE) || $file['publicUrl'] === null) {
             return $file;
         }
@@ -133,6 +142,17 @@ final readonly class ResponsiveImageProcessor implements FileProcessorInterface
         $ids = \is_array($stored) ? array_values(array_filter(array_keys($stored), \is_string(...))) : [];
 
         return $ids !== [] ? $ids : [self::DEFAULT_VARIANT];
+    }
+
+    /**
+     * The URL of a video's poster image, at most as wide as the image profile allows.
+     */
+    private function posterUrl(File|FileReference $poster, ?Site $site, mixed $request, ?string $baseUrl): ?string
+    {
+        $this->cacheDependencies->dependOnFile($poster instanceof FileReference ? $poster->getOriginalFile() : $poster);
+        $processed = $this->imageService->applyProcessingInstructions($poster, ['maxWidth' => $this->maxWidth($site)]);
+
+        return $this->url($processed, $request, $baseUrl);
     }
 
     /**

@@ -1,0 +1,18 @@
+{
+	"name": "maikschneider/tca-api-headless-media-fixture",
+	"description": "Functional test fixture: an online media provider, an online media helper without provider and a video poster provider",
+	"license": "GPL-2.0-or-later",
+	"type": "typo3-cms-extension",
+	"require": {
+		"maikschneider/tca-api-headless": "*"
+	},
+	"extra": {
+		"typo3/cms": {
+			"Package": {
+				"providesPackages": {}
+			},
+			"extension-key": "headless_media",
+			"version": "1.0.0"
+		}
+	}
+}

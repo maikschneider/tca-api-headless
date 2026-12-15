@@ -11,6 +11,7 @@ const image: HeadlessImage = {
   mimeType: 'image/jpeg', fileSize: 1,
   metadata: { title: null, alternative: 'Hero', description: null, copyright: null },
   variants: { hero },
+  media: null,
 };
 
 test('renders the first available crop when there is no default variant', () => {
