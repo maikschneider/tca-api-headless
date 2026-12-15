@@ -62,8 +62,9 @@ Shapes
             schema is missing.
     *   -   ``bodytext``
         -   ``PortableText`` (``text``, ``textmedia``; its items are
-            ``PortableTextBlock`` or ``PortableTextCode``, discriminated by
-            ``_type``), ``HeadlessBulletList``
+            ``PortableTextBlock``, ``PortableTextCode`` or
+            ``PortableTextTable``, discriminated by ``_type``),
+            ``HeadlessBulletList``
             (``bullets``) or ``HeadlessTable`` (``table``), see
             :ref:`resources-bodytext`.
     *   -   ``HeadlessLink``

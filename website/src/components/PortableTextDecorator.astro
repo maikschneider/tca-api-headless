@@ -1,0 +1,9 @@
+---
+import type { Mark } from 'astro-portabletext/types';
+
+export type Props = { node: Mark<never> };
+
+const Tag = Astro.props.node.markType === 'sub' ? 'sub' : 'sup';
+---
+
+<Tag><slot /></Tag>

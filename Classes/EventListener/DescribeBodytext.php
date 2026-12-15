@@ -100,6 +100,10 @@ final class DescribeBodytext
     public static function portableTextSchemas(): array
     {
         $string = ['type' => 'string'];
+        $inline = [
+            'markDefs' => ['type' => 'array', 'items' => ['$ref' => self::SCHEMA_PREFIX . 'PortableTextLink']],
+            'children' => ['type' => 'array', 'items' => ['$ref' => self::SCHEMA_PREFIX . 'PortableTextSpan']],
+        ];
 
         return [
             'PortableText' => [
@@ -107,6 +111,7 @@ final class DescribeBodytext
                 'items' => ['oneOf' => [
                     ['$ref' => self::SCHEMA_PREFIX . 'PortableTextBlock'],
                     ['$ref' => self::SCHEMA_PREFIX . 'PortableTextCode'],
+                    ['$ref' => self::SCHEMA_PREFIX . 'PortableTextTable'],
                 ]],
                 'description' => 'Rich text as Portable Text, see https://www.portabletext.org/specification/',
             ],
@@ -114,8 +119,7 @@ final class DescribeBodytext
                 '_type' => ['type' => 'string', 'const' => 'block'],
                 '_key' => $string,
                 'style' => ['type' => 'string', 'enum' => ['normal', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote']],
-                'markDefs' => ['type' => 'array', 'items' => ['$ref' => self::SCHEMA_PREFIX . 'PortableTextLink']],
-                'children' => ['type' => 'array', 'items' => ['$ref' => self::SCHEMA_PREFIX . 'PortableTextSpan']],
+                ...$inline,
                 'listItem' => ['type' => 'string', 'enum' => ['bullet', 'number']],
                 'level' => ['type' => 'integer', 'minimum' => 1],
             ], ['_type', '_key', 'style', 'markDefs', 'children']),
@@ -131,13 +135,38 @@ final class DescribeBodytext
                 ], ['_type', '_key', 'code']),
                 'description' => 'A code block: a pre element around a single code element.',
             ],
+            'PortableTextTable' => [
+                ...self::object([
+                    '_type' => ['type' => 'string', 'const' => 'table'],
+                    '_key' => $string,
+                    'caption' => ['$ref' => self::SCHEMA_PREFIX . 'PortableTextInline'],
+                    'rows' => ['type' => 'array', 'items' => ['$ref' => self::SCHEMA_PREFIX . 'PortableTextTableRow']],
+                ], ['_type', '_key', 'rows']),
+                'description' => 'A table with its rows in document order; caption is the caption of the table or the figcaption of a figure around it, absent without one.',
+            ],
+            'PortableTextTableRow' => self::object([
+                '_key' => $string,
+                'header' => ['type' => 'boolean', 'description' => 'A header row (in thead).'],
+                'cells' => ['type' => 'array', 'items' => ['$ref' => self::SCHEMA_PREFIX . 'PortableTextTableCell']],
+            ]),
+            'PortableTextTableCell' => self::object([
+                '_key' => $string,
+                'header' => ['type' => 'boolean', 'description' => 'A header cell (th), of a header row or column.'],
+                'colSpan' => ['type' => 'integer', 'minimum' => 1],
+                'rowSpan' => ['type' => 'integer', 'minimum' => 1],
+                ...$inline,
+            ]),
+            'PortableTextInline' => [
+                ...self::object($inline),
+                'description' => 'Text with marks and links, like the children of a block; a line break separates paragraphs.',
+            ],
             'PortableTextSpan' => self::object([
                 '_type' => ['type' => 'string', 'const' => 'span'],
                 '_key' => $string,
                 'marks' => [
                     'type' => 'array',
                     'items' => $string,
-                    'description' => 'Decorators (strong, em, underline, strike-through, code) and markDef keys.',
+                    'description' => 'Decorators (strong, em, underline, strike-through, sup, sub, code) and markDef keys.',
                 ],
                 'text' => $string,
             ]),

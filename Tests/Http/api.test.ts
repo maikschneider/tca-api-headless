@@ -179,10 +179,24 @@ describe('composed page', () => {
   test('code blocks keep their language and whitespace', async () => {
     const content = (await get('/_api/headless_pages/1')).regions.main.find((entry: Json) => entry.header === 'Text and media');
 
-    expect(content.bodytext.slice(1)).toEqual([
+    expect(content.bodytext.slice(1, 3)).toEqual([
       { _type: 'code', _key: 'k5', language: 'yaml', code: 'tca_api_headless:\n    enabled: true' },
       { _type: 'code', _key: 'k6', code: 'if (a && b) {\n    run();\n}' },
     ]);
+  });
+
+  test('tables keep their header row, header column, spans and marks', async () => {
+    const content = (await get('/_api/headless_pages/1')).regions.main.find((entry: Json) => entry.header === 'Text and media');
+    const table = content.bodytext[3];
+
+    expect(table).toMatchObject({ _type: 'table', caption: { children: [{ text: 'Formulas' }] } });
+    expect(table.rows.map((row: Json) => [row.header, row.cells.map((cell: Json) => [cell.header, cell.colSpan, cell.children.map((span: Json) => span.text).join('')])])).toEqual([
+      [true, [[true, 1, 'Element'], [true, 1, 'Formula']]],
+      [false, [[true, 1, 'Water'], [false, 1, 'H2O, see About and more']]],
+      [false, [[false, 2, 'E = mc2']]],
+    ]);
+    expect(table.rows[1].cells[1].markDefs.map((link: Json) => link.href)).toEqual([`${base}/about`]);
+    expect(table.rows[2].cells[0].children[1].marks).toEqual(['sup']);
   });
 
   test('regions follow the backend layout', async () => {

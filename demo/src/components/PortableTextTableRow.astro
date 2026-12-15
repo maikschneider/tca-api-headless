@@ -1,0 +1,22 @@
+---
+import type { PortableTextTableRow } from '../api/schema';
+import PortableTextInline from './PortableTextInline.astro';
+
+export type Props = { row: PortableTextTableRow };
+
+const { row } = Astro.props;
+const span = (value: number): number | undefined => (value > 1 ? value : undefined);
+---
+
+<tr>
+  {
+    row.cells.map((cell) => {
+      const Cell = cell.header ? 'th' : 'td';
+      return (
+        <Cell colspan={span(cell.colSpan)} rowspan={span(cell.rowSpan)}>
+          <PortableTextInline id={cell._key} content={cell} />
+        </Cell>
+      );
+    })
+  }
+</tr>

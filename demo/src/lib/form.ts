@@ -539,12 +539,12 @@ class TcaForm extends HTMLElement {
       input.value = element.value;
       input.checked = value === element.value;
       input.required = element.required;
-      // The rich label as phrasing content: its paragraphs as lines.
+      // The rich label as phrasing content: its paragraphs as lines (form RTE presets produce no tables).
       const rich = document.createElement('label');
       rich.htmlFor = id;
       element.richLabel.forEach((block, index) => {
         if (index > 0) rich.append(document.createElement('br'));
-        rich.append(...(block._type === 'code' ? [block.code] : spans(block)));
+        rich.append(...(block._type === 'block' ? spans(block) : block._type === 'code' ? [block.code] : []));
       });
       rich.append(element.required ? ' *' : '');
       wrapper.append(input, rich);

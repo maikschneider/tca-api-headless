@@ -3,9 +3,10 @@
 import type { components } from '../api/schema';
 
 type Item = components['schemas']['PortableText'][number];
-type Block = components['schemas']['PortableTextBlock'];
+type Inline = components['schemas']['PortableTextInline'];
+type Table = components['schemas']['PortableTextTable'];
 
-const DECORATORS: Record<string, string> = { strong: 'strong', em: 'em', underline: 'u', 'strike-through': 's', code: 'code' };
+const DECORATORS: Record<string, string> = { strong: 'strong', em: 'em', underline: 'u', 'strike-through': 's', sup: 'sup', sub: 'sub', code: 'code' };
 
 export function portableText(blocks: Item[]): HTMLElement[] {
   const nodes: HTMLElement[] = [];
@@ -20,6 +21,11 @@ export function portableText(blocks: Item[]): HTMLElement[] {
       const pre = document.createElement('pre');
       pre.append(code);
       nodes.push(pre);
+      continue;
+    }
+    if (block._type === 'table') {
+      lists.length = 0;
+      nodes.push(table(block));
       continue;
     }
     if (block.listItem === undefined) {
@@ -54,9 +60,32 @@ export function portableText(blocks: Item[]): HTMLElement[] {
   return nodes;
 }
 
-// The children of a block: their text with line breaks, wrapped in their
-// decorators and links.
-export function spans(block: Block): Node[] {
+// Header rows in thead, the others in tbody.
+function table(block: Table): HTMLTableElement {
+  const element = document.createElement('table');
+  if (block.caption !== undefined) element.createCaption().append(...spans(block.caption));
+  for (const header of [true, false]) {
+    const rows = block.rows.filter((row) => row.header === header);
+    if (rows.length === 0) continue;
+    const section = header ? element.createTHead() : element.createTBody();
+    for (const row of rows) {
+      const tr = section.insertRow();
+      for (const cell of row.cells) {
+        const td = document.createElement(cell.header ? 'th' : 'td');
+        if (cell.colSpan > 1) td.colSpan = cell.colSpan;
+        if (cell.rowSpan > 1) td.rowSpan = cell.rowSpan;
+        td.append(...spans(cell));
+        tr.append(td);
+      }
+    }
+  }
+
+  return element;
+}
+
+// The children of a block, table cell or caption: their text with line
+// breaks, wrapped in their decorators and links.
+export function spans(block: Inline): Node[] {
   const links = new Map(block.markDefs.map((link) => [link._key, link]));
   return block.children.map((span) => {
     let node: Node = lines(span.text);
