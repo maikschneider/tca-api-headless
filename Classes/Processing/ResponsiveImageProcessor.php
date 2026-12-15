@@ -8,6 +8,7 @@ use GuzzleHttp\Psr7\UriResolver;
 use MaikSchneider\TcaApi\Configuration\ColumnDefinition;
 use MaikSchneider\TcaApi\Serializer\FileProcessing\FileProcessor;
 use MaikSchneider\TcaApi\Serializer\FileProcessing\FileProcessorInterface;
+use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
@@ -30,6 +31,7 @@ use TYPO3\CMS\Extbase\Service\ImageService;
  * The column's "image.cropVariant" names the one variant to send; without it,
  * every stored variant is sent, or "default" (uncropped) when none is stored.
  * URLs are absolute on the TYPO3 host, or on tca_api_headless.files.baseUrl.
+ * A cached response depends on the file and its metadata.
  */
 final readonly class ResponsiveImageProcessor implements FileProcessorInterface
 {
@@ -42,6 +44,7 @@ final readonly class ResponsiveImageProcessor implements FileProcessorInterface
         private FileProcessor $fileProcessor,
         private ImageService $imageService,
         private LoggerInterface $logger,
+        private CacheDependencies $cacheDependencies,
     ) {
     }
 
@@ -55,6 +58,7 @@ final readonly class ResponsiveImageProcessor implements FileProcessorInterface
         $site = $site instanceof Site ? $site : null;
         $baseUrl = $this->baseUrl($site);
         $original = $fileReference->getOriginalFile();
+        $this->cacheDependencies->dependOnFile($original);
 
         $file = $this->fileProcessor->process($fileReference, $columnConfig);
         $file['publicUrl'] = $this->url($fileReference, $request, $baseUrl);

@@ -14,6 +14,7 @@ use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Database\Query\QueryBuilder;
 use TYPO3\CMS\Core\Database\Query\Restriction\DeletedRestriction;
 use TYPO3\CMS\Core\Database\Query\Restriction\WorkspaceRestriction;
+use TYPO3\CMS\Core\Resource\File;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -102,6 +103,25 @@ final readonly class CacheDependencies
         $queryBuilder->where($queryBuilder->expr()->or(...$conditions));
 
         $this->expireAt($this->nextTransition($queryBuilder, 'pages'));
+    }
+
+    /**
+     * Depend on a file and its metadata: the file changes are flushed by TYPO3 14
+     * with `frontend.cache.autoTagging`, metadata edits by DataHandler (the
+     * translation's on its own).
+     */
+    public function dependOnFile(File $file): void
+    {
+        if (!$this->cacheTagCollector->isActive()) {
+            return;
+        }
+        $this->addTag('sys_file_' . $file->getUid());
+        $metaData = $file->getMetaData()->get();
+        foreach (['uid', '_LOCALIZED_UID'] as $key) {
+            if ((int)($metaData[$key] ?? 0) > 0) {
+                $this->addTag('sys_file_metadata_' . (int)$metaData[$key]);
+            }
+        }
     }
 
     /**

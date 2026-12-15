@@ -725,8 +725,9 @@ apply.
 
 Images are processed when a page is first composed, like the frontend
 processes them when it first renders a page, and then come from the response
-cache. A static frontend renders a variant as ``<picture>`` without processing
-images itself:
+cache. Editing the metadata of an image (its translation too) flushes the
+cached pages that show it. A static frontend renders a variant as
+``<picture>`` without processing images itself:
 
 ..  code-block:: html
     :caption: Astro template (expressions are escaped by the template engine)
