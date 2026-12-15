@@ -116,9 +116,10 @@
 						}
 					},
 					{
-						"name": "fields",
+						"name": "fields[]",
 						"in": "query",
 						"description": "Sparse fieldset: only return the specified columns and virtual properties (plus @type, @id, uid)",
+						"style": "form",
 						"explode": true,
 						"schema": {
 							"type": "array",
@@ -193,9 +194,10 @@
 				"x-typo3-access-role": "PUBLIC",
 				"parameters": [
 					{
-						"name": "fields",
+						"name": "fields[]",
 						"in": "query",
 						"description": "Sparse fieldset: only return the specified columns and virtual properties (plus @type, @id, uid)",
+						"style": "form",
 						"explode": true,
 						"schema": {
 							"type": "array",
