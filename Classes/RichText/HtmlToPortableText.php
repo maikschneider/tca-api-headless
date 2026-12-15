@@ -9,8 +9,10 @@ namespace MaikSchneider\TcaApiHeadless\RichText;
  *
  * Blocks: p (normal), h1-h6, ul/ol items (bullet/number, nested lists raise
  * the level); paragraphs and lists inside a blockquote get the style blockquote.
- * Container elements such as div are unwrapped, inline
- * content outside a block becomes a normal block. Decorators: strong/b, em/i,
+ * A pre around a single code element becomes a code block with its text and
+ * the language of its language-* class. Container elements such as div are
+ * unwrapped, inline content outside a block becomes a normal block.
+ * Decorators: strong/b, em/i,
  * u (underline), s/strike/del (strike-through), code. Links become link
  * annotations with href, target and title (null when not set); br becomes a
  * line break. Script and style elements are dropped, any other tag is
@@ -119,11 +121,67 @@ final class HtmlToPortableText
         return match ($this->converts($tag) ? $tag : null) {
             'h1', 'h2', 'h3', 'h4', 'h5', 'h6' => $this->textBlock(iterator_to_array($element->childNodes, false), self::BLOCK_STYLES[$tag]),
             'p' => $this->textBlock(iterator_to_array($element->childNodes, false), $paragraphStyle),
-            'pre' => $this->textBlock(iterator_to_array($element->childNodes, false), $paragraphStyle, true),
+            'pre' => $this->codeBlock($element) ?? $this->textBlock(iterator_to_array($element->childNodes, false), $paragraphStyle, true),
             'blockquote' => $this->blocks($element, $listLevel, 'blockquote'),
             'ul', 'ol' => $this->listItems($element, $tag === 'ol' ? 'number' : 'bullet', $listLevel, $paragraphStyle),
             default => $this->blocks($element, $listLevel, $paragraphStyle),
         };
+    }
+
+    /**
+     * A pre that holds one code element and nothing else (CKEditor's code
+     * block) becomes a code block: the text as is apart from trailing
+     * whitespace, and the language of a language-* class of the code element.
+     *
+     * @return list<array<string, mixed>>|null null when the pre is no code block
+     */
+    private function codeBlock(\DOMElement $pre): ?array
+    {
+        $code = null;
+        foreach ($pre->childNodes as $node) {
+            if ($code === null && $node instanceof \DOMElement && strtolower($node->tagName) === 'code') {
+                $code = $node;
+            } elseif (!$node instanceof \DOMText || trim($node->textContent) !== '') {
+                return null;
+            }
+        }
+        if ($code === null || !$this->converts('code')) {
+            return null;
+        }
+
+        $text = rtrim(str_replace(["\r\n", "\r"], "\n", self::codeText($code)));
+        if ($text === '') {
+            return [];
+        }
+        $language = preg_match('/(?:^|\s)language-(\S+)/', $code->getAttribute('class'), $match) === 1 ? $match[1] : null;
+
+        return [[
+            '_type' => 'code',
+            '_key' => $this->nextKey(),
+            ...($language !== null ? ['language' => $language] : []),
+            'code' => $text,
+        ]];
+    }
+
+    private static function codeText(\DOMNode $node): string
+    {
+        if ($node instanceof \DOMText) {
+            return $node->textContent;
+        }
+        $tag = $node instanceof \DOMElement ? strtolower($node->tagName) : null;
+        if ($tag === null || \in_array($tag, ['script', 'style', 'template'], true)) {
+            return '';
+        }
+        if ($tag === 'br') {
+            return "\n";
+        }
+
+        $text = '';
+        foreach ($node->childNodes as $child) {
+            $text .= self::codeText($child);
+        }
+
+        return $text;
     }
 
     /**

@@ -1,0 +1,10 @@
+---
+import type { Props as TypeProps } from 'astro-portabletext/types';
+import type { PortableTextCode } from '../api/schema';
+
+export type Props = TypeProps<PortableTextCode>;
+
+const { node } = Astro.props;
+---
+
+<pre><code class={node.language && `language-${node.language}`}>{node.code}</code></pre>

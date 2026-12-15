@@ -61,7 +61,9 @@ Shapes
             site's :confval:`tca-api-headless-fallbackctypes`; without any, the
             schema is missing.
     *   -   ``bodytext``
-        -   ``PortableText`` (``text``, ``textmedia``), ``HeadlessBulletList``
+        -   ``PortableText`` (``text``, ``textmedia``; its items are
+            ``PortableTextBlock`` or ``PortableTextCode``, discriminated by
+            ``_type``), ``HeadlessBulletList``
             (``bullets``) or ``HeadlessTable`` (``table``), see
             :ref:`resources-bodytext`.
     *   -   ``HeadlessLink``

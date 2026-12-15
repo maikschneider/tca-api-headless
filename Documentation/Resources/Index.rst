@@ -1150,6 +1150,18 @@ Body text
     annotations. Other markup is reduced to its text (a table inside rich text
     becomes one paragraph per cell); scripts and styles are dropped.
 
+    A ``pre`` element around a single ``code`` element (the code block of
+    CKEditor) becomes a ``code`` block (schema ``PortableTextCode``) instead
+    of a ``block``: ``code`` is its text with every line break and indentation
+    kept (only trailing whitespace is dropped), and never markup; ``language``
+    is taken from a ``language-<name>`` class of the ``code`` element and is
+    absent without one. Any other ``pre`` stays a ``block`` with its
+    whitespace kept.
+
+    ..  code-block:: json
+
+        {"_type": "code", "_key": "k5", "language": "yaml", "code": "tca_api_headless:\n    enabled: true"}
+
 ``bullets``
     One string per line (schema ``HeadlessBulletList``). For a definition list
     (``bullets_type`` 2) each line is an object with ``term`` and

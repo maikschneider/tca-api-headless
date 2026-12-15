@@ -6,7 +6,10 @@
 <li>one</li>
 <li>two</li>
 </ul>",0,"",124,0,0,0,0,0,0,""
-,2,1,512,0,"textmedia","Text and media","<p>Read <a href=""https://example.org/article"" target=""_blank"" title=""Opens in a new window"">the article</a>.</p>",0,"",124,0,0,0,0,0,0,""
+,2,1,512,0,"textmedia","Text and media","<p>Read <a href=""https://example.org/article"" target=""_blank"" title=""Opens in a new window"">the article</a>.</p><pre><code class=""language-yaml"">tca_api_headless:
+    enabled: true</code></pre><pre><code>if (a &amp;&amp; b) {
+    run();
+}</code></pre>",0,"",124,0,0,0,0,0,0,""
 ,3,1,768,0,"bullets","Bullets","one
 two
 

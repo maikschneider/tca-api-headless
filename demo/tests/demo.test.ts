@@ -57,6 +57,9 @@ describe('public pages', () => {
     expect(home.html).toContain(`<a href="${typo3Origin}/fileadmin/brochure.pdf">the brochure</a>`);
     expect(home.html).toContain('<h2><a href="/about" target="_blank" title="About us">Just a header</a></h2>');
     expect(home.html).toContain('<a href="https://example.org/article" target="_blank" title="Opens in a new window">the article</a>');
+    // Code blocks keep their whitespace and language, and their text stays text.
+    expect(home.html).toContain('<pre><code class="language-yaml">tca_api_headless:\n    enabled: true</code></pre>');
+    expect(home.html).toContain('<pre><code>if (a &amp;&amp; b) {\n    run();\n}</code></pre>');
 
     const about = await render('/about');
     expect(about.status).toBe(200);

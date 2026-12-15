@@ -176,6 +176,15 @@ describe('composed page', () => {
     expect((await content('/de', 'Rich text DE')).bodytext[0].markDefs[0]).toMatchObject({ target: null, title: 'Über uns' });
   });
 
+  test('code blocks keep their language and whitespace', async () => {
+    const content = (await get('/_api/headless_pages/1')).regions.main.find((entry: Json) => entry.header === 'Text and media');
+
+    expect(content.bodytext.slice(1)).toEqual([
+      { _type: 'code', _key: 'k5', language: 'yaml', code: 'tca_api_headless:\n    enabled: true' },
+      { _type: 'code', _key: 'k6', code: 'if (a && b) {\n    run();\n}' },
+    ]);
+  });
+
   test('regions follow the backend layout', async () => {
     const page = await get('/_api/headless_pages/6');
 

@@ -104,7 +104,10 @@ final class DescribeBodytext
         return [
             'PortableText' => [
                 'type' => 'array',
-                'items' => ['$ref' => self::SCHEMA_PREFIX . 'PortableTextBlock'],
+                'items' => ['oneOf' => [
+                    ['$ref' => self::SCHEMA_PREFIX . 'PortableTextBlock'],
+                    ['$ref' => self::SCHEMA_PREFIX . 'PortableTextCode'],
+                ]],
                 'description' => 'Rich text as Portable Text, see https://www.portabletext.org/specification/',
             ],
             'PortableTextBlock' => self::object([
@@ -116,6 +119,18 @@ final class DescribeBodytext
                 'listItem' => ['type' => 'string', 'enum' => ['bullet', 'number']],
                 'level' => ['type' => 'integer', 'minimum' => 1],
             ], ['_type', '_key', 'style', 'markDefs', 'children']),
+            'PortableTextCode' => [
+                ...self::object([
+                    '_type' => ['type' => 'string', 'const' => 'code'],
+                    '_key' => $string,
+                    'language' => [
+                        'type' => 'string',
+                        'description' => 'The language of the language-* class of the code element; absent without one.',
+                    ],
+                    'code' => [...$string, 'description' => 'The text of the code block, whitespace kept, never markup.'],
+                ], ['_type', '_key', 'code']),
+                'description' => 'A code block: a pre element around a single code element.',
+            ],
             'PortableTextSpan' => self::object([
                 '_type' => ['type' => 'string', 'const' => 'span'],
                 '_key' => $string,

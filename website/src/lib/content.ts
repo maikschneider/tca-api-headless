@@ -53,17 +53,16 @@ async function pageReveal(recording: Recording): Promise<Reveal> {
 }
 
 export interface RequestBlock { reveal: Reveal; view: RequestView; language: Language }
-type Block = { _type?: string; style?: string; children?: { text?: string; marks?: string[] }[]; _request?: RequestBlock };
+type Block = { _type?: string; code?: string; _request?: RequestBlock };
 
-// Runs the single-request command blocks of an element's rich text and attaches
+// Runs the single-request code blocks of an element's rich text and attaches
 // their recorded response to the block, for the rendering next to the command.
 async function attachRequests(content: Content, site: Site, language: Language): Promise<number> {
   if (content.CType !== 'text' && content.CType !== 'textmedia') return 0;
   let count = 0;
   for (const block of (content.bodytext ?? []) as Block[]) {
-    const spans = block.children ?? [];
-    if (block._type !== 'block' || !spans.length || !spans.every((span) => span.marks?.includes('code'))) continue;
-    const target = requestTarget(spans.map((span) => span.text ?? '').join(''), site);
+    if (block._type !== 'code' || block.code === undefined) continue;
+    const target = requestTarget(block.code, site);
     if (!target) continue;
     const { recording, type, view } = await recordRequest(target);
     const shown = view.kind === 'contract' ? documentExcerpt(recording.body as object) : type === 'HeadlessPagesRead' ? pageExcerpt(recording.body as Page) : '';

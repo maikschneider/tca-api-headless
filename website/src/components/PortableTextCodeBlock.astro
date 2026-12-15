@@ -1,0 +1,33 @@
+---
+import { Code } from 'astro:components';
+import type { CodeLanguage } from 'astro';
+import type { Props as TypeProps } from 'astro-portabletext/types';
+import type { PortableTextCode } from '../api/schema';
+import type { RequestBlock } from '../lib/content';
+import { t } from '../lib/i18n';
+import { hangingIndent, proofThemes, wrapRuns } from '../lib/shiki';
+import Contract from './Contract.astro';
+import Proof from './Proof.astro';
+import Tree from './Tree.astro';
+import Wrap from './Wrap.astro';
+
+export type Props = TypeProps<PortableTextCode & { _request?: RequestBlock }>;
+
+// A code block, highlighted in its language. A command that is one API request
+// carries its response, recorded at build time.
+const { node } = Astro.props;
+const request = node._request;
+---
+
+<div class:list={['command', { 'has-response': request }]}>
+  {node.language
+    ? <Code code={node.code} lang={node.language as CodeLanguage} themes={proofThemes} defaultColor={false} wrap transformers={[hangingIndent(node.code), wrapRuns]} data-copy />
+    : <pre data-copy><code><Wrap text={node.code} /></code></pre>}
+  {request && (
+    <div class="response">
+      {request.view.kind === 'tree' && <Tree nodes={[request.view.tree]} />}
+      {request.view.kind === 'contract' && <Contract contract={request.view.contract} language={request.language} />}
+      <Proof recording={request.reveal} language={request.language} label={`${t(request.language).response} ${request.reveal.status}`} class="proof-response" />
+    </div>
+  )}
+</div>
