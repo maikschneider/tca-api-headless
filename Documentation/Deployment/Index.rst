@@ -169,8 +169,8 @@ Schedule the clean-up on one server, every few minutes:
 
     */5 * * * * /var/www/html/vendor/bin/typo3 tca-api-headless:forms:clean-up
 
-Or as a task :guilabel:`Execute console commands` of EXT:scheduler. Each run
-prints what it did and exits ``0``:
+Or as a task of EXT:scheduler that runs the command. Each run prints what it
+did and exits ``0``:
 
 *   A submission whose request died (a crashed PHP worker, a timeout) holds
     its interaction as ``processing`` until its lease (30 seconds) or deadline
@@ -179,8 +179,8 @@ prints what it did and exits ``0``:
     effect ran, else ``unknown``); resuming the interaction answers that.
     It never runs the finishers again, see :ref:`forms`.
 *   Interactions are deleted once expired (15 minutes after they began,
-    finished ones a day after they finished), with the files of their uploads
-    in the quarantine folder, and so are orphaned quarantine folders.
+    submitted ones a day after the submission began), with the files of their
+    uploads in the quarantine folder, and so are orphaned quarantine folders.
 
 Without the clean-up, abandoned submissions stay ``processing`` (clients
 keep getting ``202``) and the tables grow. After restoring a database backup,
@@ -191,11 +191,13 @@ Mail
 ====
 
 The mail finishers of forms and the password recovery send through TYPO3's
-mailer: configure ``MAIL.transport`` (e.g. ``smtp``) and
-``MAIL.defaultMailFromAddress``. Without a sender, password recovery answers
-``500`` ``incomplete_configuration``. A finisher whose mail fails ends the
-interaction as ``failed``; the mail server may have taken the mail all the
-same (``outcome`` ``unknown``).
+mailer: configure ``MAIL.transport`` (e.g. ``smtp``),
+``MAIL.defaultMailFromAddress`` and ``MAIL.defaultMailFromName`` (or felogin's
+``felogin.emailFrom`` and ``felogin.emailFromName``). Without a sender address
+and name, password recovery answers ``500`` ``incomplete_configuration``. A
+finisher whose mail fails ends the interaction as ``failed``, with ``outcome``
+``partial`` if a finisher with an effect ran before, else ``unknown``: the
+mail server may have taken the mail all the same.
 
 Failures and logging
 ====================

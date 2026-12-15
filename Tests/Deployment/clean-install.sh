@@ -10,12 +10,12 @@
 set -euo pipefail
 
 readonly typo3Version="$1"
-readonly work="$2"
+mkdir -p "$2/package"
+readonly work="$(cd "$2" && pwd)"
 readonly repository="$(cd "$(dirname "$0")/../.." && pwd)"
 readonly port="${CLEAN_INSTALL_PORT:-8089}"
 readonly base="http://127.0.0.1:${port}"
 
-mkdir -p "$work/package"
 git -C "$repository" archive HEAD | tar -x -C "$work/package"
 cd "$work"
 
