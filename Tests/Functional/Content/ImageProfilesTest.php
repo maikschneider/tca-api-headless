@@ -57,6 +57,7 @@ final class ImageProfilesTest extends AbstractImageTestCase
             'mimeType' => 'image/jpeg',
             'fileSize' => 38666,
             'metadata' => ['title' => 'Evening', 'alternative' => 'Landscape', 'description' => 'A gradient', 'copyright' => null],
+            'media' => null,
         ], array_diff_key($landscape, ['variants' => true]));
 
         $translated = $this->content(8501, '/de')['assets'][0];
@@ -173,7 +174,7 @@ final class ImageProfilesTest extends AbstractImageTestCase
         self::assertSame($images, $schemas['HeadlessContentTextmediaRead']['properties']['assets']);
         self::assertSame($images, $schemas['HeadlessContentImageRead']['properties']['image']);
         self::assertSame($images, $schemas['HeadlessContentTextpicRead']['properties']['image']);
-        self::assertSame(['uid', 'name', 'extension', 'publicUrl', 'mimeType', 'fileSize', 'metadata', 'variants'], $schemas['HeadlessImage']['required']);
+        self::assertSame(['uid', 'name', 'extension', 'publicUrl', 'mimeType', 'fileSize', 'metadata', 'variants', 'media'], $schemas['HeadlessImage']['required']);
         self::assertSame(['fallback', 'sources'], $schemas['HeadlessImageVariant']['required']);
         // The files of file links stay files.
         self::assertSame(['type' => 'array', 'items' => ['$ref' => '#/components/schemas/FileObject']], $schemas['HeadlessContentUploadsRead']['properties']['media']);

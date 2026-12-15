@@ -9,10 +9,35 @@ export type Props = { file: HeadlessImage; sizes?: string; priority?: boolean; c
 // `priority` is for the first plate of a page: it may be the largest paint.
 const { file, sizes = '(max-width: 48rem) 100vw, 48rem', priority = false, class: className } = Astro.props;
 const loading = priority ? 'eager' : 'lazy';
+// A static page loads no third-party player: online media link to the provider.
 ---
 
 {
-  file.publicUrl && (
+  file.media && file.media.type !== 'external' && (
+    <figure class={className}>
+      {file.media.type === 'video' ? (
+        <video controls={file.media.controls} autoplay={file.media.autoplay} muted={file.media.muted} loop={file.media.loop} poster={file.media.poster ?? undefined} preload="metadata">
+          {file.media.sources.map((source) => <source src={source.url} type={source.mimeType} />)}
+        </video>
+      ) : (
+        <audio controls={file.media.controls} autoplay={file.media.autoplay} muted={file.media.muted} loop={file.media.loop} preload="metadata">
+          {file.media.sources.map((source) => <source src={source.url} type={source.mimeType} />)}
+        </audio>
+      )}
+      {file.metadata?.description && <figcaption>{file.metadata.description}</figcaption>}
+    </figure>
+  )
+}
+{
+  file.media?.type === 'external' && (
+    <figure class={className}>
+      <a href={file.media.url}>{file.metadata?.title ?? file.name}</a>
+      {file.metadata?.description && <figcaption>{file.metadata.description}</figcaption>}
+    </figure>
+  )
+}
+{
+  !file.media && file.publicUrl && (
     <figure class={className}>
       {file.mimeType?.startsWith('image/') ? (
         imageFormat(file.publicUrl) ? (

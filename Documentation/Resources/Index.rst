@@ -677,7 +677,8 @@ file's copyright) and in ``variants`` the image to render per crop variant: a
 :confval:`tca-api-headless-images-maxwidth`, and per format of
 :confval:`tca-api-headless-images-formats` a ``srcset`` of the
 :confval:`tca-api-headless-images-widths` up to the fallback's width. Files
-that are no images (videos, online media, PDFs) have no variants; SVG images
+that are no images (videos, online media, PDFs) have no variants, see
+:ref:`resources-content-media` for how to play them; SVG images
 keep their intrinsic dimensions and have no ``sources``. The OpenAPI document
 types them as ``HeadlessImage``. A raster variant that the graphics backend
 cannot scale to ``maxWidth`` is omitted and an error is logged; a source whose
@@ -703,7 +704,8 @@ format or width could not be produced is omitted too.
                     ]}
                 ]
             }
-        }
+        },
+        "media": null
     }
 
 The variants are the crop variants the reference stores, or ``default``
@@ -767,6 +769,53 @@ Value   Horizontal  Vertical  Text wraps
 ``imageborder`` and ``image_zoom`` (enlarge on click) are ``0`` or ``1``.
 Unset ``imagewidth`` and ``imageheight`` are ``0``, including TYPO3 14's
 nullable fields.
+
+..  _resources-content-media:
+
+Video, audio and online media
+-----------------------------
+
+Every file of ``assets``, ``image`` and the page ``media`` has ``media``: how
+to play it, following core's media renderers, or ``null`` for any other file.
+
+*   A video core plays in a ``<video>`` tag (MP4, WebM, Ogg, M4V) is
+    ``{type: "video", sources, poster, autoplay, loop, muted, controls}``, an
+    audio file core plays in an ``<audio>`` tag (MP3, WAV, Ogg)
+    ``{type: "audio", sources, autoplay, loop, muted, controls}``. ``sources``
+    holds the file's absolute URL and MIME type. TYPO3 stores only
+    ``autoplay`` (the file reference's field); the other flags are what core
+    renders: an autoplaying video is muted, ``loop`` is ``false`` and
+    ``controls`` ``true``. ``poster`` is ``null`` unless a :ref:`video poster
+    provider <extension-points-media>` has one.
+*   A YouTube or Vimeo video is ``{type: "external", provider, id, url,
+    embedUrl}``: ``provider`` is the online media helper's file extension
+    (``youtube``, ``vimeo``), ``url`` the video's page at the provider and
+    ``embedUrl`` the player core embeds, from ``youtube-nocookie.com`` and
+    with Vimeo's ``dnt=1``, autoplaying (and muted) when the reference says so.
+    The API sends no iframe markup. Online media of another helper need an
+    :ref:`online media provider <extension-points-media>`; without one, the
+    file fails like any processor error: it is left out and an error is logged,
+    and in TCA API's debug mode the response fails.
+
+Other files, like QuickTime videos or AAC audio, which core plays in no tag,
+have no descriptor. The OpenAPI document types the descriptors as
+``HeadlessVideo``, ``HeadlessAudio`` and ``HeadlessExternalMedia``.
+
+..  code-block:: json
+
+    {
+        "type": "external",
+        "provider": "youtube",
+        "id": "M7lc1UVf-VE",
+        "url": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "embedUrl": "https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?autohide=1&controls=1"
+    }
+
+Consent and the Content Security Policy are the frontend's job: loading an
+``embedUrl`` sends a request to the provider. Ask for consent before it (for
+example with a link to ``url`` until the visitor agrees), and allow the
+provider's player in the frontend's ``frame-src``. The API's own CSP doesn't
+apply to the frontend.
 
 ..  _resources-content-project-types:
 

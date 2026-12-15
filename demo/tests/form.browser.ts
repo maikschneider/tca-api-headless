@@ -181,7 +181,8 @@ test('sends a password with its confirmation and never shows it again', async ({
   await expect(form.getByLabel('PIN *')).toHaveAttribute('type', 'password');
   await form.getByLabel('PIN *').fill('S3cr3t-P1n!');
   await form.getByRole('button', { name: 'Submit' }).click();
-  await expect(form.locator('.completed')).toHaveText('Account created for Jane.');
+  // Cores that no longer resolve the request in placeholders keep {request.arguments.pin} as it is.
+  await expect(form.locator('.completed')).toHaveText(/^Account created for Jane\.(\{request\.arguments\.pin\})?$/);
 });
 
 // The registration form (tt_content 1628): two pages, then a summary page that

@@ -152,6 +152,17 @@ describe('public pages', () => {
     expect(page.html).toMatch(/<div class="shortcut">.*Listed fallback type.*<p>Shared<\/p>.*<\/div>/s);
   });
 
+  test('renders video and audio as tags and online media behind a button, from the media descriptors', async () => {
+    const { html } = await render('/content-types');
+
+    expect(html).toContain(`<video controls preload="metadata"><source src="${typo3Origin}/fileadmin/tour.mp4" type="video/mp4"></video>`);
+    expect(html).toContain(`<audio controls preload="metadata"><source src="${typo3Origin}/fileadmin/theme.mp3" type="audio/mpeg"></audio>`);
+    // No request to a provider before the visitor loads its player.
+    expect(html).not.toContain('<iframe');
+    expect(html).toContain('<a href="https://www.youtube.com/watch?v=M7lc1UVf-VE">Tour on YouTube</a><button type="button" data-embed="https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?autohide=1&amp;controls=1" data-title="Tour on YouTube">Load the player of youtube</button>');
+    expect(html).toContain('data-embed="https://player.vimeo.com/video/76979871?dnt=1&amp;title=0&amp;byline=0&amp;portrait=0"');
+  });
+
   test('renders images as <picture> from the variants the API processed', async () => {
     const { html } = await render('/content-types');
     const picture = html.match(/<picture>(.*?)<\/picture>/gs)?.find((markup) => markup.includes('alt="A landscape"')) ?? '';

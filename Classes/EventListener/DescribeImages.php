@@ -54,6 +54,41 @@ final class DescribeImages
                 'description' => 'Per crop variant: the image to render. Empty for a file that is not an image.',
                 'additionalProperties' => ['$ref' => '#/components/schemas/HeadlessImageVariant'],
             ],
+            'media' => [
+                'oneOf' => [
+                    ['$ref' => '#/components/schemas/HeadlessVideo'],
+                    ['$ref' => '#/components/schemas/HeadlessAudio'],
+                    ['$ref' => '#/components/schemas/HeadlessExternalMedia'],
+                    ['type' => 'null'],
+                ],
+                'description' => 'How to play a video, audio or online media file; null for any other file.',
+            ],
+        ]);
+        $playback = [
+            'autoplay' => ['type' => 'boolean'],
+            'loop' => ['type' => 'boolean'],
+            'muted' => ['type' => 'boolean'],
+            'controls' => ['type' => 'boolean'],
+        ];
+        $sources = [
+            'type' => 'array',
+            'items' => self::closed(['url' => $url, 'mimeType' => ['type' => 'string']]),
+        ];
+        $schemas['HeadlessVideo'] = self::closed([
+            'type' => ['type' => 'string', 'const' => 'video'],
+            'sources' => $sources,
+            'poster' => ['type' => ['string', 'null'], 'format' => 'uri', 'description' => 'Absolute URL of the poster image; null unless a video poster provider has one.'],
+        ] + array_replace($playback, ['muted' => ['type' => 'boolean', 'description' => 'Always true for an autoplaying video.']]));
+        $schemas['HeadlessAudio'] = self::closed([
+            'type' => ['type' => 'string', 'const' => 'audio'],
+            'sources' => $sources,
+        ] + $playback);
+        $schemas['HeadlessExternalMedia'] = self::closed([
+            'type' => ['type' => 'string', 'const' => 'external'],
+            'provider' => ['type' => 'string', 'description' => 'The file extension of the online media helper, e.g. "youtube" or "vimeo".'],
+            'id' => ['type' => 'string', 'description' => 'The media id at the provider.'],
+            'url' => ['type' => 'string', 'format' => 'uri', 'description' => 'The media on the provider\'s website.'],
+            'embedUrl' => ['type' => 'string', 'format' => 'uri', 'description' => 'The provider\'s player. Loading it is a request to the provider: ask for consent and allow it in the CSP first.'],
         ]);
         $schemas['HeadlessImageVariant'] = self::closed([
             'fallback' => self::closed([

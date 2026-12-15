@@ -1,0 +1,53 @@
+---
+import type { HeadlessImage } from '../api/schema';
+
+export type Props = { file: HeadlessImage & { media: NonNullable<HeadlessImage['media']> } };
+
+const { file } = Astro.props;
+const { media } = file;
+const title = file.metadata.title ?? file.name;
+// An external player loads only once the visitor asks for it: it is a request to the provider.
+---
+
+<figure>
+  {
+    media.type === 'video' && (
+      <video controls={media.controls} autoplay={media.autoplay} muted={media.muted} loop={media.loop} poster={media.poster ?? undefined} preload="metadata">
+        {media.sources.map((source) => <source src={source.url} type={source.mimeType} />)}
+      </video>
+    )
+  }
+  {
+    media.type === 'audio' && (
+      <audio controls={media.controls} autoplay={media.autoplay} muted={media.muted} loop={media.loop} preload="metadata">
+        {media.sources.map((source) => <source src={source.url} type={source.mimeType} />)}
+      </audio>
+    )
+  }
+  {
+    media.type === 'external' && (
+      <div class="external-media">
+        <a href={media.url}>{title}</a>
+        <button type="button" data-embed={media.embedUrl} data-title={title}>Load the player of {media.provider}</button>
+      </div>
+    )
+  }
+  {file.metadata.description && <figcaption>{file.metadata.description}</figcaption>}
+</figure>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-embed]')) {
+    button.addEventListener('click', () => {
+      const player = document.createElement('iframe');
+      player.src = button.dataset.embed ?? '';
+      player.title = button.dataset.title ?? '';
+      player.allow = 'autoplay; fullscreen';
+      player.allowFullscreen = true;
+      // Players need room: at least 200 × 200 for YouTube.
+      player.width = '640';
+      player.height = '360';
+      player.style.cssText = 'width: 100%; height: auto; aspect-ratio: 16 / 9';
+      button.replaceWith(player);
+    });
+  }
+</script>
