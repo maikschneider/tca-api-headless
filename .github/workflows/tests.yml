@@ -96,6 +96,32 @@ jobs:
       - name: Run functional tests
         run: ddev exec vendor/bin/phpunit --testsuite Functional
 
+  # A new project requiring the package as Composer ships it, without the optional dependencies.
+  clean-install:
+    name: Clean install (PHP ${{ matrix.php-version }}, TYPO3 ${{ matrix.typo3-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - typo3-version: "13.4"
+            php-version: "8.2"
+          - typo3-version: "14.3"
+            php-version: "8.4"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: intl, pdo_sqlite, sodium
+          coverage: none
+
+      - name: Install, set up and check
+        run: Tests/Deployment/clean-install.sh "${{ matrix.typo3-version }}" "${RUNNER_TEMP}/clean-install"
+
   # Real requests against the DDEV site, validated against the CLI's OpenAPI document.
   http-tests:
     name: HTTP (PHP ${{ matrix.php-version }}, TYPO3 ${{ matrix.typo3-version }})
@@ -164,6 +190,27 @@ jobs:
           BE_SESSION="$(ddev be-session admin | cut -d= -f2-)"
           export BE_SESSION
           bun test
+
+      # Documentation/Deployment: the nginx recipe in front of the site, and the
+      # scheduled clean-up recovering a crashed submission.
+      - name: Check the deployment profile
+        working-directory: Tests/Http
+        run: |
+          export TYPO3_BASE_URL="$(ddev exec printenv DDEV_PRIMARY_URL)"
+          export NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"
+          host="$(echo "$TYPO3_BASE_URL" | cut -d/ -f3)"
+          mkdir -p "${RUNNER_TEMP}/certs"
+          mkcert -cert-file "${RUNNER_TEMP}/certs/typo3.pem" -key-file "${RUNNER_TEMP}/certs/typo3-key.pem" "$host"
+          web="ddev-$(ddev describe -j | jq -r .raw.name)-web"
+          ip="$(docker inspect -f '{{(index .NetworkSettings.Networks "ddev_default").IPAddress}}' "$web")"
+          docker run -d --rm --name proxy --network ddev_default --add-host "typo3:${ip}" -p 127.0.0.1:8443:443 \
+            -v "${RUNNER_TEMP}/certs:/etc/nginx/certs:ro" \
+            -v "${GITHUB_WORKSPACE}/Documentation/Deployment/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:alpine
+          FE_SESSION="$(ddev fe-session member | cut -d= -f2-)"
+          export FE_SESSION
+          BE_SESSION="$(ddev be-session admin | cut -d= -f2-)"
+          export BE_SESSION
+          PROXY_URL="https://${host}:8443" RECOVERY_CHECKS=1 bun test deployment.test.ts
 
       - uses: actions/setup-node@v4
         with:

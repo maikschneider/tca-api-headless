@@ -26,7 +26,8 @@ Setup
     and enable TCA API's CORS settings for it.
 #.  Schedule the clean-up, e.g. every five minutes:
     ``vendor/bin/typo3 tca-api-headless:forms:clean-up``. It ends abandoned
-    submissions and deletes expired interactions.
+    submissions and deletes expired interactions, see
+    :ref:`deployment`.
 
 The form content element is a page region entry like any content type in
 ``fallbackCTypes`` (add ``form_formframework``). Pages never contain an

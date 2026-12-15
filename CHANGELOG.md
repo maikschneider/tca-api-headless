@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- A production deployment profile in the documentation: reverse proxy settings with a tested nginx recipe (forwarded headers, a shared cache for public responses that never serves sessions, credentials or previews, a limit for submissions), origins and cookies, the response cache with several web servers, the scheduled clean-up and how it recovers submissions of crashed workers, mail and logging. CI exercises the recipe and the recovery on TYPO3 13.4 and 14.3, and a clean installation without the optional dependencies (EXT:form, felogin, indexed_search, redirects, b13/container) on SQLite.
+
+### Fixed
+
+- Every API response of a headless site to a logged-in frontend user carries `Cache-Control: private, no-store`, so no shared cache stores what only the user's groups may see. Responses that already forbid storing (forms, login, search, previews) keep their header.
+
 ## [0.7.0] - 2026-12-15
 
 ### Added

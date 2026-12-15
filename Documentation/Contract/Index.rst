@@ -166,4 +166,6 @@ Login-protected pages
 Responses depend on the frontend user of the request. Send the visitor's
 session cookie to the TYPO3 site with each request, and only there. A
 server-rendered frontend forwards the cookie per request; it must not
-prerender such pages or let shared caches store them.
+prerender such pages or let shared caches store them. Every API response to a
+logged-in frontend user carries ``Cache-Control: private, no-store``, see
+:ref:`deployment`.

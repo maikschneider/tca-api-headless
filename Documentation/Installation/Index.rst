@@ -36,7 +36,9 @@ that one is included as well.
     dependencies:
       - maikschneider/tca-api-headless
 
-Sites without the set do not serve the resources of this extension.
+Sites without the set do not serve the resources of this extension. For a
+production setup (reverse proxy, caches, clean-up, mail), see
+:ref:`deployment`.
 
 ..  note::
 
