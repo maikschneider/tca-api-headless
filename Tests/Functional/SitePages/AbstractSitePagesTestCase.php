@@ -34,6 +34,8 @@ abstract class AbstractSitePagesTestCase extends AbstractApiTestCase
             $response = $this->request('http://localhost' . $path);
             $responses[$path] = ['status' => $response->getStatusCode(), 'body' => $this->json($response)];
         }
+        // The resource sets no order, so the database decides it.
+        usort($responses['/_api/pages']['body']['hydra:member'], static fn (array $a, array $b): int => $a['uid'] <=> $b['uid']);
 
         $document = $this->openApiDocument('main');
         $isSitePages = static fn (string $key): bool => str_starts_with($key, '/_api/pages') || str_starts_with($key, 'Pages');
