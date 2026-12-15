@@ -10,6 +10,7 @@ All notable changes to this project are documented in this file. The format foll
 - The forms documentation describes what parallel submissions of one interaction get. CI proves it on TYPO3 13.4 and 14.3 with parallel requests against real PHP workers, held at barriers where races happen: one request runs the finishers, retries never repeat a mail or a record, and a run whose lease ran out stops before its next finisher and answers the clean-up's `partial` or `unknown` result.
 - The forms documentation describes how a browser client recovers a lost answer. CI checks the demo's forms in Chromium on TYPO3 13.4 and 14.3 behind a proxy that loses submissions before and answers after TYPO3 ran them: the record and the mail exist once, the visitor sees the result or can check again with the keyboard, in English and German, and a page of another origin can neither read a form nor submit it (preflight refused, multipart answered `403`).
 - Form diagnostics for operators: the new command `tca-api-headless:forms:health` prints how many interactions are active, processing, orphaned (past their lease or deadline, not yet ended by the clean-up), completed, failed and expired, and when the clean-up last ran, and exits `1` above its thresholds (`--max-<counter>`, by default no orphaned run and a clean-up at most 900 seconds ago), for any monitor. Failed submissions (error), runs the clean-up ends (warning) and each clean-up (info) are logged through TYPO3's logging API with the interaction's uid, form, site, language, `code`, `outcome` and the exception's class and code; never an exception message, a `state` handle, a `requestId` or a submitted value. The deployment documentation lists the thresholds and a support workflow that never needs the `state` handle.
+- Measured performance budgets on pinned fixture sizes: tests on TYPO3 13.4 and 14.3 hold the queries of pages (not cached, cache hit, preview) and forms constant for 1, 10 and 50 sections or content elements, and the bytes per section; an HTTP check in CI measures cold and warm latency, payload and peak memory against the test site. The new Performance documentation lists the budgets, the measurements with hardware and fixture sizes, and that each menu content element is read on its own.
 
 ### Changed
 
@@ -17,6 +18,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 
+- A form reads the content of all its `ContentElement` elements in one go instead of one read per element: a form with 50 of them needs 15 queries instead of 211.
 - Every API response of a headless site to a logged-in frontend user carries `Cache-Control: private, no-store`, so no shared cache stores what only the user's groups may see. Responses that already forbid storing (forms, login, search, previews) keep their header.
 
 ## [0.7.0] - 2026-12-15

@@ -1,0 +1,4 @@
+"sys_category"
+,"uid","pid","title","parent"
+,9001,9009,"Topic",0
+,9002,9009,"Tag",9001

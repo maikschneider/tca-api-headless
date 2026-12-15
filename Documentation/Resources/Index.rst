@@ -1136,6 +1136,9 @@ and content elements in the same order for every language mode and frontend
 user; a page the frontend lists without a link, because the visitor cannot open
 it, is left out.
 
+Unlike other content, each menu is read on its own: a page menu adds about five
+queries to the page (see :ref:`performance`).
+
 Other content types named ``menu_*`` are not part of the catalog; an extension
 adds them like any :ref:`project content type <resources-content-project-types>`
 and describes their output with the :ref:`extension points <extension-points>`.

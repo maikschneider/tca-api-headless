@@ -1,0 +1,8 @@
+tca_api_headless:
+  fallbackCTypes:
+    - div
+    - form_formframework
+  cache:
+    enabled: true
+  forms:
+    enabled: true

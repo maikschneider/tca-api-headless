@@ -1,0 +1,31 @@
+base: 'http://tca-api-headless.ddev.site/performance/'
+dependencies:
+  - maikschneider/tca-api-headless
+  - typo3/form
+languages:
+  -
+    title: English
+    enabled: true
+    locale: en_US
+    hreflang: ''
+    base: /
+    websiteTitle: ''
+    navigationTitle: English
+    fallbackType: strict
+    fallbacks: ''
+    flag: en-us-gb
+    languageId: 0
+  -
+    title: German
+    enabled: true
+    locale: de_DE
+    hreflang: ''
+    base: /de/
+    websiteTitle: ''
+    navigationTitle: Deutsch
+    fallbackType: fallback
+    fallbacks: '0'
+    flag: de
+    languageId: 1
+rootPageId: 9000
+websiteTitle: ''
