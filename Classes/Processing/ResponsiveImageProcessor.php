@@ -87,6 +87,11 @@ final readonly class ResponsiveImageProcessor implements FileProcessorInterface
                 $this->logger->error('Image {file} could not be scaled to the configured maximum width {width}', ['file' => $original->getUid(), 'width' => $maxWidth]);
                 continue;
             }
+            $cropsOriginal = $crop !== null && ($crop->getWidth() < (float)$original->getProperty('width') || $crop->getHeight() < (float)$original->getProperty('height'));
+            if ($original->getExtension() !== 'svg' && $cropsOriginal && $fallback->usesOriginalFile()) {
+                $this->logger->error('Image {file} could not be cropped to variant {variant}', ['file' => $original->getUid(), 'variant' => $id]);
+                continue;
+            }
             $sources = [];
             foreach ($width > 0 ? $formats : [] as $format) {
                 $srcset = [];

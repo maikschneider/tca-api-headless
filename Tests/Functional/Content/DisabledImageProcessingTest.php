@@ -28,6 +28,17 @@ final class DisabledImageProcessingTest extends AbstractImageTestCase
     }
 
     #[Test]
+    public function aCropThatCannotBeAppliedHasNoVariant(): void
+    {
+        $this->writeSettings(['images' => ['maxWidth' => 4000]]);
+
+        $variants = $this->content(8501)['assets'][0]['variants'];
+
+        self::assertSame(['default'], array_keys($variants));
+        self::assertSame(3000, $variants['default']['fallback']['width']);
+    }
+
+    #[Test]
     public function anImageThatCannotMeetTheMaximumWidthHasNoVariant(): void
     {
         self::assertSame([], $this->content(8502)['image'][0]['variants']);
