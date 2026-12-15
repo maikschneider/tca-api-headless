@@ -235,7 +235,7 @@ final class HtmlToPortableText
                 '_key' => $this->nextKey(),
                 'header' => $tag === 'th',
                 'colSpan' => self::span($cell, 'colspan', 1, 1000),
-                'rowSpan' => self::span($cell, 'rowspan', $rowsLeft, $rowsLeft),
+                'rowSpan' => self::span($cell, 'rowspan', $rowsLeft, min($rowsLeft, 65534)),
                 ...$this->inlineContent(iterator_to_array($cell->childNodes, false)),
             ];
         }

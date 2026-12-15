@@ -230,6 +230,9 @@ final class HtmlToPortableTextTest extends UnitTestCase
                 $result[0]['rows'],
             ),
         );
+
+        $long = $this->subject->convert('<table><tr><td rowspan="0">a</td><td rowspan="70000">b</td></tr>' . str_repeat('<tr></tr>', 65535) . '</table>');
+        self::assertSame([65534, 65534], array_column($long[0]['rows'][0]['cells'], 'rowSpan'));
     }
 
     #[Test]
