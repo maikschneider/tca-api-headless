@@ -249,6 +249,15 @@ the finishers is owned by one request: when its lease runs out, the clean-up
 command ends it as ``failed`` (``processing_orphaned``) and never runs it
 again.
 
+Requests that submit an interaction at the same time, with the same or other
+``requestId`` values, never both run the finishers. One claims the run; the
+others answer ``202`` (``processing``, with the owner's ``requestId``) until
+it finished, then the stored answer for the owner's ``requestId`` and ``409``
+``interaction_terminal`` for any other. A run checks its claim before every
+finisher: once the clean-up ended it, it stops and answers the clean-up's
+result. CI proves this with parallel requests against real PHP workers
+(``Tests/Http/concurrency.test.ts``).
+
 This is no exactly-once guarantee. A mail server or another system outside
 TYPO3 can take effect although the request that ran the finisher failed;
 such a run is reported as ``partial`` or ``unknown``.

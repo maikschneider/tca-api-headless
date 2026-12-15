@@ -37,6 +37,8 @@ ddev exec vendor/bin/typo3 tca-api:openapi catalog --output var/http/openapi-cat
 cd Tests/Http && bun install && bun test
 ```
 
+`CONCURRENCY_CHECKS=1 bun test concurrency.test.ts` also sends parallel form submissions held at barriers in PHP (`var/barriers`) and checks the database, Mailpit and the clean-up command through `ddev`.
+
 Switch the TYPO3 version with `ddev composer update -W --with=typo3/cms-core:^13.4` (or `^14.3`).
 
 ## Code Quality Standards

@@ -9,8 +9,9 @@ use MaikSchneider\TcaApiHeadless\Form\InteractionStore;
 use TYPO3\CMS\Form\Domain\Finishers\AbstractFinisher;
 
 /**
- * Finisher "Probe" of the test forms: cancels the chain, fails unexpectedly
- * or lets the reaper end the run it is part of, as its option "mode" says.
+ * Finisher "Probe" of the test forms: cancels the chain, fails unexpectedly,
+ * lets the reaper end the run it is part of, or holds it at a barrier, as
+ * its option "mode" says.
  */
 final class ProbeFinisher extends AbstractFinisher
 {
@@ -40,6 +41,9 @@ final class ProbeFinisher extends AbstractFinisher
             case 'reapSelf':
                 // A lost lease: the reaper ends this run meanwhile.
                 $this->adapter->reap(time() + InteractionStore::DEADLINE + 1);
+                break;
+            case 'barrier':
+                Barrier::pass($this->finisherContext->getFormValues()['run'] ?? null, $this->parseOption('point'));
                 break;
         }
 

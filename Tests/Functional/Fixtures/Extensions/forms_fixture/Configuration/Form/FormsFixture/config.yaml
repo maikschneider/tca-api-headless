@@ -51,3 +51,5 @@ prototypes:
     validatorsDefinition:
       AcmeAddress:
         implementationClassName: MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AcmeAddressValidator
+      Barrier:
+        implementationClassName: MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\BarrierValidator

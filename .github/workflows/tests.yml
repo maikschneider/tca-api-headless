@@ -189,7 +189,7 @@ jobs:
           export FE_SESSION
           BE_SESSION="$(ddev be-session admin | cut -d= -f2-)"
           export BE_SESSION
-          bun test
+          CONCURRENCY_CHECKS=1 bun test
 
       # Documentation/Deployment: the nginx recipe in front of the site, and the
       # scheduled clean-up recovering a crashed submission.
