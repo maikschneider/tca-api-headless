@@ -3,7 +3,9 @@ import { PortableText } from 'astro-portabletext';
 import type { HeadlessContentTextRead } from '../api/schema';
 import PortableTextCode from './PortableTextCode.astro';
 import PortableTextCodeBlock from './PortableTextCodeBlock.astro';
+import PortableTextDecorator from './PortableTextDecorator.astro';
 import PortableTextLink from './PortableTextLink.astro';
+import PortableTextTable from './PortableTextTable.astro';
 
 export type Props = { value: HeadlessContentTextRead['bodytext']; class?: string };
 
@@ -11,5 +13,11 @@ const { value, class: className } = Astro.props;
 ---
 
 <div class:list={['prose', className]}>
-  <PortableText value={value ?? []} components={{ type: { code: PortableTextCodeBlock }, mark: { link: PortableTextLink, code: PortableTextCode } }} />
+  <PortableText
+    value={value ?? []}
+    components={{
+      type: { code: PortableTextCodeBlock, table: PortableTextTable },
+      mark: { link: PortableTextLink, code: PortableTextCode, sup: PortableTextDecorator, sub: PortableTextDecorator },
+    }}
+  />
 </div>

@@ -62,8 +62,8 @@ describe('public pages', () => {
     expect(home.html).toContain('<pre><code>if (a &amp;&amp; b) {\n    run();\n}</code></pre>');
     // Tables keep their header row and column, spans, marks and safe links.
     expect(home.html).toContain(
-      '<table><caption>Formulas</caption><thead><tr><th scope="col">Element</th><th scope="col">Formula</th></tr></thead>'
-        + '<tbody><tr><th scope="row">Water</th><td>H<sub>2</sub>O, see <a href="/about">About</a> and more</td></tr>'
+      '<table><caption>Formulas</caption><thead><tr><th>Element</th><th>Formula</th></tr></thead>'
+        + '<tbody><tr><th>Water</th><td>H<sub>2</sub>O, see <a href="/about">About</a> and more</td></tr>'
         + '<tr><td colspan="2">E = mc<sup>2</sup></td></tr></tbody></table>',
     );
 

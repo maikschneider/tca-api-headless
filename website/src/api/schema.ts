@@ -17,3 +17,5 @@ export type HeadlessLink = components['schemas']['HeadlessLink'];
 export type FileObject = components['schemas']['FileObject'];
 export type HeadlessImage = components['schemas']['HeadlessImage'];
 export type PortableTextCode = components['schemas']['PortableTextCode'];
+export type PortableTextTable = components['schemas']['PortableTextTable'];
+export type PortableTextInline = components['schemas']['PortableTextInline'];

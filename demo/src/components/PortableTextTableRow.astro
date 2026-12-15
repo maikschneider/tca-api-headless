@@ -12,9 +12,8 @@ const span = (value: number): number | undefined => (value > 1 ? value : undefin
   {
     row.cells.map((cell) => {
       const Cell = cell.header ? 'th' : 'td';
-      // Header cells of a header row head their column, others their row.
       return (
-        <Cell scope={cell.header ? (row.header ? 'col' : 'row') : undefined} colspan={span(cell.colSpan)} rowspan={span(cell.rowSpan)}>
+        <Cell colspan={span(cell.colSpan)} rowspan={span(cell.rowSpan)}>
           <PortableTextInline id={cell._key} content={cell} />
         </Cell>
       );

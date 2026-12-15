@@ -60,8 +60,7 @@ export function portableText(blocks: Item[]): HTMLElement[] {
   return nodes;
 }
 
-// Header rows in thead, the others in tbody; header cells of a header row head
-// their column, the others their row.
+// Header rows in thead, the others in tbody.
 function table(block: Table): HTMLTableElement {
   const element = document.createElement('table');
   if (block.caption !== undefined) element.createCaption().append(...spans(block.caption));
@@ -73,7 +72,6 @@ function table(block: Table): HTMLTableElement {
       const tr = section.insertRow();
       for (const cell of row.cells) {
         const td = document.createElement(cell.header ? 'th' : 'td');
-        if (cell.header) td.scope = header ? 'col' : 'row';
         if (cell.colSpan > 1) td.colSpan = cell.colSpan;
         if (cell.rowSpan > 1) td.rowSpan = cell.rowSpan;
         td.append(...spans(cell));

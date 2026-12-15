@@ -192,25 +192,44 @@ final class HtmlToPortableTextTest extends UnitTestCase
     }
 
     #[Test]
-    public function aTableReadsItsOwnCaptionRowsWithoutSectionAndOnlyValidSpans(): void
+    public function aTableReadsItsOwnCaptionAndRowsWithoutSection(): void
     {
         $result = $this->subject->convert(
-            '<table><caption>Own</caption><tr><td colspan="0" rowspan="x">a</td><td colspan="3000" rowspan=" 3 ">b</td>text<td colspan="-2">c</td></tr></table>'
+            '<table><caption>Own</caption><tr><td>a</td>text<th>b</th></tr><tr><td>c</td></tr></table>'
             . '<table><tfoot><tr><td> </td></tr></tfoot></table><table><caption>No rows</caption></table>',
         );
 
         self::assertSame(['table', 'table'], array_column($result, '_type'));
         self::assertSame('Own', $result[0]['caption']['children'][0]['text']);
         self::assertSame(
-            [[false, 1, 1, 'a'], [false, 1000, 3, 'b'], [false, 1, 1, 'c']],
-            array_map(
-                static fn (array $cell): array => [$cell['header'], $cell['colSpan'], $cell['rowSpan'], $cell['children'][0]['text']],
-                $result[0]['rows'][0]['cells'],
-            ),
+            [[false, [[false, 'a'], [true, 'b']]], [false, [[false, 'c']]]],
+            array_map(static fn (array $row): array => [
+                $row['header'],
+                array_map(static fn (array $cell): array => [$cell['header'], $cell['children'][0]['text']], $row['cells']),
+            ], $result[0]['rows']),
         );
-        self::assertFalse($result[0]['rows'][0]['header']);
         self::assertArrayNotHasKey('caption', $result[1]);
         self::assertSame([], $result[1]['rows'][0]['cells'][0]['children']);
+    }
+
+    #[Test]
+    public function spansAreReadLikeABrowserAndEndWithTheirRowGroup(): void
+    {
+        $result = $this->subject->convert(
+            '<table><tbody>'
+            . '<tr><td colspan="0" rowspan="0">a</td><td colspan="x" rowspan="02">b</td><td colspan=" +3px" rowspan="-2">c</td></tr>'
+            . '<tr><td colspan="3000" rowspan="9">d</td></tr><tr><td>e</td></tr>'
+            . '</tbody><tbody><tr><td rowspan="2">f</td></tr></tbody>'
+            . '<tr><td rowspan="0">g</td></tr><tr><td>h</td></tr><tbody><tr><td rowspan="0">i</td></tr></tbody></table>',
+        );
+
+        self::assertSame(
+            [[[1, 3], [1, 2], [3, 1]], [[1000, 2]], [[1, 1]], [[1, 1]], [[1, 2]], [[1, 1]], [[1, 1]]],
+            array_map(
+                static fn (array $row): array => array_map(static fn (array $cell): array => [$cell['colSpan'], $cell['rowSpan']], $row['cells']),
+                $result[0]['rows'],
+            ),
+        );
     }
 
     #[Test]

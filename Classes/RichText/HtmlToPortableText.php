@@ -177,19 +177,30 @@ final class HtmlToPortableText
     {
         $key = $this->nextKey();
         $caption = null;
-        $rows = [];
+        // Row groups as [header, rows]; rows directly in the table form one like in a browser.
+        $groups = [];
+        $looseRows = [];
         foreach ($table->childNodes as $node) {
             $tag = $node instanceof \DOMElement ? strtolower($node->tagName) : null;
             if ($tag === 'caption') {
                 $caption ??= $node;
             } elseif ($tag === 'tr') {
-                $rows[] = $this->tableRow($node, false);
+                $looseRows[] = $node;
             } elseif ($tag === 'thead' || $tag === 'tbody' || $tag === 'tfoot') {
-                foreach ($node->childNodes as $row) {
-                    if ($row instanceof \DOMElement && strtolower($row->tagName) === 'tr') {
-                        $rows[] = $this->tableRow($row, $tag === 'thead');
-                    }
-                }
+                $groups[] = [false, $looseRows];
+                $looseRows = [];
+                $groups[] = [$tag === 'thead', array_values(array_filter(
+                    iterator_to_array($node->childNodes, false),
+                    static fn (\DOMNode $row): bool => $row instanceof \DOMElement && strtolower($row->tagName) === 'tr',
+                ))];
+            }
+        }
+        $groups[] = [false, $looseRows];
+
+        $rows = [];
+        foreach ($groups as [$header, $groupRows]) {
+            foreach ($groupRows as $index => $row) {
+                $rows[] = $this->tableRow($row, $header, \count($groupRows) - $index);
             }
         }
         if ($rows === []) {
@@ -208,9 +219,10 @@ final class HtmlToPortableText
     }
 
     /**
+     * @param int $rowsLeft the rows from this one to the end of its row group, which ends a row span
      * @return array{_key: string, header: bool, cells: list<array<string, mixed>>}
      */
-    private function tableRow(\DOMElement $row, bool $header): array
+    private function tableRow(\DOMElement $row, bool $header, int $rowsLeft): array
     {
         $key = $this->nextKey();
         $cells = [];
@@ -222,8 +234,8 @@ final class HtmlToPortableText
             $cells[] = [
                 '_key' => $this->nextKey(),
                 'header' => $tag === 'th',
-                'colSpan' => self::span($cell, 'colspan', 1000),
-                'rowSpan' => self::span($cell, 'rowspan', 65534),
+                'colSpan' => self::span($cell, 'colspan', 1, 1000),
+                'rowSpan' => self::span($cell, 'rowspan', $rowsLeft, $rowsLeft),
                 ...$this->inlineContent(iterator_to_array($cell->childNodes, false)),
             ];
         }
@@ -232,14 +244,17 @@ final class HtmlToPortableText
     }
 
     /**
-     * The colspan or rowspan of a cell, 1 unless a positive integer, capped
-     * at the maximum browsers apply.
+     * The colspan or rowspan of a cell, read from its leading digits like a
+     * browser does: 1 without digits, $zero for 0, at most $maximum.
      */
-    private static function span(\DOMElement $cell, string $attribute, int $maximum): int
+    private static function span(\DOMElement $cell, string $attribute, int $zero, int $maximum): int
     {
-        $value = filter_var(trim($cell->getAttribute($attribute)), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if (preg_match('/^[\t\n\f\r ]*\+?(\d+)/', $cell->getAttribute($attribute), $match) !== 1) {
+            return 1;
+        }
+        $value = (int)$match[1];
 
-        return $value === false ? 1 : min($value, $maximum);
+        return min($value === 0 ? $zero : $value, $maximum);
     }
 
     /**

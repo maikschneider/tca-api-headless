@@ -1168,7 +1168,9 @@ Body text
     its ``rows`` in document order. A row is a header row (``header``) in
     ``thead``; a cell is a header cell (``header``) if it is a ``th``, in a
     header row or as a header column, and has ``colSpan`` and ``rowSpan``
-    (1 unless the attribute is a positive integer). Cells, and the optional
+    (read like a browser reads the attributes, 1 without one; a row span ends
+    with its ``thead``, ``tbody`` or ``tfoot``, and ``rowspan="0"`` spans the
+    rest of it). Cells, and the optional
     ``caption`` (the ``caption`` of the table or the ``figcaption`` of a
     ``figure`` around it, CKEditor's table caption), carry ``markDefs`` and
     ``children`` like a ``block``; paragraphs or lists inside a cell become

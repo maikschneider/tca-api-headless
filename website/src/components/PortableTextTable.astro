@@ -1,0 +1,36 @@
+---
+import type { Props as TypeProps } from 'astro-portabletext/types';
+import type { PortableTextTable } from '../api/schema';
+import PortableTextInline from './PortableTextInline.astro';
+
+export type Props = TypeProps<PortableTextTable>;
+
+const { node } = Astro.props;
+const sections = [
+  { tag: 'thead', rows: node.rows.filter((row) => row.header) },
+  { tag: 'tbody', rows: node.rows.filter((row) => !row.header) },
+].filter((section) => section.rows.length > 0);
+const span = (value: number): number | undefined => (value > 1 ? value : undefined);
+---
+
+<table>
+  {node.caption && <caption><PortableTextInline id={`${node._key}-caption`} content={node.caption} /></caption>}
+  {
+    sections.map(({ tag: Section, rows }) => (
+      <Section>
+        {rows.map((row) => (
+          <tr>
+            {row.cells.map((cell) => {
+              const Cell = cell.header ? 'th' : 'td';
+              return (
+                <Cell colspan={span(cell.colSpan)} rowspan={span(cell.rowSpan)}>
+                  <PortableTextInline id={cell._key} content={cell} />
+                </Cell>
+              );
+            })}
+          </tr>
+        ))}
+      </Section>
+    ))
+  }
+</table>

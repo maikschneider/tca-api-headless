@@ -215,6 +215,9 @@
   .prose ol > li { counter-increment: step; position: relative; padding-inline-start: 2.25rem; padding-block: var(--space-2xs); border-block-start: var(--hairline) solid var(--rule); }
   .prose ol > li::before { content: counter(step); position: absolute; inset-inline-start: 0; font-family: var(--font-code); font-size: 0.9em; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .prose blockquote { padding-inline-start: var(--space-m); font-size: var(--step-1); }
+  .prose table { border-collapse: collapse; }
+  .prose caption { text-align: start; color: var(--ink-soft); padding-block-end: var(--space-2xs); }
+  .prose th, .prose td { text-align: start; vertical-align: top; padding: var(--space-2xs) var(--space-s) var(--space-2xs) 0; border-block-end: var(--hairline) solid var(--rule); }
   .block > h2 + * { margin-block-start: var(--space-s); }
   .block ul:not(.files), .block > ol { padding-inline-start: 1.25rem; }
   .block > dl:not(.flow) > div { padding-block: var(--space-xs); border-block-end: var(--hairline) solid var(--rule); }
