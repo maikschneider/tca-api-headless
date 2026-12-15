@@ -978,7 +978,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Sparse fieldset: only return the specified columns and virtual properties (plus @type, @id, uid) */
-                fields?: string[];
+                "fields[]"?: string[];
                 /** @description Number of page levels below the page. Defaults to the site setting tca_api_headless.navigation.depth; values above tca_api_headless.navigation.maxDepth are capped. */
                 depth?: number;
                 /** @description uid of the page the visitor is on: sets "current" and "active" of the entries. A page this endpoint does not deliver (another site, not visible, not available in the request language) is ignored. */
@@ -1099,7 +1099,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Sparse fieldset: only return the specified columns and virtual properties (plus @type, @id, uid) */
-                fields?: string[];
+                "fields[]"?: string[];
             };
             header?: {
                 /** @description Preview: also return hidden and scheduled records and the versions of the backend user's workspace, each with its previewState. Needs a backend user who may read the records in the backend; an API key also needs the scope "headless_pages:preview". Anyone else gets 403. Preview responses are never cached. */
