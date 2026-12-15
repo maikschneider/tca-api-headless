@@ -90,6 +90,10 @@ OpenAPI document describes every response.
 
         Hidden, scheduled and workspace content in the frontend; backend "View".
 
+    ..  card:: :ref:`Deployment <deployment>`
+
+        Reverse proxy, shared caches, clean-up, mail and rate limits in production.
+
     ..  card:: :ref:`Extension points <extension-points>`
 
         Content types and resources of other extensions; stability policy.
@@ -115,5 +119,6 @@ OpenAPI document describes every response.
     Search/Index
     Sitemap/Index
     Preview/Index
+    Deployment/Index
     ExtensionPoints/Index
     ExtbaseRecords/Index
