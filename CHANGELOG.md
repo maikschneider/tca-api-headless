@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file. The format foll
 ### Added
 
 - A production deployment profile in the documentation: reverse proxy settings with a tested nginx recipe (forwarded headers, a shared cache for public responses that never serves sessions, credentials or previews, a limit for submissions), origins and cookies, the response cache with several web servers, the scheduled clean-up and how it recovers submissions of crashed workers, mail and logging. CI exercises the recipe and the recovery on TYPO3 13.4 and 14.3, and a clean installation without the optional dependencies (EXT:form, felogin, indexed_search, redirects, b13/container) on SQLite.
+- The forms documentation describes what parallel submissions of one interaction get. CI proves it on TYPO3 13.4 and 14.3 with parallel requests against real PHP workers, held at barriers where races happen: one request runs the finishers, retries never repeat a mail or a record, and a run whose lease ran out stops before its next finisher and answers the clean-up's `partial` or `unknown` result.
 
 ### Fixed
 
