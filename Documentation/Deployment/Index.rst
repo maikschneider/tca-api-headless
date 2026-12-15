@@ -8,8 +8,8 @@ A production profile for TYPO3 behind a reverse proxy, serving a headless
 frontend. The repository exercises it in CI on TYPO3 13.4 and 14.3: a clean
 installation without optional dependencies
 (``Tests/Deployment/clean-install.sh``), and the nginx recipe below, the
-scheduled clean-up and its recovery of a crashed submission against the test
-site (``Tests/Http/deployment.test.ts``).
+scheduled clean-up, its recovery of a crashed submission and the health
+command against the test site (``Tests/Http/deployment.test.ts``).
 
 Checklist
 =========
@@ -23,7 +23,8 @@ Checklist
 #.  Let shared caches store public responses only, see `Shared caches`_.
 #.  Put TCA API's response cache on a backend all web servers share, see
     `Response cache`_.
-#.  With forms, schedule the clean-up, see `Scheduled clean-up and recovery`_.
+#.  With forms, schedule the clean-up, see `Scheduled clean-up and recovery`_,
+    and monitor them, see `Monitoring forms`_.
 #.  With forms or password recovery, configure a mail transport, see `Mail`_.
 #.  Limit submissions at the proxy or WAF, see `Rate limits`_.
 
@@ -187,6 +188,89 @@ keep getting ``202``) and the tables grow. After restoring a database backup,
 interactions of the time after the backup are gone: their clients get ``410``
 and begin again.
 
+Monitoring forms
+================
+
+The health command prints how many interactions are in which state and when
+the clean-up last ran, and exits ``1`` when one is above its threshold. Let
+any monitor run it, e.g. every five minutes on one server:
+
+..  code-block:: bash
+
+    vendor/bin/typo3 tca-api-headless:forms:health --max-failed=10
+
+..  code-block:: text
+    :caption: Output, exit code 1
+
+    active: 12
+    processing: 0
+    orphaned: 1
+    completed: 140
+    failed: 3
+    expired: 4
+    clean-up: 1260 seconds ago
+    FAILED: orphaned 1 is above 0
+    FAILED: the clean-up ran 1260 seconds ago, more than 900
+
+==========================  =========  ==================================================
+Option                      Default    Counts
+==========================  =========  ==================================================
+``--max-active``            none       Interactions that accept submissions
+``--max-processing``        none       Submissions running their finishers
+``--max-orphaned``          ``0``      Runs past their lease or deadline the clean-up
+                                       has not ended yet: it doesn't run or fails
+``--max-completed``         none       Completed submissions, kept a day for retries
+``--max-failed``            none       Failed submissions, kept a day for retries: a
+                                       failing mail server or finisher
+``--max-expired``           none       Expired interactions the clean-up has not
+                                       deleted yet
+``--max-clean-up-age``      ``900``    Seconds since the last clean-up; one that never
+                                       ran fails
+==========================  =========  ==================================================
+
+An empty value (``--max-orphaned=``) turns a default off. The output holds
+counters only, nothing of an interaction.
+
+The extension logs through TYPO3's logging API, on the channel
+``MaikSchneider.TcaApiHeadless``: an error for every failed submission, a
+warning for every run the clean-up ends and for a run that lost its claim
+meanwhile (a finisher took longer than the lease), and the result of every
+clean-up as info. TYPO3's default writer keeps warnings and errors in
+``var/log``; for the info entries, or another writer, configure the channel:
+
+..  code-block:: php
+    :caption: config/system/additional.php
+
+    $GLOBALS['TYPO3_CONF_VARS']['LOG']['MaikSchneider']['TcaApiHeadless']['writerConfiguration'] = [
+        \Psr\Log\LogLevel::INFO => [
+            \TYPO3\CMS\Core\Log\Writer\FileWriter::class => ['logFileInfix' => 'headless'],
+        ],
+    ];
+
+An entry names the interaction's uid, the form's content element, site,
+language, the failure ``code`` and ``outcome``, and the class and code of the
+exception, never its message (it may quote a submitted value, e.g. a mail
+address), the ``state`` handle, the ``requestId`` or anything submitted.
+Entries rotate with the installation's logs; interactions are deleted by the
+clean-up, see `Scheduled clean-up and recovery`_. Exceptions TYPO3 or a
+finisher logs itself (e.g. finisher exceptions on TYPO3 14) keep their
+message.
+
+When a visitor reports a failed submission:
+
+#.  Ask for the time, the page and the ``requestId`` if the client shows it,
+    never for the ``state``: it is the only key to the interaction, and
+    whoever has it can resume it and read its answer.
+#.  Find the interaction by the log entry of that time, or by the
+    ``requestId``: ``SELECT uid, form, status, http_status, created FROM
+    tx_tcaapiheadless_form_interaction WHERE request_id = '<requestId>';``
+#.  Read the ``outcome``: ``none`` means nothing took effect, the visitor
+    can submit again; ``partial`` or ``unknown`` means a record or a mail may
+    exist, check there first.
+#.  Don't copy the columns ``response`` and ``form_state`` into a ticket:
+    stored answers carry submitted values, the form state holds them
+    encrypted. The status columns and the log carry none.
+
 Mail
 ====
 
@@ -208,7 +292,7 @@ handler, which in the Production context shows no details and logs them
 through the installation's ``LOG`` writers. A processor error of a file
 leaves that file out and logs it; with ``tca_api.debugMode`` on, it fails the
 response instead. Form answers name their failure in ``code`` (see
-:ref:`forms`).
+:ref:`forms`); failed submissions are logged, see `Monitoring forms`_.
 
 Rate limits
 ===========

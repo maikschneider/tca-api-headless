@@ -28,6 +28,9 @@ Setup
     ``vendor/bin/typo3 tca-api-headless:forms:clean-up``. It ends abandoned
     submissions and deletes expired interactions, see
     :ref:`deployment`.
+#.  Let a monitor run ``vendor/bin/typo3 tca-api-headless:forms:health``: it
+    fails when runs are orphaned or the clean-up stopped, see
+    :ref:`deployment`.
 
 The form content element is a page region entry like any content type in
 ``fallbackCTypes`` (add ``form_formframework``). Pages never contain an

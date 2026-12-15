@@ -66,8 +66,8 @@ fi
 vendor/bin/typo3 extension:setup
 vendor/bin/typo3 cache:flush
 
-if vendor/bin/typo3 list --raw | grep -q '^tca-api-headless:forms:clean-up'; then
-    echo 'The forms clean-up command exists without EXT:form.' >&2
+if vendor/bin/typo3 list --raw | grep -q '^tca-api-headless:forms:'; then
+    echo 'A forms command exists without EXT:form.' >&2
     exit 1
 fi
 

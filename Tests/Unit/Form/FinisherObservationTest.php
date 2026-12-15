@@ -7,6 +7,7 @@ namespace MaikSchneider\TcaApiHeadless\Tests\Unit\Form;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\FinisherObservation;
 use MaikSchneider\TcaApiHeadless\Form\FormSupport;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Form\Domain\Finishers\Exception\FinisherException;
 use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 
 final class FinisherObservationTest extends UnitTestCase
@@ -15,11 +16,12 @@ final class FinisherObservationTest extends UnitTestCase
     public function anExceptionBetweenFinishersKeepsTheEffectsBefore(): void
     {
         $observation = new FinisherObservation(new FormSupport());
-        $observation->returned($observation->started('SaveToDatabase'), true, false, false);
+        $observation->returned($observation->started('SaveToDatabase'), true, false, null);
 
-        $result = $observation->result(new \RuntimeException('A variant condition failed.', 1796050501), static fn (): ?string => null, static fn (): array => [], static fn (): array => []);
+        $thrown = new \RuntimeException('A variant condition failed.', 1796050501);
+        $result = $observation->result($thrown, static fn (): ?string => null, static fn (): array => [], static fn (): array => []);
 
-        self::assertSame(['status' => 'failed', 'http' => 500, 'body' => ['code' => 'internal_error', 'outcome' => 'partial', 'retryAllowed' => false]], $result);
+        self::assertSame(['status' => 'failed', 'http' => 500, 'body' => ['code' => 'internal_error', 'outcome' => 'partial', 'retryAllowed' => false], 'exception' => $thrown], $result);
     }
 
     #[Test]
@@ -28,7 +30,7 @@ final class FinisherObservationTest extends UnitTestCase
         $observation = new FinisherObservation(new FormSupport());
         self::assertSame('none', $observation->result(new \RuntimeException('', 1796050502), static fn (): ?string => null, static fn (): array => [], static fn (): array => [])['body']['outcome']);
 
-        $observation->returned($observation->started('Confirmation'), true, false, false, 'Thanks');
+        $observation->returned($observation->started('Confirmation'), true, false, null, 'Thanks');
         self::assertSame('unknown', $observation->result(new \RuntimeException('', 1796050503), static fn (): ?string => null, static fn (): array => [], static fn (): array => [])['body']['outcome']);
     }
 
@@ -36,10 +38,10 @@ final class FinisherObservationTest extends UnitTestCase
     public function aConfirmationWithAContentElementAnswersItInsteadOfItsMessage(): void
     {
         $observation = new FinisherObservation(new FormSupport());
-        $observation->returned($observation->started('Confirmation'), true, false, false, null, '12');
-        $observation->returned($observation->started('Confirmation'), true, false, false, '<p>Thanks</p>');
-        $observation->returned($observation->started('Confirmation'), false, false, false, null, 13);
-        $observation->returned($observation->started('Confirmation'), true, false, false, null, 14);
+        $observation->returned($observation->started('Confirmation'), true, false, null, null, '12');
+        $observation->returned($observation->started('Confirmation'), true, false, null, '<p>Thanks</p>');
+        $observation->returned($observation->started('Confirmation'), false, false, null, null, 13);
+        $observation->returned($observation->started('Confirmation'), true, false, null, null, 14);
         $configured = null;
         $messages = null;
 
@@ -68,13 +70,16 @@ final class FinisherObservationTest extends UnitTestCase
     public function aCancellationCompletesAndAFinisherExceptionFails(): void
     {
         $cancelled = new FinisherObservation(new FormSupport());
-        $cancelled->returned($cancelled->started('SaveToDatabase'), true, true, false);
+        $cancelled->returned($cancelled->started('SaveToDatabase'), true, true, null);
         $result = $cancelled->result(null, static fn (): ?string => null, static fn (): array => [], static fn (): array => []);
         self::assertSame(['completed', [['finisher' => 'SaveToDatabase']], true], [$result['status'], $result['body']['completion']['results'], $result['body']['completion']['cancelled']]);
 
         // TYPO3 14 cancels the chain on a FinisherException.
         $failed = new FinisherObservation(new FormSupport());
-        $failed->returned($failed->started('SaveToDatabase'), true, true, true);
-        self::assertSame(['code' => 'finisher_exception', 'outcome' => 'unknown', 'retryAllowed' => false], $failed->result(null, static fn (): ?string => null, static fn (): array => [], static fn (): array => [])['body']);
+        $exception = new FinisherException('The database refused the record.', 1797360201);
+        $failed->returned($failed->started('SaveToDatabase'), true, true, $exception);
+        $result = $failed->result(null, static fn (): ?string => null, static fn (): array => [], static fn (): array => []);
+        self::assertSame(['code' => 'finisher_exception', 'outcome' => 'unknown', 'retryAllowed' => false], $result['body']);
+        self::assertSame($exception, $result['exception'] ?? null, 'the caught exception is kept for the log');
     }
 }

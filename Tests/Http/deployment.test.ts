@@ -2,8 +2,9 @@
 //
 //   PROXY_URL        nginx with Documentation/Deployment/nginx.conf in front of
 //                    the site, on the host of the site (e.g. https://tca-api-headless.ddev.site:8443)
-//   RECOVERY_CHECKS  "1": simulates a crashed worker in the database and lets
-//                    the scheduled clean-up recover it (needs ddev)
+//   RECOVERY_CHECKS  "1": simulates a crashed worker in the database, lets the
+//                    health command report it and the scheduled clean-up
+//                    recover it (needs ddev)
 //   TYPO3_BASE_URL, FE_SESSION, BE_SESSION  as in api.test.ts
 //
 // Without them, the checks are skipped.
@@ -112,6 +113,11 @@ describe.skipIf(process.env.RECOVERY_CHECKS !== '1')('recovery through the sched
 
   const sql = (statement: string) => ddev('mysql', '-N', '-e', statement);
   const cleanUp = () => ddev('exec', 'vendor/bin/typo3', 'tca-api-headless:forms:clean-up');
+  const health = () => {
+    const result = Bun.spawnSync(['ddev', 'exec', 'vendor/bin/typo3', 'tca-api-headless:forms:health']);
+
+    return { exitCode: result.exitCode, output: result.stdout.toString() };
+  };
 
   async function resume(state: string) {
     const response = await fetch(`${base}/_api/headless_forms`, {
@@ -132,7 +138,15 @@ describe.skipIf(process.env.RECOVERY_CHECKS !== '1')('recovery through the sched
     sql(`UPDATE tx_tcaapiheadless_form_interaction SET status = 'processing', request_id = 'crashed-worker', fingerprint = REPEAT('0', 64), owner = 'crashed-worker', lease_until = UNIX_TIMESTAMP() - 1, deadline = UNIX_TIMESTAMP() + 60, effects = '["SaveToDatabase"]' WHERE handle = '${handle}'`);
     expect((await resume(begun.state)).status).toBe(202);
 
+    const unhealthy = health();
+    expect(unhealthy.exitCode).toBe(1);
+    expect(unhealthy.output).toMatch(/^orphaned: [1-9]\d*$/m);
+    expect(unhealthy.output).toMatch(/^FAILED: orphaned [1-9]\d* is above 0$/m);
+    expect(unhealthy.output).not.toContain(begun.state);
+    expect(unhealthy.output).not.toContain('crashed-worker');
+
     expect(cleanUp()).toMatch(/^[1-9]\d* abandoned submission\(s\) ended, \d+ expired interaction\(s\) deleted, \d+ orphaned upload folder\(s\) deleted\.$/);
+    expect(health()).toEqual({ exitCode: 0, output: expect.stringMatching(/^orphaned: 0$/m) });
     const failed = await resume(begun.state);
     expect([failed.status, failed.body.status, failed.body.code, failed.body.outcome, failed.body.requestId]).toEqual([500, 'failed', 'processing_orphaned', 'partial', 'crashed-worker']);
 

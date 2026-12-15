@@ -11,6 +11,7 @@ use MaikSchneider\TcaApiHeadless\Form\Upload\Uploads;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UriInterface;
+use Psr\Log\LoggerInterface;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Http\UploadedFile;
 use TYPO3\CMS\Core\Information\Typo3Version;
@@ -47,6 +48,7 @@ final readonly class ExtFormInteractionAdapter
         private EmbeddedContent $embeddedContent,
         private FormUploads $formUploads,
         private FormRichText $formRichText,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -228,6 +230,8 @@ final readonly class ExtFormInteractionAdapter
             });
             $this->formRuntimeFactory->render($form->runtime);
         } catch (OwnershipLost) {
+            $this->logger->warning('Form interaction {interaction} lost its run to the clean-up before the next finisher', self::logContext($interaction));
+
             return $this->reloaded($handle, $requestId, $fingerprint);
         } catch (\Throwable $exception) {
             $thrown = $exception;
@@ -248,7 +252,19 @@ final readonly class ExtFormInteractionAdapter
         }
         $body = ['protocolVersion' => InteractionResponse::PROTOCOL_VERSION, 'status' => $result['status'], 'requestId' => $requestId] + $result['body'];
         if (!$this->store->complete($uid, $owner, $result['status'], $result['http'], $body, time())) {
+            $this->logger->warning('Form interaction {interaction} lost its run to the clean-up before it completed', self::logContext($interaction));
+
             return $this->reloaded($handle, $requestId, $fingerprint);
+        }
+        if ($result['status'] === 'failed') {
+            $exception = $result['exception'] ?? null;
+            // Never the exception itself: its message may carry submitted values, e.g. a mail address.
+            $this->logger->error('Form interaction {interaction} failed: {code}, outcome {outcome}', self::logContext($interaction) + [
+                'code' => $body['code'] ?? '',
+                'outcome' => $body['outcome'] ?? '',
+                'exceptionClass' => $exception !== null ? $exception::class : '',
+                'exceptionCode' => $exception?->getCode() ?? 0,
+            ]);
         }
 
         return new InteractionResponse($result['http'], self::withState($body, $handle));
@@ -260,14 +276,23 @@ final readonly class ExtFormInteractionAdapter
      */
     public function reap(int $now): int
     {
-        return $this->store->reap($now, static fn (array $interaction): array => [
+        $outcome = static fn (array $interaction): string => self::decode($interaction['effects']) !== [] ? 'partial' : 'unknown';
+        $reaped = $this->store->reap($now, static fn (array $interaction): array => [
             'protocolVersion' => InteractionResponse::PROTOCOL_VERSION,
             'status' => 'failed',
             'requestId' => (string)$interaction['request_id'],
             'code' => 'processing_orphaned',
-            'outcome' => self::decode($interaction['effects']) !== [] ? 'partial' : 'unknown',
+            'outcome' => $outcome($interaction),
             'retryAllowed' => false,
         ]);
+        foreach ($reaped as $interaction) {
+            $this->logger->warning('Form interaction {interaction} failed: processing_orphaned, outcome {outcome}', self::logContext($interaction) + [
+                'code' => 'processing_orphaned',
+                'outcome' => $outcome($interaction),
+            ]);
+        }
+
+        return \count($reaped);
     }
 
     /**
@@ -560,6 +585,19 @@ final readonly class ExtFormInteractionAdapter
     private static function decodeAnswer(mixed $json): array
     {
         return (array)json_decode((string)$json, false, 64, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * What a log entry may say about an interaction: its database uid, the
+     * form's content element, site and language. Never the handle, request
+     * id, owner, fingerprint or anything submitted.
+     *
+     * @param array<string, mixed> $interaction
+     * @return array{interaction: int, form: int, site: string, language: int}
+     */
+    private static function logContext(array $interaction): array
+    {
+        return ['interaction' => (int)$interaction['uid'], 'form' => (int)$interaction['form'], 'site' => (string)$interaction['site'], 'language' => (int)$interaction['language']];
     }
 
     private static function site(ServerRequestInterface $request): Site

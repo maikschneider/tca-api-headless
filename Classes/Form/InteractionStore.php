@@ -257,9 +257,9 @@ final readonly class InteractionStore
      * otherwise. Never releases a claim to be run again.
      *
      * @param \Closure(array<string, mixed>): array<string, mixed> $response the stored response of a reaped run
-     * @return int the number of reaped runs
+     * @return list<array<string, mixed>> the reaped runs as they were read
      */
-    public function reap(int $now, \Closure $response): int
+    public function reap(int $now, \Closure $response): array
     {
         $query = $this->connection()->createQueryBuilder();
         $rows = $query->select('*')->from(self::INTERACTIONS)->where(
@@ -270,10 +270,10 @@ final readonly class InteractionStore
             ),
         )->executeQuery()->fetchAllAssociative();
 
-        $reaped = 0;
+        $reaped = [];
         foreach ($rows as $row) {
             $body = $response($row);
-            $reaped += (int)$this->connection()->transactional(function (Connection $connection) use ($row, $body, $now): bool {
+            $changed = $this->connection()->transactional(function (Connection $connection) use ($row, $body, $now): bool {
                 // Only the run as read: a heartbeat meanwhile changes lease, beats or effects.
                 $changed = $connection->update(
                     self::INTERACTIONS,
@@ -294,9 +294,45 @@ final readonly class InteractionStore
 
                 return true;
             });
+            if ($changed) {
+                $reaped[] = $row;
+            }
         }
 
         return $reaped;
+    }
+
+    /**
+     * How many interactions are in which state: active ones that accept
+     * submissions, runs in progress, runs whose lease or deadline passed
+     * (orphaned: the reaper didn't end them yet), stored results, and
+     * interactions past their expiry the clean-up didn't delete yet.
+     *
+     * @return array{active: int, processing: int, orphaned: int, completed: int, failed: int, expired: int}
+     */
+    public function counters(int $now): array
+    {
+        $query = $this->connection()->createQueryBuilder();
+        $expr = $query->expr();
+        $now = $query->createNamedParameter($now, Connection::PARAM_INT);
+        $processing = $expr->eq('status', $query->createNamedParameter('processing'));
+        $overdue = $expr->or($expr->lt('lease_until', $now), $expr->lt('deadline', $now));
+        $finished = $expr->and($expr->neq('status', $query->createNamedParameter('processing')), $expr->gte('expires', $now));
+        $cases = [
+            'active' => $expr->and($finished, $expr->eq('status', $query->createNamedParameter('active'))),
+            'processing' => $expr->and($processing, $expr->gte('lease_until', $now), $expr->gte('deadline', $now)),
+            'orphaned' => $expr->and($processing, $overdue),
+            'completed' => $expr->and($finished, $expr->eq('status', $query->createNamedParameter('completed'))),
+            'failed' => $expr->and($finished, $expr->eq('status', $query->createNamedParameter('failed'))),
+            'expired' => $expr->and($expr->neq('status', $query->createNamedParameter('processing')), $expr->lt('expires', $now)),
+        ];
+        foreach ($cases as $name => $condition) {
+            $query->addSelectLiteral('SUM(CASE WHEN ' . $condition . ' THEN 1 ELSE 0 END) AS ' . $query->quoteIdentifier($name));
+        }
+        $row = $query->from(self::INTERACTIONS)->executeQuery()->fetchAssociative() ?: [];
+        $count = static fn (string $name): int => (int)($row[$name] ?? 0);
+
+        return ['active' => $count('active'), 'processing' => $count('processing'), 'orphaned' => $count('orphaned'), 'completed' => $count('completed'), 'failed' => $count('failed'), 'expired' => $count('expired')];
     }
 
     /**

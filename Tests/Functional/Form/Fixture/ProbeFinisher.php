@@ -33,7 +33,8 @@ final class ProbeFinisher extends AbstractFinisher
                 $this->finisherContext->getFinisherVariableProvider()->add($this->shortFinisherIdentifier, 'failResult', true);
                 break;
             case 'runtimeException':
-                throw new \RuntimeException('The probe finisher failed unexpectedly.', 1796050401);
+                // Like a mail transport error that names the address it failed for.
+                throw new \RuntimeException('The probe finisher failed for ' . ($this->finisherContext->getFormValues()['name'] ?? '') . '.', 1796050401);
             case 'resultException':
                 // Its adapter fails to read its result.
                 $this->finisherContext->getFinisherVariableProvider()->add($this->shortFinisherIdentifier, 'failResult', true);
