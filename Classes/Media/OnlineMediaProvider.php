@@ -11,7 +11,8 @@ use TYPO3\CMS\Core\Resource\FileReference;
  * Describes the files of one TYPO3 online media helper (an entry of
  * $GLOBALS['TYPO3_CONF_VARS']['SYS']['fal']['onlineMediaHelpers']) as external
  * media: id and URL come from the helper, the embed URL from the provider.
- * A file of a helper without provider fails the response.
+ * A file of a helper without provider fails like any processor error: it is
+ * left out and logged, and in TCA API's debug mode the response fails.
  */
 #[AutoconfigureTag(OnlineMediaProvider::TAG)]
 interface OnlineMediaProvider

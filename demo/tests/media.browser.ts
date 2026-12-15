@@ -19,5 +19,8 @@ test('loads the player of online media only once the visitor asks for it', async
   await expect(page.getByRole('button', { name: 'Load the player of youtube' })).toHaveCount(0);
   // The Vimeo player stays unloaded.
   await expect(page.getByRole('button', { name: 'Load the player of vimeo' })).toBeVisible();
-  expect(playerRequests).toEqual(['https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?autohide=1&controls=1']);
+  await expect.poll(() => playerRequests).toEqual(['https://www.youtube-nocookie.com/embed/M7lc1UVf-VE?autohide=1&controls=1']);
+  const size = await player.boundingBox();
+  expect(size?.width).toBeGreaterThanOrEqual(200);
+  expect(size?.height).toBeGreaterThanOrEqual(200);
 });

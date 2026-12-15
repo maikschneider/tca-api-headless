@@ -43,6 +43,10 @@ const title = file.metadata.title ?? file.name;
       player.title = button.dataset.title ?? '';
       player.allow = 'autoplay; fullscreen';
       player.allowFullscreen = true;
+      // Players need room: at least 200 × 200 for YouTube.
+      player.width = '640';
+      player.height = '360';
+      player.style.cssText = 'width: 100%; height: auto; aspect-ratio: 16 / 9';
       button.replaceWith(player);
     });
   }

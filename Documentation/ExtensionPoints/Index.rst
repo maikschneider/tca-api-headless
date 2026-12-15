@@ -401,7 +401,8 @@ the file columns and is logged (in TCA API's debug mode it fails the response).
 TYPO3 stores no poster for a local video. A ``VideoPoster`` finds one, for
 example in a field the project adds to the file metadata; the first that
 returns an image wins. The poster is scaled down to
-:confval:`tca-api-headless-images-maxwidth` and sent as absolute URL, and an
+:confval:`tca-api-headless-images-maxwidth` and sent as absolute URL (``null``
+with an error logged when the graphics backend can't scale it down), and an
 edit of its metadata flushes the cached pages that show the video.
 
 ..  code-block:: php

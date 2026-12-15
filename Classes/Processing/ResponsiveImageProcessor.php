@@ -145,12 +145,18 @@ final readonly class ResponsiveImageProcessor implements FileProcessorInterface
     }
 
     /**
-     * The URL of a video's poster image, at most as wide as the image profile allows.
+     * The URL of a video's poster image, at most as wide as the image profile
+     * allows; null when it can't be scaled down that far.
      */
     private function posterUrl(File|FileReference $poster, ?Site $site, mixed $request, ?string $baseUrl): ?string
     {
         $this->cacheDependencies->dependOnFile($poster instanceof FileReference ? $poster->getOriginalFile() : $poster);
-        $processed = $this->imageService->applyProcessingInstructions($poster, ['maxWidth' => $this->maxWidth($site)]);
+        $maxWidth = $this->maxWidth($site);
+        $processed = $this->imageService->applyProcessingInstructions($poster, ['maxWidth' => $maxWidth]);
+        if ($poster->getExtension() !== 'svg' && (int)$processed->getProperty('width') > $maxWidth) {
+            $this->logger->error('Poster {file} could not be scaled to the configured maximum width {width}', ['file' => $poster->getUid(), 'width' => $maxWidth]);
+            return null;
+        }
 
         return $this->url($processed, $request, $baseUrl);
     }
