@@ -12,7 +12,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
-- The OpenAPI document names the sparse fieldset query parameter `fields[]` (TCA API), so generated clients send `fields[]=…`; the demo and website types follow.
+- **Breaking:** The OpenAPI document names the sparse fieldset query parameter `fields[]` (TCA API), so generated clients send `fields[]=…`; the demo and website types follow. Clients that pass `fields` must rename it to `fields[]`.
 
 ### Fixed
 
