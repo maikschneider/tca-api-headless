@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-15
+
 ### Added
 
 - Video, audio and online media descriptors, following core's media renderers: every file of `image`, `assets` and the page `media` has `media`. A video or audio file core plays in a `<video>`/`<audio>` tag is `{type: "video"|"audio", sources, autoplay, loop, muted, controls}` (videos with `poster`), with the reference's `autoplay` and the flags core renders (an autoplaying video is muted). A YouTube or Vimeo video is `{type: "external", provider, id, url, embedUrl}` with the player URL core embeds (youtube-nocookie.com, Vimeo with `dnt=1`), never iframe markup; consent and the frontend's CSP are documented as the frontend's job. Any other file has `media: null`. Two new public extension points: an `OnlineMediaProvider` sends the files of another online media helper, whose files otherwise fail like a processor error (left out and logged, thrown in TCA API's debug mode); a `VideoPoster` gives local videos a poster, whose metadata edits flush the cached page. The OpenAPI document types them as `HeadlessVideo`, `HeadlessAudio` and `HeadlessExternalMedia`; the demo plays them.
@@ -158,7 +160,8 @@ All notable changes to this project are documented in this file. The format foll
 - Publishing options for the website (GitHub Pages, custom domain, other static hosts) in `website/HOSTING.md`.
 - The website is published on GitHub Pages at https://maikschneider.github.io/tca-api-headless/ on every push to `main`.
 
-[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.6.0...HEAD
+[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.7.0...HEAD
+[0.7.0]: https://github.com/maikschneider/tca-api-headless/compare/0.6.0...0.7.0
 [0.6.0]: https://github.com/maikschneider/tca-api-headless/compare/0.5.0...0.6.0
 [0.5.0]: https://github.com/maikschneider/tca-api-headless/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/maikschneider/tca-api-headless/compare/0.3.0...0.4.0
