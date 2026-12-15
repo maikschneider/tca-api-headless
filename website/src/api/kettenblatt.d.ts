@@ -246,7 +246,13 @@ export interface components {
             header_link?: components["schemas"]["HeadlessLink"] | null;
             subheader?: string;
             bodytext?: components["schemas"]["PortableText"];
-            assets?: components["schemas"]["FileObject"][];
+            assets?: components["schemas"]["HeadlessImage"][];
+            imagewidth?: number;
+            imageheight?: number;
+            imageborder?: number;
+            imageorient?: number;
+            imagecols?: number;
+            image_zoom?: number;
             layout?: number;
             frame_class?: string;
             space_before_class?: string;
@@ -288,7 +294,13 @@ export interface components {
             header_link?: components["schemas"]["HeadlessLink"] | null;
             subheader?: string;
             bodytext?: components["schemas"]["PortableText"];
-            image?: components["schemas"]["FileObject"][];
+            image?: components["schemas"]["HeadlessImage"][];
+            imagewidth?: number;
+            imageheight?: number;
+            imageborder?: number;
+            imageorient?: number;
+            imagecols?: number;
+            image_zoom?: number;
             layout?: number;
             frame_class?: string;
             space_before_class?: string;
@@ -329,7 +341,13 @@ export interface components {
             header_position?: string;
             header_link?: components["schemas"]["HeadlessLink"] | null;
             subheader?: string;
-            image?: components["schemas"]["FileObject"][];
+            image?: components["schemas"]["HeadlessImage"][];
+            imagewidth?: number;
+            imageheight?: number;
+            imageborder?: number;
+            imageorient?: number;
+            imagecols?: number;
+            image_zoom?: number;
             layout?: number;
             frame_class?: string;
             space_before_class?: string;
@@ -879,6 +897,49 @@ export interface components {
             /** @description The page the site configures for a 404 in its errorHandling (handler "Page"), in the request language, as its show answers it. Absent when none is configured, or it is of another site, not visible or not served in the request language. */
             errorPage?: components["schemas"]["HeadlessPagesRead"];
         } & components["schemas"]["HydraError"];
+        HeadlessImage: {
+            uid: number;
+            name: string;
+            extension: string;
+            /**
+             * Format: uri
+             * @description Absolute URL of the original file; null for a file in a non-public storage.
+             */
+            publicUrl: string | null;
+            mimeType: string;
+            fileSize: number;
+            metadata: {
+                title: string | null;
+                alternative: string | null;
+                description: string | null;
+                copyright: string | null;
+            };
+            /** @description Per crop variant: the image to render. Empty for a file that is not an image. */
+            variants: {
+                [key: string]: components["schemas"]["HeadlessImageVariant"];
+            };
+        };
+        HeadlessImageVariant: {
+            fallback: {
+                /**
+                 * Format: uri
+                 * @description In the format of the original, at most as wide as the image profile allows.
+                 */
+                url: string;
+                width: number;
+                height: number;
+            };
+            /** @description One source per format of the image profile the graphics backend can write; none for vector images. */
+            sources: {
+                /** @enum {string} */
+                format: "webp" | "avif";
+                srcset: {
+                    /** Format: uri */
+                    url: string;
+                    width: number;
+                }[];
+            }[];
+        };
         HeadlessPagesLanguage: {
             languageId: number;
             /** @description Locale of the site language, e.g. "de-DE". */

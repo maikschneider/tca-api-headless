@@ -1,3 +1,4 @@
+import type { HeadlessImage } from '../api/schema';
 import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { inventory, sites, languages, sourceBase, route, deployment, origin, prefix, type Site, type Language, type Page, type Navigation, type Content } from './config';
@@ -154,6 +155,14 @@ export async function prepare(): Promise<void> {
     if (Array.isArray(value)) return value.map(rewrite);
     if (!value || typeof value !== 'object') return value;
     return Object.fromEntries(Object.entries(value).map(([key, item]) => {
+      // The website builds its responsive images from the originals (astro:assets).
+      if (key === 'variants') {
+        const image = value as HeadlessImage;
+        const variants = Object.fromEntries(Object.entries(image.variants).map(([id, variant]) => [id, {
+          fallback: { ...variant.fallback, url: image.publicUrl }, sources: [],
+        }]));
+        return [key, rewrite(variants)];
+      }
       if (typeof item === 'string' && ['href', 'url', 'canonical', 'publicUrl'].includes(key)) {
         const mapped = rewriteHref(item, pages, files);
         return [key, ['canonical', 'url'].includes(key) ? new URL(mapped, deployment).href : mapped];

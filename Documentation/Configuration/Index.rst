@@ -166,6 +166,49 @@ The site set defines these site settings. Change them in the backend module
     site base. A value that is not an absolute ``http(s)`` URL without query
     or fragment is logged as a warning and ignored.
 
+..  confval:: tca_api_headless.images.widths
+    :name: tca-api-headless-images-widths
+    :type: stringlist
+    :default: ['640', '1024', '1440', '1920']
+
+    Widths in pixels of the ``srcset`` of :ref:`content images
+    <resources-content-images>`. A crop variant gets the widths smaller than
+    its fallback, plus the fallback's width. Values that are not positive
+    integers are logged as a warning and ignored.
+
+..  confval:: tca_api_headless.images.formats
+    :name: tca-api-headless-images-formats
+    :type: stringlist
+    :default: ['webp']
+
+    Formats of the ``sources`` of content images, in this order: ``webp``,
+    ``avif``. A format the graphics backend (``GFX.processor``) can't write is
+    left out, e.g. AVIF with GraphicsMagick. Other values are logged as a
+    warning and ignored.
+
+..  confval:: tca_api_headless.images.maxWidth
+    :name: tca-api-headless-images-maxwidth
+    :type: int
+    :default: 2560
+
+    The fallback of a content image is scaled down to this width at most; no
+    ``srcset`` candidate is wider.
+
+..  confval:: tca_api_headless.files.baseUrl
+    :name: tca-api-headless-files-baseurl
+    :type: string
+    :default: ''
+
+    Absolute URL of a CDN or proxy that serves the public directory of TYPO3
+    (where ``fileadmin/`` and its ``_processed_/`` files are), e.g.
+    ``https://cdn.example.org/``. The URLs of content images use it instead of
+    the TYPO3 host: ``https://cms.example.org/fileadmin/a.jpg`` becomes
+    ``https://cdn.example.org/fileadmin/a.jpg``. Never the frontend base.
+    Empty: the TYPO3 host. An invalid value is logged as a warning and
+    ignored, like ``frontendBase``.
+
+Changed image settings apply to cached responses after a cache flush.
+
 ..  confval:: tca_api_headless.cache.enabled
     :name: tca-api-headless-cache-enabled
     :type: bool
@@ -289,9 +332,11 @@ schema.org URL, hreflang alternates), links in link columns and Portable Text,
 redirect targets and form redirects. They are the URLs TYPO3 generates; whatever TYPO3 leaves
 without scheme or host gets the ones of the API request, the way a browser
 resolves it on the frontend. With :confval:`tca-api-headless-frontendbase`, a
-URL below the site base then moves to the frontend base. File and image URLs
-(``publicUrl``) come from TCA API's processors as configured (``og_image`` and
-``twitter_image`` are absolute) and are not covered by this rule.
+URL below the site base then moves to the frontend base. Content image URLs
+are absolute on the TYPO3 host or :confval:`tca-api-headless-files-baseurl`.
+Other file URLs (``publicUrl``) come from TCA API's processors as configured
+(``og_image`` and ``twitter_image`` are absolute) and are not covered by this
+rule.
 
 *   Base with scheme and host (``https://cms.example.org/``): URLs on it as
     they are.

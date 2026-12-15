@@ -53,7 +53,8 @@ Public extension points
             headless sites, see :ref:`extension-points-resources`.
     *   -   Column processors
         -   ``MaikSchneider\TcaApiHeadless\Processing\LinkProcessor``,
-            ``MaikSchneider\TcaApiHeadless\Processing\RichTextProcessor`` and
+            ``MaikSchneider\TcaApiHeadless\Processing\RichTextProcessor``,
+            ``MaikSchneider\TcaApiHeadless\Processing\ResponsiveImageProcessor`` and
             ``MaikSchneider\TcaApiHeadless\Processing\RouteProcessor`` as
             ``processor`` of a column of any resource, see
             :ref:`extension-points-processors`.
@@ -61,7 +62,7 @@ Public extension points
         -   TCA API's :ref:`ModifyOpenApiDocumentEvent
             <tca-api:events-modify-openapi-document>` and the schema names
             ``HeadlessContentRead`` (with its ``CType`` discriminator mapping),
-            ``HeadlessLink`` and ``PortableText``, see
+            ``HeadlessLink``, ``HeadlessImage`` and ``PortableText``, see
             :ref:`extension-points-openapi`.
     *   -   Categories
         -   A category column of any resource with ``embed`` sends its
@@ -383,6 +384,10 @@ keep it exact.
     *   -   ``RouteProcessor``
         -   The URL a route enhancer generates for the record, absolute and on
             the frontend base, or ``null``, see :ref:`extbase-records-resource`.
+    *   -   ``ResponsiveImageProcessor``
+        -   The files of a ``type=file`` column as :ref:`images
+            <resources-content-images>` with the site's image profile, typed as
+            ``HeadlessImage``.
 
 ..  _extension-points-openapi:
 
@@ -394,7 +399,7 @@ TCA API types the output of its own processors only. A listener of
 types the output of an own processor. The event fires per site, and the
 document holds the content types the site delivers: each has a schema in the
 ``CType`` discriminator mapping of ``HeadlessContentRead``. The schemas
-``HeadlessLink`` and ``PortableText`` may be referenced by ``$ref`` when the
+``HeadlessLink``, ``HeadlessImage`` and ``PortableText`` may be referenced by ``$ref`` when the
 document contains them. Don't rely on the order of this extension's listeners.
 
 ..  _extension-points-policy:

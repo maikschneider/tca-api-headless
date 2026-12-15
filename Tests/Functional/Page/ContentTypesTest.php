@@ -43,7 +43,7 @@ final class ContentTypesTest extends AbstractApiTestCase
         $textpic = $this->content(901);
 
         self::assertSame('Picture text', $textpic['bodytext'][0]['children'][0]['text']);
-        self::assertSame(['og-image.png'], array_column($textpic['image'], 'name'));
+        self::assertSame(['og-image.png', 'landscape.jpg'], array_column($textpic['image'], 'name'));
     }
 
     #[Test]

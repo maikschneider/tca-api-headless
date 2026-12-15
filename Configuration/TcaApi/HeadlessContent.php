@@ -3,10 +3,11 @@
 declare(strict_types=1);
 
 use MaikSchneider\TcaApi\Serializer\FileProcessing\FileProcessor;
-use MaikSchneider\TcaApi\Serializer\FileProcessing\ImageProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\BodytextProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\FlexFormProcessor;
+use MaikSchneider\TcaApiHeadless\Processing\ImageDimensionProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\LinkProcessor;
+use MaikSchneider\TcaApiHeadless\Processing\ResponsiveImageProcessor;
 
 // Content is only read as part of a composed page, so it has no endpoint of its own.
 return [
@@ -42,8 +43,14 @@ return [
         'table_caption' => ['groups' => ['list', 'show']],
         'table_class' => ['groups' => ['list', 'show']],
         'table_header_position' => ['groups' => ['list', 'show']],
-        'image' => ['groups' => ['list', 'show'], 'processor' => ImageProcessor::class],
-        'assets' => ['groups' => ['list', 'show'], 'processor' => FileProcessor::class],
+        'image' => ['groups' => ['list', 'show'], 'processor' => ResponsiveImageProcessor::class],
+        'assets' => ['groups' => ['list', 'show'], 'processor' => ResponsiveImageProcessor::class],
+        'imageorient' => ['groups' => ['list', 'show']],
+        'imagecols' => ['groups' => ['list', 'show']],
+        'imagewidth' => ['groups' => ['list', 'show'], 'type' => 'integer', 'processor' => ImageDimensionProcessor::class],
+        'imageheight' => ['groups' => ['list', 'show'], 'type' => 'integer', 'processor' => ImageDimensionProcessor::class],
+        'imageborder' => ['groups' => ['list', 'show']],
+        'image_zoom' => ['groups' => ['list', 'show']],
         'media' => ['groups' => ['list', 'show'], 'processor' => FileProcessor::class],
         'filelink_size' => ['groups' => ['list', 'show']],
         'uploads_description' => ['groups' => ['list', 'show']],

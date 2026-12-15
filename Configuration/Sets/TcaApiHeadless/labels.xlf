@@ -57,6 +57,30 @@
 			<trans-unit id="settings.description.tca_api_headless.frontendBase" resname="settings.description.tca_api_headless.frontendBase">
 				<source>Absolute URL of the frontend, e.g. https://www.example.org/, when it runs on another host than TYPO3. Page URLs and links use it instead of the site base; file and image URLs stay on TYPO3. Empty: the site base.</source>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.images.widths" resname="settings.tca_api_headless.images.widths">
+				<source>Image widths</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.images.widths" resname="settings.description.tca_api_headless.images.widths">
+				<source>Widths in pixels of the srcset of content images; an image gets those smaller than its own width, plus its own width.</source>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.images.formats" resname="settings.tca_api_headless.images.formats">
+				<source>Image formats</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.images.formats" resname="settings.description.tca_api_headless.images.formats">
+				<source>Formats of the srcsets of content images: webp, avif. A format the graphics backend can't write is left out.</source>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.images.maxWidth" resname="settings.tca_api_headless.images.maxWidth">
+				<source>Maximum image width</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.images.maxWidth" resname="settings.description.tca_api_headless.images.maxWidth">
+				<source>Content images are scaled down to this width in pixels at most.</source>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.files.baseUrl" resname="settings.tca_api_headless.files.baseUrl">
+				<source>Files base URL</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.files.baseUrl" resname="settings.description.tca_api_headless.files.baseUrl">
+				<source>Absolute URL of a CDN or proxy for the public directory of TYPO3, e.g. https://cdn.example.org/. Content image URLs use it instead of the TYPO3 host. Empty: the TYPO3 host.</source>
+			</trans-unit>
 			<trans-unit id="settings.tca_api_headless.cache.enabled" resname="settings.tca_api_headless.cache.enabled">
 				<source>Cache responses</source>
 			</trans-unit>

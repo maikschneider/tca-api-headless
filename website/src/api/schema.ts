@@ -15,3 +15,4 @@ export type HeadlessContentRead = components['schemas']['HeadlessContentRead'];
 export type HeadlessNavigationRead = components['schemas']['HeadlessNavigationRead'];
 export type HeadlessLink = components['schemas']['HeadlessLink'];
 export type FileObject = components['schemas']['FileObject'];
+export type HeadlessImage = components['schemas']['HeadlessImage'];

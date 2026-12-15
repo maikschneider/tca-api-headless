@@ -40,6 +40,9 @@ services:
   MaikSchneider\TcaApiHeadless\Processing\RouteProcessor:
     public: true
 
+  MaikSchneider\TcaApiHeadless\Processing\ResponsiveImageProcessor:
+    public: true
+
   # The page title providers of core and EXT:seo, ordered as their TypoScript
   # (config.pageTitleProviders) does; see PageTitleProviders.
   tca_api_headless.page_title_provider.record:

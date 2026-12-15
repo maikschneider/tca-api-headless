@@ -205,7 +205,7 @@ describe('content types', () => {
 
   test('html is raw, textpic has text and images, headers keep their extras', async () => {
     expect((await content('', 900)).bodytext).toBe('<div class="embed"><script>track()</script></div>');
-    expect((await content('', 901)).image.map((file: Json) => file.name)).toEqual(['og-image.png']);
+    expect((await content('', 901)).image.map((file: Json) => file.name)).toEqual(['og-image.png', 'landscape.jpg']);
     expect(await content('', 902)).toMatchObject({
       subheader: 'Below the header',
       header_layout: 2,
@@ -215,6 +215,21 @@ describe('content types', () => {
       space_after_class: 'large',
       layout: 1,
     });
+  });
+
+  test('images are served at every URL of their variants, absolute on the TYPO3 host', async () => {
+    const [, landscape] = (await content('', 901)).image;
+    const { fallback, sources } = landscape.variants.default;
+
+    expect(landscape.publicUrl).toBe(`${base}/fileadmin/landscape.jpg`);
+    expect(landscape.metadata.alternative).toBe('A landscape');
+    expect([fallback.width, fallback.height]).toEqual([2560, 1707]);
+    expect(sources.map((source: Json) => [source.format, source.srcset.map((candidate: Json) => candidate.width)])).toEqual([['webp', [640, 1024, 1440, 1920, 2560]]]);
+    for (const [url, type] of [[fallback.url, 'image/jpeg'], ...sources[0].srcset.map((candidate: Json) => [candidate.url, 'image/webp'])]) {
+      expect(url.startsWith(`${base}/fileadmin/_processed_/`)).toBe(true);
+      const response = await fetch(url);
+      expect([response.status, response.headers.get('content-type')]).toEqual([200, type]);
+    }
   });
 
   test('a shortcut holds the visible records in the request language', async () => {

@@ -140,18 +140,26 @@ final readonly class FrontendBase
             return null;
         }
 
-        $parts = parse_url($value);
-        if (filter_var($value, FILTER_VALIDATE_URL) === false
-            || !\is_array($parts)
-            || !\in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
-            || ($parts['host'] ?? '') === ''
-            || isset($parts['query'])
-            || isset($parts['fragment'])
-        ) {
+        if (!self::isBaseUrl($value)) {
             $this->logger->warning('Invalid frontend base of site "{site}", using the site base: {value}', ['site' => $site->getIdentifier(), 'value' => $value]);
             return null;
         }
 
         return $value;
+    }
+
+    /**
+     * Whether a value is an absolute http(s) URL without query and fragment.
+     */
+    public static function isBaseUrl(string $value): bool
+    {
+        $parts = parse_url($value);
+
+        return filter_var($value, FILTER_VALIDATE_URL) !== false
+            && \is_array($parts)
+            && \in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            && ($parts['host'] ?? '') !== ''
+            && !isset($parts['query'])
+            && !isset($parts['fragment']);
     }
 }
