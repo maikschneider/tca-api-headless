@@ -14,6 +14,7 @@ use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Log\LogManager;
 use TYPO3\CMS\Core\Log\Writer\FileWriter;
 use TYPO3\CMS\Core\Utility\StringUtility;
+use TYPO3\CMS\Form\Service\PlaceholderPropertyPathResolver;
 
 /**
  * Password and AdvancedPassword fields of the account form (tt_content 1658,
@@ -80,7 +81,9 @@ final class FormPasswordFieldsTest extends AbstractFormTestCase
         $wrongPin = $this->answer($this->submit($pinPage + ['uid' => 1658], ['pin' => 'short']), 422);
         self::assertSame(['pin' => null], $wrongPin['values']);
         $completed = $this->answer($this->submit($wrongPin + ['uid' => 1658], ['pin' => self::PIN], 'account-step-3'), 200);
-        self::assertSame('Account created for Jane.', self::plain($completed['completion']['message']));
+        // Cores with PlaceholderPropertyPathResolver no longer resolve the request: the placeholder stays.
+        $unresolved = class_exists(PlaceholderPropertyPathResolver::class) ? '{request.arguments.pin}' : '';
+        self::assertSame('Account created for Jane.' . $unresolved, self::plain($completed['completion']['message']));
         self::assertSame($completed, $this->answer($this->submit($wrongPin + ['uid' => 1658], ['pin' => self::PIN], 'account-step-3'), 200), 'a replay of the completion');
 
         $row = $this->connection(self::SUBMISSIONS)->select(['name', 'topic', 'message'], self::SUBMISSIONS, [])->fetchAssociative();
@@ -161,9 +164,13 @@ final class FormPasswordFieldsTest extends AbstractFormTestCase
 
         $completed = $this->answer($this->submit($this->begin(1660), ['pin' => self::PIN]), 200);
 
-        self::assertSame('Body:||{request.parsedBody.payload}', self::plain($completed['completion']['message']));
+        // Cores with PlaceholderPropertyPathResolver no longer resolve the request at all.
+        $expected = class_exists(PlaceholderPropertyPathResolver::class)
+            ? 'Body:{request.body}|{request.attributes.currentContentObject.request.body}|{request.parsedBody.payload}'
+            : 'Body:||{request.parsedBody.payload}';
+        self::assertSame($expected, self::plain($completed['completion']['message']));
         $multipart = $this->answer($this->submitMultipart($this->begin(1660), ['pin' => self::PIN], []), 200);
-        self::assertSame('Body:||{request.parsedBody.payload}', self::plain($multipart['completion']['message']), 'nor is the payload of a multipart request');
+        self::assertSame($expected, self::plain($multipart['completion']['message']), 'nor is the payload of a multipart request');
         $this->assertNoSecretOutsideTheFinisher();
     }
 
