@@ -108,7 +108,8 @@ final readonly class CacheDependencies
     /**
      * Depend on a file and its metadata: the file changes are flushed by TYPO3 14
      * with `frontend.cache.autoTagging`, metadata edits by DataHandler (the
-     * translation's on its own).
+     * translation's on its own). Without a translation in the request language,
+     * any new metadata may be the one, so the table's tag stands in for it.
      */
     public function dependOnFile(File $file): void
     {
@@ -121,6 +122,9 @@ final readonly class CacheDependencies
             if ((int)($metaData[$key] ?? 0) > 0) {
                 $this->addTag('sys_file_metadata_' . (int)$metaData[$key]);
             }
+        }
+        if (!isset($metaData['_LOCALIZED_UID']) && (int)$this->context->getPropertyFromAspect('language', 'id', 0) > 0) {
+            $this->addTag('sys_file_metadata');
         }
     }
 

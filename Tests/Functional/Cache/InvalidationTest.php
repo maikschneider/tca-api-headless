@@ -127,6 +127,19 @@ final class InvalidationTest extends AbstractCacheTestCase
     }
 
     #[Test]
+    public function translatingTheMetadataOfAnImageFlushesTheTranslatedPagesThatShowIt(): void
+    {
+        foreach (['sys_file_storage', 'sys_file', 'sys_file_metadata', 'PageProperties/pages'] as $fixture) {
+            $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
+        }
+        self::assertNull($this->warm('/de/_api/headless_pages/8600')['media'][0]['metadata']['description']);
+
+        $this->process(['sys_file_metadata' => ['NEW1' => ['pid' => 0, 'file' => 8503, 'sys_language_uid' => 1, 'l10n_parent' => 8503, 'description' => 'Übersetzt']]]);
+
+        self::assertSame('Übersetzt', $this->fetch('/de/_api/headless_pages/8600', 'MISS')['media'][0]['metadata']['description']);
+    }
+
+    #[Test]
     public function changingTheLayoutOfTheSubpagesOfAnAncestorFlushesAPage(): void
     {
         self::assertSame('pagets__twoColumns', $this->warm('/_api/headless_pages/6')['backend_layout']);
