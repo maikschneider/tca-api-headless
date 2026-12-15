@@ -126,6 +126,15 @@ final class FormDiagnosticsTest extends AbstractFormTestCase
         self::assertStringContainsString('Form clean-up: 1 abandoned submission(s) ended, 0 expired interaction(s) deleted', $log);
     }
 
+    #[Test]
+    public function aFinisherExceptionIsLoggedByItsClassOnEveryCore(): void
+    {
+        // TYPO3 14 catches it in the finisher and only logs it; TYPO3 13 throws it.
+        $this->uncached($this->submit($this->begin(1611), ['name' => 'Jane']), 500);
+
+        self::assertStringContainsString('"code":"finisher_exception","outcome":"unknown","exceptionClass":"TYPO3\\\\CMS\\\\Form\\\\Domain\\\\Finishers\\\\Exception\\\\FinisherException"', (string)file_get_contents(self::LOG));
+    }
+
     /**
      * @param array<string, string> $options
      * @return array{int, list<string>} the exit code and the lines printed

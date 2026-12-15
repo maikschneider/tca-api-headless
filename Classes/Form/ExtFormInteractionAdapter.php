@@ -257,12 +257,13 @@ final readonly class ExtFormInteractionAdapter
             return $this->reloaded($handle, $requestId, $fingerprint);
         }
         if ($result['status'] === 'failed') {
+            $exception = $result['exception'] ?? null;
             // Never the exception itself: its message may carry submitted values, e.g. a mail address.
             $this->logger->error('Form interaction {interaction} failed: {code}, outcome {outcome}', self::logContext($interaction) + [
                 'code' => $body['code'] ?? '',
                 'outcome' => $body['outcome'] ?? '',
-                'exceptionClass' => $thrown !== null ? $thrown::class : '',
-                'exceptionCode' => $thrown?->getCode() ?? 0,
+                'exceptionClass' => $exception !== null ? $exception::class : '',
+                'exceptionCode' => $exception?->getCode() ?? 0,
             ]);
         }
 

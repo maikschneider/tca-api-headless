@@ -53,19 +53,20 @@ final class FinisherObservation
     }
 
     /**
+     * @param \Throwable|null $finisherException the FinisherException a TYPO3 14 finisher caught and logged
      * @param string|null $message the message of a confirmation, as its template gets it
      * @param mixed $contentElement the content element a confirmation shows instead of its message, as configured
      */
-    public function returned(int $record, bool $enabled, bool $cancelled, bool $finisherException, ?string $message = null, mixed $contentElement = null): void
+    public function returned(int $record, bool $enabled, bool $cancelled, ?\Throwable $finisherException, ?string $message = null, mixed $contentElement = null): void
     {
         $this->records[$record] = [
             'state' => 'returned',
             'enabled' => $enabled,
             'cancelled' => $cancelled,
-            'finisherException' => $finisherException,
+            'finisherException' => $finisherException !== null,
             'message' => $message,
             'contentElement' => $contentElement,
-        ] + $this->records[$record];
+        ] + ($finisherException !== null ? ['exception' => $finisherException] : []) + $this->records[$record];
         if ($this->isEffect($this->records[$record])) {
             ($this->guard)?->__invoke($this->effects());
         }
@@ -129,7 +130,7 @@ final class FinisherObservation
      * @param \Closure(string): ?string $navigation the frontend URL of a redirect target, null if not on the site
      * @param \Closure(list<mixed>): list<array<string, mixed>> $content the content elements of their configured uids a visitor may see
      * @param \Closure(list<string>): list<array<string, mixed>> $message the confirmation messages, as their templates get them, as Portable Text
-     * @return array{status: 'completed'|'failed', http: int, body: array<string, mixed>}
+     * @return array{status: 'completed'|'failed', http: int, body: array<string, mixed>, exception?: \Throwable|null}
      */
     public function result(?\Throwable $thrown, \Closure $navigation, \Closure $content, \Closure $message): array
     {
@@ -144,21 +145,21 @@ final class FinisherObservation
                 // Thrown by an adapter after its finisher ran: nothing ran since.
                 foreach ($this->records as $record) {
                     if (($record['resultException'] ?? null) === $thrown) {
-                        return $this->failed('internal_error', $this->effects() !== [] ? 'partial' : 'none');
+                        return $this->failed('internal_error', $this->effects() !== [] ? 'partial' : 'none', $thrown);
                     }
                 }
                 // Thrown between finishers (e.g. by a variant condition): what ran before is all that is known.
-                return $this->failed('internal_error', $this->effects() !== [] ? 'partial' : ($this->records === [] ? 'none' : 'unknown'));
+                return $this->failed('internal_error', $this->effects() !== [] ? 'partial' : ($this->records === [] ? 'none' : 'unknown'), $thrown);
             }
             if ($thrown instanceof PropagateResponseException && ($this->formSupport->finisher($failing['identifier'])['navigation'] ?? false)) {
                 $url = $navigation($thrown->getResponse()->getHeaderLine('Location'));
 
                 return $url !== null
                     ? $this->completed([], [], ['url' => $url, 'mode' => 'replace'], [...$this->results(), ['finisher' => $failing['identifier']]], $failing['cancelled'] ?? false)
-                    : $this->failed('navigation_rejected', $this->outcome($failing));
+                    : $this->failed('navigation_rejected', $this->outcome($failing), $thrown);
             }
 
-            return $this->failed($thrown instanceof FinisherException ? 'finisher_exception' : 'finisher_error', $this->outcome($failing));
+            return $this->failed($thrown instanceof FinisherException ? 'finisher_exception' : 'finisher_error', $this->outcome($failing), $thrown);
         }
 
         $messages = [];
@@ -166,7 +167,7 @@ final class FinisherObservation
         $cancelled = false;
         foreach ($this->records as $record) {
             if ($record['finisherException'] ?? false) {
-                return $this->failed('finisher_exception', $this->outcome($record));
+                return $this->failed('finisher_exception', $this->outcome($record), $record['exception'] ?? null);
             }
             $cancelled = $cancelled || ($record['cancelled'] ?? false);
             if (!($record['enabled'] ?? false) || !($this->formSupport->finisher($record['identifier'])['message'] ?? false)) {
@@ -242,10 +243,11 @@ final class FinisherObservation
     }
 
     /**
-     * @return array{status: 'failed', http: int, body: array<string, mixed>}
+     * @param \Throwable|null $exception what failed the run, for the log only
+     * @return array{status: 'failed', http: int, body: array<string, mixed>, exception: \Throwable|null}
      */
-    private function failed(string $code, string $outcome): array
+    private function failed(string $code, string $outcome, ?\Throwable $exception): array
     {
-        return ['status' => 'failed', 'http' => 500, 'body' => ['code' => $code, 'outcome' => $outcome, 'retryAllowed' => false]];
+        return ['status' => 'failed', 'http' => 500, 'body' => ['code' => $code, 'outcome' => $outcome, 'retryAllowed' => false], 'exception' => $exception];
     }
 }
