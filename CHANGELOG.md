@@ -10,6 +10,10 @@ All notable changes to this project are documented in this file. The format foll
 - The forms documentation describes what parallel submissions of one interaction get. CI proves it on TYPO3 13.4 and 14.3 with parallel requests against real PHP workers, held at barriers where races happen: one request runs the finishers, retries never repeat a mail or a record, and a run whose lease ran out stops before its next finisher and answers the clean-up's `partial` or `unknown` result.
 - The forms documentation describes how a browser client recovers a lost answer. CI checks the demo's forms in Chromium on TYPO3 13.4 and 14.3 behind a proxy that loses submissions before and answers after TYPO3 ran them: the record and the mail exist once, the visitor sees the result or can check again with the keyboard, in English and German, and a page of another origin can neither read a form nor submit it (preflight refused, multipart answered `403`).
 
+### Changed
+
+- The OpenAPI document names the sparse fieldset query parameter `fields[]` (TCA API), so generated clients send `fields[]=…`; the demo and website types follow.
+
 ### Fixed
 
 - Every API response of a headless site to a logged-in frontend user carries `Cache-Control: private, no-store`, so no shared cache stores what only the user's groups may see. Responses that already forbid storing (forms, login, search, previews) keep their header.
