@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { HeadlessFormsCheckboxElement, HeadlessFormsStaticTextElement, PortableText, PortableTextBlock } from '../src/api/schema';
+import { arm } from './faults';
 
 // Form texts have no code blocks: their RTE presets don't edit any.
 const textBlocks = (items: PortableText): PortableTextBlock[] => items.filter((item): item is PortableTextBlock => item._type === 'block');
@@ -286,14 +287,7 @@ test('sends an address of an element adapter and shows the result of a finisher 
   await form.getByLabel('City').fill('Dresden');
   await form.getByLabel('Country').selectOption('DE');
   // The first submission never arrives: the address survives the recovery.
-  let dropped = false;
-  await page.route('**/_api/headless_forms', (route) => {
-    if (!dropped && (route.request().postData() ?? '').includes('"action":"next"')) {
-      dropped = true;
-      return route.abort();
-    }
-    return route.continue();
-  });
+  await arm('request');
   await form.getByRole('button', { name: 'next Page' }).click();
   await expect(form.locator('.notice')).toBeVisible();
   await expect(form.getByLabel('Street')).toHaveValue('Hauptstraße 1');
