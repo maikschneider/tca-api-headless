@@ -1,71 +1,34 @@
 // Real HTTP against the DDEV site set up by `ddev init-typo3`: path lookup,
 // composed pages, meta, navigation, bootstrap, forms, login, search and sitemaps in
-// English and German. Every body is
-// validated against the OpenAPI document written by `tca-api:openapi`, which
-// must also equal the one served over HTTP.
+// English and German. Every body is validated against the OpenAPI document the
+// CLI writes for its site (contract.ts), which must also equal the one served
+// over HTTP, and kept to type-check it against the generated client.
 //
 //   TYPO3_BASE_URL  site base (default http://tca-api-headless.ddev.site)
-//   OPENAPI_SPEC    spec of the site "main" written by the CLI (default
-//                   var/http/openapi.json)
-//   OPENAPI_SPEC_CATALOG  spec of the site "catalog" (default
-//                   var/http/openapi-catalog.json)
 //   FE_SESSION      frontend session cookie value of the fixture user "member"
 //                   (ddev fe-session member)
 //   BE_SESSION      backend session cookie value of an administrator
 //                   (ddev be-session admin)
-import { describe, expect, test } from 'bun:test';
-import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
+import { afterAll, describe, expect, test } from 'bun:test';
+import type { ValidateFunction } from 'ajv/dist/2020.js';
+import { assertContract, base, type Json, type Site, site, sites, template, validator, writeRecords } from './contract';
 
-const base = (process.env.TYPO3_BASE_URL ?? 'http://tca-api-headless.ddev.site').replace(/\/$/, '');
-const specFile = process.env.OPENAPI_SPEC ?? `${import.meta.dir}/../../var/http/openapi.json`;
-const spec = await Bun.file(specFile).json();
-const catalogSpecFile = process.env.OPENAPI_SPEC_CATALOG ?? `${import.meta.dir}/../../var/http/openapi-catalog.json`;
-const catalogSpec = await Bun.file(catalogSpecFile).json();
+const main = site('main');
 
-type Json = Record<string, any>;
-
-/** The OpenAPI document of a site with the validator of its schemas. */
-interface Contract {
-  spec: Json;
-  ajv: Ajv2020;
-}
-
-function contract(document: Json): Contract {
-  const ajv = new Ajv2020({ strict: false, allErrors: true });
-  addFormats(ajv);
-  ajv.addSchema(document, 'openapi');
-
-  return { spec: document, ajv };
-}
-
-// The site "main" and the site "catalog" with its own content types.
-const main = contract(spec);
-const catalog = contract(catalogSpec);
+afterAll(writeRecords);
 
 /** The text of Portable Text, a line per block. */
 function plain(blocks: Json[]): string {
   return blocks.map((block) => block.children.map((span: Json) => span.text).join('')).join('\n');
 }
 
-/** The validator for the response the spec documents for a GET of the API path. */
-function validatorFor(apiPath: string, status: number, { spec, ajv }: Contract = main): ValidateFunction {
-  const template = Object.keys(spec.paths).find((candidate) =>
-    new RegExp(`^${candidate.replace(/\{[^}]+\}/g, '[^/]+')}$`).test(apiPath),
-  );
-  if (template === undefined) {
-    throw new Error(`The spec has no path for ${apiPath}`);
-  }
-  const ref = spec.paths[template].get?.responses?.[status]?.content?.['application/ld+json']?.schema?.$ref;
-  if (typeof ref !== 'string') {
-    throw new Error(`The spec documents no ${status} response for GET ${template}`);
-  }
-
-  return ajv.getSchema(`openapi${ref}`) ?? ajv.compile({ $ref: `openapi${ref}` });
+/** The validator for the response the spec of a site documents for a GET of the API path. */
+function validatorFor(apiPath: string, status: number, contract: Site = main): ValidateFunction {
+  return validator(contract, template(contract, apiPath), 'get', status, 'application/ld+json');
 }
 
-/** GET a URL path, assert the status and that the body matches the spec of the site. */
-async function get(path: string, status = 200, headers: Record<string, string> = {}, site: Contract = main): Promise<Json> {
+/** GET a URL path, assert the status and that the body matches the spec of its site. */
+async function get(path: string, status = 200, headers: Record<string, string> = {}): Promise<Json> {
   const response = await fetch(base + path, { headers });
   const text = await response.text();
   expect(response.status, `${path}: ${text.slice(0, 300)}`).toBe(status);
@@ -73,9 +36,7 @@ async function get(path: string, status = 200, headers: Record<string, string> =
   expect(response.headers.has('x-tca-api-cache')).toBe(false);
 
   const body = JSON.parse(text);
-  const url = new URL(base + path);
-  const validate = validatorFor(url.pathname.replace(/^\/(de|fr|es|second|catalog)(?=\/)/, ''), status, site);
-  expect(validate(body), `${path}: ${site.ajv.errorsText(validate.errors)}`).toBe(true);
+  assertContract(base + path, 'get', status, 'application/ld+json', body);
 
   return body;
 }
@@ -282,7 +243,7 @@ describe('site-specific content catalog', () => {
   const types = (page: Json): [number, string][] => page.regions.main.map((content: Json) => [content.uid, content.CType]);
 
   test('each site delivers the content types it lists', async () => {
-    expect(types(await get('/catalog/_api/headless_pages/1800', 200, {}, catalog))).toEqual([
+    expect(types(await get('/catalog/_api/headless_pages/1800'))).toEqual([
       [1800, 'text'],
       [1801, 'catalog_teaser'],
       [1802, 'catalog_accordion'],
@@ -296,7 +257,7 @@ describe('site-specific content catalog', () => {
   });
 
   test('project types carry their processed, related and nested columns', async () => {
-    const [, teaser, accordion] = (await get('/catalog/_api/headless_pages/1800', 200, {}, catalog)).regions.main;
+    const [, teaser, accordion] = (await get('/catalog/_api/headless_pages/1800')).regions.main;
 
     expect(teaser.tx_contentcatalog_tags).toEqual(['news', 'events']);
     expect(teaser.tx_contentcatalog_categories.map((category: Json) => category.title)).toEqual(['News', 'Events']);
@@ -304,17 +265,52 @@ describe('site-specific content catalog', () => {
     expect(accordion.tx_contentcatalog_items.map((item: Json) => item.title)).toEqual(['First question', 'Second question']);
   });
 
-  test('the spec served over HTTP equals the CLI spec', async () => {
-    expect(await (await fetch(`${base}/catalog/_api/openapi.json`)).json()).toEqual(catalogSpec);
-  });
-
   test('the contract of the site rejects other content types and untyped columns', async () => {
-    const page = await get('/catalog/_api/headless_pages/1800', 200, {}, catalog);
+    const page = await get('/catalog/_api/headless_pages/1800');
     const withContent = (change: (contents: Json[]) => Json[]): Json => ({ ...page, regions: { main: change(page.regions.main) } });
-    const validate = validatorFor('/_api/headless_pages/1800', 200, catalog);
+    const validate = validatorFor('/_api/headless_pages/1800', 200, site('catalog'));
 
     expect(validate(withContent((contents) => [...contents, { uid: 1, CType: 'bullets', header: 'Unlisted' }]))).toBe(false);
     expect(validate(withContent((contents) => contents.map((content) => (content.CType === 'catalog_teaser' ? { ...content, tx_contentcatalog_tags: 'news' } : content))))).toBe(false);
+  });
+});
+
+describe('containers', () => {
+  // "grid" delivers the b13/container types of the headless_grid fixture, with div as fallback type.
+  type Outline = [number, string, Record<string, Outline[]>?];
+  const outline = (contents: Json[]): Outline[] =>
+    contents.map((content) => {
+      const nested = content.regions ?? (content.records === undefined ? undefined : { records: content.records });
+      return nested === undefined
+        ? [content.uid, content.CType]
+        : [content.uid, content.CType, Object.fromEntries(Object.entries<Json[]>(nested).map(([name, children]) => [name, outline(children)]))];
+    });
+
+  test('nest their children, fallback types and shortcuts in every language', async () => {
+    expect(outline((await get('/grid/_api/headless_pages/5000')).regions.main).slice(0, 3)).toEqual([
+      [5000, 'text'],
+      [5001, 'grid_columns', {
+        left: [[5002, 'text'], [5003, 'grid_section', { 210: [[5005, 'div'], [5004, 'text']] }], [5006, 'text']],
+        right: [[5007, 'text']],
+      }],
+      [5011, 'shortcut', { records: [[5020, 'grid_section', { 210: [[5021, 'text']] }]] }],
+    ]);
+    expect(outline((await get('/grid/de/_api/headless_pages/5000')).regions.main).slice(0, 2)).toEqual([
+      [5000, 'text'],
+      [5001, 'grid_columns', { left: [[5002, 'text']], right: [[5007, 'text']] }],
+    ]);
+    await get('/grid/fr/_api/headless_pages/5000');
+  });
+
+  test('the contract of the site rejects untyped children', async () => {
+    const page = await get('/grid/_api/headless_pages/5000');
+    const [intro, columns, ...rest] = page.regions.main;
+    const validate = validatorFor('/_api/headless_pages/5000', 200, site('grid'));
+    const withLeft = (left: Json[]): Json => ({ ...page, regions: { main: [intro, { ...columns, regions: { ...columns.regions, left } }, ...rest] } });
+
+    expect(validate(withLeft(columns.regions.left))).toBe(true);
+    expect(validate(withLeft([...columns.regions.left, { uid: 1, CType: 'bullets', header: 'Unlisted' }]))).toBe(false);
+    expect(validate(withLeft([{ ...columns.regions.left[0], bodytext: '<p>Left</p>' }]))).toBe(false);
   });
 });
 
@@ -536,8 +532,41 @@ describe('free-mode translations', () => {
 });
 
 describe('contract', () => {
-  test('the spec served over HTTP equals the CLI spec', async () => {
-    expect(await (await fetch(`${base}/_api/openapi.json`)).json()).toEqual(spec);
+  test('every site serves the document of the CLI in every language, to every audience', async () => {
+    const audiences: Record<string, string>[] = [
+      {},
+      { Cookie: `fe_typo_user=${process.env.FE_SESSION ?? ''}` },
+      { Cookie: `be_typo_user=${process.env.BE_SESSION ?? ''}`, 'X-TCA-API-Preview': '1' },
+    ];
+    for (const { identifier, spec: document, bases } of sites) {
+      for (const languageBase of bases) {
+        for (const headers of audiences) {
+          const response = await fetch(`${base}${languageBase}_api/openapi.json`, { headers });
+          expect(response.status, `${identifier} ${languageBase}`).toBe(200);
+          expect(await response.json(), `${identifier} ${languageBase} ${Object.keys(headers)}`).toEqual(document);
+        }
+      }
+    }
+  });
+
+  test('every site answers its root page, navigation and bootstrap within its own contract in every language', async () => {
+    for (const { identifier, spec: document, bases, rootPageId } of sites) {
+      const paths = ['/_api/headless_pages/{uid}', '/_api/headless_navigation/{uid}', '/_api/headless_bootstrap']
+        .filter((path) => document.paths[path] !== undefined)
+        .map((path) => path.replace('{uid}', String(rootPageId)));
+      const statuses: number[] = [];
+      for (const languageBase of bases) {
+        for (const path of paths) {
+          const url = `${base}${languageBase}${path.slice(1)}`;
+          const response = await fetch(url);
+          // A root page without a translation in the request language answers 404.
+          expect([200, 404], url).toContain(response.status);
+          assertContract(url, 'get', response.status, response.headers.get('content-type') ?? '', await response.json());
+          statuses.push(response.status);
+        }
+      }
+      expect(paths.length === 0 || statuses.includes(200), identifier).toBe(true);
+    }
   });
 
   test('the validation rejects bodies that break the contract', async () => {
@@ -634,15 +663,8 @@ describe('forms', () => {
       // TYPO3 13 replaces the Cache-Control of responses to a backend session.
       expect(response.headers.get('cache-control') ?? '').toMatch(cacheControl);
     }
-    const template = path.includes('/headless_forms/') ? '/_api/headless_forms/{uid}' : '/_api/headless_forms';
-    const content = spec.paths[template][method].responses[status].content;
-    const type = response.headers.get('content-type') ?? '';
-    expect(Object.keys(content)).toContain(type);
     const body = JSON.parse(text);
-    const schema = content[type].schema;
-    const refs: string[] = schema.$ref !== undefined ? [schema.$ref] : schema.oneOf.map((member: Json) => member.$ref);
-    const validate = main.ajv.compile({ oneOf: refs.map((ref) => ({ $ref: `openapi${ref}` })) });
-    expect(validate(body), `${path}: ${main.ajv.errorsText(validate.errors)}`).toBe(true);
+    assertContract(base + path, method, status, response.headers.get('content-type') ?? '', body);
 
     return body;
   }
@@ -1002,11 +1024,8 @@ describe('login', () => {
       const text = await response.text();
       expect(response.status, `${path}: ${text.slice(0, 300)}`).toBe(status);
       expect(response.headers.get('cache-control')).toBe('private, no-store');
-      const template = new URL(base + path).pathname.replace(/^\/de(?=\/)/, '');
-      const schema = spec.paths[template][method].responses[status].content['application/json'].schema;
-      const validate = main.ajv.compile({ $ref: `openapi${schema.$ref}` });
       const body = JSON.parse(text);
-      expect(validate(body), `${path}: ${main.ajv.errorsText(validate.errors)}`).toBe(true);
+      assertContract(base + path, method, status, 'application/json', body);
 
       return body;
     }
@@ -1069,10 +1088,8 @@ describe('search', () => {
     const text = await response.text();
     expect(response.status, `${path}: ${text.slice(0, 300)}`).toBe(status);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
-    const schema = spec.paths['/_api/headless_search'].get.responses[status].content['application/json'].schema;
-    const validate = main.ajv.compile({ $ref: `openapi${schema.$ref}` });
     const body = JSON.parse(text);
-    expect(validate(body), `${path}: ${main.ajv.errorsText(validate.errors)}`).toBe(true);
+    assertContract(base + path, 'get', status, 'application/json', body);
 
     return body;
   }

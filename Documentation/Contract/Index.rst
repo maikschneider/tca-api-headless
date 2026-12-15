@@ -160,6 +160,26 @@ elements narrow on ``CType``:
 The repository's ``demo/`` directory holds an Astro site rendered on the server
 that uses the client this way, including login-protected pages.
 
+Contract checks
+===============
+
+CI checks the contract on TYPO3 13.4 and 14.3 for every fixture site of the
+repository, each a profile of the settings: the built-in content types with
+fallback types, project content types, b13/container types, a site without
+fallback types, sites without the page or the content resource, and sites
+without the site set.
+
+*   Every site serves the document of the CLI in every language, anonymously,
+    to a logged-in frontend user and in a preview.
+*   Every body of the HTTP tests, including error answers, previews, forms and
+    nested content, matches the document of its site and type-checks against
+    the client generated from that document.
+*   No generated client narrows on a discriminator value that no body carries.
+    openapi-typescript names a member of a discriminated union that the mapping
+    leaves out by its schema name.
+*   The types of the demo and the website equal the ones generated from their
+    sites' documents.
+
 Login-protected pages
 =====================
 

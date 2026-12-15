@@ -6,7 +6,7 @@ the OpenAPI document of the site. Not part of the extension package.
 ```bash
 # TYPO3 with the fixture sites
 ddev init-typo3 && ddev restart
-ddev exec vendor/bin/typo3 tca-api:openapi main --output var/http/openapi.json
+ddev exec vendor/bin/typo3 tca-api:openapi main --output var/http/openapi-main.json
 ddev exec vendor/bin/typo3 tca-api:openapi catalog --output var/http/openapi-catalog.json
 
 cd demo
