@@ -246,6 +246,18 @@ final class HtmlToPortableTextTest extends UnitTestCase
     }
 
     #[Test]
+    public function aCodeBlockInAListItemEndsTheItem(): void
+    {
+        $result = $this->subject->convert('<ul><li>Run <pre><code class="language-bash">make  all</code></pre>then <em>wait</em></li><li>Done</li></ul>');
+
+        self::assertSame(['block', 'code', 'block', 'block'], array_column($result, '_type'));
+        self::assertSame([[[], 'Run']], $this->spans($result[0]));
+        self::assertSame(['bash', 'make  all'], [$result[1]['language'], $result[1]['code']]);
+        self::assertSame([[[], 'then '], [['em'], 'wait']], $this->spans($result[2]));
+        self::assertSame(['bullet', 'bullet', 'bullet'], array_column([$result[0], $result[2], $result[3]], 'listItem'));
+    }
+
+    #[Test]
     public function aCodeBlockNeedsBothTags(): void
     {
         $result = $this->subject->convert('<pre><code class="language-php">a  b</code></pre>', null, ['pre']);

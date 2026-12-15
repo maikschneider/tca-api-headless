@@ -1155,8 +1155,9 @@ Body text
     of a ``block``: ``code`` is its text with every line break and indentation
     kept (only trailing whitespace is dropped), and never markup; ``language``
     is taken from a ``language-<name>`` class of the ``code`` element and is
-    absent without one. Any other ``pre`` stays a ``block`` with its
-    whitespace kept.
+    absent without one. Inside a list item it ends the item, like a nested
+    list; text after it continues as another item. Any other ``pre`` stays a
+    ``block`` with its whitespace kept.
 
     ..  code-block:: json
 

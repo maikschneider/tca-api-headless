@@ -186,8 +186,9 @@ final class HtmlToPortableText
 
     /**
      * Each li becomes one block; paragraphs inside an item are separated by a
-     * line break. A nested list follows with a higher level, in document order:
-     * content after it continues as another item of the outer level.
+     * line break. A nested list follows with a higher level, and a code block
+     * as a block of its own, in document order: content after them continues
+     * as another item of the outer level.
      *
      * @return list<array<string, mixed>>
      */
@@ -201,8 +202,15 @@ final class HtmlToPortableText
 
             $inline = [];
             foreach ($item->childNodes as $node) {
-                $tag = $node instanceof \DOMElement ? strtolower($node->tagName) : null;
-                if (($tag !== 'ul' && $tag !== 'ol') || !$this->converts($tag)) {
+                $nested = null;
+                if ($node instanceof \DOMElement && $this->converts($tag = strtolower($node->tagName))) {
+                    $nested = match ($tag) {
+                        'ul', 'ol' => $this->listItems($node, $tag === 'ol' ? 'number' : 'bullet', $level + 1, $paragraphStyle),
+                        'pre' => $this->codeBlock($node),
+                        default => null,
+                    };
+                }
+                if ($nested === null) {
                     $inline[] = $node;
                     continue;
                 }
@@ -210,7 +218,7 @@ final class HtmlToPortableText
                 $blocks = [
                     ...$blocks,
                     ...$this->listItem($inline, $listItem, $level, $paragraphStyle),
-                    ...$this->listItems($node, $tag === 'ol' ? 'number' : 'bullet', $level + 1, $paragraphStyle),
+                    ...$nested,
                 ];
                 $inline = [];
             }
