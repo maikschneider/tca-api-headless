@@ -258,6 +258,14 @@ finisher: once the clean-up ended it, it stops and answers the clean-up's
 result. CI proves this with parallel requests against real PHP workers
 (``Tests/Http/concurrency.test.ts``).
 
+A browser client recovers a lost answer by resuming, never by sending the
+values again: the demo's reference renderer shows the stored result, or a
+"check again" button when the resume is lost too. CI checks it in Chromium
+behind a proxy that loses submissions and answers
+(``demo/tests/recovery.browser.ts``): the record and the mail exist once,
+focus and notices work with the keyboard in English and German, and a page
+of another origin can't submit.
+
 This is no exactly-once guarantee. A mail server or another system outside
 TYPO3 can take effect although the request that ran the finisher failed;
 such a run is reported as ``partial`` or ``unknown``.
