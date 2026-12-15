@@ -118,6 +118,162 @@ final class HtmlToPortableTextTest extends UnitTestCase
     }
 
     #[Test]
+    public function superscriptAndSubscriptBecomeDecorators(): void
+    {
+        $result = $this->subject->convert('<p>E = mc<sup>2</sup>, H<sub>2</sub>O, x<sup><sub>i</sub></sup></p>');
+
+        self::assertSame([
+            [[], 'E = mc'],
+            [['sup'], '2'],
+            [[], ', H'],
+            [['sub'], '2'],
+            [[], 'O, x'],
+            [['sup', 'sub'], 'i'],
+        ], $this->spans($result[0]));
+    }
+
+    #[Test]
+    public function aTableBecomesATableBlock(): void
+    {
+        $result = $this->subject->convert(
+            '<p>Before</p><figure class="table" style="width:50%"><table class="contenttable" style="border:1px solid">'
+            . '<thead><tr><th>Plan</th><th colspan="2" class="x" style="color:red">Price <sup>1</sup></th></tr></thead>'
+            . '<tbody><tr><th rowspan="2">Basic</th><td><p>9 <strong>EUR</strong></p><p>per month</p></td><td>'
+            . '<a href="https://example.org/basic" target="_blank" onclick="alert(1)">Order</a><script>alert(1)</script></td></tr>'
+            . '<tr><td></td><td><s>12</s></td></tr></tbody></table>'
+            . '<figcaption>Prices <em>incl.</em> VAT</figcaption></figure><p>After</p>',
+        );
+
+        self::assertSame(['block', 'table', 'block'], array_column($result, '_type'));
+        self::assertSame([
+            '_type' => 'table',
+            '_key' => 'k2',
+            'caption' => [
+                'markDefs' => [],
+                'children' => [
+                    ['_type' => 'span', '_key' => 'k23', 'marks' => [], 'text' => 'Prices '],
+                    ['_type' => 'span', '_key' => 'k24', 'marks' => ['em'], 'text' => 'incl.'],
+                    ['_type' => 'span', '_key' => 'k25', 'marks' => [], 'text' => ' VAT'],
+                ],
+            ],
+            'rows' => [
+                ['_key' => 'k3', 'header' => true, 'cells' => [
+                    ['_key' => 'k4', 'header' => true, 'colSpan' => 1, 'rowSpan' => 1, 'markDefs' => [], 'children' => [
+                        ['_type' => 'span', '_key' => 'k5', 'marks' => [], 'text' => 'Plan'],
+                    ]],
+                    ['_key' => 'k6', 'header' => true, 'colSpan' => 2, 'rowSpan' => 1, 'markDefs' => [], 'children' => [
+                        ['_type' => 'span', '_key' => 'k7', 'marks' => [], 'text' => 'Price '],
+                        ['_type' => 'span', '_key' => 'k8', 'marks' => ['sup'], 'text' => '1'],
+                    ]],
+                ]],
+                ['_key' => 'k9', 'header' => false, 'cells' => [
+                    ['_key' => 'k10', 'header' => true, 'colSpan' => 1, 'rowSpan' => 2, 'markDefs' => [], 'children' => [
+                        ['_type' => 'span', '_key' => 'k11', 'marks' => [], 'text' => 'Basic'],
+                    ]],
+                    ['_key' => 'k12', 'header' => false, 'colSpan' => 1, 'rowSpan' => 1, 'markDefs' => [], 'children' => [
+                        ['_type' => 'span', '_key' => 'k13', 'marks' => [], 'text' => '9 '],
+                        ['_type' => 'span', '_key' => 'k14', 'marks' => ['strong'], 'text' => 'EUR'],
+                        ['_type' => 'span', '_key' => 'k15', 'marks' => [], 'text' => "\nper month"],
+                    ]],
+                    ['_key' => 'k16', 'header' => false, 'colSpan' => 1, 'rowSpan' => 1, 'markDefs' => [
+                        ['_key' => 'k17', '_type' => 'link', 'href' => 'https://example.org/basic', 'target' => '_blank', 'title' => null],
+                    ], 'children' => [
+                        ['_type' => 'span', '_key' => 'k18', 'marks' => ['k17'], 'text' => 'Order'],
+                    ]],
+                ]],
+                ['_key' => 'k19', 'header' => false, 'cells' => [
+                    ['_key' => 'k20', 'header' => false, 'colSpan' => 1, 'rowSpan' => 1, 'markDefs' => [], 'children' => []],
+                    ['_key' => 'k21', 'header' => false, 'colSpan' => 1, 'rowSpan' => 1, 'markDefs' => [], 'children' => [
+                        ['_type' => 'span', '_key' => 'k22', 'marks' => ['strike-through'], 'text' => '12'],
+                    ]],
+                ]],
+            ],
+        ], $result[1]);
+    }
+
+    #[Test]
+    public function aTableReadsItsOwnCaptionRowsWithoutSectionAndOnlyValidSpans(): void
+    {
+        $result = $this->subject->convert(
+            '<table><caption>Own</caption><tr><td colspan="0" rowspan="x">a</td><td colspan="3000" rowspan=" 3 ">b</td>text<td colspan="-2">c</td></tr></table>'
+            . '<table><tfoot><tr><td> </td></tr></tfoot></table><table><caption>No rows</caption></table>',
+        );
+
+        self::assertSame(['table', 'table'], array_column($result, '_type'));
+        self::assertSame('Own', $result[0]['caption']['children'][0]['text']);
+        self::assertSame(
+            [[false, 1, 1, 'a'], [false, 1000, 3, 'b'], [false, 1, 1, 'c']],
+            array_map(
+                static fn (array $cell): array => [$cell['header'], $cell['colSpan'], $cell['rowSpan'], $cell['children'][0]['text']],
+                $result[0]['rows'][0]['cells'],
+            ),
+        );
+        self::assertFalse($result[0]['rows'][0]['header']);
+        self::assertArrayNotHasKey('caption', $result[1]);
+        self::assertSame([], $result[1]['rows'][0]['cells'][0]['children']);
+    }
+
+    #[Test]
+    public function linksInATableResolveLikeOthers(): void
+    {
+        $result = $this->subject->convert(
+            '<figure class="table"><table><tr><td><a href="t3://page?uid=2">About</a> <a href="javascript:alert(1)">x</a></td></tr></table>'
+            . '<figcaption><a href="t3://page?uid=2">See</a></figcaption></figure>',
+            static fn (string $href): ?string => $href === 't3://page?uid=2' ? 'https://example.org/about' : null,
+        );
+
+        $cell = $result[0]['rows'][0]['cells'][0];
+        self::assertSame(['https://example.org/about'], array_column($cell['markDefs'], 'href'));
+        self::assertSame([[[$cell['markDefs'][0]['_key']], 'About'], [[], ' x']], $this->spans($cell));
+        self::assertSame(['https://example.org/about'], array_column($result[0]['caption']['markDefs'], 'href'));
+    }
+
+    #[Test]
+    public function aFigureWithMoreThanATableIsUnwrapped(): void
+    {
+        $result = $this->subject->convert('<figure><table><tr><td>a</td></tr></table><p>b</p><figcaption>c</figcaption></figure>');
+
+        self::assertSame(['table', 'block', 'block'], array_column($result, '_type'));
+        self::assertArrayNotHasKey('caption', $result[0]);
+        self::assertSame([[[], 'c']], $this->spans($result[2]));
+    }
+
+    #[Test]
+    public function aTableInAListItemEndsTheItem(): void
+    {
+        $result = $this->subject->convert('<ul><li>Prices <figure class="table"><table><tr><td>9</td></tr></table></figure>apply</li></ul>');
+
+        self::assertSame(['block', 'table', 'block'], array_column($result, '_type'));
+        self::assertSame([[[], 'Prices']], $this->spans($result[0]));
+        self::assertSame([[[], 'apply']], $this->spans($result[2]));
+
+        $bare = $this->subject->convert('<ol><li>Prices<table><tr><td>9</td></tr></table></li></ol>');
+        self::assertSame(['block', 'table'], array_column($bare, '_type'));
+    }
+
+    #[Test]
+    public function aTableInsideACellIsTextOfTheCell(): void
+    {
+        $result = $this->subject->convert('<table><tr><td>a<table><tr><td>b</td><td>c</td></tr></table></td></tr></table>');
+
+        self::assertCount(1, $result);
+        self::assertSame([[[], "a\nb\nc"]], $this->spans($result[0]['rows'][0]['cells'][0]));
+    }
+
+    #[Test]
+    public function aTableOutsideTheListKeepsOnlyItsText(): void
+    {
+        $result = $this->subject->convert(
+            '<figure class="table"><table><caption>Cap</caption><tr><th>a</th><td>b <sup>2</sup></td></tr></table><figcaption>Fig</figcaption></figure>',
+            null,
+            ['p', 'strong'],
+        );
+
+        self::assertSame(['block', 'block', 'block', 'block'], array_column($result, '_type'));
+        self::assertSame(['Cap', 'a', 'b 2', 'Fig'], array_map(static fn (array $block): string => $block['children'][0]['text'], $result));
+    }
+
+    #[Test]
     public function aLinkBecomesAnAnnotation(): void
     {
         $result = $this->subject->convert('<p>see <a href="https://example.org/team">the <strong>team</strong></a></p>');
@@ -307,7 +463,7 @@ final class HtmlToPortableTextTest extends UnitTestCase
     {
         $result = $this->subject->convert(
             '<p><span class="c">a</span><img src="x.png" alt="img"><script>alert(1)</script><style>p{}</style>b &lt;i&gt;</p>'
-            . '<table><tr><td>c</td></tr></table>',
+            . '<div><span>c</span></div>',
         );
 
         self::assertSame([[[], 'ab <i>']], $this->spans($result[0]));

@@ -9,7 +9,7 @@
 ,2,1,512,0,"textmedia","Text and media","<p>Read <a href=""https://example.org/article"" target=""_blank"" title=""Opens in a new window"">the article</a>.</p><pre><code class=""language-yaml"">tca_api_headless:
     enabled: true</code></pre><pre><code>if (a &amp;&amp; b) {
     run();
-}</code></pre>",0,"",124,0,0,0,0,0,0,""
+}</code></pre><figure class=""table""><table class=""contenttable""><thead><tr><th>Element</th><th>Formula</th></tr></thead><tbody><tr><th>Water</th><td>H<sub>2</sub>O, see <a href=""t3://page?uid=2"">About</a> <a href=""javascript:alert(1)"">and more</a></td></tr><tr><td colspan=""2"">E = mc<sup>2</sup></td></tr></tbody></table><figcaption>Formulas</figcaption></figure>",0,"",124,0,0,0,0,0,0,""
 ,3,1,768,0,"bullets","Bullets","one
 two
 

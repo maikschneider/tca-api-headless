@@ -1401,7 +1401,7 @@ export interface components {
             versionState: "live" | "new" | "changed" | "moved";
         };
         /** @description Rich text as Portable Text, see https://www.portabletext.org/specification/ */
-        PortableText: (components["schemas"]["PortableTextBlock"] | components["schemas"]["PortableTextCode"])[];
+        PortableText: (components["schemas"]["PortableTextBlock"] | components["schemas"]["PortableTextCode"] | components["schemas"]["PortableTextTable"])[];
         PortableTextBlock: {
             /** @constant */
             _type: "block";
@@ -1424,11 +1424,39 @@ export interface components {
             /** @description The text of the code block, whitespace kept, never markup. */
             code: string;
         };
+        /** @description A table with its rows in document order; caption is the caption of the table or the figcaption of a figure around it, absent without one. */
+        PortableTextTable: {
+            /** @constant */
+            _type: "table";
+            _key: string;
+            caption?: components["schemas"]["PortableTextInline"];
+            rows: components["schemas"]["PortableTextTableRow"][];
+        };
+        PortableTextTableRow: {
+            _key: string;
+            /** @description A header row (in thead). */
+            header: boolean;
+            cells: components["schemas"]["PortableTextTableCell"][];
+        };
+        PortableTextTableCell: {
+            _key: string;
+            /** @description A header cell (th), of a header row or column. */
+            header: boolean;
+            colSpan: number;
+            rowSpan: number;
+            markDefs: components["schemas"]["PortableTextLink"][];
+            children: components["schemas"]["PortableTextSpan"][];
+        };
+        /** @description Text with marks and links, like the children of a block; a line break separates paragraphs. */
+        PortableTextInline: {
+            markDefs: components["schemas"]["PortableTextLink"][];
+            children: components["schemas"]["PortableTextSpan"][];
+        };
         PortableTextSpan: {
             /** @constant */
             _type: "span";
             _key: string;
-            /** @description Decorators (strong, em, underline, strike-through, code) and markDef keys. */
+            /** @description Decorators (strong, em, underline, strike-through, sup, sub, code) and markDef keys. */
             marks: string[];
             text: string;
         };
@@ -2576,6 +2604,10 @@ export type PreviewState = components['schemas']['PreviewState'];
 export type PortableText = components['schemas']['PortableText'];
 export type PortableTextBlock = components['schemas']['PortableTextBlock'];
 export type PortableTextCode = components['schemas']['PortableTextCode'];
+export type PortableTextTable = components['schemas']['PortableTextTable'];
+export type PortableTextTableRow = components['schemas']['PortableTextTableRow'];
+export type PortableTextTableCell = components['schemas']['PortableTextTableCell'];
+export type PortableTextInline = components['schemas']['PortableTextInline'];
 export type PortableTextSpan = components['schemas']['PortableTextSpan'];
 export type PortableTextLink = components['schemas']['PortableTextLink'];
 export type HeadlessHtml = components['schemas']['HeadlessHtml'];

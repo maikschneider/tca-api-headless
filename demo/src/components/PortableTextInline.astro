@@ -1,0 +1,18 @@
+---
+// Text with marks and links, like the children of a block, without a block
+// element around it: the caption and cells of a table.
+import { PortableText } from 'astro-portabletext';
+import type { PortableTextInline } from '../api/schema';
+import PortableTextDecorator from './PortableTextDecorator.astro';
+import PortableTextLine from './PortableTextLine.astro';
+import PortableTextLink from './PortableTextLink.astro';
+
+export type Props = { id: string; content: PortableTextInline };
+
+const { id, content } = Astro.props;
+---
+
+<PortableText
+  value={[{ _type: 'block', _key: id, style: 'normal', markDefs: content.markDefs, children: content.children }]}
+  components={{ block: { normal: PortableTextLine }, mark: { link: PortableTextLink, sup: PortableTextDecorator, sub: PortableTextDecorator } }}
+/>

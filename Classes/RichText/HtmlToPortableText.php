@@ -10,10 +10,11 @@ namespace MaikSchneider\TcaApiHeadless\RichText;
  * Blocks: p (normal), h1-h6, ul/ol items (bullet/number, nested lists raise
  * the level); paragraphs and lists inside a blockquote get the style blockquote.
  * A pre around a single code element becomes a code block with its text and
- * the language of its language-* class. Container elements such as div are
- * unwrapped, inline content outside a block becomes a normal block.
- * Decorators: strong/b, em/i,
- * u (underline), s/strike/del (strike-through), code. Links become link
+ * the language of its language-* class. A table becomes a table block of rows
+ * and cells, with the caption of the table or of a figure around it.
+ * Container elements such as div are unwrapped, inline content outside a
+ * block becomes a normal block. Decorators: strong/b, em/i, u (underline),
+ * s/strike/del (strike-through), sup, sub, code. Links become link
  * annotations with href, target and title (null when not set); br becomes a
  * line break. Script and style elements are dropped, any other tag is
  * unwrapped to its text, so the result never contains markup. Limited to a
@@ -36,7 +37,7 @@ final class HtmlToPortableText
         'h6' => 'h6',
     ];
 
-    private const CONTAINERS = ['p', 'blockquote', 'div', 'section', 'article', 'header', 'footer', 'main', 'aside', 'figure', 'li', 'ul', 'ol', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'dl', 'dt', 'dd', 'pre', 'hr', 'address', 'figcaption', 'nav'];
+    private const CONTAINERS = ['p', 'blockquote', 'div', 'section', 'article', 'header', 'footer', 'main', 'aside', 'figure', 'li', 'ul', 'ol', 'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'dl', 'dt', 'dd', 'pre', 'hr', 'address', 'figcaption', 'nav'];
 
     private const DECORATORS = [
         'strong' => 'strong',
@@ -47,6 +48,8 @@ final class HtmlToPortableText
         's' => 'strike-through',
         'strike' => 'strike-through',
         'del' => 'strike-through',
+        'sup' => 'sup',
+        'sub' => 'sub',
         'code' => 'code',
     ];
 
@@ -124,8 +127,119 @@ final class HtmlToPortableText
             'pre' => $this->codeBlock($element) ?? $this->textBlock(iterator_to_array($element->childNodes, false), $paragraphStyle, true),
             'blockquote' => $this->blocks($element, $listLevel, 'blockquote'),
             'ul', 'ol' => $this->listItems($element, $tag === 'ol' ? 'number' : 'bullet', $listLevel, $paragraphStyle),
+            'table' => $this->table($element),
+            'figure' => $this->tableFigure($element) ?? $this->blocks($element, $listLevel, $paragraphStyle),
             default => $this->blocks($element, $listLevel, $paragraphStyle),
         };
+    }
+
+    /**
+     * A figure that holds one table and at most a figcaption (CKEditor's
+     * table) becomes the table with the figcaption as its caption.
+     *
+     * @return list<array<string, mixed>>|null null when the figure is no table
+     */
+    private function tableFigure(\DOMElement $figure): ?array
+    {
+        if (!$this->converts('table')) {
+            return null;
+        }
+
+        $table = $caption = null;
+        foreach ($figure->childNodes as $node) {
+            $tag = $node instanceof \DOMElement ? strtolower($node->tagName) : null;
+            if ($tag === 'table' && $table === null) {
+                $table = $node;
+            } elseif ($tag === 'figcaption' && $caption === null) {
+                $caption = $node;
+            } elseif (!$node instanceof \DOMText || trim($node->textContent) !== '') {
+                return null;
+            }
+        }
+        if (!$table instanceof \DOMElement) {
+            return null;
+        }
+
+        $rows = $this->table($table, $caption);
+
+        return $rows !== [] ? $rows : null;
+    }
+
+    /**
+     * Rows of thead, tbody, tfoot or the table itself in document order; a row
+     * of thead is a header row, a th a header cell. Cells keep their text with
+     * marks and links, block content in a cell becomes a line of its own.
+     * Attributes other than colspan and rowspan are dropped.
+     *
+     * @return list<array<string, mixed>> none when the table has no row
+     */
+    private function table(\DOMElement $table, ?\DOMElement $figcaption = null): array
+    {
+        $key = $this->nextKey();
+        $caption = null;
+        $rows = [];
+        foreach ($table->childNodes as $node) {
+            $tag = $node instanceof \DOMElement ? strtolower($node->tagName) : null;
+            if ($tag === 'caption') {
+                $caption ??= $node;
+            } elseif ($tag === 'tr') {
+                $rows[] = $this->tableRow($node, false);
+            } elseif ($tag === 'thead' || $tag === 'tbody' || $tag === 'tfoot') {
+                foreach ($node->childNodes as $row) {
+                    if ($row instanceof \DOMElement && strtolower($row->tagName) === 'tr') {
+                        $rows[] = $this->tableRow($row, $tag === 'thead');
+                    }
+                }
+            }
+        }
+        if ($rows === []) {
+            return [];
+        }
+
+        $captionElement = $caption ?? $figcaption;
+        $caption = $this->inlineContent($captionElement !== null ? iterator_to_array($captionElement->childNodes, false) : []);
+
+        return [[
+            '_type' => 'table',
+            '_key' => $key,
+            ...($caption['children'] !== [] ? ['caption' => $caption] : []),
+            'rows' => $rows,
+        ]];
+    }
+
+    /**
+     * @return array{_key: string, header: bool, cells: list<array<string, mixed>>}
+     */
+    private function tableRow(\DOMElement $row, bool $header): array
+    {
+        $key = $this->nextKey();
+        $cells = [];
+        foreach ($row->childNodes as $cell) {
+            $tag = $cell instanceof \DOMElement ? strtolower($cell->tagName) : null;
+            if ($tag !== 'td' && $tag !== 'th') {
+                continue;
+            }
+            $cells[] = [
+                '_key' => $this->nextKey(),
+                'header' => $tag === 'th',
+                'colSpan' => self::span($cell, 'colspan', 1000),
+                'rowSpan' => self::span($cell, 'rowspan', 65534),
+                ...$this->inlineContent(iterator_to_array($cell->childNodes, false)),
+            ];
+        }
+
+        return ['_key' => $key, 'header' => $header, 'cells' => $cells];
+    }
+
+    /**
+     * The colspan or rowspan of a cell, 1 unless a positive integer, capped
+     * at the maximum browsers apply.
+     */
+    private static function span(\DOMElement $cell, string $attribute, int $maximum): int
+    {
+        $value = filter_var(trim($cell->getAttribute($attribute)), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $value === false ? 1 : min($value, $maximum);
     }
 
     /**
@@ -187,8 +301,8 @@ final class HtmlToPortableText
     /**
      * Each li becomes one block; paragraphs inside an item are separated by a
      * line break. A nested list follows with a higher level, and a code block
-     * as a block of its own, in document order: content after them continues
-     * as another item of the outer level.
+     * or table as a block of its own, in document order: content after them
+     * continues as another item of the outer level.
      *
      * @return list<array<string, mixed>>
      */
@@ -207,6 +321,8 @@ final class HtmlToPortableText
                     $nested = match ($tag) {
                         'ul', 'ol' => $this->listItems($node, $tag === 'ol' ? 'number' : 'bullet', $level + 1, $paragraphStyle),
                         'pre' => $this->codeBlock($node),
+                        'table' => $this->table($node),
+                        'figure' => $this->tableFigure($node),
                         default => null,
                     };
                 }
@@ -265,13 +381,7 @@ final class HtmlToPortableText
      */
     private function textBlock(array $nodes, string $style, bool $preformatted = false): array
     {
-        $markDefs = [];
-        $spans = [];
-        foreach ($nodes as $node) {
-            $spans = [...$spans, ...$this->spans($node, [], $markDefs, $preformatted)];
-        }
-
-        $spans = $this->trimmed($spans);
+        [$markDefs, $spans] = $this->inline($nodes, $preformatted);
         if ($spans === []) {
             return [];
         }
@@ -283,11 +393,48 @@ final class HtmlToPortableText
             '_key' => $key,
             'style' => $style,
             'markDefs' => $markDefs,
-            'children' => array_map(
-                fn (array $span): array => ['_type' => 'span', '_key' => $this->nextKey(), 'marks' => $span['marks'], 'text' => $span['text']],
-                $spans,
-            ),
+            'children' => $this->children($spans),
         ]];
+    }
+
+    /**
+     * The markDefs and children of inline nodes, like those of a block.
+     *
+     * @param list<\DOMNode> $nodes
+     * @return array{markDefs: list<array<string, mixed>>, children: list<array<string, mixed>>}
+     */
+    private function inlineContent(array $nodes): array
+    {
+        [$markDefs, $spans] = $this->inline($nodes);
+
+        return ['markDefs' => $markDefs, 'children' => $this->children($spans)];
+    }
+
+    /**
+     * @param list<\DOMNode> $nodes
+     * @return array{list<array{_key: string, _type: string, href: string, target: ?string, title: ?string}>, list<array{marks: list<string>, text: string, pre: bool, break?: bool}>}
+     */
+    private function inline(array $nodes, bool $preformatted = false): array
+    {
+        $markDefs = [];
+        $spans = [];
+        foreach ($nodes as $node) {
+            $spans = [...$spans, ...$this->spans($node, [], $markDefs, $preformatted)];
+        }
+
+        return [$markDefs, $this->trimmed($spans)];
+    }
+
+    /**
+     * @param list<array{marks: list<string>, text: string, pre: bool, break?: bool}> $spans
+     * @return list<array{_type: string, _key: string, marks: list<string>, text: string}>
+     */
+    private function children(array $spans): array
+    {
+        return array_map(
+            fn (array $span): array => ['_type' => 'span', '_key' => $this->nextKey(), 'marks' => $span['marks'], 'text' => $span['text']],
+            $spans,
+        );
     }
 
     /**

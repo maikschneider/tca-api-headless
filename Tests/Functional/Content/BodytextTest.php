@@ -170,7 +170,29 @@ final class BodytextTest extends AbstractApiTestCase
         self::assertSame([
             ['_type' => 'code', '_key' => 'k5', 'language' => 'yaml', 'code' => "tca_api_headless:\n    enabled: true"],
             ['_type' => 'code', '_key' => 'k6', 'code' => "if (a && b) {\n    run();\n}"],
-        ], \array_slice($this->content('http://localhost/_api/headless_content/2')['bodytext'], 1));
+        ], \array_slice($this->content('http://localhost/_api/headless_content/2')['bodytext'], 1, 2));
+        self::assertMatchesSchema($this->openApiDocument('main'), 'HeadlessPagesRead', $this->request('http://localhost/_api/headless_pages/1'));
+    }
+
+    #[Test]
+    public function aTableKeepsItsRowsCellsMarksAndSafeLinks(): void
+    {
+        $table = $this->content('http://localhost/_api/headless_content/2')['bodytext'][3];
+
+        self::assertSame(['table', 'Formulas'], [$table['_type'], $table['caption']['children'][0]['text']]);
+        self::assertSame([
+            [true, [[true, 1, 1, 'Element'], [true, 1, 1, 'Formula']]],
+            [false, [[true, 1, 1, 'Water'], [false, 1, 1, 'H|2|O, see |About| and more']]],
+            [false, [[false, 2, 1, 'E = mc|2']]],
+        ], array_map(static fn (array $row): array => [$row['header'], array_map(
+            static fn (array $cell): array => [$cell['header'], $cell['colSpan'], $cell['rowSpan'], implode('|', array_column($cell['children'], 'text'))],
+            $row['cells'],
+        )], $table['rows']));
+
+        $water = $table['rows'][1]['cells'][1];
+        self::assertSame(['http://localhost/about'], array_column($water['markDefs'], 'href'));
+        self::assertSame([[], ['sub'], [], [$water['markDefs'][0]['_key']], []], array_column($water['children'], 'marks'));
+        self::assertSame([[], ['sup']], array_column($table['rows'][2]['cells'][0]['children'], 'marks'));
         self::assertMatchesSchema($this->openApiDocument('main'), 'HeadlessPagesRead', $this->request('http://localhost/_api/headless_pages/1'));
     }
 
@@ -186,11 +208,13 @@ final class BodytextTest extends AbstractApiTestCase
         self::assertSame(['$ref' => '#/components/schemas/HeadlessTable'], $bodytext('Table'));
         self::assertNull($bodytext('Header'));
 
-        foreach (['PortableText', 'PortableTextBlock', 'PortableTextCode', 'PortableTextSpan', 'PortableTextLink', 'HeadlessBulletList', 'HeadlessTable'] as $name) {
+        foreach (['PortableText', 'PortableTextBlock', 'PortableTextCode', 'PortableTextTable', 'PortableTextTableRow', 'PortableTextTableCell', 'PortableTextInline', 'PortableTextSpan', 'PortableTextLink', 'HeadlessBulletList', 'HeadlessTable'] as $name) {
             self::assertArrayHasKey($name, $schemas);
         }
         self::assertSame(['$ref' => '#/components/schemas/PortableTextLink'], $schemas['PortableTextBlock']['properties']['markDefs']['items']);
         self::assertSame(['_type', '_key', 'code'], $schemas['PortableTextCode']['required']);
+        self::assertSame(['_type', '_key', 'rows'], $schemas['PortableTextTable']['required']);
+        self::assertSame(['_key', 'header', 'colSpan', 'rowSpan', 'markDefs', 'children'], $schemas['PortableTextTableCell']['required']);
     }
 
     #[Test]

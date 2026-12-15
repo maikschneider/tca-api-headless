@@ -1146,9 +1146,10 @@ Body text
     Rich text as `Portable Text <https://www.portabletext.org/specification/>`__
     (schema ``PortableText``): paragraphs, headings ``h1`` to ``h6``, block
     quotes and nested bullet or numbered lists; the decorators ``strong``,
-    ``em``, ``underline``, ``strike-through`` and ``code``; links as ``link``
-    annotations. Other markup is reduced to its text (a table inside rich text
-    becomes one paragraph per cell); scripts and styles are dropped.
+    ``em``, ``underline``, ``strike-through``, ``sup``, ``sub`` and ``code``;
+    links as ``link`` annotations. Other markup is reduced to its text;
+    scripts and styles are dropped, and no class, style or other attribute is
+    sent.
 
     A ``pre`` element around a single ``code`` element (the code block of
     CKEditor) becomes a ``code`` block (schema ``PortableTextCode``) instead
@@ -1162,6 +1163,22 @@ Body text
     ..  code-block:: json
 
         {"_type": "code", "_key": "k5", "language": "yaml", "code": "tca_api_headless:\n    enabled: true"}
+
+    A ``table`` becomes a ``table`` block (schema ``PortableTextTable``) with
+    its ``rows`` in document order. A row is a header row (``header``) in
+    ``thead``; a cell is a header cell (``header``) if it is a ``th``, in a
+    header row or as a header column, and has ``colSpan`` and ``rowSpan``
+    (1 unless the attribute is a positive integer). Cells, and the optional
+    ``caption`` (the ``caption`` of the table or the ``figcaption`` of a
+    ``figure`` around it, CKEditor's table caption), carry ``markDefs`` and
+    ``children`` like a ``block``; paragraphs or lists inside a cell become
+    lines. Inside a list item a table ends the item, like a code block.
+
+    ..  code-block:: json
+
+        {"_type": "table", "_key": "k7", "caption": {"markDefs": [], "children": [{"_type": "span", "_key": "k27", "marks": [], "text": "Formulas"}]},
+         "rows": [{"_key": "k8", "header": true, "cells": [{"_key": "k9", "header": true, "colSpan": 1, "rowSpan": 1, "markDefs": [],
+           "children": [{"_type": "span", "_key": "k10", "marks": [], "text": "Element"}]}]}]}
 
 ``bullets``
     One string per line (schema ``HeadlessBulletList``). For a definition list

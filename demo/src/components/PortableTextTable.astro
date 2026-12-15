@@ -1,0 +1,18 @@
+---
+import type { Props as TypeProps } from 'astro-portabletext/types';
+import type { PortableTextTable } from '../api/schema';
+import PortableTextInline from './PortableTextInline.astro';
+import PortableTextTableRow from './PortableTextTableRow.astro';
+
+export type Props = TypeProps<PortableTextTable>;
+
+const { node } = Astro.props;
+const head = node.rows.filter((row) => row.header);
+const body = node.rows.filter((row) => !row.header);
+---
+
+<table>
+  {node.caption && <caption><PortableTextInline id={`${node._key}-caption`} content={node.caption} /></caption>}
+  {head.length > 0 && <thead>{head.map((row) => <PortableTextTableRow row={row} />)}</thead>}
+  {body.length > 0 && <tbody>{body.map((row) => <PortableTextTableRow row={row} />)}</tbody>}
+</table>
