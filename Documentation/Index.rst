@@ -94,6 +94,10 @@ OpenAPI document describes every response.
 
         Reverse proxy, shared caches, clean-up, mail and rate limits in production.
 
+    ..  card:: :ref:`Performance <performance>`
+
+        Measured query, payload, latency and memory budgets.
+
     ..  card:: :ref:`Extension points <extension-points>`
 
         Content types and resources of other extensions; stability policy.
@@ -120,5 +124,6 @@ OpenAPI document describes every response.
     Sitemap/Index
     Preview/Index
     Deployment/Index
+    Performance/Index
     ExtensionPoints/Index
     ExtbaseRecords/Index

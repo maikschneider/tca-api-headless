@@ -58,6 +58,14 @@ final class InteractionRenderer implements RendererInterface
      */
     private array $fields = [];
 
+    /**
+     * The contentElementUid of each rendered ContentElement element, read
+     * together once the page is rendered.
+     *
+     * @var list<mixed>
+     */
+    private array $contentUids = [];
+
     public function __construct(
         private readonly EventDispatcherInterface $eventDispatcher,
         private readonly TranslationService $translationService,
@@ -91,7 +99,9 @@ final class InteractionRenderer implements RendererInterface
         $this->beforeRendering($this->formRuntime);
         $this->beforeRendering($page);
         $values = [];
+        $this->contentUids = [];
         $elements = $this->elements($page, $values);
+        $elements = $this->withContent($elements, $this->embeddedContent());
         [$fieldErrors, $formErrors] = $this->errors();
 
         return json_encode([
@@ -191,7 +201,10 @@ final class InteractionRenderer implements RendererInterface
             return $data;
         }
         if ($element->getType() === 'ContentElement') {
-            return $data + ['content' => $this->embeddedContent($element->getProperties()['contentElementUid'] ?? null)];
+            // The position of its uid, replaced by its content in withContent().
+            $this->contentUids[] = $element->getProperties()['contentElementUid'] ?? null;
+
+            return $data + ['content' => \count($this->contentUids) - 1];
         }
 
         $this->fields[$element->getIdentifier()] = $element;
@@ -622,20 +635,45 @@ final class InteractionRenderer implements RendererInterface
     }
 
     /**
-     * The content element a ContentElement element shows, composed like page
-     * content; null if the visitor may not see it.
+     * The content elements the rendered ContentElement elements show,
+     * composed like page content in one read; null for each the visitor may
+     * not see.
      *
-     * @return array<string, mixed>|null
+     * @return list<array<string, mixed>|null>
      */
-    private function embeddedContent(mixed $uid): ?array
+    private function embeddedContent(): array
     {
+        if ($this->contentUids === []) {
+            return [];
+        }
         $request = $this->formRuntime->getRequest();
         $contentObject = $request->getAttribute('currentContentObject');
         if (!$contentObject instanceof ContentObjectRenderer) {
             throw new \LogicException('The form request has no content object of the form.', 1796050103);
         }
 
-        return $this->embeddedContent->read([$uid], $contentObject->data, $request)[0];
+        return $this->embeddedContent->read($this->contentUids, $contentObject->data, $request);
+    }
+
+    /**
+     * The elements with the content of each ContentElement element in place
+     * of its position.
+     *
+     * @param list<array<string, mixed>> $elements
+     * @param list<array<string, mixed>|null> $contents
+     * @return list<array<string, mixed>>
+     */
+    private function withContent(array $elements, array $contents): array
+    {
+        foreach ($elements as $index => $element) {
+            if (isset($element['children'])) {
+                $elements[$index]['children'] = $this->withContent($element['children'], $contents);
+            } elseif ($element['type'] === 'ContentElement' && \is_int($element['content'] ?? null)) {
+                $elements[$index]['content'] = $contents[$element['content']];
+            }
+        }
+
+        return $elements;
     }
 
     private function text(RootRenderableInterface $renderable, string ...$propertyParts): ?string

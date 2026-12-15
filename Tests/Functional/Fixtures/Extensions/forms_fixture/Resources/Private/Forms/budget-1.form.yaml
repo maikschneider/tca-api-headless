@@ -1,0 +1,27 @@
+type: Form
+identifier: budget-1
+label: 'Budget 1'
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      contentElementUid: 92000
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Fields
+    renderables:
+      -
+        type: ContentElement
+        identifier: content-1
+        properties:
+          contentElementUid: 92101
+      -
+        type: Text
+        identifier: field-1
+        label: 'Field 1'
+        validators:
+          -
+            identifier: NotEmpty

@@ -191,6 +191,16 @@ jobs:
           export BE_SESSION
           CONCURRENCY_CHECKS=1 bun test
 
+      # Documentation/Performance: latency, payload and peak memory of the pinned pages and forms.
+      - name: Measure the performance budgets
+        working-directory: Tests/Http
+        run: |
+          export TYPO3_BASE_URL="$(ddev exec printenv DDEV_PRIMARY_URL)"
+          export NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"
+          BE_SESSION="$(ddev be-session admin | cut -d= -f2-)"
+          export BE_SESSION
+          PERFORMANCE_CHECKS=1 bun test performance.test.ts
+
       # Documentation/Deployment: the nginx recipe in front of the site, and the
       # scheduled clean-up recovering a crashed submission.
       - name: Check the deployment profile
