@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MaikSchneider\TcaApiHeadless\Tests\Unit\Processing;
 
+use MaikSchneider\TcaApi\Cache\CacheTagCollector;
 use MaikSchneider\TcaApi\Configuration\ColumnDefinition;
 use MaikSchneider\TcaApi\Serializer\Processing\LinkLanguageResolver;
 use MaikSchneider\TcaApi\Serializer\Processing\TypoLinkProcessor;
@@ -47,7 +48,7 @@ final class BodytextProcessorTest extends UnitTestCase
             new HtmlToPortableText(),
             new LinkProcessor(
                 new TypoLinkCodecService(new NoopEventDispatcher()),
-                new TypoLinkProcessor($linkService, $this->createMock(SiteFinder::class), new LinkLanguageResolver($this->createMock(ConnectionPool::class), new Context())),
+                new TypoLinkProcessor($linkService, $this->createMock(SiteFinder::class), new LinkLanguageResolver($this->createMock(ConnectionPool::class), new Context()), new CacheTagCollector()),
                 $linkService,
                 $this->createMock(SiteFinder::class),
                 new FrontendBase(new NullLogger()),
