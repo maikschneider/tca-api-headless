@@ -101,6 +101,31 @@ final class InvalidationTest extends AbstractCacheTestCase
     }
 
     #[Test]
+    public function editingTheMediaOfAPageFlushesIt(): void
+    {
+        foreach (['sys_file_storage', 'sys_file', 'sys_file_metadata', 'PageProperties/pages'] as $fixture) {
+            $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
+        }
+        self::assertSame('Landscape', $this->warm('/_api/headless_pages/8600')['media'][0]['metadata']['alternative']);
+
+        $this->process(['sys_file_reference' => [8600 => ['alternative' => 'Edited']]]);
+
+        self::assertSame('Edited', $this->fetch('/_api/headless_pages/8600', 'MISS')['media'][0]['metadata']['alternative']);
+    }
+
+    #[Test]
+    public function changingTheLayoutOfTheSubpagesOfAnAncestorFlushesAPage(): void
+    {
+        self::assertSame('pagets__twoColumns', $this->warm('/_api/headless_pages/6')['backend_layout']);
+
+        $this->process(['pages' => [5 => ['backend_layout_next_level' => 'pagets__numbered']]]);
+
+        $page = $this->fetch('/_api/headless_pages/6', 'MISS');
+        self::assertSame('pagets__numbered', $page['backend_layout']);
+        self::assertSame([0], array_keys($page['regions']));
+    }
+
+    #[Test]
     public function changingTheLayoutOfAPageFlushesIt(): void
     {
         self::assertSame(['content', 'aside', 'right'], array_keys($this->warm('/_api/headless_pages/6')['regions']));

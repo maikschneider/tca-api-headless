@@ -406,6 +406,13 @@ export interface components {
             "@id"?: string;
             uid?: number;
             title?: string;
+            nav_title?: string;
+            subtitle?: string;
+            abstract?: string | null;
+            lastUpdated?: string | null;
+            layout?: number;
+            backend_layout?: string;
+            media?: components["schemas"]["HeadlessImage"][];
             slug?: string | null;
             seo_title?: string;
             description?: string | null;
