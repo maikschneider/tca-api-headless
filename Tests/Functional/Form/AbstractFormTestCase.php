@@ -206,6 +206,22 @@ abstract class AbstractFormTestCase extends AbstractApiTestCase
         return $row;
     }
 
+    /**
+     * @param list<string> $effects
+     */
+    protected function claimForeign(string $state, string $requestId, int $leaseUntil, int $deadline, array $effects): void
+    {
+        $this->connection(InteractionStore::INTERACTIONS)->update(InteractionStore::INTERACTIONS, [
+            'status' => 'processing',
+            'request_id' => $requestId,
+            'fingerprint' => str_repeat('0', 64),
+            'owner' => 'foreign-owner',
+            'lease_until' => $leaseUntil,
+            'deadline' => $deadline,
+            'effects' => json_encode($effects, JSON_THROW_ON_ERROR),
+        ], ['handle' => hash('sha256', $state)]);
+    }
+
     protected function connection(string $table): Connection
     {
         return $this->get(ConnectionPool::class)->getConnectionForTable($table);

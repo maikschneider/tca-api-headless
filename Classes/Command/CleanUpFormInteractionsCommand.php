@@ -7,10 +7,12 @@ namespace MaikSchneider\TcaApiHeadless\Command;
 use MaikSchneider\TcaApiHeadless\Form\ExtFormInteractionAdapter;
 use MaikSchneider\TcaApiHeadless\Form\InteractionStore;
 use MaikSchneider\TcaApiHeadless\Form\Upload\FormUploads;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use TYPO3\CMS\Core\Registry;
 use TYPO3\CMS\Core\Site\SiteFinder;
 
 /**
@@ -27,11 +29,16 @@ use TYPO3\CMS\Core\Site\SiteFinder;
 )]
 final class CleanUpFormInteractionsCommand extends Command
 {
+    /** Where the time of the last clean-up is kept in the registry. */
+    public const REGISTRY = ['tca_api_headless', 'formsCleanUp'];
+
     public function __construct(
         private readonly ExtFormInteractionAdapter $adapter,
         private readonly InteractionStore $store,
         private readonly FormUploads $formUploads,
         private readonly SiteFinder $siteFinder,
+        private readonly Registry $registry,
+        private readonly LoggerInterface $logger,
     ) {
         parent::__construct();
     }
@@ -55,6 +62,8 @@ final class CleanUpFormInteractionsCommand extends Command
         foreach (array_unique(array_filter($quarantines)) as $quarantine) {
             $swept += $this->formUploads->sweep($quarantine, $owned, $now - InteractionStore::DEADLINE);
         }
+        $this->registry->set(self::REGISTRY[0], self::REGISTRY[1], $now);
+        $this->logger->info('Form clean-up: {reaped} abandoned submission(s) ended, {removed} expired interaction(s) deleted, {swept} orphaned upload folder(s) deleted', ['reaped' => $reaped, 'removed' => $removed, 'swept' => $swept]);
         $output->writeln(sprintf('%d abandoned submission(s) ended, %d expired interaction(s) deleted, %d orphaned upload folder(s) deleted.', $reaped, $removed, $swept));
 
         return Command::SUCCESS;

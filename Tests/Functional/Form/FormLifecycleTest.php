@@ -186,22 +186,6 @@ final class FormLifecycleTest extends AbstractFormTestCase
         self::assertSame([(int)$this->interactionRow($current['state'])['uid'], (int)$this->interactionRow($running['state'])['uid']], array_map(intval(...), $this->connection(InteractionStore::INTERACTIONS)->select(['uid'], InteractionStore::INTERACTIONS, [], [], ['uid' => 'ASC'])->fetchFirstColumn()));
     }
 
-    /**
-     * @param list<string> $effects
-     */
-    private function claimForeign(string $state, string $requestId, int $leaseUntil, int $deadline, array $effects): void
-    {
-        $this->connection(InteractionStore::INTERACTIONS)->update(InteractionStore::INTERACTIONS, [
-            'status' => 'processing',
-            'request_id' => $requestId,
-            'fingerprint' => str_repeat('0', 64),
-            'owner' => 'foreign-owner',
-            'lease_until' => $leaseUntil,
-            'deadline' => $deadline,
-            'effects' => json_encode($effects, JSON_THROW_ON_ERROR),
-        ], ['handle' => hash('sha256', $state)]);
-    }
-
     private function selectForm(int $uid, string $form): void
     {
         $row = $this->connection('tt_content')->select(['pi_flexform'], 'tt_content', ['uid' => $uid])->fetchOne();

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use MaikSchneider\TcaApiHeadless\Command\CleanUpFormInteractionsCommand;
+use MaikSchneider\TcaApiHeadless\Command\FormHealthCommand;
 use MaikSchneider\TcaApiHeadless\DependencyInjection\PageTitleProviderPass;
 use MaikSchneider\TcaApiHeadless\EventListener\DescribeForms;
 use MaikSchneider\TcaApiHeadless\Form\Finisher\ApiConfirmationFinisher;
@@ -54,6 +55,7 @@ return static function (ContainerConfigurator $configurator, ContainerBuilder $c
     $services->set(HeadlessFormHandler::class)->tag('tca_api.operation_handler');
     $services->set(DescribeForms::class);
     $services->set(CleanUpFormInteractionsCommand::class);
+    $services->set(FormHealthCommand::class);
     // FormRuntime::render() gets the renderer of a form from the container; it holds the runtime it renders.
     $services->set(InteractionRenderer::class)->public()->share(false);
     // Finishers are created with GeneralUtility::makeInstance() and get their dependencies injected.
