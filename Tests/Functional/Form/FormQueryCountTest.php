@@ -12,8 +12,9 @@ use Psr\Http\Message\ResponseInterface;
 /**
  * Budgets of whole form requests: the queries of the budget forms of the
  * site "performance" (page 9006), with 1, 10 and 50 ContentElement
- * elements, each followed by a required text field, and a Confirmation
- * finisher that shows a content element.
+ * elements, each showing a content element of its own and followed by a
+ * required text field, and a Confirmation finisher that shows a content
+ * element.
  */
 final class FormQueryCountTest extends AbstractFormTestCase
 {
@@ -64,7 +65,7 @@ final class FormQueryCountTest extends AbstractFormTestCase
         foreach (self::FORMS as $size => $uid) {
             [$counts[$size], $interaction] = $this->counted(fn (): ResponseInterface => $this->request(self::BASE . '/_api/headless_forms/' . $uid), 200);
             self::assertCount(2 * $size, $interaction['definition']['elements']);
-            self::assertSame('Privacy', $interaction['definition']['elements'][2 * $size - 2]['content']['header'] ?? null);
+            self::assertSame(self::notes($size), self::contentHeaders($interaction));
         }
 
         self::assertCount(1, array_unique($counts), json_encode($counts, JSON_THROW_ON_ERROR));
@@ -87,7 +88,7 @@ final class FormQueryCountTest extends AbstractFormTestCase
 
             // An empty last field: the page again, with its content.
             [$invalid[$size], $response] = $this->counted(fn (): ResponseInterface => $this->submit($interaction, ['field-' . $size => ''] + $values, base: self::BASE), 422);
-            self::assertSame('Privacy', $response['definition']['elements'][2 * $size - 2]['content']['header'] ?? null);
+            self::assertSame(self::notes($size), self::contentHeaders($response));
             [$finished[$size], $response] = $this->counted(fn (): ResponseInterface => $this->submit($response + ['uid' => $uid], $values, base: self::BASE), 200);
             self::assertSame('Privacy', $response['completion']['content'][0]['header'] ?? null);
         }
@@ -109,5 +110,29 @@ final class FormQueryCountTest extends AbstractFormTestCase
         $count = QueryCounter::stop();
 
         return [$count, $this->uncached($response, $status)];
+    }
+
+    /**
+     * @return list<string> the headers of the content elements the budget form with $size elements shows
+     */
+    private static function notes(int $size): array
+    {
+        return array_map(static fn (int $i): string => 'Note ' . $i, range(1, $size));
+    }
+
+    /**
+     * @param array<string, mixed> $interaction
+     * @return list<string|null> the headers of the content of its ContentElement elements
+     */
+    private static function contentHeaders(array $interaction): array
+    {
+        $headers = [];
+        foreach ($interaction['definition']['elements'] as $element) {
+            if ($element['type'] === 'ContentElement') {
+                $headers[] = $element['content']['header'] ?? null;
+            }
+        }
+
+        return $headers;
     }
 }

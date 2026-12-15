@@ -24,9 +24,10 @@ Page      Content
 9003      50 sections
 9004      1 page menu (``menu_pages`` with two pages)
 9005      10 page menus
-9006      Forms with 1, 10 and 50 ``ContentElement`` elements, each followed
-          by a required text field, and a confirmation showing a content
-          element (``budget-<n>.form.yaml`` of the forms fixture)
+9006      Forms with 1, 10 and 50 ``ContentElement`` elements, each showing
+          a text of its own and followed by a required text field, and a
+          confirmation showing a content element (``budget-<n>.form.yaml``
+          of the forms fixture)
 ========  ===================================================================
 
 A section is a text and media element with two images, two categories and a
@@ -74,7 +75,8 @@ request after ``typo3 cache:flush --group pages``, *warm* the median of the next
 ten requests (cache hits; forms are never cached), *preview* the median of ten
 preview requests of an administrator. Memory is the peak of the request, with
 ``public/index.php`` run by the PHP CLI of the web container with OPcache, cold
-and warm alike.
+and warm alike. Cold requests vary by about 100 ms between runs; the tables
+show one run each.
 
 Hardware: 4 vCPU AMD EPYC-Rome, 8 GB RAM; DDEV 1.25 with nginx-fpm, PHP 8.2,
 MariaDB 11.8.
@@ -84,12 +86,12 @@ MariaDB 11.8.
 ==========================  =========  =======  =======  =======  =======
 Request                     Payload    Cold     Warm     Preview  Memory
 ==========================  =========  =======  =======  =======  =======
-Page, 1 section             4.9 KB     121 ms   28 ms    84 ms    14.9 MB
-Page, 10 sections           35.4 KB    139 ms   26 ms    109 ms   14.9 MB
-Page, 50 sections           171.1 KB   235 ms   27 ms    191 ms   14.9 MB
-Navigation                  1.9 KB     53 ms    25 ms    –        14.9 MB
-Form, 1 content element     1.1 KB     88 ms    73 ms    –        14.9 MB
-Form, 50 content elements   37.0 KB    122 ms   98 ms    –        14.9 MB
+Page, 1 section             4.9 KB     228 ms   30 ms    94 ms    14.9 MB
+Page, 10 sections           35.4 KB    124 ms   25 ms    104 ms   14.9 MB
+Page, 50 sections           171.1 KB   228 ms   27 ms    178 ms   14.9 MB
+Navigation                  1.9 KB     57 ms    26 ms    –        14.9 MB
+Form, 1 content element     1.1 KB     191 ms   69 ms    –        14.9 MB
+Form, 50 content elements   37.2 KB    126 ms   107 ms   –        14.9 MB
 ==========================  =========  =======  =======  =======  =======
 
 ..  rubric:: TYPO3 13.4
@@ -97,12 +99,12 @@ Form, 50 content elements   37.0 KB    122 ms   98 ms    –        14.9 MB
 ==========================  =========  =======  =======  =======  =======
 Request                     Payload    Cold     Warm     Preview  Memory
 ==========================  =========  =======  =======  =======  =======
-Page, 1 section             4.9 KB     91 ms    25 ms    73 ms    14.5 MB
-Page, 10 sections           35.4 KB    165 ms   22 ms    159 ms   14.5 MB
-Page, 50 sections           171.1 KB   461 ms   28 ms    406 ms   14.5 MB
-Navigation                  1.9 KB     43 ms    21 ms    –        14.5 MB
-Form, 1 content element     1.1 KB     147 ms   54 ms    –        14.5 MB
-Form, 50 content elements   37.0 KB    98 ms    79 ms    –        14.5 MB
+Page, 1 section             4.9 KB     244 ms   31 ms    98 ms    14.5 MB
+Page, 10 sections           35.4 KB    168 ms   24 ms    133 ms   14.5 MB
+Page, 50 sections           171.1 KB   441 ms   23 ms    441 ms   14.5 MB
+Navigation                  1.9 KB     45 ms    23 ms    –        14.5 MB
+Form, 1 content element     1.1 KB     160 ms   54 ms    –        14.5 MB
+Form, 50 content elements   37.3 KB    138 ms   97 ms    –        14.5 MB
 ==========================  =========  =======  =======  =======  =======
 
 The peak memory is that of TYPO3's bootstrap: composing 50 sections stays
@@ -122,7 +124,7 @@ Forms read the content of their ``ContentElement`` elements together since
 Form                        Before              After
 ==========================  ==================  ==================
 Queries, 1 / 10 / 50        15 / 51 / 211       15 / 15 / 15
-Warm, 50 content elements   436 ms              98 ms
+Warm, 50 content elements   502 ms              107 ms
 ==========================  ==================  ==================
 
 Running the measurements
