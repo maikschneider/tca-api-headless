@@ -76,11 +76,13 @@ TYPO3 trusts the forwarded headers of the proxies it knows only:
     redirects carry absolute URLs built from it, see
     :ref:`configuration-urls`.
 
-The recipe for nginx forwards host, scheme and client address, caches public
-API responses for a minute, never caches or serves cached responses to
-requests with a session, credentials or the preview header, and limits
-submissions per client. Responses of TYPO3 carry ``Vary: Origin, X-Locale``,
-which nginx honours.
+The recipe for nginx terminates TLS, forwards host, scheme and client address,
+caches public API responses for a minute, never caches or serves cached
+responses to requests with a session, credentials or the preview header, and
+limits submissions per client. Responses of TYPO3 carry
+``Vary: Origin, X-Locale``, which nginx honours. TYPO3 matches the site by the
+forwarded scheme too: a request it takes for ``http`` doesn't reach an
+``https`` site base.
 
 ..  literalinclude:: nginx.conf
     :language: nginx

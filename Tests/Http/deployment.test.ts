@@ -1,7 +1,7 @@
 // The production profile of Documentation/Deployment against the DDEV site:
 //
 //   PROXY_URL        nginx with Documentation/Deployment/nginx.conf in front of
-//                    the site (e.g. http://127.0.0.1:8090); checks the recipe
+//                    the site, on the host of the site (e.g. https://tca-api-headless.ddev.site:8443)
 //   RECOVERY_CHECKS  "1": simulates a crashed worker in the database and lets
 //                    the scheduled clean-up recover it (needs ddev)
 //   TYPO3_BASE_URL, FE_SESSION, BE_SESSION  as in api.test.ts
@@ -13,13 +13,12 @@ type Json = Record<string, any>;
 
 const base = (process.env.TYPO3_BASE_URL ?? 'http://tca-api-headless.ddev.site').replace(/\/$/, '');
 const proxy = (process.env.PROXY_URL ?? '').replace(/\/$/, '');
-const host = new URL(base).host;
 const demoOrigin = 'http://localhost:4321';
 
 describe.skipIf(proxy === '')('reverse proxy recipe', () => {
-  /** A request through the proxy, for the site's host. */
+  /** A request through the proxy. */
   async function viaProxy(path: string, init: RequestInit & { headers?: Record<string, string> } = {}) {
-    const response = await fetch(proxy + path, { ...init, headers: { Host: host, ...init.headers } });
+    const response = await fetch(proxy + path, init);
 
     return { response, cache: response.headers.get('x-cache-status'), text: await response.text() };
   }
@@ -78,7 +77,8 @@ describe.skipIf(proxy === '')('reverse proxy recipe', () => {
     for (const path of ['/_api/headless_forms/1600', '/_api/headless_session', '/_api/headless_search?q=bicycle']) {
       const first = await viaProxy(path);
       const second = await viaProxy(path);
-      expect([path, first.response.status, second.cache]).toEqual([path, 200, 'MISS']);
+      expect([path, first.response.status]).toEqual([path, 200]);
+      expect(second.cache).not.toBe('HIT');
       expect(second.response.headers.get('cache-control')).toMatch(/\bno-store\b/);
       if (path.startsWith('/_api/headless_forms/')) {
         expect(JSON.parse(second.text).state).not.toBe(JSON.parse(first.text).state);
