@@ -71,6 +71,11 @@ jobs:
           bun run types:compare
           bun run check
           bun test tests/unit
+      - name: Check the discriminator values of the website's types
+        working-directory: Tests/Http
+        run: |
+          bun install --frozen-lockfile
+          bun test clients.test.ts -t website
       - name: Install Chromium for static smoke
         timeout-minutes: 3
         working-directory: website

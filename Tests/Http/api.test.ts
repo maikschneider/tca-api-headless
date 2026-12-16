@@ -15,7 +15,7 @@ import { assertContract, base, type Json, type Site, site, sites, template, vali
 
 const main = site('main');
 
-afterAll(writeRecords);
+afterAll(() => writeRecords('api'));
 
 /** The text of Portable Text, a line per block. */
 function plain(blocks: Json[]): string {

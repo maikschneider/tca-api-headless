@@ -8,5 +8,5 @@
 		"skipLibCheck": true,
 		"types": []
 	},
-	"include": ["../../var/http/records/*.ts"]
+	"include": ["../../var/http/records/*/*.ts"]
 }

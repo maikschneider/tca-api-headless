@@ -196,11 +196,6 @@ jobs:
           export BE_SESSION
           CONCURRENCY_CHECKS=1 bun test
 
-      # The bodies the HTTP tests validated, against the generated client of their site.
-      - name: Type-check the bodies against the generated clients
-        working-directory: Tests/Http
-        run: bun run check
-
       # Documentation/Performance: latency, payload and peak memory of the pinned pages and forms.
       - name: Measure the performance budgets
         working-directory: Tests/Http
@@ -231,6 +226,11 @@ jobs:
           BE_SESSION="$(ddev be-session admin | cut -d= -f2-)"
           export BE_SESSION
           PROXY_URL="https://${host}:8443" RECOVERY_CHECKS=1 bun test deployment.test.ts
+
+      # The bodies the HTTP tests validated, against the generated client of their site.
+      - name: Type-check the bodies against the generated clients
+        working-directory: Tests/Http
+        run: bun run check
 
       - uses: actions/setup-node@v4
         with:
