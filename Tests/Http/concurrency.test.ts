@@ -20,6 +20,9 @@ type Answer = { status: number; body: Json; retryAfter: string | null };
 const barriers = `${import.meta.dir}/../../var/barriers`;
 const form = 1726;
 
+// Also when skipped, so no bodies of an earlier run stay behind.
+afterAll(() => writeRecords('concurrency'));
+
 describe.skipIf(process.env.CONCURRENCY_CHECKS !== '1')('interaction ownership under parallel workers', () => {
   function ddev(...command: string[]): string {
     const result = Bun.spawnSync(['ddev', ...command]);
@@ -114,7 +117,6 @@ describe.skipIf(process.env.CONCURRENCY_CHECKS !== '1')('interaction ownership u
 
   beforeAll(() => mkdirSync(barriers, { recursive: true }));
   afterAll(() => {
-    writeRecords('concurrency');
     if (existsSync(barriers)) {
       rmSync(barriers, { recursive: true });
     }
