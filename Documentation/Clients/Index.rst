@@ -67,16 +67,26 @@ turns page URLs of its TYPO3 origin into its own paths and leaves files
     import { createApiClient, hydraItems } from '@xima-media/tca-api-client';
     import type { paths } from './api/schema';
 
-    const api = createApiClient<paths>({ baseUrl: 'https://cms.example.org' });
+    const cms = 'https://cms.example.org';
+    const api = createApiClient<paths>({ baseUrl: cms });
+
+    // Page URLs of the TYPO3 origin become paths of the frontend; files and other hosts stay.
+    function frontendUrl(url: string): string {
+      const target = new URL(url);
+      return target.origin === cms && !/^\/(fileadmin|typo3temp)\//.test(target.pathname) ? target.pathname + target.search + target.hash : url;
+    }
 
     // `options` holds the language base and the visitor's cookie, see below.
     async function resolve(path: string, options: { baseUrl: string; headers: Record<string, string> }) {
       const { data: lookup } = await api.GET('/_api/headless_pages', { ...options, params: { query: { path } } });
-      if (lookup?.redirect) return { redirect: lookup.redirect.url, status: lookup.redirect.statusCode };
+      if (lookup?.redirect) return { redirect: frontendUrl(lookup.redirect.url), status: lookup.redirect.statusCode };
       const uid = hydraItems(lookup)[0]?.uid;
       if (uid === undefined) return { status: 404, page: lookup?.errorPage };
       const { data: page } = await api.GET('/_api/headless_pages/{uid}', { ...options, params: { path: { uid } } });
-      if (page!.target !== undefined) return page!.target === null ? { status: 404 } : { redirect: page!.target.url, status: 307 };
+      const target = page!.target;
+      if (target === null) return { status: 404 };
+      // A target outside the site (uid null) stays where it is, also on the TYPO3 host.
+      if (target !== undefined) return { redirect: target.uid === null ? target.url : frontendUrl(target.url), status: 307 };
       return { status: 200, page };
     }
 
@@ -208,7 +218,8 @@ visitor may see:
 
     function assertPublic(response: Response, url: string): void {
       const cacheControl = response.headers.get('cache-control') ?? '';
-      if (/\b(private|no-store)\b/i.test(cacheControl)) throw new Error(`${url}: not public (Cache-Control: ${cacheControl})`);
+      const directives = cacheControl.split(',').map((directive) => directive.split('=')[0].trim().toLowerCase());
+      if (directives.includes('private') || directives.includes('no-store')) throw new Error(`${url}: not public (Cache-Control: ${cacheControl})`);
       if (response.headers.has('set-cookie')) throw new Error(`${url}: not public (Set-Cookie)`);
     }
 

@@ -20,7 +20,8 @@ export const recordings = new Map<string, Recording>();
 // session or opens a session for, so no visitor's data can reach the build.
 export function assertPublic(response: Response, url: string): void {
   const cacheControl = response.headers.get('cache-control') ?? '';
-  if (/\b(private|no-store)\b/i.test(cacheControl)) throw new Error(`${url}: not public (Cache-Control: ${cacheControl})`);
+  const directives = cacheControl.split(',').map((directive) => directive.split('=')[0].trim().toLowerCase());
+  if (directives.includes('private') || directives.includes('no-store')) throw new Error(`${url}: not public (Cache-Control: ${cacheControl})`);
   if (response.headers.has('set-cookie')) throw new Error(`${url}: not public (Set-Cookie)`);
 }
 

@@ -12,14 +12,14 @@ afterEach(() => {
 describe('static build', () => {
   // The answers TYPO3 sends a logged-in frontend user, a preview and a form.
   test('refuses private answers and sessions', () => {
-    for (const cacheControl of ['private, no-store', 'no-cache, no-store', 'no-store', 'Private']) {
+    for (const cacheControl of ['private, no-store', 'no-cache, no-store', 'no-store', 'Private', 'private="Set-Cookie", max-age=60']) {
       expect(() => assertPublic(new Response('{}', { headers: { 'Cache-Control': cacheControl } }), 'https://cms.test/x')).toThrow('not public');
     }
     expect(() => assertPublic(new Response('{}', { headers: { 'Set-Cookie': 'fe_typo_user=abc; path=/' } }), 'https://cms.test/x')).toThrow('not public (Set-Cookie)');
   });
 
   test('keeps anonymous answers', () => {
-    for (const headers of [{}, { 'Cache-Control': 'public, max-age=60' }, { 'Cache-Control': 'max-age=0' }] as Record<string, string>[]) {
+    for (const headers of [{}, { 'Cache-Control': 'public, max-age=60' }, { 'Cache-Control': 'max-age=0' }, { 'Cache-Control': 'public, x-private=1, x-no-store' }] as Record<string, string>[]) {
       expect(() => assertPublic(new Response('{}', { headers }), 'https://cms.test/x')).not.toThrow();
     }
   });
