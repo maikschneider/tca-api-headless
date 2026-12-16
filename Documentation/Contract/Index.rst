@@ -158,7 +158,8 @@ elements narrow on ``CType``:
     }
 
 The repository's ``demo/`` directory holds an Astro site rendered on the server
-that uses the client this way, including login-protected pages.
+that uses the client this way, including login-protected pages; the
+:ref:`client integration <clients>` describes its request flows.
 
 Contract checks
 ===============
@@ -188,4 +189,4 @@ session cookie to the TYPO3 site with each request, and only there. A
 server-rendered frontend forwards the cookie per request; it must not
 prerender such pages or let shared caches store them. Every API response to a
 logged-in frontend user carries ``Cache-Control: private, no-store``, see
-:ref:`deployment`.
+:ref:`deployment` and :ref:`clients`.

@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { origin, prefix } from './config';
 import { imageFormat, localizedName } from './formats';
+import { assertPublic } from './recorder';
 
 export interface LinkManifest { [source: string]: string }
 export const pageKey = (url: URL) => url.origin + url.pathname.replace(/\/$/, '');
@@ -34,6 +35,7 @@ export async function localFile(href: string, files: LinkManifest): Promise<stri
   } else {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`File ${url}: ${response.status}`);
+    assertPublic(response, url.href);
     data = new Uint8Array(await response.arrayBuffer());
     await mkdir(cached.slice(0, cached.lastIndexOf('/')), { recursive: true });
     await writeFile(cached, data);

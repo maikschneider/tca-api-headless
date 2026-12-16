@@ -9,7 +9,15 @@ export const prerender = false;
 
 const visitor = { session: Astro.cookies.get(sessionCookie)?.value, backendSession: Astro.cookies.get(backendSessionCookie)?.value };
 const { language, path } = route(Astro.url.pathname);
-const loaded = await loadPage(language, path, visitor);
+let loaded: Awaited<ReturnType<typeof loadPage>>;
+try {
+  loaded = await loadPage(language, path, visitor);
+} catch (error) {
+  // TYPO3 failed, also on the retries of reads: no cache keeps the failure,
+  // and crawlers come back later instead of dropping the page.
+  console.error(error);
+  return new Response('Service unavailable', { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '60' } });
+}
 
 Astro.response.headers.set('Vary', 'Cookie');
 Astro.response.headers.set('Cache-Control', visitor.session === undefined && visitor.backendSession === undefined ? 'public, max-age=60' : 'private, no-store');

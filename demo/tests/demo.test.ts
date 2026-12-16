@@ -7,34 +7,39 @@
 //                   ddev be-session admin
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { Subprocess } from 'bun';
-import { demoHref, jsonLd, typo3Origin, typo3PublicOrigin } from '../src/lib/api';
+import { demoHref, fetchWithRetries, jsonLd, typo3Origin, typo3PublicOrigin } from '../src/lib/api';
 
 const port = 4399;
 const demo = `http://127.0.0.1:${port}`;
 const session = process.env.FE_SESSION ?? '';
 const backendSession = process.env.BE_SESSION ?? '';
-let server: Subprocess;
+const servers: Subprocess[] = [];
 
-beforeAll(async () => {
-  server = Bun.spawn(['node', 'dist/server/entry.mjs'], {
+// Starts a server of the demo directory and waits until the URL answers.
+async function start(command: string[], env: Record<string, string>, url: string): Promise<void> {
+  servers.push(Bun.spawn(command, {
     cwd: `${import.meta.dir}/..`,
-    env: { ...process.env, HOST: '127.0.0.1', PORT: String(port) },
+    env: { ...process.env, ...env },
     stdout: 'inherit',
     stderr: 'inherit',
-  });
+  }));
   for (let attempt = 0; attempt < 50; attempt++) {
     try {
-      await fetch(demo);
+      await fetch(url);
       return;
     } catch {
       await Bun.sleep(100);
     }
   }
-  throw new Error('The demo server did not start');
+  throw new Error(`${command.join(' ')} did not start`);
+}
+
+beforeAll(async () => {
+  await start(['node', 'dist/server/entry.mjs'], { HOST: '127.0.0.1', PORT: String(port) }, demo);
 });
 
 afterAll(() => {
-  server?.kill();
+  servers.forEach((server) => server.kill());
 });
 
 async function render(path: string, withSession = false): Promise<{ status: number; html: string; cacheControl: string | null }> {
@@ -251,11 +256,64 @@ describe('previews', () => {
   });
 });
 
+describe('retries', () => {
+  // A second demo, whose TYPO3 is behind the fault proxy of the browser checks.
+  const proxy = 'http://127.0.0.1:4381';
+  const flaky = 'http://127.0.0.1:4398';
+  const arm = async (...faults: string[]) => expect((await fetch(`${proxy}/__faults`, { method: 'PUT', body: JSON.stringify(faults) })).status).toBe(204);
+  const proxied = async () => (await (await fetch(`${proxy}/__faults`)).json()) as { faults: string[]; forwarded: { method: string; path: string }[] };
+
+  beforeAll(async () => {
+    await start(['node', 'tests/fault-proxy.ts'], { HOST: '127.0.0.1', PORT: '4381' }, `${proxy}/__faults`);
+    await start(['node', 'dist/server/entry.mjs'], { HOST: '127.0.0.1', PORT: '4398', TYPO3_BASE_URL: proxy }, flaky);
+  });
+
+  test('read a page again when TYPO3 is briefly unavailable', async () => {
+    await arm('read', 'read');
+    const response = await fetch(`${flaky}/about`);
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('<h1>About</h1>');
+    const { faults, forwarded } = await proxied();
+    expect(faults).toEqual([]);
+    // The path lookup reached TYPO3 once, on the third attempt.
+    expect(forwarded.filter(({ path }) => path === '/_api/headless_pages').length).toBe(1);
+  });
+
+  test('give up after three attempts, uncached', async () => {
+    await arm('read', 'read', 'read', 'read');
+    const response = await fetch(`${flaky}/about`);
+
+    expect([response.status, response.headers.get('cache-control'), response.headers.get('retry-after')]).toEqual([503, 'no-store', '60']);
+    expect(await proxied()).toEqual({ faults: ['read'], forwarded: [] });
+
+    await arm();
+    expect((await fetch(`${flaky}/about`)).status).toBe(200);
+  });
+
+  test('send everything but reads once', async () => {
+    const original = globalThis.fetch;
+    let sent = 0;
+    globalThis.fetch = (async () => {
+      sent++;
+      return new Response(null, { status: 503 });
+    }) as unknown as typeof fetch;
+    try {
+      expect((await fetchWithRetries(new Request(`${typo3Origin}/_api/headless_forms`, { method: 'POST', body: '{}' }))).status).toBe(503);
+    } finally {
+      globalThis.fetch = original;
+    }
+    expect(sent).toBe(1);
+  });
+});
+
 describe('helpers', () => {
   test('keep page links in the demo and file links with TYPO3', () => {
     expect(demoHref(`${typo3Origin}/de/ueber-uns?a=1#b`)).toBe('/de/ueber-uns?a=1#b');
     expect(demoHref(`${typo3Origin}/fileadmin/manual.pdf`)).toBe(`${typo3Origin}/fileadmin/manual.pdf`);
     expect(demoHref('https://example.org/about')).toBe('https://example.org/about');
+    // Never a protocol-relative path, which would lead to another host.
+    expect(demoHref(`${typo3Origin}//evil.example/path`)).toBe(`${typo3Origin}//evil.example/path`);
   });
 
   test('JSON-LD cannot close its script element', () => {

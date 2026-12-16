@@ -24,6 +24,31 @@ export type Language = keyof typeof languages;
 // One client for all requests; language and visitor are options of each call.
 const api = createApiClient<paths>({ baseUrl: typo3Origin });
 
+// Gateway answers of a proxy in front of TYPO3 that is briefly unavailable.
+const transient = [502, 503, 504];
+
+// Fetches like `fetch`, but a read that loses its connection or gets a gateway
+// error is tried again, three times in all. Reads change nothing, so this is
+// safe; anything else goes out once (form submissions retry with their own
+// `requestId`).
+export async function fetchWithRetries(request: Request): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    const last = attempt === 3 || request.method !== 'GET';
+    try {
+      const response = await fetch(request.clone());
+      if (last || !transient.includes(response.status)) {
+        return response;
+      }
+      await response.body?.cancel();
+    } catch (error) {
+      if (last) {
+        throw error;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100 * attempt));
+  }
+}
+
 /** Splits a demo URL path into its language and the page path of that language. */
 export function route(pathname: string): { language: Language; path: string } {
   const de = languages.de.prefix;
@@ -40,7 +65,8 @@ const typo3FilePaths = ['/fileadmin/', '/typo3temp/'];
 /** A page URL of the TYPO3 site as a path of the demo; other URLs stay as they are. */
 export function demoHref(url: string): string {
   const target = new URL(url);
-  if (target.origin !== typo3Origin || typo3FilePaths.some((path) => target.pathname.startsWith(path))) {
+  // A path starting with `//` would leave the demo for another host.
+  if (target.origin !== typo3Origin || target.pathname.startsWith('//') || typo3FilePaths.some((path) => target.pathname.startsWith(path))) {
     return url;
   }
 
@@ -69,6 +95,7 @@ function requestOptions(language: Language, visitor: Visitor, preview: boolean) 
   return {
     baseUrl: typo3Origin + languages[language].prefix,
     headers: { ...(cookies.length > 0 ? { Cookie: cookies.join('; ') } : {}), ...(preview ? { 'X-TCA-API-Preview': '1' } : {}) },
+    fetch: fetchWithRetries,
   };
 }
 
@@ -165,7 +192,7 @@ export async function sitemapXml(language: Language, search: URLSearchParams, or
       query.set(name, value);
     }
   }
-  const response = await fetch(`${typo3Origin}${languages[language].prefix}/_api/headless_sitemap?${query}`);
+  const response = await fetchWithRetries(new Request(`${typo3Origin}${languages[language].prefix}/_api/headless_sitemap?${query}`));
   if (!response.ok) {
     return { status: response.status, xml: '' };
   }
