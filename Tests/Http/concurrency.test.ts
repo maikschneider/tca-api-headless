@@ -13,13 +13,15 @@
 //   effect  after SaveToDatabase, before the mail
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { assertContract, base, type Json, writeRecords } from './contract';
 
-type Json = Record<string, any>;
 type Answer = { status: number; body: Json; retryAfter: string | null };
 
-const base = (process.env.TYPO3_BASE_URL ?? 'http://tca-api-headless.ddev.site').replace(/\/$/, '');
 const barriers = `${import.meta.dir}/../../var/barriers`;
 const form = 1726;
+
+// Also when skipped, so no bodies of an earlier run stay behind.
+afterAll(() => writeRecords('concurrency'));
 
 describe.skipIf(process.env.CONCURRENCY_CHECKS !== '1')('interaction ownership under parallel workers', () => {
   function ddev(...command: string[]): string {
@@ -62,12 +64,17 @@ describe.skipIf(process.env.CONCURRENCY_CHECKS !== '1')('interaction ownership u
   async function begin(): Promise<Json> {
     const response = await fetch(`${base}/_api/headless_forms/${form}`);
     expect(response.status).toBe(200);
+    const body = await response.json();
+    assertContract(response.url, 'get', response.status, response.headers.get('content-type') ?? '', body);
 
-    return response.json();
+    return body;
   }
 
   async function answer(response: Response): Promise<Answer> {
-    return { status: response.status, body: await response.json(), retryAfter: response.headers.get('retry-after') };
+    const body = await response.json();
+    assertContract(response.url, 'post', response.status, response.headers.get('content-type') ?? '', body);
+
+    return { status: response.status, body, retryAfter: response.headers.get('retry-after') };
   }
 
   function submit(begun: Json, run: string, requestId: string): Promise<Answer> {

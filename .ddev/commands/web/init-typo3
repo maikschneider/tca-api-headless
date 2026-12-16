@@ -54,8 +54,9 @@ _done
 # set, "other" and "nested" with TCA API only, "pages-only" and
 # "navigation-only" with the set but one of its resources, "catalog" with the
 # set and the content types of the content_catalog fixture, "performance" with
-# the pinned pages of Tests/Functional/Performance/PageBudgetTest.
-for file in "$fixturePath"/*.csv "$fixturePath"/Performance/*.csv; do
+# the pinned pages of Tests/Functional/Performance/PageBudgetTest, "grid" with
+# the b13/container types of the headless_grid fixture.
+for file in "$fixturePath"/*.csv "$fixturePath"/Performance/*.csv "$fixturePath"/Container/*.csv; do
     _progress "Importing $(basename "$file")"
     python3 - "$file" <<'PYEOF' | mysql $dbCredentials "$dbName"
 import csv, sys
@@ -63,10 +64,16 @@ import csv, sys
 with open(sys.argv[1], newline='') as f:
     rows = list(csv.reader(f))
 
-table   = rows[0][0].strip('"')
-columns = rows[1][1:]
-for row in rows[2:]:
+# A table name in the first column starts a table, its next row names the columns.
+table, columns = None, None
+for row in rows:
+    if row and row[0].strip():
+        table, columns = row[0], None
+        continue
     values = row[1:]
+    if columns is None:
+        columns = values
+        continue
     if not any(v.strip() for v in values):
         continue
     print('INSERT INTO `{}` ({}) VALUES ({});'.format(
@@ -86,7 +93,7 @@ mkdir -p "${projectPath}/var/form-quarantine/forms"
 _done
 
 _progress "Creating sites"
-for site in main other second nested pages-only navigation-only catalog performance; do
+for site in main other second nested pages-only navigation-only catalog performance grid; do
     mkdir -p "${projectPath}/config/sites/${site}"
     sed "s#http://${site}.localhost/#${DDEV_PRIMARY_URL}/${site}/#; s#http://localhost/#${DDEV_PRIMARY_URL}/#" \
         "${fixturePath}/Sites/${site}/config.yaml" > "${projectPath}/config/sites/${site}/config.yaml"

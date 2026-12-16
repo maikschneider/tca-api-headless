@@ -8,20 +8,33 @@
 //   TYPO3_BASE_URL, FE_SESSION, BE_SESSION  as in api.test.ts
 //
 // Without them, the checks are skipped.
-import { describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'bun:test';
+import { assertContract, base, type Json, writeRecords } from './contract';
 
-type Json = Record<string, any>;
-
-const base = (process.env.TYPO3_BASE_URL ?? 'http://tca-api-headless.ddev.site').replace(/\/$/, '');
 const proxy = (process.env.PROXY_URL ?? '').replace(/\/$/, '');
 const demoOrigin = 'http://localhost:4321';
 
+afterAll(() => writeRecords('deployment'));
+
+/** The body of an answer of TYPO3, checked against the contract of its site. */
+async function checked(response: Response, method: string): Promise<Json> {
+  const body = await response.json();
+  assertContract(response.url, method, response.status, response.headers.get('content-type') ?? '', body);
+
+  return body;
+}
+
 describe.skipIf(proxy === '')('reverse proxy recipe', () => {
-  /** A request through the proxy. */
+  /** A request through the proxy; bodies of TYPO3 (not the proxy's own answers) are checked against the contract. */
   async function viaProxy(path: string, init: RequestInit & { headers?: Record<string, string> } = {}) {
     const response = await fetch(proxy + path, init);
+    const text = await response.text();
+    const type = response.headers.get('content-type') ?? '';
+    if (/json/.test(type)) {
+      assertContract(response.url, (init.method ?? 'get').toLowerCase(), response.status, type, JSON.parse(text));
+    }
 
-    return { response, cache: response.headers.get('x-cache-status'), text: await response.text() };
+    return { response, cache: response.headers.get('x-cache-status'), text };
   }
 
   test('caches public responses and serves them like the site', async () => {
@@ -126,11 +139,11 @@ describe.skipIf(process.env.RECOVERY_CHECKS !== '1')('recovery through the sched
       body: JSON.stringify({ protocolVersion: 1, form: 1600, state, intent: 'resume' }),
     });
 
-    return { status: response.status, body: await response.json() };
+    return { status: response.status, body: await checked(response, 'post') };
   }
 
   test('ends the run of a crashed worker as failed and deletes it once expired', async () => {
-    const begun = await (await fetch(`${base}/_api/headless_forms/1600`)).json();
+    const begun = await checked(await fetch(`${base}/_api/headless_forms/1600`), 'get');
     const handle = new Bun.CryptoHasher('sha256').update(begun.state).digest('hex');
     const row = `FROM tx_tcaapiheadless_form_interaction WHERE handle = '${handle}'`;
 

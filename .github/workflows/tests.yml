@@ -169,14 +169,19 @@ jobs:
       - name: Write the OpenAPI documents with the CLI
         run: |
           mkdir -p var/http
-          ddev exec vendor/bin/typo3 tca-api:openapi main --output var/http/openapi.json
-          ddev exec vendor/bin/typo3 tca-api:openapi catalog --output var/http/openapi-catalog.json
+          for site in $(ls config/sites); do
+            ddev exec vendor/bin/typo3 tca-api:openapi "$site" --output "var/http/openapi-${site}.json"
+          done
 
       - uses: oven-sh/setup-bun@v2
 
       - name: Install test dependencies
         working-directory: Tests/Http
         run: bun install --frozen-lockfile
+
+      - name: Generate the client of every site
+        working-directory: Tests/Http
+        run: bun run types
 
       - name: Run HTTP tests
         working-directory: Tests/Http
@@ -221,6 +226,11 @@ jobs:
           BE_SESSION="$(ddev be-session admin | cut -d= -f2-)"
           export BE_SESSION
           PROXY_URL="https://${host}:8443" RECOVERY_CHECKS=1 bun test deployment.test.ts
+
+      # The bodies the HTTP tests validated, against the generated client of their site.
+      - name: Type-check the bodies against the generated clients
+        working-directory: Tests/Http
+        run: bun run check
 
       - uses: actions/setup-node@v4
         with:

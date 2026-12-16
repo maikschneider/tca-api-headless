@@ -28,16 +28,18 @@ ddev exec vendor/bin/phpunit --testsuite Unit
 ddev exec vendor/bin/phpunit --testsuite Functional
 ```
 
-The HTTP tests in `Tests/Http` send real requests to the DDEV site set up by `ddev init-typo3` and validate every body against the OpenAPI document written by the CLI. They run with [Bun](https://bun.sh) on the host:
+The HTTP tests in `Tests/Http` send real requests to the DDEV site set up by `ddev init-typo3` and validate every body against the OpenAPI document the CLI writes for its site. They run with [Bun](https://bun.sh) on the host:
 
 ```bash
 ddev exec mkdir -p var/http
-ddev exec vendor/bin/typo3 tca-api:openapi main --output var/http/openapi.json
-ddev exec vendor/bin/typo3 tca-api:openapi catalog --output var/http/openapi-catalog.json
-cd Tests/Http && bun install && bun test
+for site in $(ls config/sites); do ddev exec vendor/bin/typo3 tca-api:openapi "$site" --output "var/http/openapi-$site.json"; done
+cd Tests/Http && bun install
+bun run types   # the client of every site, generated into var/http/types
+bun test        # writes the validated bodies to var/http/records
+bun run check   # type-checks those bodies against the client of their site
 ```
 
-`CONCURRENCY_CHECKS=1 bun test concurrency.test.ts` also sends parallel form submissions held at barriers in PHP (`var/barriers`) and checks the database, Mailpit and the clean-up command through `ddev`.
+`clients.test.ts` fails when a generated client (every site's, the demo's or the website's) narrows on a discriminator value no body carries. `CONCURRENCY_CHECKS=1 bun test concurrency.test.ts` also sends parallel form submissions held at barriers in PHP (`var/barriers`) and checks the database, Mailpit and the clean-up command through `ddev`.
 
 Switch the TYPO3 version with `ddev composer update -W --with=typo3/cms-core:^13.4` (or `^14.3`).
 

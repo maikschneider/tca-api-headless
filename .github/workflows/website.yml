@@ -53,7 +53,7 @@ jobs:
           mkdir -p var/website var/http
           ddev exec vendor/bin/typo3 tca-api:openapi website --output var/website/website.json
           ddev exec vendor/bin/typo3 tca-api:openapi kettenblatt --output var/website/kettenblatt.json
-          ddev exec vendor/bin/typo3 tca-api:openapi main --output var/http/openapi.json
+          ddev exec vendor/bin/typo3 tca-api:openapi main --output var/http/openapi-main.json
       - uses: actions/setup-node@v4
         with:
           node-version: 26
@@ -71,6 +71,11 @@ jobs:
           bun run types:compare
           bun run check
           bun test tests/unit
+      - name: Check the discriminator values of the website's types
+        working-directory: Tests/Http
+        run: |
+          bun install --frozen-lockfile
+          bun test clients.test.ts -t website
       - name: Install Chromium for static smoke
         timeout-minutes: 3
         working-directory: website
