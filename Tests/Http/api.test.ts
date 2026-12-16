@@ -954,21 +954,21 @@ describe('forms', () => {
   });
 
   test('lets a scanner reject a file before it leaves the quarantine', async () => {
-    const send = (interaction: Json, values: Json, files: Record<string, File>, action: string, requestId = `http-${crypto.randomUUID()}`): Promise<Response> => {
+    const send = (interaction: Json, values: Json, files: Record<string, File>, action: string, status: number, requestId = `http-${crypto.randomUUID()}`): Promise<Json> => {
       const body = new FormData();
       body.append('payload', JSON.stringify(submission(interaction, values, requestId, 1697, action)));
       for (const [part, file] of Object.entries(files)) {
         body.append(part, file);
       }
-      return fetch(`${base}/_api/headless_forms`, { method: 'POST', body });
+      return form('post', '/_api/headless_forms', status, { body });
     };
     const begun = await form('get', '/_api/headless_forms/1697', 200);
     const requestId = `http-${crypto.randomUUID()}`;
     const eicar = new File(['EICAR-STANDARD-ANTIVIRUS-TEST-FILE\n'], 'eicar.txt', { type: 'text/plain' });
-    const person = await (await send(begun, { document: [{ part: 'cv' }] }, { cv: eicar }, 'next', requestId)).json();
+    const person = await send(begun, { document: [{ part: 'cv' }] }, { cv: eicar }, 'next', 200, requestId);
     expect(person.definition.step.id).toBe('step-person');
     const other = new File(['Other bytes.\n'], 'eicar.txt', { type: 'text/plain' });
-    expect((await (await send(begun, { document: [{ part: 'cv' }] }, { cv: other }, 'next', requestId)).json()).code).toBe('request_id_conflict');
+    expect((await send(begun, { document: [{ part: 'cv' }] }, { cv: other }, 'next', 409, requestId)).code).toBe('request_id_conflict');
 
     const summary = await post(submission(person, { name: 'Jane' }, `http-${crypto.randomUUID()}`, 1697, 'next'), 200);
     expect(summary.definition.summary.map((entry: Json) => [entry.label, entry.value])).toEqual([['Document', 'eicar.txt'], ['Name', 'Jane']]);
@@ -977,7 +977,7 @@ describe('forms', () => {
     expect(rejected.fieldErrors.map((error: Json) => [error.path, error.message])).toEqual([[['document'], 'Malware found in document.']]);
 
     const clean = new File(['A clean CV.\n'], 'cv.txt', { type: 'text/plain' });
-    const replaced = await (await send(rejected, { document: [{ part: 'cv' }] }, { cv: clean }, 'next')).json();
+    const replaced = await send(rejected, { document: [{ part: 'cv' }] }, { cv: clean }, 'next', 200);
     const again = await post(submission(replaced, { name: 'Jane' }, `http-${crypto.randomUUID()}`, 1697, 'next'), 200);
     const completed = await post(submission(again, {}, `http-${crypto.randomUUID()}`, 1697), 200);
     expect(plain(completed.completion.message)).toBe('Application received.');
