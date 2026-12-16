@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-16
+
 ### Added
 
 - A client integration guide in the documentation: routing (path lookup, page, redirects, `404` with the error page), errors, session and preview forwarding, cache headers, retries of reads and form submissions, and static builds that fetch anonymously and refuse private answers. The demo retries reads on `502`/`503`/`504` or a lost connection (three attempts) and answers `503` with `Retry-After` and `no-store` when TYPO3 fails; the website build refuses any answer marked `private`/`no-store` or with `Set-Cookie`. CI runs the demo's checks on TYPO3 13.4 and 14.3.
@@ -179,7 +181,8 @@ All notable changes to this project are documented in this file. The format foll
 - Publishing options for the website (GitHub Pages, custom domain, other static hosts) in `website/HOSTING.md`.
 - The website is published on GitHub Pages at https://maikschneider.github.io/tca-api-headless/ on every push to `main`.
 
-[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.7.0...HEAD
+[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.8.0...HEAD
+[0.8.0]: https://github.com/maikschneider/tca-api-headless/compare/0.7.0...0.8.0
 [0.7.0]: https://github.com/maikschneider/tca-api-headless/compare/0.6.0...0.7.0
 [0.6.0]: https://github.com/maikschneider/tca-api-headless/compare/0.5.0...0.6.0
 [0.5.0]: https://github.com/maikschneider/tca-api-headless/compare/0.4.0...0.5.0
