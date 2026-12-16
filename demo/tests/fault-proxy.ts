@@ -5,12 +5,15 @@
 //
 //   request   the submission never reaches TYPO3
 //   response  TYPO3 runs it, its answer is lost
+//   read      the next GET of the API is answered 503, like a proxy whose
+//             TYPO3 is briefly unavailable
 //
 // PUT /__faults with a JSON list of faults arms them for the next submissions
-// in order; GET /__faults lists the requests TYPO3 got since then.
+// and reads in order; GET /__faults lists the faults left and the requests
+// TYPO3 got since then.
 import { createServer } from 'node:http';
 
-type Fault = 'request' | 'response';
+type Fault = 'request' | 'response' | 'read';
 
 const upstream = new URL(process.env.TYPO3_BASE_URL ?? 'http://tca-api-headless.ddev.site').origin;
 // Hop-by-hop headers, and those the proxy sets itself; fetch decodes the body.
@@ -39,7 +42,13 @@ createServer(async (request, response) => {
     return;
   }
 
-  const fault = method === 'POST' && url.pathname.endsWith('/_api/headless_forms') ? faults.shift() : undefined;
+  const submission = method === 'POST' && url.pathname.endsWith('/_api/headless_forms');
+  const read = method === 'GET' && url.pathname.includes('/_api/');
+  const fault = (submission && faults[0] !== 'read') || (read && faults[0] === 'read') ? faults.shift() : undefined;
+  if (fault === 'read') {
+    response.writeHead(503).end();
+    return;
+  }
   if (fault === 'request') {
     response.writeHead(502).end();
     return;

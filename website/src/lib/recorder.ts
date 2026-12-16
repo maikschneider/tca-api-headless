@@ -15,6 +15,15 @@ export const identity = (record: Omit<Recording, 'status' | 'body'>) => [record.
 export const display = (record: Recording) => JSON.stringify(record, null, 2).replaceAll(new URL(record.url).origin, 'https://typo3.example');
 export const recordings = new Map<string, Recording>();
 
+// The build is static: everything it fetches ends up public. It sends no
+// credentials, and refuses an answer that TYPO3 marks as private to a
+// session or opens a session for, so no visitor's data can reach the build.
+export function assertPublic(response: Response, url: string): void {
+  const cacheControl = response.headers.get('cache-control') ?? '';
+  if (/\b(private|no-store)\b/i.test(cacheControl)) throw new Error(`${url}: not public (Cache-Control: ${cacheControl})`);
+  if (response.headers.has('set-cookie')) throw new Error(`${url}: not public (Set-Cookie)`);
+}
+
 export async function record(site: Site, language: Language, path: string, expected: number | number[] = 200): Promise<Recording> {
   const url = new URL(path, sourceBase(site, language)).href;
   const request = { site, language, method: 'GET' as const, url };
@@ -27,6 +36,7 @@ export async function record(site: Site, language: Language, path: string, expec
       if (identity(recorded) !== key) throw new Error(`Replay identity mismatch: ${key}`);
     } else {
       const response = await fetch(url, { headers: { Accept: 'application/ld+json' } });
+      assertPublic(response, url);
       recorded = { ...request, status: response.status, body: await response.json() };
       await mkdir('.cache/api', { recursive: true });
       await writeFile(filename, JSON.stringify(recorded));

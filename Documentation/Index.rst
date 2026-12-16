@@ -70,6 +70,10 @@ OpenAPI document describes every response.
 
         The OpenAPI document and generated client types.
 
+    ..  card:: :ref:`Client integration <clients>`
+
+        Routing, redirects, errors, sessions, caching, retries and static builds.
+
     ..  card:: :ref:`Forms <forms>`
 
         Forms of EXT:form: interactions, retries and limits.
@@ -118,6 +122,7 @@ OpenAPI document describes every response.
     Configuration/Index
     Resources/Index
     Contract/Index
+    Clients/Index
     Forms/Index
     Login/Index
     Search/Index
