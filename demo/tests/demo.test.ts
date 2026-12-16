@@ -312,6 +312,8 @@ describe('helpers', () => {
     expect(demoHref(`${typo3Origin}/de/ueber-uns?a=1#b`)).toBe('/de/ueber-uns?a=1#b');
     expect(demoHref(`${typo3Origin}/fileadmin/manual.pdf`)).toBe(`${typo3Origin}/fileadmin/manual.pdf`);
     expect(demoHref('https://example.org/about')).toBe('https://example.org/about');
+    // Never a protocol-relative path, which would lead to another host.
+    expect(demoHref(`${typo3Origin}//evil.example/path`)).toBe(`${typo3Origin}//evil.example/path`);
   });
 
   test('JSON-LD cannot close its script element', () => {

@@ -60,7 +60,8 @@ and the path below it, and asks the API below that language base:
 URLs in the answers are absolute TYPO3 URLs, or frontend URLs with
 :confval:`tca-api-headless-frontendbase`. Without a frontend base, the frontend
 turns page URLs of its TYPO3 origin into its own paths and leaves files
-(``/fileadmin/``, ``/typo3temp/``) and other hosts as they are.
+(``/fileadmin/``, ``/typo3temp/``), other hosts and paths starting with ``//``
+(a browser reads them as another host) as they are.
 
 ..  code-block:: typescript
 
@@ -70,10 +71,11 @@ turns page URLs of its TYPO3 origin into its own paths and leaves files
     const cms = 'https://cms.example.org';
     const api = createApiClient<paths>({ baseUrl: cms });
 
-    // Page URLs of the TYPO3 origin become paths of the frontend; files and other hosts stay.
+    // Page URLs of the TYPO3 origin become paths of the frontend; files, other
+    // hosts and paths starting with `//` (another host for a browser) stay.
     function frontendUrl(url: string): string {
       const target = new URL(url);
-      return target.origin === cms && !/^\/(fileadmin|typo3temp)\//.test(target.pathname) ? target.pathname + target.search + target.hash : url;
+      return target.origin === cms && !/^\/(\/|fileadmin\/|typo3temp\/)/.test(target.pathname) ? target.pathname + target.search + target.hash : url;
     }
 
     // `options` holds the language base and the visitor's cookie, see below.

@@ -65,7 +65,8 @@ const typo3FilePaths = ['/fileadmin/', '/typo3temp/'];
 /** A page URL of the TYPO3 site as a path of the demo; other URLs stay as they are. */
 export function demoHref(url: string): string {
   const target = new URL(url);
-  if (target.origin !== typo3Origin || typo3FilePaths.some((path) => target.pathname.startsWith(path))) {
+  // A path starting with `//` would leave the demo for another host.
+  if (target.origin !== typo3Origin || target.pathname.startsWith('//') || typo3FilePaths.some((path) => target.pathname.startsWith(path))) {
     return url;
   }
 
