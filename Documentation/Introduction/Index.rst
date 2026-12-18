@@ -30,6 +30,12 @@ The extension is switched on per site by its site set. Sites without it answer
 every request to these resources with ``404 Not Found`` and leave them out of
 their OpenAPI document, Hydra entrypoint and API documentation.
 
+The API reads no TypoScript: configuration comes from site settings, TCA,
+PHP/DI registration and TCA API resource configuration. The one exception
+ends with TYPO3 13 support: there, a form gets the frontend TypoScript of its
+page, because TYPO3 13 registers form YAML only through TypoScript, see
+:ref:`forms-typoscript`.
+
 The `product website <https://maikschneider.github.io/tca-api-headless/>`__
 is built with the extension: every section shows the request, the JSON
 response and the generated TypeScript type it was rendered from.

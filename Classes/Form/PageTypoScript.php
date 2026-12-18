@@ -16,8 +16,8 @@ use TYPO3\CMS\Core\Utility\RootlineUtility;
 
 /**
  * The frontend TypoScript of a page, as a page request computes it. API
- * requests are answered before the frontend computes it, but EXT:form reads
- * its settings (plugin.tx_form) from there.
+ * requests are answered before the frontend computes it, but EXT:form of
+ * TYPO3 13 reads its settings (plugin.tx_form) from there.
  *
  * @internal
  */

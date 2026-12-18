@@ -1,0 +1,8 @@
+# Overrides of the contact form (1600) that TYPO3 13 reads from the frontend TypoScript.
+plugin.tx_form {
+  settings {
+    formDefinitionOverrides.contact.renderables.0.renderables.1.label = Email address
+    yamlSettingsOverrides.prototypes.standard.formElementsDefinition.Email.properties.elementDescription = We never share it
+  }
+  _LOCAL_LANG.default.contact.element.name.properties.label = Full name
+}

@@ -9,6 +9,7 @@ use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AcmeCrmFinisher;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AuditConfirmationAdapter;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\AuditConfirmationFinisher;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\BeforeRenderingMarker;
+use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ContactFormOverrides;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\EndFormEarly;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ExpireLeaseOnMove;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\HookProbe;
@@ -39,6 +40,10 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(ExpireLeaseOnMove::class)->tag('event.listener', [
         'identifier' => 'forms-fixture/expire-lease-on-move',
         'event' => BeforeFileMovedEvent::class,
+    ]);
+    $services->set(ContactFormOverrides::class)->tag('event.listener', [
+        'identifier' => 'forms-fixture/contact-form-overrides',
+        'event' => AfterFormDefinitionLoadedEvent::class,
     ]);
     $services->set(HookProbe::class)->public()->tag('event.listener', [
         'identifier' => 'forms-fixture/hook-probe-after-form-definition-loaded',

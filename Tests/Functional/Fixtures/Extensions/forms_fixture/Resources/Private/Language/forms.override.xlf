@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+	<file source-language="en" datatype="plaintext" original="EXT:forms_fixture/Resources/Private/Language/forms.override.xlf" date="2026-12-18T00:00:00Z" product-name="forms_fixture">
+		<header/>
+		<body>
+			<trans-unit id="contact.element.topic.properties.options.support">
+				<source>Customer care</source>
+			</trans-unit>
+		</body>
+	</file>
+</xliff>
