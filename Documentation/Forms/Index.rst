@@ -65,6 +65,8 @@ applied after it):
 ..  code-block:: php
     :caption: EXT:my_sitepackage/Classes/EventListener/ContactFormOverrides.php
 
+    namespace MyVendor\MySitepackage\EventListener;
+
     use TYPO3\CMS\Core\Attribute\AsEventListener;
     use TYPO3\CMS\Form\Mvc\Persistence\Event\AfterFormDefinitionLoadedEvent;
 
@@ -85,8 +87,11 @@ applied after it):
 Override labels with core's label overrides instead of ``_LOCAL_LANG``:
 ``$GLOBALS['TYPO3_CONF_VARS']['LANG']['resourceOverrides']`` on TYPO3 14,
 ``$GLOBALS['TYPO3_CONF_VARS']['SYS']['locallangXMLOverride']`` on TYPO3 13,
-keyed by the form's translation file. Put prototype settings into the form
-YAML of an extension instead of ``yamlSettingsOverrides``.
+keyed by the form's translation file. They apply to the whole installation;
+labels that differ per page or site need a form definition with its own
+translation file (``renderingOptions.translation.translationFiles``). Put
+prototype settings into the form YAML of an extension instead of
+``yamlSettingsOverrides``.
 
 Interactions
 ============
