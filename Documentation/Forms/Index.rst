@@ -36,6 +36,58 @@ The form content element is a page region entry like any content type in
 ``fallbackCTypes`` (add ``form_formframework``). Pages never contain an
 interaction, so they stay cacheable.
 
+..  _forms-typoscript:
+
+TypoScript
+----------
+
+The API reads no TypoScript, with one exception that ends with TYPO3 13
+support:
+
+TYPO3 14
+    A form gets no frontend TypoScript. EXT:form discovers form YAML in
+    ``Configuration/Form/<Set>/`` itself. ``plugin.tx_form.settings.formDefinitionOverrides``,
+    ``plugin.tx_form.settings.yamlSettingsOverrides`` and
+    ``plugin.tx_form._LOCAL_LANG`` are ignored.
+
+TYPO3 13
+    A form gets the frontend TypoScript of its page, because TYPO3 13
+    registers form YAML only through ``plugin.tx_form.settings.yamlConfigurations``.
+    Conditions see the API request (query, frontend user, language, page),
+    and the overrides above apply like in the frontend. Building it costs one
+    query and a few milliseconds per form request; it is cached in
+    ``cache.typoscript`` and flushed with the pages.
+
+Override form definitions with an ``AfterFormDefinitionLoadedEvent`` listener
+instead, on both versions (on TYPO3 13, ``formDefinitionOverrides`` are
+applied after it):
+
+..  code-block:: php
+    :caption: EXT:my_sitepackage/Classes/EventListener/ContactFormOverrides.php
+
+    use TYPO3\CMS\Core\Attribute\AsEventListener;
+    use TYPO3\CMS\Form\Mvc\Persistence\Event\AfterFormDefinitionLoadedEvent;
+
+    #[AsEventListener('my-sitepackage/contact-form-overrides')]
+    final readonly class ContactFormOverrides
+    {
+        public function __invoke(AfterFormDefinitionLoadedEvent $event): void
+        {
+            if ($event->getPersistenceIdentifier() !== 'EXT:my_sitepackage/Resources/Private/Forms/contact.form.yaml') {
+                return;
+            }
+            $definition = $event->getFormDefinition();
+            $definition['renderables'][0]['renderables'][1]['label'] = 'Your email';
+            $event->setFormDefinition($definition);
+        }
+    }
+
+Override labels with core's label overrides instead of ``_LOCAL_LANG``:
+``$GLOBALS['TYPO3_CONF_VARS']['LANG']['resourceOverrides']`` on TYPO3 14,
+``$GLOBALS['TYPO3_CONF_VARS']['SYS']['locallangXMLOverride']`` on TYPO3 13,
+keyed by the form's translation file. Put prototype settings into the form
+YAML of an extension instead of ``yamlSettingsOverrides``.
+
 Interactions
 ============
 

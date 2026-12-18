@@ -22,6 +22,8 @@ use TYPO3\CMS\Core\Http\Stream;
 use TYPO3\CMS\Core\Information\Typo3Version;
 use TYPO3\CMS\Core\Service\FlexFormService;
 use TYPO3\CMS\Core\Site\Entity\Site;
+use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
+use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
@@ -422,8 +424,7 @@ final readonly class FormRuntimeFactory
 
     /**
      * The request of the form plugin rendering the content element uncached
-     * (EXT:form processes submissions of uncached plugins only), with the
-     * frontend TypoScript of its page.
+     * (EXT:form processes submissions of uncached plugins only).
      *
      * @param array<string, mixed> $contentElement
      */
@@ -444,11 +445,28 @@ final readonly class FormRuntimeFactory
             ->withBody(new Stream('php://temp', 'r'))
             ->withParsedBody(null)
             ->withAttribute('currentContentObject', $contentObject)
-            ->withAttribute('frontend.typoscript', $this->pageTypoScript->of((int)$contentElement['pid'], $site, $request));
+            ->withAttribute('frontend.typoscript', $this->frontendTypoScript((int)$contentElement['pid'], $site, $request));
         $contentObject->setRequest($frontendRequest);
         $this->extbaseConfigurationManager->setRequest($frontendRequest);
 
         return $frontendRequest;
+    }
+
+    /**
+     * TYPO3 13 registers form YAML only through plugin.tx_form, so the form
+     * gets the TypoScript of its page there. TYPO3 14 discovers form YAML
+     * itself; the form gets no TypoScript and plugin.tx_form is ignored.
+     */
+    private function frontendTypoScript(int $pageId, Site $site, ServerRequestInterface $request): FrontendTypoScript
+    {
+        if ((new Typo3Version())->getMajorVersion() < 14) {
+            return $this->pageTypoScript->of($pageId, $site, $request);
+        }
+        $typoScript = new FrontendTypoScript(new RootNode(), [], [], []);
+        $typoScript->setSetupArray([]);
+        $typoScript->setConfigArray([]);
+
+        return $typoScript;
     }
 
     /**
