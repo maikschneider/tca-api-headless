@@ -363,8 +363,8 @@ Operational acceptance
 Known limits
 ============
 
-Where TYPO3 13.4 lacks a core feature, the API follows the core and the
-tests skip or adapt the case there:
+Where the cores differ, the API follows each core and the tests skip or adapt
+the case there:
 
 *   Link pages (doktype 3) lead to a URL on 13.4; on 14.3 also to a page and
     its section. Only 14.3 follows a link page on the way of a shortcut, and
@@ -375,17 +375,18 @@ tests skip or adapt the case there:
     showing the file on both.
 *   Form fields of several files exist on 14.3 only. Stored uploads are proven
     on 13.4 by the demo, not by functional tests (:ref:`forms-uploads`).
-*   The StaticText ``text`` and the optional Checkbox ``richLabel`` keep their
-    bold, italic, links and lists on 14.3; 13.4 sends them as plain text.
+*   The StaticText ``text`` and the optional Checkbox ``richLabel`` keep bold,
+    italic and links on 14.3, StaticText also lists; 13.4 sends both as plain
+    text.
 *   TypoScript form overrides apply on 13.4 only; 14.3 uses events and core
     label overrides (:ref:`forms-typoscript`).
 
 Not offered by this add-on:
 
 *   Exactly-once form submissions: a retry with the same ``requestId`` and
-    body gets the stored answer instead of running the finishers again, but a
-    system outside TYPO3 can take effect although its run is reported as
-    ``partial`` or ``unknown`` (:ref:`forms`).
+    body never runs the finishers again (it gets ``202`` while they run, then
+    the stored answer), but a system outside TYPO3 can take effect although
+    its run is reported as ``partial`` or ``unknown`` (:ref:`forms`).
 *   Cross-origin browser sessions (:ref:`login`), mount points
     (:ref:`resources-shortcut-pages`), simulated time/user groups and
     workspace preview links for visitors without a backend login
