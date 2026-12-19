@@ -188,13 +188,18 @@ final readonly class HeadlessFormHandler implements OperationHandlerInterface
      */
     private function contentElement(int $uid, ServerRequestInterface $request, ApiDefinition $config): ?array
     {
+        $language = $request->getAttribute('language');
+        $languageId = $language instanceof SiteLanguage ? $language->getLanguageId() : 0;
         $row = $this->recordReader->readByUid($config, [$uid], $request, true)[0][0] ?? null;
+        // A page in free mode lists the content of its language as it is, by its own uid.
+        if ($row === null && $language instanceof SiteLanguage && $language->getFallbackType() === 'free') {
+            $row = $this->recordReader->readByUid($config, [$uid], $request, false)[0][0] ?? null;
+            $row = (int)($row['sys_language_uid'] ?? 0) === $languageId ? $row : null;
+        }
         if ($row === null) {
             return null;
         }
         $pageUid = (int)$row['pid'];
-        $language = $request->getAttribute('language');
-        $languageId = $language instanceof SiteLanguage ? $language->getLanguageId() : 0;
 
         return $this->pageDelivery->isServedInRequestLanguage($pageUid, $request) && $this->pageAccess->filter([$pageUid], $languageId) !== [] ? $row : null;
     }

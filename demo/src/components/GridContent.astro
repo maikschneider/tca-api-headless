@@ -1,0 +1,36 @@
+---
+import type { GridContent as Content } from '../lib/grid';
+import Fallback from './blocks/Fallback.astro';
+import Text from './blocks/Text.astro';
+
+export type Props = { content: Content };
+
+// A content element of the grid site. Containers bring their children by
+// region, already composed by the API, at any depth.
+const { content } = Astro.props;
+---
+
+{
+  content.CType === 'grid_columns' || content.CType === 'grid_section' ? (
+    <section class="block container" data-ctype={content.CType}>
+      {content.header && <h2>{content.header}</h2>}
+      {Object.entries(content.regions).map(([region, children]) => (
+        <div class="container-region" data-region={region}>
+          {children.map((child) => (
+            <Astro.self content={child} />
+          ))}
+        </div>
+      ))}
+    </section>
+  ) : content.CType === 'shortcut' ? (
+    <div class="shortcut">
+      {content.records.map((record) => (
+        <Astro.self content={record} />
+      ))}
+    </div>
+  ) : content.CType === 'text' ? (
+    <Text content={content} />
+  ) : (
+    <Fallback content={content} />
+  )
+}

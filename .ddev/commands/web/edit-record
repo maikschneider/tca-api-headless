@@ -1,21 +1,33 @@
 #!/usr/bin/env bash
 set -e
 
-## Description: Save a field of a record through TYPO3's DataHandler, as an editor in the backend does, with its cache flushes
-## Usage: edit-record <table> <uid> <field> <value>
+## Description: Save a field of a record through TYPO3's DataHandler, as an editor in the backend does, with its cache flushes; with --workspace in that workspace
+## Usage: edit-record [--workspace=<id>] <table> <uid> <field> <value>
 ## Example: ddev edit-record tx_headlesscalendar_event 1900 title Open-air concert
+## Example: ddev edit-record --workspace=2 tt_content 1201 header Draft header
 
+workspace=0
+if [[ "$1" == --workspace=* ]]; then
+    workspace="${1#--workspace=}"
+    shift
+    if ! [[ "$workspace" =~ ^[1-9][0-9]*$ ]]; then
+        echo "No workspace id: ${workspace}" >&2
+        exit 1
+    fi
+fi
 # DDEV splits arguments at spaces: every argument after the field is the value.
 if [ "$#" -lt 4 ]; then
-    echo "Usage: ddev edit-record <table> <uid> <field> <value>" >&2
+    echo "Usage: ddev edit-record [--workspace=<id>] <table> <uid> <field> <value>" >&2
     exit 1
 fi
 
-php -d display_errors=stderr /dev/stdin "$@" <<'PHPEOF'
+php -d display_errors=stderr /dev/stdin "$workspace" "$@" <<'PHPEOF'
 <?php
 
 use TYPO3\CMS\Backend\Utility\BackendUtility;
 use TYPO3\CMS\Core\Authentication\CommandLineUserAuthentication;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\WorkspaceAspect;
 use TYPO3\CMS\Core\Core\Bootstrap;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
 use TYPO3\CMS\Core\DataHandling\DataHandler;
@@ -26,14 +38,21 @@ $classLoader = require '/var/www/html/vendor/autoload.php';
 SystemEnvironmentBuilder::run(0, SystemEnvironmentBuilder::REQUESTTYPE_CLI);
 Bootstrap::init($classLoader);
 
-[, $table, $uid, $field] = $argv;
-$value = implode(' ', array_slice($argv, 4));
+[, $workspace, $table, $uid, $field] = $argv;
+$workspace = (int)$workspace;
+$value = implode(' ', array_slice($argv, 5));
 if (!isset($GLOBALS['TCA'][$table]['columns'][$field]) || BackendUtility::getRecord($table, (int)$uid) === null) {
     fwrite(STDERR, sprintf('No record %s:%s with a TCA column %s.' . PHP_EOL, $table, $uid, $field));
     exit(1);
 }
+if ($workspace !== 0 && BackendUtility::getRecord('sys_workspace', $workspace) === null) {
+    fwrite(STDERR, sprintf('No workspace %d.' . PHP_EOL, $workspace));
+    exit(1);
+}
 $GLOBALS['BE_USER'] = GeneralUtility::makeInstance(CommandLineUserAuthentication::class);
 $GLOBALS['BE_USER']->authenticate();
+$GLOBALS['BE_USER']->setWorkspace($workspace);
+GeneralUtility::makeInstance(Context::class)->setAspect('workspace', new WorkspaceAspect($workspace));
 $GLOBALS['LANG'] = GeneralUtility::makeInstance(LanguageServiceFactory::class)->createFromUserPreferences($GLOBALS['BE_USER']);
 
 $dataHandler = GeneralUtility::makeInstance(DataHandler::class);

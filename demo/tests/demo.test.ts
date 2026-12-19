@@ -54,7 +54,7 @@ describe('public pages', () => {
     expect(home.status).toBe(200);
     expect(home.html).toContain('<html lang="en">');
     // The language switcher lists the languages of the site's bootstrap the demo serves.
-    expect(home.html).toContain('<nav aria-label="Language"><a href="/" aria-current="true">English</a><a href="/de/">Deutsch</a></nav>');
+    expect(home.html).toContain('<nav aria-label="Language"><a href="/" aria-current="true">English</a><a href="/de/">Deutsch</a><a href="/fr/">Français</a><a href="/es/">Español</a><a href="/it/">Italiano</a></nav>');
     expect(home.html).toContain('<h1>Home</h1>');
     expect(home.html).toContain('<a href="/about">About us</a>');
     expect(home.html).toContain('<table>');

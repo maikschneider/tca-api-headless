@@ -18,8 +18,9 @@ const { entries, currentUid, activeUids } = Astro.props;
         const uids = entry.doktype === 4 && typeof entry.target?.uid === 'number' ? [entry.uid, entry.target.uid] : [entry.uid];
         const current = currentUid !== undefined && uids.includes(currentUid);
         const active = uids.some((uid) => activeUids.includes(uid));
+        // Marked also where the depth of the navigation leaves out the entries of the subpages.
         return (
-          <li>
+          <li class={entry.hasSubpages ? 'has-subpages' : undefined}>
             {href === undefined ? (
               <span>{entry.nav_title || entry.title}</span>
             ) : (
