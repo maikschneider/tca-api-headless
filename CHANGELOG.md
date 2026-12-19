@@ -6,7 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Upgrading to 1.0
 
-Every breaking change since 0.1.0, oldest first; each links to its full entry. Projects updating from a 0.x version apply the ones after it.
+Every breaking change since 0.1.0, oldest first; each links to its full entry. Projects updating from a 0.x version apply the ones after it, plus the `fields[]` rename when they update TCA API to 2.5.
 
 - [0.2.0](#020---2026-12-09): Pages, navigation and forms answer `404`, and the path lookup `200` with an empty collection, in languages where the frontend doesn't serve the page, instead of the default language's content.
 - [0.2.0](#020---2026-12-09): Shortcut and link pages send `target` (`HeadlessPagesTarget`) instead of `shortcut`; external and cross-site targets have `uid: null`. Navigation entries carry the same `target`.
