@@ -9,7 +9,7 @@ const manifest = JSON.parse(await readFile(root + '/routes.json', 'utf8')) as { 
 const pick = (site: string, uid: number, language: string) => manifest.routes.find((route) => route.site === site && route.uid === uid && route.language === language)!.output;
 const pages = [pick('website', 2000, 'en'), pick('website', 2000, 'de'), pick('kettenblatt', 3000, 'en')];
 const widths = [320, 390, 768, 1024];
-const mobile = (width: number) => width < 832;
+const mobile = (width: number) => width <= 832;
 
 const menuLinks = async (page: Page, width: number) => {
   if (!mobile(width)) return page.locator('.nav-bar a');
