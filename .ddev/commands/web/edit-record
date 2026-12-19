@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -e
+
+## Description: Save a field of a record through TYPO3's DataHandler, as an editor in the backend does, with its cache flushes
+## Usage: edit-record <table> <uid> <field> <value>
+## Example: ddev edit-record tx_headlesscalendar_event 1900 title Open-air concert
+
+# DDEV splits arguments at spaces: every argument after the field is the value.
+if [ "$#" -lt 4 ]; then
+    echo "Usage: ddev edit-record <table> <uid> <field> <value>" >&2
+    exit 1
+fi
+
+php -d display_errors=stderr /dev/stdin "$@" <<'PHPEOF'
+<?php
+
+use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Authentication\CommandLineUserAuthentication;
+use TYPO3\CMS\Core\Core\Bootstrap;
+use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+
+$classLoader = require '/var/www/html/vendor/autoload.php';
+SystemEnvironmentBuilder::run(0, SystemEnvironmentBuilder::REQUESTTYPE_CLI);
+Bootstrap::init($classLoader);
+
+[, $table, $uid, $field] = $argv;
+$value = implode(' ', array_slice($argv, 4));
+if (!isset($GLOBALS['TCA'][$table]['columns'][$field]) || BackendUtility::getRecord($table, (int)$uid) === null) {
+    fwrite(STDERR, sprintf('No record %s:%s with a TCA column %s.' . PHP_EOL, $table, $uid, $field));
+    exit(1);
+}
+$GLOBALS['BE_USER'] = GeneralUtility::makeInstance(CommandLineUserAuthentication::class);
+$GLOBALS['BE_USER']->authenticate();
+$GLOBALS['LANG'] = GeneralUtility::makeInstance(LanguageServiceFactory::class)->createFromUserPreferences($GLOBALS['BE_USER']);
+
+$dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+$dataHandler->start([$table => [(int)$uid => [$field => $value]]], []);
+$dataHandler->process_datamap();
+if ($dataHandler->errorLog !== []) {
+    fwrite(STDERR, implode(PHP_EOL, $dataHandler->errorLog) . PHP_EOL);
+    exit(1);
+}
+PHPEOF

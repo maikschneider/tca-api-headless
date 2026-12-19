@@ -55,10 +55,12 @@ _done
 # "navigation-only" with the set but one of its resources, "catalog" with the
 # set and the content types of the content_catalog fixture, "performance" with
 # the pinned pages of Tests/Functional/Performance/PageBudgetTest, "grid" with
-# the b13/container types of the headless_grid fixture. The pages of the
-# search tests get a TypoScript template that `ddev index-search` renders them
-# with to fill the index of indexed_search.
-for file in "$fixturePath"/*.csv "$fixturePath"/Performance/*.csv "$fixturePath"/Container/*.csv "$fixturePath"/Search/*.csv; do
+# the b13/container types of the headless_grid fixture, "calendar" with the
+# own resource and plugins of the headless_calendar fixture. The media page of
+# the main site has the online media and video posters of the headless_media
+# fixture. The pages of the search tests get a TypoScript template that
+# `ddev index-search` renders them with to fill the index of indexed_search.
+for file in "$fixturePath"/*.csv "$fixturePath"/Performance/*.csv "$fixturePath"/Container/*.csv "$fixturePath"/Search/*.csv "$fixturePath"/Calendar/*.csv "$fixturePath"/Media/*.csv; do
     _progress "Importing $(basename "$file")"
     python3 - "$file" <<'PYEOF' | mysql $dbCredentials "$dbName"
 import csv, sys
@@ -92,10 +94,20 @@ mkdir -p "${projectPath}/public/fileadmin"
 cp "$fixturePath"/Files/* "${projectPath}/public/fileadmin/"
 # The quarantine of form uploads: a non-public storage outside the document root.
 mkdir -p "${projectPath}/var/form-quarantine/forms"
+# The media of the media page (see Tests/Functional/Content/MediaFixture.php):
+# online media files contain their id, the poster of the clips is clip.jpg.
+for file in clip.mp4 clip.webm jingle.mp3 clip.mov; do
+    printf 'no media' > "${projectPath}/public/fileadmin/${file}"
+done
+printf 'M7lc1UVf-VE' > "${projectPath}/public/fileadmin/intro.youtube"
+printf '76979871' > "${projectPath}/public/fileadmin/talk.vimeo"
+printf 'x8abcd1' > "${projectPath}/public/fileadmin/pitch.dailymotion"
+printf 'abc123' > "${projectPath}/public/fileadmin/lecture.peertube"
+cp "$fixturePath"/Files/landscape.jpg "${projectPath}/public/fileadmin/clip.jpg"
 _done
 
 _progress "Creating sites"
-for site in main other second nested pages-only navigation-only catalog performance grid; do
+for site in main other second nested pages-only navigation-only catalog performance grid calendar; do
     mkdir -p "${projectPath}/config/sites/${site}"
     sed "s#http://${site}.localhost/#${DDEV_PRIMARY_URL}/${site}/#; s#http://localhost/#${DDEV_PRIMARY_URL}/#" \
         "${fixturePath}/Sites/${site}/config.yaml" > "${projectPath}/config/sites/${site}/config.yaml"

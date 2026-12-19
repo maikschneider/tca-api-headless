@@ -97,6 +97,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/_api/calendar_events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List CalendarEvent collection */
+        get: operations["listCalendar_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/_api/calendar_events/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: number;
+            };
+            cookie?: never;
+        };
+        /** Get single CalendarEvent */
+        get: operations["showCalendar_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -795,6 +831,75 @@ export interface components {
             errorPage?: components["schemas"]["HeadlessPagesRead"];
             redirect?: components["schemas"]["HeadlessPagesRedirect"];
         };
+        CalendarEventRead: {
+            /** @example CalendarEvent */
+            "@type"?: string;
+            "@id"?: string;
+            uid?: number;
+            title?: string;
+            starts_at?: string | null;
+            description?: components["schemas"]["PortableText"];
+            link?: components["schemas"]["HeadlessLink"] | null;
+            image?: components["schemas"]["HeadlessImage"] | null;
+            location?: {
+                /** @example TxHeadlesscalendarLocation */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+            }[];
+            categories?: {
+                /** @example HeadlessCategory */
+                "@type"?: string;
+                uid?: number;
+                title?: string;
+                parent?: {
+                    /** @example HeadlessCategory */
+                    "@type"?: string;
+                    uid?: number;
+                    title?: string;
+                    parent?: ({
+                        /** @example HeadlessCategory */
+                        "@type"?: string;
+                        uid?: number;
+                        title?: string;
+                        parent?: number | null;
+                    } | number) | null;
+                } | null;
+            }[];
+            summary?: components["schemas"]["PortableText"];
+            bookingUrl?: string;
+            url?: string | null;
+            previewState?: components["schemas"]["PreviewState"];
+        };
+        CalendarEventCollection: {
+            "@context"?: string;
+            /** @example hydra:Collection */
+            "@type"?: string;
+            "@id"?: string;
+            "hydra:totalItems"?: number;
+            "hydra:member"?: components["schemas"]["CalendarEventRead"][];
+            "hydra:view"?: {
+                "@type"?: string;
+                "hydra:first"?: string;
+                "hydra:last"?: string;
+                "hydra:previous"?: string | null;
+                "hydra:next"?: string | null;
+            };
+            "hydra:search"?: {
+                /** @example hydra:IriTemplate */
+                "@type"?: string;
+                "hydra:template"?: string;
+                /** @example BasicRepresentation */
+                "hydra:variableRepresentation"?: string;
+                "hydra:mapping"?: {
+                    /** @example IriTemplateMapping */
+                    "@type"?: string;
+                    variable?: string;
+                    property?: string;
+                    required?: boolean;
+                }[];
+            };
+        };
         /** @description State of a record in a preview response: what makes it invisible live and whether its content comes from a workspace version. */
         PreviewState: {
             hidden: boolean;
@@ -1136,6 +1241,29 @@ export interface components {
             uid: number;
             title: components["schemas"]["HeadlessPagesTitle"];
             previewState?: components["schemas"]["PreviewState"];
+            /** @description The route arguments of the path by plugin content type (CType), only those each plugin allows; left out without any. */
+            plugins?: {
+                /** @description The arguments of the route in namespace "tx_headlesscalendar_events" that the plugin allows. */
+                headlesscalendar_events?: {
+                    /** @enum {string} */
+                    action?: "list";
+                    currentPage?: number;
+                };
+                /** @description The arguments of the route in namespace "tx_headlesscalendar_eventdetail" that the plugin allows. */
+                headlesscalendar_eventdetail?: {
+                    /** @enum {string} */
+                    controller?: "Event";
+                    /** @enum {string} */
+                    action?: "show";
+                    /** @description The record to fetch from its resource, which decides whether the visitor may see it. */
+                    event?: {
+                        /** @constant */
+                        "@type": "CalendarEvent";
+                        "@id": string;
+                        uid: number;
+                    };
+                };
+            };
         };
         /** @description The redirect of EXT:redirects for the path. */
         HeadlessPagesRedirect: {
@@ -1157,7 +1285,7 @@ export interface components {
              * @description Name of the sitemap: "pages" or a record sitemap.
              * @enum {string}
              */
-            sitemap: "pages";
+            sitemap: "pages" | "events";
             page: number;
             /**
              * Format: date-time
@@ -1170,7 +1298,7 @@ export interface components {
              * @description Name of the sitemap: "pages" or a record sitemap.
              * @enum {string}
              */
-            sitemap: "pages";
+            sitemap: "pages" | "events";
             page: number;
             totalPages: number;
             urls: components["schemas"]["HeadlessSitemapUrl"][];
@@ -1415,7 +1543,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description A sitemap; without it, the index. */
-                sitemap?: "pages";
+                sitemap?: "pages" | "events";
                 /** @description Page of the sitemap; only with "sitemap". */
                 page?: number;
                 /** @description Sitemap XML instead of JSON. */
@@ -1448,6 +1576,125 @@ export interface operations {
             };
             /** @description The site has no such sitemap or page of it */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+        };
+    };
+    listCalendar_events: {
+        parameters: {
+            query?: {
+                page?: number;
+                itemsPerPage?: number;
+                /** @description Filter by starts_at (RangeFilter). Supply one or more bounds as starts_at[gte]=…, [lte], [gt] or [lt]. */
+                starts_at?: {
+                    gte?: string;
+                    lte?: string;
+                    gt?: string;
+                    lt?: string;
+                };
+                /** @description Filter by categories (MmFilter). Supply one or more values as categories[]. */
+                "categories[]"?: string[];
+                /** @description Sparse fieldset: only return the specified columns and virtual properties (plus @type, @id, uid) */
+                "fields[]"?: string[];
+            };
+            header?: {
+                /** @description Preview: also return hidden and scheduled records and the versions of the backend user's workspace, each with its previewState. Needs a backend user who may read the records in the backend; an API key also needs the scope "calendar_events:preview". Anyone else gets 403. Preview responses are never cached. */
+                "X-TCA-API-Preview"?: "1" | "true";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["CalendarEventCollection"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+        };
+    };
+    showCalendar_events: {
+        parameters: {
+            query?: {
+                /** @description Sparse fieldset: only return the specified columns and virtual properties (plus @type, @id, uid) */
+                "fields[]"?: string[];
+            };
+            header?: {
+                /** @description Preview: also return hidden and scheduled records and the versions of the backend user's workspace, each with its previewState. Needs a backend user who may read the records in the backend; an API key also needs the scope "calendar_events:preview". Anyone else gets 403. Preview responses are never cached. */
+                "X-TCA-API-Preview"?: "1" | "true";
+            };
+            path: {
+                uid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["CalendarEventRead"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

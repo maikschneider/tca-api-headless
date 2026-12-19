@@ -39,8 +39,6 @@ waive it or release the contract-freeze gate.
 
 Outstanding acceptance work is tracked in the 1.0.0 milestone:
 
-*   `Public extension-point consumer fixtures
-    <https://github.com/maikschneider/tca-api-headless/issues/204>`__.
 *   `Page profiles, workspace editor workflows and cache freshness
     <https://github.com/maikschneider/tca-api-headless/issues/205>`__.
 *   `Two-core static website and artifact rollback
@@ -117,7 +115,8 @@ Required page-delivery use cases
     *   -   Scoped categories on pages, content and domain records
         -   ``Content/CategoriesTest.php``,
             ``ExtensionPoints/ThirdPartyResourceTest.php``
-        -   Demo catalog categories; **Gap:** domain-resource categories
+        -   Demo catalog categories; ``demo/tests/extensions.test.ts``:
+            event categories with their parents
     *   -   Public bootstrap and JSON/XML page sitemaps
         -   ``Bootstrap/BootstrapTest.php``, ``Sitemap/SitemapTest.php``
         -   Demo bootstrap and sitemap crawler; website build pipeline
@@ -248,34 +247,47 @@ separate from reference-consumer proof.
         -   ``demo/src/lib/catalog.ts`` and ``demo/tests/catalog.test.ts``
     *   -   FlexForm mappings
         -   ``Content/FlexFormTest.php``
-        -   **Gap:** typed mapped values are not rendered by a reference consumer
+        -   ``demo/tests/extensions.test.ts``: the event list pages by the size
+            of its mapped FlexForm and the page of its route
     *   -   DomainPlugin route arguments
         -   ``ExtensionPoints/DomainPluginTest.php``
-        -   **Gap:** no list/detail journey consuming lookup plugins
+        -   ``demo/tests/extensions.test.ts``: the list plugin pages the
+            resource, the detail URL fetches the event of its route
     *   -   DI-tagged page title providers
         -   ``ExtensionPoints/PageTitleProviderTest.php``
-        -   **Gap:** demo title tests use core providers, not the custom provider
+        -   ``demo/tests/extensions.test.ts``: the detail URL titled by the
+            fixture's provider, not the page title
     *   -   RecordSitemap
         -   ``ExtensionPoints/RecordSitemapTest.php``
-        -   **Gap:** demo sitemap asserts pages only
+        -   ``demo/tests/extensions.test.ts``: the calendar's sitemap index
+            leads to its pages and the events sitemap, each crawled
     *   -   OnlineMediaProvider and VideoPoster
         -   ``ExtensionPoints/MediaProviderTest.php``,
             ``ExtensionPoints/DisabledPosterProcessingTest.php``
-        -   **Gap:** built-in media tests do not consume the custom helper or poster
+        -   ``demo/tests/extensions.test.ts``: ``/media`` renders the Dailymotion
+            embed URL of the fixture's provider, local videos their poster
     *   -   Own resources, access checks and cache dependencies
         -   ``ExtensionPoints/ThirdPartyResourceTest.php``,
             ``ExtensionPoints/ThirdPartyResourceCacheTest.php``,
             ``ExtensionPoints/ExtbaseRecordsTest.php``
-        -   **Gap:** calendar fixture is not installed/consumed by the demo
+        -   ``demo/tests/extensions.test.ts``: the calendar site through its
+            generated client; the members-only event 404 anonymously and shown
+            to a member, hidden/scheduled events 404; with the response cache
+            on, an SQL change stays unseen and a DataHandler save
+            (``ddev edit-record``) refreshes the detail URL, the list and the
+            page embedding the event
     *   -   Link/RichText/ResponsiveImage/Route column processors and OpenAPI typing
         -   ``ExtensionPoints/ThirdPartyResourceTest.php``,
             ``ExtensionPoints/SharedResourceTypeTest.php``,
             ``ExtensionPoints/ExtbaseRecordsTest.php``
-        -   Built-in page/content rendering; **Gap:** processed own-resource
-            responses and their generated client
+        -   ``demo/tests/extensions.test.ts``: the event's link, rich text, image
+            and detail URL rendered through ``demo/src/api/calendar.d.ts``;
+            ``demo/tests/catalog.test.ts``: the catalog's own typed processor
+            output (``ModifyOpenApiDocumentEvent``)
     *   -   Embedded categories
         -   ``ExtensionPoints/ThirdPartyResourceTest.php``
-        -   Demo catalog categories; **Gap:** own-resource category rendering
+        -   Demo catalog categories; ``demo/tests/extensions.test.ts``: event
+            categories with their parents
     *   -   BeforeUploadLeavesQuarantineEvent
         -   ``Form/FormUploadsTest.php``
         -   ``matrix-form.browser.ts``: the fixture scanner's rejection is

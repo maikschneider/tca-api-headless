@@ -43,6 +43,10 @@ return [
             'label' => 'Link',
             'config' => ['type' => 'link'],
         ],
+        'image' => [
+            'label' => 'Image',
+            'config' => ['type' => 'file', 'allowed' => 'common-image-types', 'maxitems' => 1],
+        ],
         'location' => [
             'label' => 'Location',
             'config' => ['type' => 'group', 'allowed' => 'tx_headlesscalendar_location'],
@@ -53,6 +57,6 @@ return [
         ],
     ],
     'types' => [
-        '0' => ['showitem' => 'title, slug, starts_at, description, link, location, categories, --div--;core.form.tabs:access, hidden, starttime, endtime, fe_group'],
+        '0' => ['showitem' => 'title, slug, starts_at, description, link, image, location, categories, --div--;core.form.tabs:access, hidden, starttime, endtime, fe_group'],
     ],
 ];
