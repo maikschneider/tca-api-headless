@@ -110,8 +110,8 @@ ddev website-export \
     && ddev edit-record tt_content 2000 header This page is the next release. \
     && WEBSITE_BASE=/tca-api-headless/ bun run build \
     && mkdir -p ../var/website/next && cp -r dist/. ../var/website/next/ \
-    && ddev website-restore
-WEBSITE_BASE=/tca-api-headless/ bun run rollback ../var/website/project ../var/website/next
+    && ddev website-restore \
+    && WEBSITE_BASE=/tca-api-headless/ bun run rollback ../var/website/project ../var/website/next
 ```
 
 `website/` is excluded from Composer dist and from TER packages built with `TYPO3_EXCLUDE_FROM_PACKAGING` pointing to this repository's `packaging_exclude.php`, not from source checkouts. Tailor does not discover that custom file automatically. The existing demo can be checked independently with `cd demo && bun install && bun run check && bun run build`.
