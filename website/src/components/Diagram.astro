@@ -16,7 +16,7 @@ export type Props = { uid?: number; language: Language };
 // caption carries the explanation.
 const drawings = { 2003: ['regions', Regions], 2009: ['content', Content], 2010: ['navigation', Navigation], 2011: ['routing', Routing], 2012: ['translations', Translations], 2013: ['links', Links] } as const;
 const fans: Record<number, [keyof ReturnType<typeof t>['diagrams'], FanProps]> = {
-  2040: ['media', { label: 'file', sources: ['image/jpeg', 'video/mp4', 'youtube.com', 'file collection'], target: 'HeadlessImage', keys: ['variants', 'srcset', 'media', 'publicUrl'] }],
+  2040: ['media', { label: 'file', sources: ['image', 'video/mp4', 'youtube.com', 'file collection'], target: 'file', keys: ['variants', 'media', 'publicUrl'] }],
   2041: ['forms', { label: 'POST /_api/headless_forms', sources: ['action: next', 'action: back', 'action: submit'], target: 'answer', keys: ['definition', 'fieldErrors', 'completion'] }],
   2042: ['access', { label: 'frontend user', sources: ['headless_session', 'headless_search', 'headless_pages'], target: 'member answer', keys: ['groups', 'results', 'private'] }],
   2043: ['sitemaps', { label: 'start-up', sources: ['headless_bootstrap', 'headless_sitemap', '?format=xml'], target: 'site', keys: ['languages', 'navigations', 'urls'] }],
