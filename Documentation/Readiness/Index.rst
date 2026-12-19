@@ -384,10 +384,9 @@ the case there:
 Not offered by this add-on:
 
 *   Exactly-once form submissions: a retry with the same ``requestId`` and
-    body never runs the finishers again (until the interaction expires it
-    gets ``202`` while they run, then the stored answer), but a system outside
-    TYPO3 can take effect although its run is reported as ``partial`` or
-    ``unknown`` (:ref:`forms`).
+    body never runs the finishers twice, but a system outside TYPO3 can take
+    effect although its run is reported as ``partial`` or ``unknown``
+    (retries and their answers: :ref:`forms`).
 *   Cross-origin browser sessions (:ref:`login`), mount points
     (:ref:`resources-shortcut-pages`), simulated time/user groups and
     workspace preview links for visitors without a backend login
