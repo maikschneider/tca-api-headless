@@ -82,6 +82,8 @@ function setSiteSettings(yaml: string) {
 }
 
 test('password recovery mails a reset link, applies the policy, changes the password and ends an existing session', async ({ page, browser, baseURL }) => {
+  // Two cache flushes, the random delay of the recovery request and the mail delivery.
+  test.setTimeout(60000);
   const stored = ddev('mysql', '-N', '-e', 'SELECT password FROM fe_users WHERE uid = 10');
   const settings = readFileSync(siteSettings, 'utf8');
   const signedIn = await (await browser.newContext()).newPage();
@@ -128,10 +130,10 @@ test('password recovery mails a reset link, applies the policy, changes the pass
     await login(page, changed);
     await logout(page);
   } finally {
-    await signedIn.context().close();
+    setSiteSettings(settings);
     // The fixture password doesn't meet the password policy, so only the database can restore it for later runs.
     ddev('mysql', '-e', `UPDATE fe_users SET password = '${stored}' WHERE uid = 10`);
-    setSiteSettings(settings);
+    await signedIn.context().close();
   }
 });
 
