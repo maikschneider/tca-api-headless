@@ -221,7 +221,7 @@ class TcaForm extends HTMLElement {
     this.texts = texts[language];
     this.uid = Number(this.dataset.uid);
     // The visitor's TYPO3 session is irrelevant here: forms of the demo are public.
-    this.client = createClient<paths>({ baseUrl: (this.dataset.api ?? '') + (language === 'de' ? '/de' : '') });
+    this.client = createClient<paths>({ baseUrl: (this.dataset.api ?? '') + (this.dataset.languageBase ?? '') });
     this.status(this.texts.loading);
     void this.begin();
   }

@@ -1,0 +1,56 @@
+---
+import GridContent from '../../components/GridContent.astro';
+import { backendSessionCookie, sessionCookie } from '../../lib/api';
+import { gridBase, gridRoute, loadGridPage } from '../../lib/grid';
+
+// The pages of the fixture site "grid", per request like every page.
+export const prerender = false;
+
+const visitor = { session: Astro.cookies.get(sessionCookie)?.value, backendSession: Astro.cookies.get(backendSessionCookie)?.value };
+const { prefix, htmlLang, path } = gridRoute(Astro.url.pathname.slice(gridBase.length));
+let page: Awaited<ReturnType<typeof loadGridPage>>;
+try {
+  page = await loadGridPage(prefix, path, visitor);
+} catch (error) {
+  console.error(error);
+  return new Response('Service unavailable', { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '60' } });
+}
+
+Astro.response.headers.set('Vary', 'Cookie');
+Astro.response.headers.set('Cache-Control', visitor.session === undefined && visitor.backendSession === undefined ? 'public, max-age=60' : 'private, no-store');
+if (page === null) {
+  return new Response('Not found', { status: 404, headers: Astro.response.headers });
+}
+---
+
+<!doctype html>
+<html lang={htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{page.meta.title.document}</title>
+  </head>
+  <body>
+    <main>
+      <h1>{page.title}</h1>
+      {
+        Object.entries(page.regions).map(([region, contents]) => (
+          <div class="region" data-region={region}>
+            {contents.map((content) => (
+              <div id={`c${content.uid}`}>
+                <GridContent content={content} />
+              </div>
+            ))}
+          </div>
+        ))
+      }
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  body { font-family: system-ui, sans-serif; margin: 2rem; color: #1d2433; line-height: 1.5; }
+  .block { border-left: 3px solid #e5e7eb; padding-left: 1rem; margin-bottom: 1.5rem; }
+  .container-region { display: inline-block; vertical-align: top; min-width: 12rem; }
+  .fallback { border-left-color: #f59e0b; }
+</style>

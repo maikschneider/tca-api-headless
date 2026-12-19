@@ -60,7 +60,10 @@ _done
 # the main site has the online media and video posters of the headless_media
 # fixture. The pages of the search tests get a TypoScript template that
 # `ddev index-search` renders them with to fill the index of indexed_search.
-for file in "$fixturePath"/*.csv "$fixturePath"/Performance/*.csv "$fixturePath"/Container/*.csv "$fixturePath"/Search/*.csv "$fixturePath"/Calendar/*.csv "$fixturePath"/Media/*.csv; do
+# The main site also has every core menu content element (Menu) and file
+# links with sorting and file collections (FileLinks); the workspace of
+# sys_workspace.csv is the demo's for its editor checks.
+for file in "$fixturePath"/*.csv "$fixturePath"/Performance/*.csv "$fixturePath"/Container/*.csv "$fixturePath"/Search/*.csv "$fixturePath"/Calendar/*.csv "$fixturePath"/Media/*.csv "$fixturePath"/Menu/*.csv "$fixturePath"/FileLinks/*.csv; do
     _progress "Importing $(basename "$file")"
     python3 - "$file" <<'PYEOF' | mysql $dbCredentials "$dbName"
 import csv, sys
@@ -83,7 +86,7 @@ for row in rows:
     print('INSERT INTO `{}` ({}) VALUES ({});'.format(
         table,
         ', '.join('`{}`'.format(c) for c in columns),
-        ', '.join("'{}'".format(v.replace("'", "''")) for v in values),
+        ', '.join('NULL' if v == '\\NULL' else "'{}'".format(v.replace("'", "''")) for v in values),
     ))
 PYEOF
     _done
@@ -104,6 +107,14 @@ printf '76979871' > "${projectPath}/public/fileadmin/talk.vimeo"
 printf 'x8abcd1' > "${projectPath}/public/fileadmin/pitch.dailymotion"
 printf 'abc123' > "${projectPath}/public/fileadmin/lecture.peertube"
 cp "$fixturePath"/Files/landscape.jpg "${projectPath}/public/fileadmin/clip.jpg"
+# The files of the file links and collections (see Tests/Functional/Content/FileCollectionsTest.php).
+for path in fileadmin/file-links/file10.pdf fileadmin/file-links/File9.jpg fileadmin/file-links/notes.txt fileadmin/file-links/archive.zip \
+    fileadmin/file-collections/static/alpha.pdf fileadmin/file-collections/static/beta.txt fileadmin/file-collections/static/gamma.jpg \
+    fileadmin/file-collections/static/delta.zip fileadmin/file-collections/static/epsilon.txt \
+    fileadmin/file-collections/folder/charlie.txt fileadmin/file-collections/folder/sub/echo.txt; do
+    mkdir -p "$(dirname "${projectPath}/public/${path}")"
+    printf '%s' "$path" > "${projectPath}/public/${path}"
+done
 _done
 
 _progress "Creating sites"

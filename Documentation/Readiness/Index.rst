@@ -39,8 +39,6 @@ waive it or release the contract-freeze gate.
 
 Outstanding acceptance work is tracked in the 1.0.0 milestone:
 
-*   `Page profiles, workspace editor workflows and cache freshness
-    <https://github.com/maikschneider/tca-api-headless/issues/205>`__.
 *   `Two-core static website and artifact rollback
     <https://github.com/maikschneider/tca-api-headless/issues/206>`__.
 
@@ -68,21 +66,33 @@ Required page-delivery use cases
             ``demo/tests/catalog.test.ts``: project catalog
     *   -   Nested b13/container content
         -   ``Content/ContainerTest.php``, ``Page/ContainerQueryCountTest.php``
-        -   **Gap:** the grid is exercised over HTTP, not by a reference renderer
+        -   ``demo/tests/pages.test.ts``: ``/grid/`` renders nested regions,
+            a container of another page through a shortcut and a
+            self-referencing one once, connected (DE) and free (FR)
+            translations, and an editor's workspace preview of changed, new
+            and moved children
     *   -   Core menu content elements
         -   ``Content/MenuTest.php``, ``Content/MenuParityTest.php``
-        -   Demo shortcut menu; **Gap:** remaining menu profiles need consumer assertions
+        -   ``demo/tests/pages.test.ts``: every core menu of ``/menus``, the
+            pages, section and categorized-content menus in German, and a
+            shortcut to a menu
     *   -   Navigation, current/active state, spacers and hasSubpages
         -   ``Navigation/NavigationTreeTest.php``,
             ``Navigation/NavigationStateTest.php``,
             ``Navigation/NavigationPresentationTest.php``
         -   Demo home, section/child and shortcut navigation;
-            **Gap:** spacer/depth-limit presentation
+            ``demo/tests/pages.test.ts``: subpages beyond the depth limit
+            marked (also in German), only left-out subpages not, spacers as
+            unlinked entries with the site setting
     *   -   Connected, fallback and free languages; availability and hreflang
         -   ``Page/FreeModeTest.php``, ``Page/LanguageAvailabilityTest.php``,
             ``Page/LanguageVersionsTest.php``
-        -   Demo EN/DE; website translation showcase and fallback specimen;
-            **Gap:** free-mode consumer on both cores
+        -   Demo EN/DE; ``demo/tests/pages.test.ts``: free mode without
+            fallback (FR) with its own content and ``404`` for untranslated
+            pages, free mode with fallback (ES) and fallback mode (IT) with
+            the default content; ``demo/tests/form.browser.ts``: the form of a
+            free-mode page; website translation showcase and fallback
+            specimen
     *   -   Page/ancestor/group restrictions, private responses
         -   ``Acceptance/AccessTest.php``, ``Cache/AudienceCacheTest.php``,
             ``Http/PrivateUserResponsesTest.php``
@@ -111,7 +121,10 @@ Required page-delivery use cases
             website images
     *   -   File links and static/folder/category collections
         -   ``Content/FileLinksParityTest.php``, ``Content/FileCollectionsTest.php``
-        -   Website downloads; **Gap:** collection sorting/recursive folders in a consumer
+        -   Website downloads; ``demo/tests/pages.test.ts``: the sortings of
+            file links, static, folder, recursive folder and category
+            collections, sorted together with referenced files; restricted
+            collections list nothing
     *   -   Scoped categories on pages, content and domain records
         -   ``Content/CategoriesTest.php``,
             ``ExtensionPoints/ThirdPartyResourceTest.php``
@@ -138,7 +151,10 @@ Required page-delivery use cases
     *   -   Administrator hidden/scheduled/workspace preview and backend View
         -   ``Page/PreviewTest.php``, ``Routing/ViewLinkTest.php``
         -   Demo hidden-page preview with a real backend session;
-            **Gap:** workspace edit-to-View-to-render workflow
+            ``demo/tests/editor.test.ts``: a DataHandler edit in a workspace,
+            the backend's View link of the page (``ddev view-link``) opening
+            the demo, the preview there, visitors kept on the cached live
+            page, then published (``ddev publish-workspace``) for everyone
 
 Required EXT:form use cases
 ==========================
@@ -317,7 +333,12 @@ Operational acceptance
         -   EN/DE keyboard recovery checks real DB/mail effects; no exactly-once claim
     *   -   Cache freshness after edits, moves and scheduled visibility
         -   ``Cache/InvalidationTest.php``, ``Cache/ScheduledVisibilityTest.php``
-        -   **Gap:** scripted editor edit/flush followed by a demo/website refresh
+        -   ``demo/tests/editor.test.ts`` with the response cache on: an SQL
+            change stays unseen until the frontend caches are flushed, a page
+            save refreshes the page and the navigation of every page, a
+            hidden page leaves the navigation and answers ``404``;
+            ``demo/tests/extensions.test.ts`` for an own resource. The
+            website rebuilds from the API on every build
     *   -   Clean installation and static artifact without TYPO3
         -   ``Tests/Deployment/clean-install.sh``, ``website.yml``
         -   **Gap:** website fixture restore/build on 13.4

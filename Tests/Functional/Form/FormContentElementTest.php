@@ -104,6 +104,19 @@ final class FormContentElementTest extends AbstractFormTestCase
     }
 
     #[Test]
+    public function aFreeModePageListsItsFormByTheUidOfItsOwnContentElement(): void
+    {
+        // In free mode, the page lists the French content element as it is (1693), not the form it translates (1692).
+        self::assertSame([1693], array_keys($this->pageContent('http://localhost/fr/_api/headless_pages/1606')));
+        self::assertEquals($this->begin(1692, 'http://localhost/fr')['definition']['elements'], $this->begin(1693, 'http://localhost/fr')['definition']['elements']);
+
+        // Only in its own language.
+        self::assertSame(404, $this->request('http://localhost/_api/headless_forms/1693')->getStatusCode());
+        self::assertSame(404, $this->request('http://localhost/de/_api/headless_forms/1693')->getStatusCode());
+        self::assertSame(404, $this->request('http://localhost/es/_api/headless_forms/1693')->getStatusCode());
+    }
+
+    #[Test]
     public function nestingIsBoundedLikeThatOfShortcuts(): void
     {
         $chain = $this->contents($this->begin(1668)['definition']['elements'])['chain'];

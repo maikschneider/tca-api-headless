@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -e
+
+## Description: Print the URL the backend's "View" button of a page opens, for an editor working live or in a workspace
+## Usage: view-link <page uid> [<workspace>]
+## Example: ddev view-link 1200 2
+
+if ! [[ "$1" =~ ^[1-9][0-9]*$ ]] || ! [[ "${2:-0}" =~ ^[0-9]+$ ]]; then
+    echo "Usage: ddev view-link <page uid> [<workspace>]" >&2
+    exit 1
+fi
+
+php -d display_errors=stderr /dev/stdin "$1" "${2:-0}" <<'PHPEOF'
+<?php
+
+use TYPO3\CMS\Backend\Routing\PreviewUriBuilder;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Authentication\CommandLineUserAuthentication;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\WorkspaceAspect;
+use TYPO3\CMS\Core\Core\Bootstrap;
+use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+
+$classLoader = require '/var/www/html/vendor/autoload.php';
+SystemEnvironmentBuilder::run(0, SystemEnvironmentBuilder::REQUESTTYPE_CLI);
+Bootstrap::init($classLoader);
+
+$page = (int)$argv[1];
+$workspace = (int)$argv[2];
+if ($workspace !== 0 && BackendUtility::getRecord('sys_workspace', $workspace) === null) {
+    fwrite(STDERR, sprintf('No workspace %d.' . PHP_EOL, $workspace));
+    exit(1);
+}
+$GLOBALS['BE_USER'] = GeneralUtility::makeInstance(CommandLineUserAuthentication::class);
+$GLOBALS['BE_USER']->authenticate();
+// EXT:workspaces signs the URL of its preview module in a workspace, which needs a session.
+$GLOBALS['BE_USER']->initializeUserSessionManager();
+$GLOBALS['BE_USER']->setWorkspace($workspace);
+GeneralUtility::makeInstance(Context::class)->setAspect('workspace', new WorkspaceAspect($workspace));
+
+$uri = PreviewUriBuilder::create($page)->buildUri();
+if ($uri === null) {
+    fwrite(STDERR, sprintf('No view link for page %d.' . PHP_EOL, $page));
+    exit(1);
+}
+echo $uri . PHP_EOL;
+PHPEOF

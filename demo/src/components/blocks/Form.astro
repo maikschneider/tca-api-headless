@@ -1,17 +1,19 @@
 ---
 import type { HeadlessContentFallbackRead } from '../../api/schema';
-import { typo3PublicOrigin } from '../../lib/api';
+import { languages, route, typo3PublicOrigin } from '../../lib/api';
 
 export type Props = { content: HeadlessContentFallbackRead };
 
 // A form of EXT:form: the page only carries its uid, the browser begins the
-// interaction (src/lib/form.ts), so a cached page never holds one.
+// interaction (src/lib/form.ts) in the language of the page, so a cached
+// page never holds one.
 const { content } = Astro.props;
+const prefix = languages[route(Astro.url.pathname).language].prefix;
 ---
 
 <section class="block form" data-ctype={content.CType}>
   {content.header && <h2>{content.header}</h2>}
-  <tca-form data-api={typo3PublicOrigin} data-uid={content.uid}></tca-form>
+  <tca-form data-api={typo3PublicOrigin} data-language-base={prefix || undefined} data-uid={content.uid}></tca-form>
 </section>
 
 <script>

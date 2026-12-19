@@ -18,9 +18,11 @@ const navigation = bootstrap.navigations.main;
 const home = navigation?.url == null ? undefined : demoHref(navigation.url);
 // The page and its ancestors, its breadcrumb trail: the active entries of the navigation.
 const activeUids = page.breadcrumbs.map((crumb) => crumb.uid);
-// The languages of the site the demo routes, by their base on the frontend.
+// The languages of the site the demo routes, by their path below the site's base on the frontend.
 const prefixes: Record<string, Language> = Object.fromEntries(Object.entries(languages).map(([code, { prefix }]) => [prefix + '/', code as Language]));
-const switcher = bootstrap.languages.filter((siteLanguage) => demoHref(siteLanguage.base) in prefixes);
+const frontendPath = new URL(bootstrap.site.frontendBase).pathname;
+const languageOf = (base: string): Language | undefined => prefixes['/' + new URL(base).pathname.slice(frontendPath.length)];
+const switcher = bootstrap.languages.filter((siteLanguage) => languageOf(siteLanguage.base) !== undefined);
 ---
 
 <!doctype html>
@@ -56,7 +58,7 @@ const switcher = bootstrap.languages.filter((siteLanguage) => demoHref(siteLangu
       {navigation && <a class="home" href={home}>{navigation.nav_title || navigation.title}</a>}
       <nav aria-label="Language">
         {switcher.map((siteLanguage) => (
-          <a href={demoHref(siteLanguage.base)} aria-current={prefixes[demoHref(siteLanguage.base)] === language ? 'true' : undefined}>{siteLanguage.navigationTitle}</a>
+          <a href={demoHref(siteLanguage.base)} aria-current={languageOf(siteLanguage.base) === language ? 'true' : undefined}>{siteLanguage.navigationTitle}</a>
         ))}
       </nav>
     </header>
@@ -83,6 +85,7 @@ const switcher = bootstrap.languages.filter((siteLanguage) => demoHref(siteLangu
   .layout nav > ul { padding-left: 0; }
   .layout nav a { color: #1d2433; }
   .layout nav [aria-current] { font-weight: 700; }
+  .layout nav .has-subpages > :is(a, span)::after { content: ' ›'; }
   .region { margin-bottom: 2rem; }
   .region > h2 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: #6b7280; }
   .block { border-left: 3px solid #e5e7eb; padding-left: 1rem; margin-bottom: 1.5rem; }

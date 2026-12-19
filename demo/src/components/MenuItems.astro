@@ -24,19 +24,18 @@ const { items } = Astro.props;
         // Link pages and shortcuts link where they lead, like the navigation.
         const href = item.target === undefined ? demoHref(item.url) : item.target === null ? undefined : item.target.uid === null ? item.target.url : demoHref(item.target.url);
         const title = item.nav_title || item.title;
+        const sections = 'sections' in item && href !== undefined ? item.sections.filter((section) => section.header !== '') : [];
         return (
           <li>
             {href === undefined ? <span>{title}</span> : <a href={href}>{title}</a>}
             {'abstract' in item && item.abstract && <p>{item.abstract}</p>}
-            {'sections' in item && href !== undefined && (
+            {sections.length > 0 && (
               <ul>
-                {item.sections
-                  .filter((section) => section.header !== '')
-                  .map((section) => (
-                    <li>
-                      <a href={`${href}#c${section.uid}`}>{section.header}</a>
-                    </li>
-                  ))}
+                {sections.map((section) => (
+                  <li>
+                    <a href={`${href}#c${section.uid}`}>{section.header}</a>
+                  </li>
+                ))}
               </ul>
             )}
             {'children' in item && <Astro.self items={item.children} />}

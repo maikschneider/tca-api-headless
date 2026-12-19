@@ -352,3 +352,14 @@ test('sends files and keeps those the field holds', async ({ page }) => {
   await form.getByRole('button', { name: 'Submit' }).click();
   await expect(form.locator('.completed')).toHaveText('Thanks Jane.');
 });
+
+// In free mode the French page lists its own form content element (1693):
+// the form begins in the language of the page.
+test('begins the form of a page in a free-mode language', async ({ page }) => {
+  await page.goto('/fr/briques-de-formulaire');
+  const form = page.locator('tca-form[data-uid="1693"]');
+
+  await expect(form.locator('h3.step')).toHaveText('Feedback');
+  await expect(form.getByLabel('Name')).toBeVisible();
+  await expect(form.getByRole('button')).toHaveText(['Submit']);
+});

@@ -15,9 +15,14 @@ export interface Visitor {
   backendSession?: string;
 }
 
+// Every language mode of the site: connected (de), free without (fr) and with
+// a fallback to the default language (es), and fallback (it).
 export const languages = {
   en: { prefix: '', htmlLang: 'en' },
   de: { prefix: '/de', htmlLang: 'de' },
+  fr: { prefix: '/fr', htmlLang: 'fr' },
+  es: { prefix: '/es', htmlLang: 'es' },
+  it: { prefix: '/it', htmlLang: 'it' },
 } as const;
 export type Language = keyof typeof languages;
 
@@ -51,9 +56,10 @@ export async function fetchWithRetries(request: Request): Promise<Response> {
 
 /** Splits a demo URL path into its language and the page path of that language. */
 export function route(pathname: string): { language: Language; path: string } {
-  const de = languages.de.prefix;
-  if (pathname === de || pathname.startsWith(de + '/')) {
-    return { language: 'de', path: pathname.slice(de.length) || '/' };
+  for (const [language, { prefix }] of Object.entries(languages)) {
+    if (prefix !== '' && (pathname === prefix || pathname.startsWith(prefix + '/'))) {
+      return { language: language as Language, path: pathname.slice(prefix.length) || '/' };
+    }
   }
 
   return { language: 'en', path: pathname || '/' };

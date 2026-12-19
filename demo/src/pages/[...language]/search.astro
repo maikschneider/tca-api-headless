@@ -13,7 +13,8 @@ const headers = Astro.response.headers;
 
 const prefix = Astro.params.language === undefined ? '' : `/${Astro.params.language}`;
 const language = (Object.keys(languages) as Language[]).find((candidate) => languages[candidate].prefix === prefix);
-if (language === undefined) {
+// The fixture index has English and German pages only.
+if (language !== 'en' && language !== 'de') {
   return new Response('Not found', { status: 404, headers });
 }
 const labels = {

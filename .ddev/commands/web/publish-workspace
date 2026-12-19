@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -e
+
+## Description: Publish every change of a workspace, as the "Publish" of the backend's Workspaces module does, with its cache flushes
+## Usage: publish-workspace <workspace>
+## Example: ddev publish-workspace 2
+
+if ! [[ "$1" =~ ^[1-9][0-9]*$ ]]; then
+    echo "Usage: ddev publish-workspace <workspace>" >&2
+    exit 1
+fi
+
+php -d display_errors=stderr /dev/stdin "$1" <<'PHPEOF'
+<?php
+
+use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Authentication\CommandLineUserAuthentication;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\WorkspaceAspect;
+use TYPO3\CMS\Core\Core\Bootstrap;
+use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
+use TYPO3\CMS\Core\DataHandling\DataHandler;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Workspaces\Service\WorkspaceService;
+
+$classLoader = require '/var/www/html/vendor/autoload.php';
+SystemEnvironmentBuilder::run(0, SystemEnvironmentBuilder::REQUESTTYPE_CLI);
+Bootstrap::init($classLoader);
+
+$workspace = (int)$argv[1];
+if ($workspace === 0 || BackendUtility::getRecord('sys_workspace', $workspace) === null) {
+    fwrite(STDERR, sprintf('No workspace %d.' . PHP_EOL, $workspace));
+    exit(1);
+}
+$GLOBALS['BE_USER'] = GeneralUtility::makeInstance(CommandLineUserAuthentication::class);
+$GLOBALS['BE_USER']->authenticate();
+$GLOBALS['BE_USER']->setWorkspace($workspace);
+GeneralUtility::makeInstance(Context::class)->setAspect('workspace', new WorkspaceAspect($workspace));
+$GLOBALS['LANG'] = GeneralUtility::makeInstance(LanguageServiceFactory::class)->createFromUserPreferences($GLOBALS['BE_USER']);
+
+$commands = GeneralUtility::makeInstance(WorkspaceService::class)->getCmdArrayForPublishWS($workspace);
+$dataHandler = GeneralUtility::makeInstance(DataHandler::class);
+$dataHandler->start([], $commands);
+$dataHandler->process_cmdmap();
+if ($dataHandler->errorLog !== []) {
+    fwrite(STDERR, implode(PHP_EOL, $dataHandler->errorLog) . PHP_EOL);
+    exit(1);
+}
+PHPEOF

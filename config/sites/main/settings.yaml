@@ -13,6 +13,8 @@ tca_api_headless:
     enabled: true
     allowedOrigins:
       - 'http://localhost:4321'
+    uploads:
+      quarantineFolder: '2:/forms/'
   login:
     enabled: true
     passwordResetPage: 8001
