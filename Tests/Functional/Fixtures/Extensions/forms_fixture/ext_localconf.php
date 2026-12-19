@@ -13,6 +13,16 @@ use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
 $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ext/form']['afterFormStateInitialized'][1796050303] = HookProbe::class;
 $GLOBALS['TYPO3_CONF_VARS']['SC_OPTIONS']['ext/form']['afterFormStateInitialized'][1796050305] = ClosureProbe::class;
 
+// Overrides of the overrides probe (tt_content 1727): a label override of
+// core (TYPO3 14 renamed SYS/locallangXMLOverride to LANG/resourceOverrides)
+// and a TypoScript override that only TYPO3 13 reads.
+$overridesLabels = ['EXT:forms_fixture/Resources/Private/Language/overrides.override.xlf'];
+$GLOBALS['TYPO3_CONF_VARS']['SYS']['locallangXMLOverride']['EXT:forms_fixture/Resources/Private/Language/overrides.xlf'] = $overridesLabels;
+$GLOBALS['TYPO3_CONF_VARS']['LANG']['resourceOverrides']['EXT:forms_fixture/Resources/Private/Language/overrides.xlf'] = $overridesLabels;
+ExtensionManagementUtility::addTypoScriptSetup(
+    'plugin.tx_form.settings.formDefinitionOverrides.probe-overrides.renderables.0.renderables.0.label = Full name'
+);
+
 // TYPO3 14 discovers Configuration/Form/FormsFixture/config.yaml itself.
 if ((new Typo3Version())->getMajorVersion() < 14) {
     ExtensionManagementUtility::addTypoScriptSetup(

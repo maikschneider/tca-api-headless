@@ -39,8 +39,6 @@ waive it or release the contract-freeze gate.
 
 Outstanding acceptance work is tracked in the 1.0.0 milestone:
 
-*   `Form variants, hooks, preview, finishers, uploads and overrides
-    <https://github.com/maikschneider/tca-api-headless/issues/203>`__.
 *   `Public extension-point consumer fixtures
     <https://github.com/maikschneider/tca-api-headless/issues/204>`__.
 *   `Page profiles, workspace editor workflows and cache freshness
@@ -193,8 +191,14 @@ It does not mean executing arbitrary Fluid or plugin output.
     *   -   Uploads, ownership, quarantine and cleanup
         -   ``Form/FormUploadsTest.php``
         -   Demo upload form: size rejection and retention;
-            **Gap:** v14 multi-file keep/add/remove; DeleteUploads consumer
-            journey (native v13 single-file limits still apply)
+            ``matrix-form.browser.ts``: scan rejection on submit with the file
+            still in the quarantine and no record or mail, then a clean file
+            saved, attached and deleted by DeleteUploads; on 14.3 several
+            files kept, added beyond the Count limit and removed, an appendix
+            that cannot lose its file; on 13.4 a field of one file, which
+            core's Count validator refuses as it does natively. The
+            functional tests skip stored uploads on 13.4 (no real PHP
+            upload), so the demo is their 13.4 evidence
     *   -   Custom elements, validators and finishers
         -   ``Form/FormAdaptersTest.php``
         -   Demo delivery: address validation, summary, lost request and CRM result
@@ -202,8 +206,9 @@ It does not mean executing arbitrary Fluid or plugin output.
         -   ``Form/FormFinisherResultsTest.php``
         -   Demo contact DB/mail effects, FlashMessage and Confirmation;
             ``matrix-form.browser.ts``: Redirect, Closure, ordered results,
-            replacement-chain DB/mail effects;
-            **Gap:** DeleteUploads journey
+            replacement-chain DB/mail effects, EmailToSender next to
+            EmailToReceiver with their recipients, DeleteUploads after the
+            finishers that use the file
     *   -   Side-effect-free editor form preview
         -   ``Form/FormPreviewTest.php``
         -   ``matrix-form.browser.ts``: authenticated ``/form-preview`` field
@@ -218,8 +223,11 @@ It does not mean executing arbitrary Fluid or plugin output.
             chains, persisted topics and displayed messages
     *   -   13.4 TypoScript registration / 14.3 YAML and label overrides
         -   ``Form/FormTypoScriptTest.php``
-        -   Demo forms load on both cores;
-            **Gap:** definition/label overrides have functional-test evidence only
+        -   ``matrix-form.browser.ts``: overrides probe with a TypoScript
+            ``formDefinitionOverrides`` label applied on 13.4 and ignored on
+            14.3, an ``AfterFormDefinitionLoadedEvent`` label and a core label
+            override (``SYS/locallangXMLOverride`` / ``LANG/resourceOverrides``)
+            on both, kept after a validation error
 
 Required public extension points
 =================================
@@ -270,7 +278,8 @@ separate from reference-consumer proof.
         -   Demo catalog categories; **Gap:** own-resource category rendering
     *   -   BeforeUploadLeavesQuarantineEvent
         -   ``Form/FormUploadsTest.php``
-        -   **Gap:** no browser scan rejection before effects
+        -   ``matrix-form.browser.ts``: the fixture scanner's rejection is
+            shown on the field's page before any finisher effect
     *   -   FormElementAdapter and FormFinisherAdapter
         -   ``Form/FormAdaptersTest.php``
         -   ``demo/tests/form.browser.ts``: custom address and CRM result
