@@ -104,7 +104,7 @@
   .nav-menu > summary { list-style: none; cursor: pointer; padding: 0.5rem 0.8rem; border: var(--hairline) solid var(--rule-strong); border-radius: var(--radius); font-weight: 600; }
   .nav-menu > summary::-webkit-details-marker { display: none; }
   .nav-menu[open] > summary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .nav-menu > .nav-panel { position: absolute; inset-inline: 0; inset-block-start: 100%; z-index: 10; padding: var(--space-s) var(--gutter) var(--space-m); background: var(--paper); border-block-end: var(--hairline) solid var(--rule-strong); }
+  .nav-menu > .nav-panel { position: absolute; inset-inline: 0; inset-block-start: 100%; padding: var(--space-s) var(--gutter) var(--space-m); background: var(--paper); border-block-end: var(--hairline) solid var(--rule-strong); }
   .nav-menu ul { list-style: none; }
   .nav-menu ul ul { padding-inline-start: var(--space-m); }
   .nav-panel > nav:first-child a { display: block; padding-block: 0.55rem; color: var(--ink); font-weight: 560; text-decoration: none; border-block-end: var(--hairline) solid var(--rule); }
