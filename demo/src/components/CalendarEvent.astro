@@ -1,0 +1,35 @@
+---
+import { PortableText } from 'astro-portabletext';
+import { demoHref } from '../lib/api';
+import { type CalendarEvent, categoryTrail } from '../lib/calendar';
+import Figure from './Figure.astro';
+import Link from './Link.astro';
+import PortableTextLink from './PortableTextLink.astro';
+
+export type Props = { event: CalendarEvent; detail?: boolean };
+
+// An event of the calendar_events resource: the columns its processors send,
+// a link (LinkProcessor), rich text (RichTextProcessor), an image
+// (ResponsiveImageProcessor), the URL of its detail page (RouteProcessor) and
+// its categories with their parents.
+const { event, detail = false } = Astro.props;
+const startsAt = event.starts_at ? new Date(event.starts_at).toISOString().slice(0, 10) : null;
+---
+
+<article class="event" data-event={event.uid}>
+  {detail ? <h1>{event.title}</h1> : <h3>{event.url ? <a href={demoHref(event.url)}>{event.title}</a> : event.title}</h3>}
+  {startsAt && <time datetime={event.starts_at ?? undefined}>{startsAt}</time>}
+  {event.location?.map((location) => <p class="location">{location.title}</p>)}
+  {(event.categories ?? []).length > 0 && (
+    <ul class="categories">
+      {event.categories?.map((category) => <li>{categoryTrail(category)}</li>)}
+    </ul>
+  )}
+  {detail && (
+    <>
+      {event.image && <Figure file={event.image} />}
+      <PortableText value={event.description ?? []} components={{ mark: { link: PortableTextLink } }} />
+      {event.link && <Link link={event.link}>{event.link.title ?? event.link.href}</Link>}
+    </>
+  )}
+</article>

@@ -100,6 +100,27 @@ final class ThirdPartyResourceTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function theImagesOfTheResourceShareTheContractOfContentImages(): void
+    {
+        foreach (['sys_file_storage', 'sys_file', 'sys_file_metadata'] as $fixture) {
+            $this->importCSVDataSet(__DIR__ . '/../Fixtures/' . $fixture . '.csv');
+        }
+        $this->importCSVDataSet(__DIR__ . '/../Fixtures/Calendar/calendar_image.csv');
+        if (!is_dir($this->instancePath . '/fileadmin')) {
+            mkdir($this->instancePath . '/fileadmin');
+        }
+        copy(__DIR__ . '/../Fixtures/Files/landscape.jpg', $this->instancePath . '/fileadmin/landscape.jpg');
+
+        $image = $this->json($this->fetch(self::EVENTS . '/1900'))['image'];
+        $document = $this->openApiDocument('calendar');
+
+        self::assertSame(['Concert in the park', 'http://calendar.localhost/fileadmin/landscape.jpg'], [$image['metadata']['alternative'], $image['publicUrl']]);
+        self::assertSame(['webp'], array_column($image['variants']['default']['sources'], 'format'));
+        self::assertSame(['oneOf' => [['$ref' => '#/components/schemas/HeadlessImage'], ['type' => 'null']]], $document['components']['schemas']['CalendarEventRead']['properties']['image']);
+        self::assertMatchesSchema($document, 'CalendarEventRead', $this->fetch(self::EVENTS . '/1900'));
+    }
+
+    #[Test]
     public function theCategoriesOfTheResourceShareTheContractOfPagesAndContent(): void
     {
         $concert = $this->json($this->fetch(self::EVENTS . '/1900'));

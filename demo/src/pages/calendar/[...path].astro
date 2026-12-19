@@ -1,0 +1,48 @@
+---
+import CalendarEvent from '../../components/CalendarEvent.astro';
+import { sessionCookie } from '../../lib/api';
+import { calendarBase, loadCalendarPage } from '../../lib/calendar';
+
+// The pages of the fixture site "calendar", per request like every page: the
+// visitor's TYPO3 session decides which events the API returns.
+export const prerender = false;
+
+const visitor = { session: Astro.cookies.get(sessionCookie)?.value };
+const path = Astro.url.pathname.slice(calendarBase.length) || '/';
+let loaded: Awaited<ReturnType<typeof loadCalendarPage>>;
+try {
+  loaded = await loadCalendarPage(path, visitor);
+} catch (error) {
+  console.error(error);
+  return new Response('Service unavailable', { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '60' } });
+}
+
+Astro.response.headers.set('Vary', 'Cookie');
+Astro.response.headers.set('Cache-Control', visitor.session === undefined ? 'public, max-age=60' : 'private, no-store');
+if (loaded === null) {
+  return new Response('Not found', { status: 404, headers: Astro.response.headers });
+}
+const { title, blocks } = loaded;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <main>
+      {
+        blocks.map((block) => (
+          <section class="block" data-ctype={block.content.CType}>
+            {block.content.header && <h2>{block.content.header}</h2>}
+            {block.content.CType === 'headlesscalendar_events' && <p>Events per page: {block.content.pi_flexform?.itemsPerPage}</p>}
+            {'event' in block ? <CalendarEvent event={block.event} detail /> : block.events.map((event) => <CalendarEvent event={event} />)}
+          </section>
+        ))
+      }
+    </main>
+  </body>
+</html>

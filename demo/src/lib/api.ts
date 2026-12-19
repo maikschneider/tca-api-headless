@@ -180,11 +180,11 @@ async function lookUp(path: string, options: ReturnType<typeof requestOptions>):
 
 const xmlEntities: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" };
 
-// A sitemap XML document of the site in the language: the index, or with the
+// A sitemap XML document of the site at the API base URL: the index, or with the
 // parameters "sitemap" and "page" of the search one page of a sitemap. The site
 // has no frontend base, so its page URLs become URLs of the demo at the origin,
 // like every link; the index then links to the demo's own sitemap.xml.
-export async function sitemapXml(language: Language, search: URLSearchParams, origin: string): Promise<{ status: number; xml: string }> {
+export async function sitemapXml(apiBase: string, search: URLSearchParams, origin: string): Promise<{ status: number; xml: string }> {
   const query = new URLSearchParams({ format: 'xml' });
   for (const name of ['sitemap', 'page']) {
     const value = search.get(name);
@@ -192,7 +192,7 @@ export async function sitemapXml(language: Language, search: URLSearchParams, or
       query.set(name, value);
     }
   }
-  const response = await fetchWithRetries(new Request(`${typo3Origin}${languages[language].prefix}/_api/headless_sitemap?${query}`));
+  const response = await fetchWithRetries(new Request(`${apiBase}/_api/headless_sitemap?${query}`));
   if (!response.ok) {
     return { status: response.status, xml: '' };
   }

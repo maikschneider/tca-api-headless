@@ -9,6 +9,7 @@ ddev init-typo3 && ddev restart
 ddev index-search       # fills the index of indexed_search through the frontend
 ddev exec vendor/bin/typo3 tca-api:openapi main --output var/http/openapi-main.json
 ddev exec vendor/bin/typo3 tca-api:openapi catalog --output var/http/openapi-catalog.json
+ddev exec vendor/bin/typo3 tca-api:openapi calendar --output var/http/openapi-calendar.json
 
 cd demo
 bun install
@@ -21,6 +22,7 @@ TYPO3_BASE_URL=http://tca-api-headless.ddev.site bun run start
 - `src/lib/api.ts`: one client; every request gets the language's base URL and, only for a visitor with a TYPO3 session, the session cookie. A page is a path lookup plus the composed page; the navigation and the language switcher come from the site's bootstrap (`headless_bootstrap`), the current and active entries from the page's breadcrumbs.
 - `src/components/blocks/index.ts`: one component per content type, typed by `CType`.
 - `src/lib/catalog.ts`: a client of the fixture site "catalog" (`/catalog/`), typed by its own OpenAPI document (`src/api/catalog.d.ts`), narrowing the project content types of the `content_catalog` fixture; `tests/catalog.test.ts` runs it against the site.
+- `src/lib/calendar.ts` and `src/pages/calendar/`: the fixture site "calendar" on the demo's paths below `/calendar`, typed by its own OpenAPI document (`src/api/calendar.d.ts`): the own resource `calendar_events` of the `headless_calendar` fixture, embedded by a content type, paged by the list plugin with the page size of its FlexForm and fetched by the detail plugin from the route of the URL, titled by the fixture's page title provider, and the record sitemap at `/calendar/sitemap.xml`. `/media` of the main site shows the custom online media provider and video posters of the `headless_media` fixture. `tests/extensions.test.ts` checks both; to prove an edit refreshes cached responses, it turns on the site's cache for a moment and saves an event with `ddev edit-record` (the DataHandler, as an editor saves it).
 - Every page renders per request and is never prerendered. Responses for a visitor with a session are `private, no-store`, others `public, max-age=60`, both `Vary: Cookie`.
 - Reads are tried three times in all when TYPO3 doesn't answer or answers `502`, `503` or `504`; when TYPO3 fails, the demo answers `503` with `Retry-After` and `no-store`. The manual's "Client integration" describes these request flows.
 - The login itself is TYPO3's (e.g. felogin on the same site). For local tests, `ddev fe-session member` prints a session cookie of the fixture user "member"; set it as `fe_typo_user` for the demo's origin.

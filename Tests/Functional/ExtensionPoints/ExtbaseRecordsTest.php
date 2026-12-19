@@ -73,7 +73,7 @@ final class ExtbaseRecordsTest extends AbstractApiTestCase
         $concert = $this->json($this->fetch(self::API . 'calendar_events/1900'));
 
         self::assertSame(
-            ['@type', '@id', 'uid', 'title', 'starts_at', 'description', 'link', 'location', 'categories', 'summary', 'bookingUrl', 'url'],
+            ['@type', '@id', 'uid', 'title', 'starts_at', 'description', 'link', 'image', 'location', 'categories', 'summary', 'bookingUrl', 'url'],
             array_keys($concert),
         );
     }

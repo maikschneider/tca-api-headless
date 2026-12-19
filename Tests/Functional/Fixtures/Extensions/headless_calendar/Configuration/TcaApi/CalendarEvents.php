@@ -5,6 +5,7 @@ declare(strict_types=1);
 use MaikSchneider\TcaApi\Filter\MmFilter;
 use MaikSchneider\TcaApi\Filter\RangeFilter;
 use MaikSchneider\TcaApiHeadless\Processing\LinkProcessor;
+use MaikSchneider\TcaApiHeadless\Processing\ResponsiveImageProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\RichTextProcessor;
 use MaikSchneider\TcaApiHeadless\Processing\RouteProcessor;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\ExtensionPoints\Fixture\EventCallbacks;
@@ -25,6 +26,7 @@ return [
         'starts_at' => ['groups' => ['list', 'show']],
         'description' => ['groups' => ['list', 'show'], 'processor' => RichTextProcessor::class],
         'link' => ['groups' => ['list', 'show'], 'processor' => LinkProcessor::class],
+        'image' => ['groups' => ['list', 'show'], 'processor' => ResponsiveImageProcessor::class],
         'location' => ['groups' => ['list', 'show'], 'embed' => ['columns' => ['title']]],
         // Embedded with the columns of headless_categories, the parent and its parent included.
         'categories' => ['groups' => ['list', 'show'], 'embed' => ['depth' => 3]],
