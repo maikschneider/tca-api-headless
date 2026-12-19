@@ -480,9 +480,14 @@ document contains them. Don't rely on the order of this extension's listeners.
 Stability and deprecation
 =========================
 
-From 1.0.0 on, the extension points above are public contract: breaking them
-needs a new major version. Before 1.0.0 every minor version may break them;
-breaking changes are marked as such in the changelog.
+The extension points above are stable: from 1.0.0 on they are public
+contract, and breaking them needs a new major version. This covers the
+interfaces and the event with their method signatures, the service tags and
+their attributes, the resource settings, processor class names and schema
+names listed here, and the behaviour this chapter documents. 0.x versions
+broke them where the changelog says so; its `Upgrading to 1.0
+<https://github.com/maikschneider/tca-api-headless/blob/main/CHANGELOG.md#upgrading-to-10>`__
+section lists every such change.
 
 From 1.0.0 on, a public extension point is first deprecated in a minor
 version, listed in the changelog and triggering an ``E_USER_DEPRECATED`` error

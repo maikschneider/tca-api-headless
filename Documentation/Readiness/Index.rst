@@ -502,5 +502,5 @@ promise to preserve invalid or unauthorized behaviour.
 The :ref:`extension-point deprecation policy <extension-points>` requires a
 minor-release changelog entry and ``E_USER_DEPRECATED`` on use before removal,
 at the earliest in the next major release. PHP classes/services marked
-``@internal`` and listener identifiers/order are not public API. The final
-1.0.0 freeze is a separate release-readiness gate, not implied by this matrix.
+``@internal`` and listener identifiers/order are not public API. The extension
+points are frozen for 1.0.0, see :ref:`extension-points-policy`.

@@ -2,8 +2,8 @@
 
 Headless page delivery for TYPO3 on top of [TCA API](https://github.com/maikschneider/tca-api): editor-composed pages, typed content elements, navigation, SEO meta, forms of EXT:form, the frontend login of EXT:felogin and search results of EXT:indexed_search as JSON, described by TCA API's OpenAPI document.
 
-> [!WARNING]
-> In active development. Until 1.0.0 every minor version (0.x) may contain breaking changes to the API responses, the OpenAPI contract, site settings and PHP classes; there is no stability promise yet. Pin a minor version and read the [changelog](CHANGELOG.md) before updating.
+> [!NOTE]
+> Semantic versioning from 1.0.0 on: the API responses, the OpenAPI contract, the site settings and the [extension points](Documentation/ExtensionPoints/Index.rst) break only in a major version. The 0.x versions could break them in every minor version; see [Upgrading to 1.0](CHANGELOG.md#upgrading-to-10) before updating from one.
 
 Requires `maikschneider/tca-api` ^2.4 and TYPO3 13.4 or 14.3.
 

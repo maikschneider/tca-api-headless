@@ -4,6 +4,31 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Upgrading to 1.0
+
+Every breaking change of the 0.x versions, oldest first; each links to its full entry. Projects updating from a 0.x version apply the ones after it.
+
+- [0.2.0](#020---2026-12-09): Pages, the path lookup, navigation and forms answer `404` (the lookup an empty collection) in languages where the frontend doesn't serve the page, instead of the default language's content.
+- [0.2.0](#020---2026-12-09): Shortcut and link pages send `target` (`HeadlessPagesTarget`) instead of `shortcut`; external and cross-site targets have `uid: null`. Navigation entries carry the same `target`.
+- [0.3.0](#030---2026-12-11): `pi_flexform` is declared by `headless_content` and `null` without a `FlexFormMapping`; an override adding it with `+=` no longer applies.
+- [0.3.0](#030---2026-12-11): Category columns of project types and own resources embed `HeadlessCategory` (`title`, `parent`) instead of `SysCategory`.
+- [0.3.0](#030---2026-12-11): A page delivers only the content types of `tca_api_headless.contentTypes`; list catalog types added by an override there.
+- [0.3.0](#030---2026-12-11): `tca_api_headless.contentTypes` includes the eleven core menu types by default, so they are no longer fallbacks; list the types explicitly to keep the old output.
+- [0.3.0](#030---2026-12-11): Navigation `url` is `string | null` (spacers) and `doktype` includes 199.
+- [0.5.0](#050---2026-12-13): A SingleSelect's `prompt` is its `prependOptionLabel`, and it takes only its option values or `""` (else `400` `invalid_values`).
+- [0.5.0](#050---2026-12-13): Form values are nested along the dots of their field identifier (`valuePath`); `null`, numbers and other shapes are `400` `invalid_values`, unknown keys `400` `unknown_values`.
+- [0.5.0](#050---2026-12-13): `fieldErrors[].path` is the field's `valuePath`; errors of no field are `formErrors`.
+- [0.6.0](#060---2026-12-13): A form GET with `X-TCA-API-Preview` is a preview and answers `403` without an administrator's backend session.
+- [0.6.0](#060---2026-12-13): A finisher cancelling the rest completes the form (`completion.cancelled`); the code `finisher_cancelled` is gone.
+- [0.6.0](#060---2026-12-13): `completion.message` is Portable Text (`[]` without a message); Confirmation templates no longer apply.
+- [0.6.0](#060---2026-12-13): A Confirmation finisher's `contentElementUid` answers the composed element in `completion.content` instead of text in `completion.message`.
+- [0.7.0](#070---2026-12-15): Rich text code blocks are `PortableTextCode` blocks instead of spans with the `code` mark.
+- [0.7.0](#070---2026-12-15): Rich text tables are `PortableTextTable` blocks instead of one paragraph per cell; superscript and subscript are the decorators `sup` and `sub`.
+- [0.7.0](#070---2026-12-15): Content `image` and `assets` files carry `variants` instead of `cropVariants` and `width`/`height`, with an absolute `publicUrl`.
+- [0.7.0](#070---2026-12-15): A blank line in a table element's `bodytext` is a row of empty cells instead of being dropped.
+- [0.8.0](#080---2026-12-16): The sparse fieldset parameter is `fields[]` (TCA API 2.5.0); rename `fields` in clients.
+- [Unreleased](#changed): On TYPO3 14, forms get no frontend TypoScript; move `formDefinitionOverrides`, `yamlSettingsOverrides` and `_LOCAL_LANG` overrides to an `AfterFormDefinitionLoadedEvent` listener and `LANG.resourceOverrides`.
+
 ### Added
 
 - A production use-case matrix linking the required page, form and public extension-point profiles to their API tests on TYPO3 13.4 and 14.3 and to the demo or website journeys that consume them, with known limits, scope decisions, support ownership and compatibility policy.
@@ -16,6 +41,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Changed
 
+- The public extension points are stable: from 1.0.0 on, breaking them needs a major version, after a deprecation in a minor version. The extension's state is `stable`, and the active-development notices are gone from the descriptions, the README and the documentation.
 - **Breaking:** On TYPO3 14, forms get no frontend TypoScript any more: EXT:form discovers form YAML itself, and `plugin.tx_form.settings.formDefinitionOverrides` and `yamlSettingsOverrides`, which answered `500` there, as well as `plugin.tx_form._LOCAL_LANG` label overrides are ignored. Override form definitions with an `AfterFormDefinitionLoadedEvent` listener and labels with `$GLOBALS['TYPO3_CONF_VARS']['LANG']['resourceOverrides']`, see the forms documentation. TYPO3 13 keeps building the page's TypoScript for forms, its only way to register form YAML; that exception ends with TYPO3 13 support.
 
 ### Fixed

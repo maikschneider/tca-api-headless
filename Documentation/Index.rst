@@ -33,13 +33,13 @@ frontends. It is an add-on to `TCA API <https://github.com/maikschneider/tca-api
 pages, content elements and navigation are TCA API resources, and TCA API's
 OpenAPI document describes every response.
 
-..  warning::
+..  note::
 
-    The extension is in active development. Until 1.0.0 every minor version
-    (0.x) may contain breaking changes to the API responses, the OpenAPI
-    contract, site settings and PHP classes; the stability promise for the
-    :ref:`extension points <extension-points>` starts with 1.0.0. Pin a minor
-    version and read the changelog before updating.
+    The extension follows semantic versioning from 1.0.0 on: the API
+    responses, the OpenAPI contract, the site settings and the
+    :ref:`extension points <extension-points>` break only in a major version.
+    The 0.x versions could break them in every minor version; read the
+    changelog's "Upgrading to 1.0" section before updating from one.
 
 ----
 
