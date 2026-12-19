@@ -130,10 +130,13 @@ test('password recovery mails a reset link, applies the policy, changes the pass
     await login(page, changed);
     await logout(page);
   } finally {
-    setSiteSettings(settings);
-    // The fixture password doesn't meet the password policy, so only the database can restore it for later runs.
-    ddev('mysql', '-e', `UPDATE fe_users SET password = '${stored}' WHERE uid = 10`);
-    await signedIn.context().close();
+    try {
+      setSiteSettings(settings);
+    } finally {
+      // The fixture password doesn't meet the password policy, so only the database can restore it for later runs.
+      ddev('mysql', '-e', `UPDATE fe_users SET password = '${stored}' WHERE uid = 10`);
+      await signedIn.context().close();
+    }
   }
 });
 
