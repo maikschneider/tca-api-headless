@@ -29,6 +29,8 @@ export function responseType(target: RequestTarget, status: number): string {
   if (/^\/_api\/headless_pages\/\d+$/.test(path)) return 'HeadlessPagesRead';
   if (path === '/_api/headless_pages') return 'HeadlessPagesCollection';
   if (/^\/_api\/headless_navigation\/\d+$/.test(path)) return 'HeadlessNavigationRead';
+  if (path === '/_api/headless_bootstrap') return 'HeadlessBootstrapRead';
+  if (path === '/_api/headless_sitemap') return 'HeadlessSitemapRead';
   return '';
 }
 

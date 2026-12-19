@@ -50,7 +50,7 @@ test('copy control is added with JS and copies the command', async ({ page, cont
   const copy = page.locator('.hero .copy');
   await copy.click();
   await expect(copy).toHaveText('Copied');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('composer require maikschneider/tca-api-headless:dev-main \\\n  "maikschneider/tca-api:dev-main as 2.4.0"');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('composer require "maikschneider/tca-api-headless:^0.8" \\\n  "maikschneider/tca-api:^2.5"');
 });
 
 test('a refused clipboard write tells the visitor to copy by hand', async ({ page }) => {

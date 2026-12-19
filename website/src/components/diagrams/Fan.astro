@@ -1,0 +1,24 @@
+---
+// Several sources lead into one response object and the keys it carries.
+export type Props = { label: string; sources: string[]; target: string; keys: string[] };
+const { label, sources, target, keys } = Astro.props;
+const middle = 36 + (sources.length * 44 - 14) / 2;
+const height = Math.max(36 + sources.length * 44, middle + 16 + keys.length * 22) + 8;
+---
+
+<svg class="drawing" viewBox={`0 0 400 ${height}`} width="400" height={height} aria-hidden="true" focusable="false">
+  <text class="soft" x="12" y="22">{label}</text>
+  {sources.map((source, index) => {
+    const y = 36 + index * 44;
+    return (
+      <g>
+        <rect class="cell" x="12" y={y} width="176" height="30" />
+        <text x="20" y={y + 20}>{source}</text>
+        <path class="line" pathLength="1" d={`M188 ${y + 15} C 222 ${y + 15}, 218 ${middle}, 244 ${middle}`} />
+      </g>
+    );
+  })}
+  <rect class="sheet" x="244" y={middle - 24} width="144" height={40 + keys.length * 22} />
+  <text x="254" y={middle}>{target}</text>
+  {keys.map((key, index) => <text class="soft" x="262" y={middle + 24 + index * 22}>{key}</text>)}
+</svg>

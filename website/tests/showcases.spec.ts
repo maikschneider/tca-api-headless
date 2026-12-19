@@ -13,14 +13,15 @@ const source = async (page: Page, request: APIRequestContext) => {
 };
 
 for (const language of ['en', 'de']) {
-  test(`all install snippets carry the development constraints ${language}`, async ({ page }) => {
+  test(`all install snippets carry the released constraints ${language}`, async ({ page }) => {
     for (const uid of [2000, 2001]) {
       await page.goto(path('website', uid, language));
       const commands = (await page.locator('main .prose code').allTextContents()).filter((text) => text.startsWith('composer require '));
       expect(commands.length).toBeGreaterThan(0);
       for (const command of commands) {
-        expect(command).toContain('maikschneider/tca-api-headless:dev-main');
-        expect(command).toContain('"maikschneider/tca-api:dev-main as 2.4.0"');
+        expect(command).toContain('"maikschneider/tca-api-headless:^0.8"');
+        expect(command).toContain('"maikschneider/tca-api:^2.5"');
+        expect(command).not.toContain('dev-');
       }
     }
   });
@@ -149,7 +150,7 @@ test('sitemap XML uses exactly emitted pages and actual language alternates', as
   expect(xml.match(/<loc>/g)).toHaveLength(manifest.routes.length);
   expect(xml).toContain('/de/funktionen/regionen/');
   expect(xml).not.toContain('/de/colophon');
-  expect(await page.locator('main .tree a').count()).toBe(14);
+  expect(await page.locator('main .tree a').count()).toBe(21);
 });
 
 for (const language of ['en', 'de']) {
@@ -175,7 +176,7 @@ for (const language of ['en', 'de']) {
         return run.textContent!.length < 30 && box.height > 1.5 * parseFloat(getComputedStyle(run).lineHeight);
       }).map((run) => run.textContent));
       expect(split).toEqual([]);
-      expect(await page.locator('main code .run', { hasText: 'tca-api-headless:dev-main' }).count()).toBeGreaterThan(0);
+      expect(await page.locator('main code .run', { hasText: 'tca-api-headless:^0.8' }).count()).toBeGreaterThan(0);
     }
   });
 
