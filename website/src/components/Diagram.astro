@@ -2,6 +2,7 @@
 import type { Language } from '../lib/config';
 import { t } from '../lib/i18n';
 import Content from './diagrams/Content.astro';
+import Fan, { type Props as FanProps } from './diagrams/Fan.astro';
 import Links from './diagrams/Links.astro';
 import Navigation from './diagrams/Navigation.astro';
 import Regions from './diagrams/Regions.astro';
@@ -13,9 +14,19 @@ export type Props = { uid?: number; language: Language };
 // A drawn diagram of what a feature page explains, chosen by the page's uid.
 // The labels are API identifiers, so one drawing serves both languages; the
 // caption carries the explanation.
-const diagrams = { 2003: ['regions', Regions], 2009: ['content', Content], 2010: ['navigation', Navigation], 2011: ['routing', Routing], 2012: ['translations', Translations], 2013: ['links', Links] } as const;
+const drawings = { 2003: ['regions', Regions], 2009: ['content', Content], 2010: ['navigation', Navigation], 2011: ['routing', Routing], 2012: ['translations', Translations], 2013: ['links', Links] } as const;
+const fans: Record<number, [keyof ReturnType<typeof t>['diagrams'], FanProps]> = {
+  2040: ['media', { label: 'file', sources: ['image/jpeg', 'video/mp4', 'youtube.com', 'file collection'], target: 'HeadlessImage', keys: ['variants', 'srcset', 'media', 'publicUrl'] }],
+  2041: ['forms', { label: 'POST /_api/headless_forms', sources: ['action: next', 'action: back', 'action: submit'], target: 'answer', keys: ['definition', 'fieldErrors', 'completion'] }],
+  2042: ['access', { label: 'frontend user', sources: ['headless_session', 'headless_search', 'headless_pages'], target: 'member answer', keys: ['groups', 'results', 'private'] }],
+  2043: ['sitemaps', { label: 'start-up', sources: ['headless_bootstrap', 'headless_sitemap', '?format=xml'], target: 'site', keys: ['languages', 'navigations', 'urls'] }],
+  2044: ['preview', { label: 'request', sources: ['X-TCA-API-Preview', 'backend edit', 'starttime'], target: 'response', keys: ['previewState', 'flushed', 'expires'] }],
+  2045: ['extensions', { label: 'extension points', sources: ['headless_content', 'FlexFormMapping', 'DomainPlugin', 'FormElementAdapter'], target: 'openapi.json', keys: ['content types', 'pi_flexform', 'plugins', 'elements'] }],
+  2046: ['production', { label: 'evidence', sources: ['TYPO3 13.4', 'TYPO3 14.3', 'demo and website'], target: 'use case', keys: ['API tests', 'consumer', 'budgets'] }],
+};
 const { uid, language } = Astro.props;
-const diagram = uid ? diagrams[uid as keyof typeof diagrams] : undefined;
+const diagram = uid ? drawings[uid as keyof typeof drawings] : undefined;
+const fan = uid ? fans[uid] : undefined;
 const s = t(language);
 const [name, Drawing] = diagram ?? [];
 ---
@@ -24,5 +35,11 @@ const [name, Drawing] = diagram ?? [];
   <figure class="diagram">
     <Drawing />
     <figcaption>{s.diagrams[name]}</figcaption>
+  </figure>
+)}
+{fan && (
+  <figure class="diagram">
+    <Fan {...fan[1]} />
+    <figcaption>{s.diagrams[fan[0]]}</figcaption>
   </figure>
 )}

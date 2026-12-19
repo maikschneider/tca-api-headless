@@ -2,7 +2,7 @@
 
 Generated with Impeccable 4.11.1 (its image model: gpt-image-2.5-flare), high quality. Every shipped original is a JPEG at quality 80 (mozjpeg), with AVIF/WebP derivatives made by Astro. No text, logos, TYPO3 marks or third-party trademarks were requested. The images have been visually inspected.
 
-Hero is also the default social image. The six feature plates are reused for their social images. Kettenblatt is fictional; its photographs and district map are generated. Originals are in `website/typo3/fileadmin`, reached through FAL and the API; the prompt sidecars are here, no API key.
+Hero is also the default social image. The feature plates are reused for their social images. Kettenblatt is fictional; its photographs and district map are generated. Originals are in `website/typo3/fileadmin`, reached through FAL and the API; the prompt sidecars are here, no API key.
 
 The three direction comps are not shipped assets; the W2 code-led direction is retained.
 
@@ -105,3 +105,35 @@ Documentary still life photograph in a bright, quiet print room, cool daylight, 
 ### links
 
 Documentary still life photograph in a bright, quiet print room, cool daylight, shallow depth of field, calm and precise editorial look, but vivid: saturated process inks (cyan, magenta, yellow) and coloured paper stocks against paper white and slate blue. A wooden board with small brass pins and taut fine threads stretched between them, threads crossing from one cluster of pins to another like a string map of connections; the threads are cyan, magenta and yellow, one vermilion. Absolutely no legible text, no letters, no numbers, no logos, no brand marks, no trademarks.
+
+## Plates of the later feature pages
+
+The seven plates for images/media/files, forms, login/search, start-up/sitemaps, preview/caching, extension points and production follow the colour plates: same tool and model at medium quality, shipped as JPEG at quality 80 (mozjpeg), each reused as its social image. They have been visually inspected for legible text.
+
+### media
+
+Documentary still life photograph in a bright, quiet print room, cool daylight, shallow depth of field, calm and precise editorial look, but vivid: saturated process inks (cyan, magenta, yellow) and coloured paper stocks against paper white and slate blue. A light table with strips of photographic film negatives, a slide loupe and a few colour transparencies in cyan, magenta and yellow tints, plus a small reel of film; the frames show only blurred abstract colour fields. Absolutely no legible text, no letters, no numbers, no logos, no brand marks, no trademarks.
+
+### forms
+
+Documentary still life photograph in a bright, quiet print room, cool daylight, shallow depth of field, calm and precise editorial look, but vivid: saturated process inks (cyan, magenta, yellow) and coloured paper stocks against paper white and slate blue. A small stack of blank pre-printed order forms on coloured paper stocks, each ruled with empty boxes, tick boxes and lines but no words, fanned out across a desk; a rubber stamp and an ink pad in magenta beside them, one form stamped with a plain vermilion circle. Absolutely no legible text, no letters, no numbers, no logos, no brand marks, no trademarks.
+
+### access
+
+Documentary still life photograph in a bright, quiet print room, cool daylight, shallow depth of field, calm and precise editorial look, but vivid: saturated process inks (cyan, magenta, yellow) and coloured paper stocks against paper white and slate blue. A brass key on a cyan ribbon lying on a closed paper ledger with a magenta cover, beside a wooden card index drawer with coloured blank tabs, one card pulled out and marked with a small vermilion dot. Absolutely no legible text, no letters, no numbers, no logos, no brand marks, no trademarks.
+
+### sitemaps
+
+Documentary still life photograph in a bright, quiet print room, cool daylight, shallow depth of field, calm and precise editorial look, but vivid: saturated process inks (cyan, magenta, yellow) and coloured paper stocks against paper white and slate blue. An open wooden flat file drawer holding neatly stacked sheets in cyan, magenta and yellow stocks, a printed fold-out plan of nested rectangles like a site map with no labels lying on top, one rectangle outlined in vermilion. Absolutely no legible text, no letters, no numbers, no logos, no brand marks, no trademarks.
+
+### preview
+
+Documentary still life photograph in a bright, quiet print room, cool daylight, shallow depth of field, calm and precise editorial look, but vivid: saturated process inks (cyan, magenta, yellow) and coloured paper stocks against paper white and slate blue. A proof sheet under a magnifying loupe on a light table, a second identical sheet half covered by a translucent cyan overlay sheet, a magenta proofing pencil mark circling one blank box, a small vermilion registration mark in the margin. Absolutely no legible text, no letters, no numbers, no logos, no brand marks, no trademarks.
+
+### extensions
+
+Documentary still life photograph in a bright, quiet print room, cool daylight, shallow depth of field, calm and precise editorial look, but vivid: saturated process inks (cyan, magenta, yellow) and coloured paper stocks against paper white and slate blue. A pegboard with interchangeable printing tools: composing sticks, brayers with cyan, magenta and yellow ink, and an empty hook ready for a new tool; one modular wooden block with a vermilion edge is being slotted into a rack. Absolutely no legible text, no letters, no numbers, no logos, no brand marks, no trademarks.
+
+### production
+
+Documentary still life photograph in a bright, quiet print room, cool daylight, shallow depth of field, calm and precise editorial look, but vivid: saturated process inks (cyan, magenta, yellow) and coloured paper stocks against paper white and slate blue. A small offset proof press in a clean print room, a neat stack of finished printed sheets in solid cyan, magenta and yellow blocks beside it, a printer colour control strip pinned to the wall, a steel ruler and a vermilion registration mark on the top sheet. Absolutely no legible text, no letters, no numbers, no logos, no brand marks, no trademarks.

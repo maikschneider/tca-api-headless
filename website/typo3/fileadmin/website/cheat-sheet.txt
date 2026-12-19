@@ -3,10 +3,17 @@ tca-api-headless requests
 Below the language base of a site with the site set maikschneider/tca-api-headless.
 Send Accept: application/ld+json.
 
-GET /_api/headless_pages?path=/some/page     Look up a path: at most one page, its uid
-GET /_api/headless_pages/{uid}               A page: SEO fields, meta, regions
-GET /_api/headless_navigation/{uid}          A page and its subpages, navigation.depth levels
-GET /_api/headless_navigation/{uid}?depth=3  The same with 3 levels, capped at navigation.maxDepth
-GET /_api/openapi.json                       The site's OpenAPI document
+GET  /_api/headless_bootstrap                    Site, languages and named navigations for the start of a frontend
+GET  /_api/headless_pages?path=/some/page        Look up a path: at most one page, its uid and title, or a redirect
+GET  /_api/headless_pages/{uid}                  A page: SEO fields, meta, breadcrumbs, languages, regions
+GET  /_api/headless_navigation/{uid}             A page and its subpages, navigation.depth levels
+GET  /_api/headless_navigation/{uid}?depth=3     The same with 3 levels, capped at navigation.maxDepth
+GET  /_api/headless_navigation/{uid}?current=7   The same with page 7 current and its ancestors active
+GET  /_api/headless_sitemap                      The sitemap index; ?sitemap=pages&page=1 one page; &format=xml as XML
+GET  /_api/headless_search?q=chain               indexed_search results (tca_api_headless.search.enabled)
+GET  /_api/headless_session                      The frontend session and the login token (tca_api_headless.login.enabled)
+GET  /_api/headless_forms/{uid}                  Begin the form of a form content element (tca_api_headless.forms.enabled)
+POST /_api/headless_forms                        Send values and an action: next, back or submit
+GET  /_api/openapi.json                          The site's OpenAPI document
 
 German: /de/_api/... (the base of the site language)

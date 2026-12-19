@@ -316,7 +316,7 @@
   .intro-band > .feature, .intro-band > .catalog { width: min(100%, var(--page)); }
   .intro-band .proof { border-color: var(--rule-strong); }
   .intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-l); }
-  .intro h1 { font-size: var(--step-4); font-weight: 820; line-height: var(--leading-tight); letter-spacing: -0.038em; max-width: 14ch; }
+  .intro h1 { font-size: var(--step-4); font-weight: 820; line-height: var(--leading-tight); letter-spacing: -0.038em; max-width: 14ch; hyphens: auto; overflow-wrap: break-word; }
   .intro .lead { max-width: 52ch; }
   .intro-plate { position: relative; margin: 0 0.75rem 0.75rem 0; }
   .intro-plate::before { content: ''; position: absolute; inset: 0.75rem -0.75rem -0.75rem 0.75rem; background: var(--accent-fill); border-radius: var(--radius); }
