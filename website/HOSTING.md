@@ -65,7 +65,7 @@ Any host that serves files and a custom 404 works. Build with that host's origin
 
 These need an account, a token as repository secret and an extra workflow step; the TYPO3 build itself stays in the `Website` job. Serve text files gzip- or brotli-compressed: the Lighthouse budget assumes it (see `scripts/serve.ts`).
 
-Rollback on an own web server: upload every build into its own release directory and point the document root at a symlink `current`. Deploy and roll back by swapping that symlink atomically (`ln -s <releases>/<build> current.next && mv -T current.next current`), keeping the previous release. `bun run rollback` drills exactly this in CI (see [README.md](README.md#rollback-drill)). Cloudflare Pages and Netlify roll back to an earlier deployment in their dashboards.
+Rollback on an own web server: upload every build into its own release directory and point the document root at a symlink `current`. Deploy and roll back by swapping that symlink atomically (`ln -sfn <releases>/<build> current.next && mv -T current.next current`; `-f` replaces a staging link an interrupted swap left behind), keeping the previous release. `bun run rollback` drills exactly this in CI (see [README.md](README.md#rollback-drill)). Cloudflare Pages and Netlify roll back to an earlier deployment in their dashboards.
 
 ## What stays the same for every option
 

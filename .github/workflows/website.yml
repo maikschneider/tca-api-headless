@@ -162,7 +162,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: website-dist-${{ matrix.typo3-version }}
-          path: var/website/website-dist.tar.gz
+          path: |
+            var/website/root.tar.gz
+            var/website/website-dist.tar.gz
           retention-days: 14
 
   parity:
@@ -174,11 +176,13 @@ jobs:
         with:
           pattern: website-dist-*
           path: artifacts
-      - name: Compare the extracted builds
+      - name: Compare the extracted builds of both bases
         run: |
           for core in 13.4 14.3; do
-            mkdir -p "builds/${core}"
-            tar -xzf "artifacts/website-dist-${core}/website-dist.tar.gz" -C "builds/${core}"
+            for build in root website-dist; do
+              mkdir -p "builds/${core}/${build}"
+              tar -xzf "artifacts/website-dist-${core}/${build}.tar.gz" -C "builds/${core}/${build}"
+            done
           done
           diff -r builds/13.4 builds/14.3
 
