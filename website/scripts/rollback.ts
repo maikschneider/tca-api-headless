@@ -14,8 +14,9 @@ const port = 4410;
 const current = join(await mkdtemp(join(tmpdir(), 'website-rollback-')), 'current');
 
 const routes = async (build: string) => (JSON.parse(await readFile(join(build, 'routes.json'), 'utf8')) as { routes: { output: string }[] }).routes.map(({ output }) => output);
-const page = (build: string, output: string) => readFile(join(build, output.slice(prefix.length), 'index.html'), 'utf8').catch(() => undefined);
-const outputs = [...new Set([...await routes(previous), ...await routes(next)])];
+const builds = new Map([[previous, new Set(await routes(previous))], [next, new Set(await routes(next))]]);
+const outputs = [...new Set([...builds.get(previous)!, ...builds.get(next)!])];
+const page = (build: string, output: string) => builds.get(build)!.has(output) ? readFile(join(build, output.slice(prefix.length), 'index.html'), 'utf8') : undefined;
 
 async function activate(build: string) {
   await symlink(build, current + '.next');
