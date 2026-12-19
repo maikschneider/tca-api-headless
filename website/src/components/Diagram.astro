@@ -18,7 +18,7 @@ const drawings = { 2003: ['regions', Regions], 2009: ['content', Content], 2010:
 const fans: Record<number, [keyof ReturnType<typeof t>['diagrams'], FanProps]> = {
   2040: ['media', { label: 'file', sources: ['image', 'video/mp4', 'audio/mpeg', 'youtube.com'], target: 'file', keys: ['variants', 'media', 'publicUrl'] }],
   2041: ['forms', { label: 'POST /_api/headless_forms', sources: ['action: next', 'action: back', 'action: submit'], target: 'answer', keys: ['definition', 'fieldErrors', 'completion'] }],
-  2042: ['access', { label: 'frontend user', sources: ['headless_session', 'headless_search', 'headless_pages'], target: 'member answer', keys: ['groups', 'results', 'private'] }],
+  2042: ['access', { label: 'frontend user', sources: ['headless_session', 'headless_search', 'headless_pages'], target: 'member', keys: ['groups', 'results', 'Cache-Control'] }],
   2043: ['sitemaps', { label: 'start-up', sources: ['headless_bootstrap', 'headless_sitemap', '?format=xml'], target: 'site', keys: ['languages', 'navigations', 'urls'] }],
   2044: ['preview', { label: 'request', sources: ['X-TCA-API-Preview', 'backend edit', 'starttime'], target: 'response', keys: ['previewState', 'flushed', 'expires'] }],
   2045: ['extensions', { label: 'extension points', sources: ['headless_content', 'FlexFormMapping', 'DomainPlugin', 'FormElementAdapter'], target: 'openapi.json', keys: ['content types', 'pi_flexform', 'plugins', 'elements'] }],
