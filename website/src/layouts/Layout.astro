@@ -100,6 +100,12 @@ const file = (name: string) => output(`contracts/${name}`).replace(/\/$/, '');
         });
         pre.parentElement.append(button);
       });
+      document.addEventListener('keydown', function (event) {
+        var menu = document.querySelector('.nav-menu[open]');
+        if (event.key !== 'Escape' || !menu) return;
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      });
     </script>
   </body>
 </html>

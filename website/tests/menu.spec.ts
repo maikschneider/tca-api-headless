@@ -1,0 +1,56 @@
+import { test, expect, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+// Every menu entry must take a real click: the hero heading and other
+// positioned content below the masthead must never cover the open panel.
+const root = resolve(process.env.WEBSITE_DIST ?? 'dist');
+const manifest = JSON.parse(await readFile(root + '/routes.json', 'utf8')) as { routes: { output: string; site: string; uid: number; language: string }[] };
+const pick = (site: string, uid: number, language: string) => manifest.routes.find((route) => route.site === site && route.uid === uid && route.language === language)!.output;
+const pages = [pick('website', 2000, 'en'), pick('website', 2000, 'de'), pick('kettenblatt', 3000, 'en')];
+const widths = [320, 390, 768, 1024];
+
+const menuLinks = async (page: Page) => {
+  const summary = page.locator('.nav-menu > summary');
+  if (await summary.isVisible()) {
+    await summary.click();
+    return page.locator('.nav-panel a');
+  }
+  return page.locator('.nav-bar a');
+};
+
+for (const path of pages) {
+  for (const width of widths) {
+    test(`every menu entry takes a click at ${width}px: ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(path);
+      const count = await (await menuLinks(page)).count();
+      expect(count).toBeGreaterThan(2);
+      for (let index = 0; index < count; index++) {
+        await page.goto(path);
+        const link = (await menuLinks(page)).nth(index);
+        const href = await link.getAttribute('href');
+        await link.click({ timeout: 2000 });
+        await expect(page).toHaveURL(new URL(href!, page.url()).href);
+      }
+    });
+  }
+}
+
+test.describe('with JS', () => {
+  test.use({ javaScriptEnabled: true });
+
+  test('Escape closes the open mobile menu and returns focus to its toggle', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(pages[0]);
+    const summary = page.locator('.nav-menu > summary');
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.nav-menu')).toHaveAttribute('open', '');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.nav-panel a').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.nav-menu')).not.toHaveAttribute('open', '');
+    await expect(summary).toBeFocused();
+  });
+});

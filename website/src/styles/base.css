@@ -86,7 +86,7 @@
   .colophon-bar { gap: 0; block-size: 0.3rem; }
 
   /* Masthead: wordmark, menu, languages. */
-  .masthead { position: relative; border-block-end: var(--hairline) solid var(--rule); }
+  .masthead { position: relative; z-index: 10; border-block-end: var(--hairline) solid var(--rule); }
   .masthead-inner { display: flex; align-items: center; gap: var(--space-m); min-height: 4.25rem; }
   .wordmark { white-space: nowrap; display: inline-flex; align-items: center; gap: 0.55rem; color: var(--ink); font-weight: 800; letter-spacing: -0.02em; text-decoration: none; min-height: 2.75rem; }
   .wordmark .mark { width: 1.3rem; height: 1.3rem; color: var(--proof); }
