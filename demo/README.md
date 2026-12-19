@@ -6,6 +6,7 @@ the OpenAPI document of the site. Not part of the extension package.
 ```bash
 # TYPO3 with the fixture sites
 ddev init-typo3 && ddev restart
+ddev index-search       # fills the index of indexed_search through the frontend
 ddev exec vendor/bin/typo3 tca-api:openapi main --output var/http/openapi-main.json
 ddev exec vendor/bin/typo3 tca-api:openapi catalog --output var/http/openapi-catalog.json
 
@@ -23,6 +24,8 @@ TYPO3_BASE_URL=http://tca-api-headless.ddev.site bun run start
 - Every page renders per request and is never prerendered. Responses for a visitor with a session are `private, no-store`, others `public, max-age=60`, both `Vary: Cookie`.
 - Reads are tried three times in all when TYPO3 doesn't answer or answers `502`, `503` or `504`; when TYPO3 fails, the demo answers `503` with `Retry-After` and `no-store`. The manual's "Client integration" describes these request flows.
 - The login itself is TYPO3's (e.g. felogin on the same site). For local tests, `ddev fe-session member` prints a session cookie of the fixture user "member"; set it as `fe_typo_user` for the demo's origin.
+- `src/pages/account.astro`, `account/recovery.astro` and `reset-password.astro`: login and logout, the recovery request and the site's password reset page that felogin's recovery mail links to (English only), each posting to TYPO3 from the server for a same-origin browser form. The browser check sets `tca_api_headless.frontendBase` of the site to the demo for its recovery journey only, so the mail links to the demo's reset page; every other check runs without a frontend base.
+- `src/pages/[...language]/search.astro`: `/search` and `/de/search`, the results of indexed_search the visitor's groups may see, with highlighted words and result pages. `ddev index-search` renders the search fixture pages in TYPO3's frontend, anonymously and as "member".
 - Preview: a visitor with a backend session cookie (`be_typo_user`, e.g. from `ddev be-session admin`) gets the preview of hidden, scheduled and workspace content; if TYPO3 answers `403`, the live page. In production, TYPO3 and the frontend need a common backend cookie domain, see the manual's "Editor preview".
 - `src/lib/form.ts`: the reference renderer of forms (`/contact`, the application form of several pages on `/form-probes`). The browser begins the interaction with TYPO3 directly, so the cached page never holds one; it renders the buttons of the page's `actions`, field errors with focus, moves the focus to the heading of a new page and handles `202`, `409`, `410`, `422`, completion and navigation. The fixture site allows the origin `http://localhost:4321` (forms and CORS). `TYPO3_PUBLIC_URL` sets the TYPO3 URL for the browser when it differs from `TYPO3_BASE_URL`.
 - `bun test` renders the built demo against the site, with `FE_SESSION` and `BE_SESSION` set to the cookie values (the part after `=` of `ddev fe-session member` and `ddev be-session admin`).

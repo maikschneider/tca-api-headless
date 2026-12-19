@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -e
+
+## Description: Fill the index of indexed_search by rendering the search fixture pages in the frontend
+## Usage: index-search
+## Example: ddev index-search
+
+# indexed_search indexes a page while the frontend generates it, once per
+# combination of frontend user groups: every page is rendered anonymously and
+# for the fixture user "member", "Member deals" only for the member.
+readonly base="${DDEV_PRIMARY_URL}"
+readonly memberCookie="$("$(dirname "$0")/fe-session" member)"
+
+/var/www/html/vendor/bin/typo3 cache:flush --group pages
+for path in /products /products/bicycles /products/helmets /service /de/fahrraeder; do
+    curl -fsS -o /dev/null "${base}${path}"
+    curl -fsS -o /dev/null -H "Cookie: ${memberCookie}" "${base}${path}"
+done
+curl -fsS -o /dev/null -H "Cookie: ${memberCookie}" "${base}/products/member-deals"
+
+indexed="$(mysql -Nse "SELECT COUNT(*) FROM index_phash")"
+if [ "$indexed" -eq 0 ]; then
+    echo "No page was indexed: does the template of page 1 set config.index_enable?" >&2
+    exit 1
+fi
+echo "${indexed} page versions indexed"

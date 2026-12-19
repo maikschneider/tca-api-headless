@@ -1082,7 +1082,8 @@ describe('login', () => {
 });
 
 describe('search', () => {
-  // The DDEV site renders no frontend, so its index is empty: this proves the contract over HTTP.
+  // The contract over HTTP; the demo's browser checks consume the results of `ddev index-search`.
+  // About (section 2) has no indexed page.
   async function search(path: string, status: number): Promise<Json> {
     const response = await fetch(base + path);
     const text = await response.text();

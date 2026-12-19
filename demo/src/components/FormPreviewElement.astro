@@ -1,0 +1,28 @@
+---
+import type { HeadlessFormsElement, HeadlessFormsValues } from '../api/schema';
+
+export type Props = { element: HeadlessFormsElement; values: HeadlessFormsValues };
+const { element, values } = Astro.props;
+const nested = element.type === 'Fieldset' || element.type === 'GridRow' || element.type === 'GridColumn';
+const field = 'valuePath' in element ? element : null;
+let value: unknown = values;
+for (const segment of field?.valuePath ?? []) {
+  value = value !== null && typeof value === 'object' && Object.hasOwn(value, segment) ? (value as Record<string, unknown>)[segment] : null;
+}
+---
+
+{nested ? (
+  <fieldset disabled>
+    <legend>{element.label}</legend>
+    {element.children.map((child) => <Astro.self element={child} values={values} />)}
+  </fieldset>
+) : element.type !== 'Hidden' && (
+  <div>
+    {'valuePath' in element ? (
+      <label>
+        {element.label}
+        <input disabled type={element.type === 'Password' || element.type === 'AdvancedPassword' ? 'password' : 'text'} value={typeof value === 'string' && element.type !== 'Password' && element.type !== 'AdvancedPassword' ? value : ''} />
+      </label>
+    ) : <p>{element.label}</p>}
+  </div>
+)}

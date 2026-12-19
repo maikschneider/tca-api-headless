@@ -1,0 +1,53 @@
+---
+import createClient from 'openapi-fetch';
+import type { paths } from '../api/schema';
+import FormPreviewElement from '../components/FormPreviewElement.astro';
+import { backendSessionCookie, typo3Origin } from '../lib/api';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Vary', 'Cookie');
+const headers = Astro.response.headers;
+const backendSession = Astro.cookies.get(backendSessionCookie)?.value;
+if (backendSession === undefined) {
+  return new Response('Editor authentication required', { status: 403, headers });
+}
+const uid = Astro.url.searchParams.get('uid') ?? '';
+const page = Astro.url.searchParams.get('page') ?? '0';
+if (!/^[1-9][0-9]*$/.test(uid) || !/^(0|[1-9][0-9]*)$/.test(page) || !Number.isSafeInteger(Number(uid)) || !Number.isSafeInteger(Number(page))) {
+  return new Response('Invalid form or page', { status: 400, headers });
+}
+const api = createClient<paths>({ baseUrl: typo3Origin });
+async function loadPreview() {
+  return api.GET('/_api/headless_forms/{uid}', {
+    params: { path: { uid: Number(uid) }, query: { page: Number(page) } },
+    headers: { Cookie: `${backendSessionCookie}=${backendSession}`, 'X-TCA-API-Preview': '1' },
+  });
+}
+let result: Awaited<ReturnType<typeof loadPreview>>;
+try {
+  result = await loadPreview();
+} catch {
+  return new Response('Preview unavailable', { status: 503, headers });
+}
+if (!result.data || result.data.status !== 'preview') {
+  return new Response('Preview unavailable', { status: result.response.ok ? 502 : result.response.status, headers });
+}
+const preview = result.data;
+---
+
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>{preview.definition.label} — preview</title></head>
+  <body>
+    <main>
+      <h1>{preview.definition.label}</h1>
+      <p>Editor preview only. No interaction is created and nothing can be submitted.</p>
+      <nav aria-label="Form pages">
+        {Array.from({ length: preview.pageCount }, (_, index) => <a href={`?uid=${uid}&page=${index}`} aria-current={index === Number(page) ? 'page' : undefined}>Page {index}</a>)}
+      </nav>
+      <h2>{preview.definition.step.label}</h2>
+      {preview.definition.elements.map((element) => <FormPreviewElement element={element} values={preview.values} />)}
+    </main>
+  </body>
+</html>

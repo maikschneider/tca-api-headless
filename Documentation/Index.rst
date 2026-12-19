@@ -102,6 +102,10 @@ OpenAPI document describes every response.
 
         Measured query, payload, latency and memory budgets.
 
+    ..  card:: :ref:`Production use-case matrix <readiness>`
+
+        Required scope, test and consumer evidence, outstanding acceptance gaps.
+
     ..  card:: :ref:`Extension points <extension-points>`
 
         Content types and resources of other extensions; stability policy.
@@ -130,5 +134,6 @@ OpenAPI document describes every response.
     Preview/Index
     Deployment/Index
     Performance/Index
+    Readiness/Index
     ExtensionPoints/Index
     ExtbaseRecords/Index

@@ -161,10 +161,12 @@ jobs:
 
       # DDEV writes its database and trusted hosts configuration only on a start
       # that finds the settings.php created by the init, hence the restart.
+      # The index of indexed_search is filled through the frontend, after it.
       - name: Init TYPO3
         run: |
           ddev init-typo3
           ddev restart
+          ddev index-search
 
       - name: Write the OpenAPI documents with the CLI
         run: |
