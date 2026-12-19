@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- A production use-case matrix linking the required page, form and public extension-point profiles to their API tests and reference consumers, explicitly distinguishing remaining consumer-proof gaps, with scope decisions, support ownership and compatibility policy.
+- Native login/logout and a read-only editor form-preview outline in the Astro demo, with browser journeys for protected pages, conditional forms, hooks and finisher results.
+
 ### Changed
 
 - **Breaking:** On TYPO3 14, forms get no frontend TypoScript any more: EXT:form discovers form YAML itself, and `plugin.tx_form.settings.formDefinitionOverrides` and `yamlSettingsOverrides`, which answered `500` there, as well as `plugin.tx_form._LOCAL_LANG` label overrides are ignored. Override form definitions with an `AfterFormDefinitionLoadedEvent` listener and labels with `$GLOBALS['TYPO3_CONF_VARS']['LANG']['resourceOverrides']`, see the forms documentation. TYPO3 13 keeps building the page's TypoScript for forms, its only way to register form YAML; that exception ends with TYPO3 13 support.

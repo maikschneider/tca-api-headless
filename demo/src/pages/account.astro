@@ -1,0 +1,70 @@
+---
+import createClient from 'openapi-fetch';
+import type { paths, HeadlessSessionSession, HeadlessSessionLoginFailure } from '../api/schema';
+import { typo3Origin } from '../lib/api';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Vary', 'Cookie');
+const api = createClient<paths>({ baseUrl: typo3Origin });
+const headers = { Cookie: Astro.request.headers.get('Cookie') ?? '' };
+let session: HeadlessSessionSession | HeadlessSessionLoginFailure;
+try {
+  const submitted = Astro.request.method === 'POST' ? await Astro.request.formData() : null;
+  if (submitted && Astro.request.headers.get('Origin') !== Astro.url.origin) {
+    return new Response('Origin not allowed', { status: 403, headers: Astro.response.headers });
+  }
+  const result = submitted
+    ? await api.POST('/_api/headless_session', {
+      headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: {
+        logintype: submitted.get('logintype') === 'logout' ? 'logout' : 'login',
+        user: String(submitted.get('user') ?? ''),
+        pass: String(submitted.get('pass') ?? ''),
+        __RequestToken: String(submitted.get('__RequestToken') ?? ''),
+      },
+      bodySerializer: (body) => new URLSearchParams(body as Record<string, string>).toString(),
+    })
+    : await api.GET('/_api/headless_session', { headers });
+  for (const cookie of result.response.headers.getSetCookie()) {
+    Astro.response.headers.append('Set-Cookie', cookie.replace(/;\s*Domain=[^;]*/gi, '').replace(/;\s*Path=[^;]*/gi, '; Path=/'));
+  }
+  const answer = result.data ?? result.error;
+  if (!answer || typeof answer !== 'object' || !('authenticated' in answer)) {
+    return new Response('Account unavailable', { status: result.response.ok ? 502 : result.response.status, headers: Astro.response.headers });
+  }
+  if (submitted && result.data) {
+    Astro.response.headers.set('Location', '/account');
+    return new Response(null, { status: 303, headers: Astro.response.headers });
+  }
+  session = answer;
+} catch {
+  return new Response('Account unavailable', { status: 503, headers: Astro.response.headers });
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Account</title></head>
+  <body>
+    <main>
+      <h1>Account</h1>
+      <p role="status">{session.authenticated ? `Logged in as ${session.user?.name}.` : 'Not logged in.'}</p>
+      {'error' in session && <p role="alert">Login failed.</p>}
+      <form method="post">
+        {session.authenticated ? (
+          <><input type="hidden" name="logintype" value="logout" /><button>Log out</button></>
+        ) : (
+          <>
+            <input type="hidden" name="logintype" value="login" />
+            <input type="hidden" name="__RequestToken" value={session.loginToken ?? ''} />
+            <label>Username<input name="user" autocomplete="username" required /></label>
+            <label>Password<input name="pass" type="password" autocomplete="current-password" required /></label>
+            <button>Log in</button>
+          </>
+        )}
+      </form>
+      <a href="/">Home</a>
+    </main>
+  </body>
+</html>
