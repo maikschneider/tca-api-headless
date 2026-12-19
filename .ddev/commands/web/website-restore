@@ -23,8 +23,9 @@ EOF
     exit 1
 fi
 
-if ! "$typo3Binary" --version | grep -q 'TYPO3 CMS 14\.'; then
-    echo "website-restore needs TYPO3 14: the fixture is a dump of its schema." >&2
+typo3Major="$("$typo3Binary" --version | sed -n 's/^TYPO3 CMS \([0-9]*\)\..*/\1/p')"
+if [[ "$typo3Major" != 13 && "$typo3Major" != 14 ]]; then
+    echo "website-restore needs TYPO3 13 or 14, not \"${typo3Major}\"." >&2
     exit 1
 fi
 
@@ -52,7 +53,24 @@ printf "Setting up TYPO3... "
 echo "done"
 
 printf "Importing content... "
+# The fixture is a dump of TYPO3 14's schema. TYPO3 13 names pages.link "url"
+# and stores unset image dimensions as 0 instead of NULL.
+if [[ "$typo3Major" == 13 ]]; then
+    mysql $dbCredentials "$dbName" -e "
+        ALTER TABLE pages ADD link varchar(2048) DEFAULT '' NOT NULL;
+        ALTER TABLE tt_content MODIFY imagewidth int(10) unsigned NULL, MODIFY imageheight int(10) unsigned NULL;"
+fi
 mysql --default-character-set=utf8mb4 $dbCredentials "$dbName" < "${sourcePath}/content.sql"
+if [[ "$typo3Major" == 13 ]]; then
+    mysql $dbCredentials "$dbName" -e "
+        UPDATE pages SET url = link WHERE link <> '';
+        ALTER TABLE pages DROP COLUMN link;
+        UPDATE tt_content SET imagewidth = 0 WHERE imagewidth IS NULL;
+        UPDATE tt_content SET imageheight = 0 WHERE imageheight IS NULL;
+        ALTER TABLE tt_content
+            MODIFY imagewidth int(10) unsigned DEFAULT 0 NOT NULL,
+            MODIFY imageheight int(10) unsigned DEFAULT 0 NOT NULL;"
+fi
 echo "done"
 
 printf "Copying fileadmin... "

@@ -41,6 +41,8 @@ git status --short --untracked-files=all -- website/typo3
 
 Commit the SQL **and** new files. Site configuration lives in `typo3/sites/`; restore copies it into ignored `config/sites/` directories with the current DDEV URL. Other tracked test sites are not rewritten. The SQL is explicit-column, ordered, one INSERT per row; it includes the fileadmin storage, metadata, references, owner counters and editable DB backend layouts, but no accounts or derived files. Only live, non-deleted rows are exported. Avoid workspaces in this authoring instance. `website-export` is a content snapshot, not a complete TYPO3 database backup.
 
+The SQL is TYPO3 14.3's schema, so `website-export` runs on 14.3 only. `website-restore` also restores it on 13.4 (`--with=typo3/cms-core:^13.4`): it imports `pages.link` into 13.4's `url` and stores unset image dimensions (`NULL` on 14.3) as `0`. Any other schema difference stops the import with the database error.
+
 After adding/removing/translating a page, update the expected per-site/per-language route inventory in `src/lib/config.ts`. Navigation discovers menu pages; explicit path lookups cover the hidden Meta branch. The build checks the inventory, unexpected menu pages, hidden/untranslated omissions, duplicate output paths, a depth boundary and every CType. Free-mode pages without an actual translation are deliberately **not** emitted as alternates, even where a direct API show falls back.
 
 ## Generate, check, build
@@ -94,7 +96,23 @@ Smoke opens **every** route in both languages with JS disabled, follows internal
 
 On the project build, `bun run budget` checks the home page weight (HTML ≤ 60 KB and JS ≤ 5 KB gzipped, at most two font files ≤ 120 KB), and `bun run lighthouse` runs Lighthouse mobile three times on `/`, `/de/`, `/features/regions/` and `/contract/` and asserts ≥ 95 in every category, CLS ≤ 0.01, LCP ≤ 2 s and TBT ≤ 50 ms (set `CHROME_PATH` to a Chromium). `bunx impeccable@4.11.1 detect ../var/website/project` runs the design detector; CI reports its findings without failing.
 
-The Actions workflow restores a fresh instance, verifies two restore/export round trips (tracked **and new** files), builds and tests both bases, and uploads `website-dist.tar.gz`. Extract it into a static host's document root configured for the chosen base and `404.html`; no Node/PHP backend is needed. On every push to `main`, the `deploy` job publishes the tested `/tca-api-headless/` build to GitHub Pages: <https://maikschneider.github.io/tca-api-headless/>. [HOSTING.md](HOSTING.md) describes the setup, rollback and the other publishing options.
+The Actions workflow restores a fresh instance on TYPO3 13.4 and 14.3. On both it compares the generated declarations, builds and smoke-tests both bases and uploads the project build as `website-dist-<version>` (`website-dist.tar.gz`); the `parity` job requires both builds to be identical. On 14.3 it also verifies two restore/export round trips (tracked **and new** files) and the rollback drill below. Extract the artifact into a static host's document root configured for the chosen base and `404.html`; no Node/PHP backend is needed. On every push to `main`, the `deploy` job publishes the tested 14.3 `/tca-api-headless/` build to GitHub Pages: <https://maikschneider.github.io/tca-api-headless/>. [HOSTING.md](HOSTING.md) describes the setup, rollback and the other publishing options.
+
+## Rollback drill
+
+`bun run rollback <previous> <next>` serves a docroot symlink with the static server, points it at the extracted `<previous>` build, swaps it atomically to `<next>` and back, and after every swap checks that each route answers the active build's file. It fails if both builds have the same pages. CI builds `<next>` after an editor change (`ddev edit-record tt_content 2000 header This page is the next release.`) and drills with the tested project build; neither the drill nor that build reaches GitHub Pages.
+
+```bash
+# With var/website/project extracted as above:
+ddev start
+ddev edit-record tt_content 2000 header This page is the next release.
+WEBSITE_BASE=/tca-api-headless/ bun run build
+mkdir -p ../var/website/next
+cp -r dist/. ../var/website/next/
+# Drop the drill's edit again:
+ddev website-restore
+WEBSITE_BASE=/tca-api-headless/ bun run rollback ../var/website/project ../var/website/next
+```
 
 `website/` is excluded from Composer dist and from TER packages built with `TYPO3_EXCLUDE_FROM_PACKAGING` pointing to this repository's `packaging_exclude.php`, not from source checkouts. Tailor does not discover that custom file automatically. The existing demo can be checked independently with `cd demo && bun install && bun run check && bun run build`.
 

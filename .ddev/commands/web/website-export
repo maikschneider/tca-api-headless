@@ -17,6 +17,12 @@ if [[ "${DDEV_PROJECT}" != "tca-api-headless-website" ]]; then
     exit 1
 fi
 
+# website-restore reads the fixture as TYPO3 14's schema.
+if ! "${projectPath}/vendor/bin/typo3" --version | grep -q 'TYPO3 CMS 14\.'; then
+    echo "website-export writes the fixture from TYPO3 14 only." >&2
+    exit 1
+fi
+
 {
     echo "-- Content of the website's TYPO3 sites: ddev website-export writes it, ddev website-restore imports it."
     echo "SET NAMES utf8mb4;"
