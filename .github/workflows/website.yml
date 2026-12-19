@@ -60,11 +60,15 @@ jobs:
           ddev website-restore
           ddev website-export
           test -z "$(git status --porcelain --untracked-files=all -- website/typo3)"
-      - name: Generate both site contracts and the reference demo contract
+      - name: Generate both site contracts
         run: |
-          mkdir -p var/website var/http
+          mkdir -p var/website
           ddev exec vendor/bin/typo3 tca-api:openapi website --output var/website/website.json
           ddev exec vendor/bin/typo3 tca-api:openapi kettenblatt --output var/website/kettenblatt.json
+      - name: Generate the reference demo contract
+        if: matrix.canonical
+        run: |
+          mkdir -p var/http
           ddev exec vendor/bin/typo3 tca-api:openapi main --output var/http/openapi-main.json
       - uses: actions/setup-node@v4
         with:

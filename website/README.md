@@ -100,7 +100,7 @@ The Actions workflow restores a fresh instance on TYPO3 13.4 and 14.3. On both i
 
 ## Rollback drill
 
-`bun run rollback <previous> <next>` serves a docroot symlink with the static server, points it at the extracted `<previous>` build, swaps it atomically to `<next>` and back, and after every swap checks that each route answers the active build's file. It fails if both builds have the same pages. CI builds `<next>` after an editor change (`ddev edit-record tt_content 2000 header This page is the next release.`) and drills with the tested project build; neither the drill nor that build reaches GitHub Pages.
+`bun run rollback <previous> <next>` serves a docroot symlink with the static server, points it at the extracted `<previous>` build, swaps it atomically to `<next>` and back, and after every swap checks that each route of either build answers as in the active one (its file, or `404`). It fails if both builds have the same pages. CI builds `<next>` after an editor change (`ddev edit-record tt_content 2000 header This page is the next release.`) and drills with the tested project build; the drill and the `<next>` build stay off GitHub Pages.
 
 ```bash
 # With var/website/project extracted as above:

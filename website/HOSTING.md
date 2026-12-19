@@ -61,11 +61,11 @@ Any host that serves files and a custom 404 works. Build with that host's origin
 | --- | --- | --- |
 | Cloudflare Pages | uses `404.html` automatically | `bunx wrangler pages deploy var/website/root --project-name tca-api-headless` (secret `CLOUDFLARE_API_TOKEN`) |
 | Netlify | uses `404.html` automatically | `bunx netlify-cli deploy --dir var/website/root --prod` (secret `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID`) |
-| Own web server | `ErrorDocument 404 /404.html` (Apache) or `error_page 404 /404.html;` (nginx) | `rsync -a --delete var/website/root/ <user>@<host>:<docroot>/` |
+| Own web server | `ErrorDocument 404 /404.html` (Apache) or `error_page 404 /404.html;` (nginx) | `rsync -a var/website/root/ <user>@<host>:<releases>/<commit>/`, then swap the docroot symlink (below) |
 
 These need an account, a token as repository secret and an extra workflow step; the TYPO3 build itself stays in the `Website` job. Serve text files gzip- or brotli-compressed: the Lighthouse budget assumes it (see `scripts/serve.ts`).
 
-Rollback on an own web server: extract every build into its own release directory and point the document root at a symlink. Deploy and roll back by swapping that symlink atomically (`ln -s <release> current.next && mv -T current.next current`), keeping the previous release. `bun run rollback` drills exactly this in CI (see [README.md](README.md#rollback-drill)). Cloudflare Pages and Netlify roll back to an earlier deployment in their dashboards.
+Rollback on an own web server: upload every build into its own release directory and point the document root at a symlink `current`. Deploy and roll back by swapping that symlink atomically (`ln -s <releases>/<commit> current.next && mv -T current.next current`), keeping the previous release. `bun run rollback` drills exactly this in CI (see [README.md](README.md#rollback-drill)). Cloudflare Pages and Netlify roll back to an earlier deployment in their dashboards.
 
 ## What stays the same for every option
 

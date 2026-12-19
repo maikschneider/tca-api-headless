@@ -5,7 +5,8 @@ import { prefix } from '../src/lib/config';
 
 // Deploys two extracted builds the way a static host with release directories
 // does (an atomic swap of the docroot symlink), rolls back to the first one and
-// checks after every swap that each route answers the active build's file.
+// checks after every swap that each route of either build answers as in the
+// active one (its file, or 404 if it doesn't have the route).
 const [previous, next] = process.argv.slice(2).map((build) => resolve(build));
 if (!previous || !next) throw new Error('Usage: bun scripts/rollback.ts <previous build> <next build>');
 
@@ -14,6 +15,7 @@ const current = join(await mkdtemp(join(tmpdir(), 'website-rollback-')), 'curren
 
 const routes = async (build: string) => (JSON.parse(await readFile(join(build, 'routes.json'), 'utf8')) as { routes: { output: string }[] }).routes.map(({ output }) => output);
 const page = (build: string, output: string) => readFile(join(build, output.slice(prefix.length), 'index.html'), 'utf8').catch(() => undefined);
+const outputs = [...new Set([...await routes(previous), ...await routes(next)])];
 
 async function activate(build: string) {
   await symlink(build, current + '.next');
@@ -21,18 +23,17 @@ async function activate(build: string) {
 }
 
 async function verify(build: string, step: string) {
-  const outputs = await routes(build);
   for (const output of outputs) {
+    const expected = await page(build, output);
     const response = await fetch(`http://127.0.0.1:${port}${output}`);
-    if (response.status !== 200 || await response.text() !== await page(build, output)) {
-      throw new Error(`${step}: ${output} does not answer the file of ${build}`);
-    }
+    const answered = expected === undefined ? response.status === 404 : response.status === 200 && await response.text() === expected;
+    if (!answered) throw new Error(`${step}: ${output} does not answer as in ${build}`);
   }
-  console.log(`${step}: ${outputs.length} routes answer ${build}`);
+  console.log(`${step}: ${outputs.length} routes answer as in ${build}`);
 }
 
 const changed: string[] = [];
-for (const output of await routes(next)) {
+for (const output of outputs) {
   if (await page(previous, output) !== await page(next, output)) changed.push(output);
 }
 if (!changed.length) throw new Error('Both builds have identical pages: the drill cannot tell them apart.');
