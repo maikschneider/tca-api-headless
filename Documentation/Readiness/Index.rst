@@ -39,8 +39,6 @@ waive it or release the contract-freeze gate.
 
 Outstanding acceptance work is tracked in the 1.0.0 milestone:
 
-*   `Login/recovery and indexed_search consumer
-    <https://github.com/maikschneider/tca-api-headless/issues/202>`__.
 *   `Form variants, hooks, preview, finishers, uploads and overrides
     <https://github.com/maikschneider/tca-api-headless/issues/203>`__.
 *   `Public extension-point consumer fixtures
@@ -128,11 +126,18 @@ Required page-delivery use cases
     *   -   Native felogin login, logout and password recovery
         -   ``Login/SessionTest.php``, ``Login/PasswordRecoveryTest.php``
         -   ``demo/tests/session-search.browser.ts``: native wrong-password,
-            login/logout and protected EN/DE journeys;
-            **Gap:** recovery/reset and session invalidation
+            login/logout and protected EN/DE journeys; recovery request,
+            reset through the link of the real mail, policy rejection,
+            one-time link, an existing session of the user ended, old password
+            rejected and new one accepted. The journey sets the site's
+            ``frontendBase`` to the demo and opens the mail link unchanged
     *   -   indexed_search results, paging, languages and access
         -   ``Search/SearchTest.php``, ``Search/WithoutIndexedSearchTest.php``
-        -   **Gap:** no search consumer; generated endpoint types do not count
+        -   ``demo/tests/session-search.browser.ts``: ``/search`` and
+            ``/de/search`` over an index filled through TYPO3's frontend
+            (``ddev index-search``): highlighted results, result pages,
+            invalid page, EN/DE result links, member-only result hidden
+            from anonymous visitors
     *   -   Administrator hidden/scheduled/workspace preview and backend View
         -   ``Page/PreviewTest.php``, ``Routing/ViewLinkTest.php``
         -   Demo hidden-page preview with a real backend session;

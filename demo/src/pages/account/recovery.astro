@@ -1,0 +1,49 @@
+---
+import createClient from 'openapi-fetch';
+import type { paths } from '../../api/schema';
+import { typo3Origin } from '../../lib/api';
+
+// Requests felogin's recovery mail. Every request gets the same confirmation,
+// whether the account exists or not.
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const headers = Astro.response.headers;
+
+if (Astro.request.method === 'POST') {
+  if (Astro.request.headers.get('Origin') !== Astro.url.origin) {
+    return new Response('Origin not allowed', { status: 403, headers });
+  }
+  const submitted = await Astro.request.formData();
+  const api = createClient<paths>({ baseUrl: typo3Origin });
+  try {
+    const result = await api.POST('/_api/headless_password_recovery', { body: { userIdentifier: String(submitted.get('userIdentifier') ?? '') } });
+    if (result.response.status !== 202) {
+      return new Response('Recovery unavailable', { status: 502, headers });
+    }
+  } catch {
+    return new Response('Recovery unavailable', { status: 503, headers });
+  }
+  headers.set('Location', '/account/recovery?sent=1');
+  return new Response(null, { status: 303, headers });
+}
+const sent = Astro.url.searchParams.has('sent');
+---
+
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Forgot your password?</title></head>
+  <body>
+    <main>
+      <h1>Forgot your password?</h1>
+      {sent ? (
+        <p role="status">If the account exists, a link to set a new password is on its way.</p>
+      ) : (
+        <form method="post">
+          <label>Username or email address<input name="userIdentifier" autocomplete="username" required maxlength="255" /></label>
+          <button>Send link</button>
+        </form>
+      )}
+      <a href="/account">Log in</a>
+    </main>
+  </body>
+</html>

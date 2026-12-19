@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format foll
 
 - A production use-case matrix linking the required page, form and public extension-point profiles to their API tests and reference consumers, explicitly distinguishing remaining consumer-proof gaps, with scope decisions, support ownership and compatibility policy.
 - Native login/logout and a read-only editor form-preview outline in the Astro demo, with browser journeys for protected pages, conditional forms, hooks and finisher results.
+- Password recovery and search in the Astro demo: a recovery request, the reset page of the recovery mail and a search with result pages in English and German. Browser journeys on TYPO3 13.4 and 14.3 follow the real mail link, check the password policy, the one-time link and that the reset ends an existing session of the user, and search an index that `ddev index-search` fills through TYPO3's frontend, anonymously and as a member.
 
 ### Changed
 

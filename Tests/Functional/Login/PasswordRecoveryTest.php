@@ -39,6 +39,15 @@ final class PasswordRecoveryTest extends AbstractLoginTestCase
         self::assertStringStartsWith('http://localhost/de/passwort-zuruecksetzen?hash=', $this->recoveryLink());
     }
 
+    #[Test]
+    public function theRecoveryMailLinksToTheResetPageOnTheFrontendBase(): void
+    {
+        $this->changeMainSettings(static fn (array $settings): array => array_replace_recursive($settings, ['tca_api_headless' => ['frontendBase' => 'https://www.example.com/']]));
+
+        self::assertSame(202, $this->postJson('headless_password_recovery', ['userIdentifier' => 'jane'])->getStatusCode());
+        self::assertStringStartsWith('https://www.example.com/reset-password?hash=', $this->recoveryLink());
+    }
+
     /**
      * @return iterable<string, array{string}>
      */

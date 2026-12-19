@@ -1,0 +1,88 @@
+---
+import createClient from 'openapi-fetch';
+import type { paths, HeadlessSearchResults } from '../../api/schema';
+import { demoHref, type Language, languages, sessionCookie, typo3Origin } from '../../lib/api';
+import { highlight } from '../../lib/search';
+
+// The search of indexed_search on /search and /de/search: the results the
+// visitor's frontend user groups may see, so the answer is always private.
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Vary', 'Cookie');
+const headers = Astro.response.headers;
+
+const prefix = Astro.params.language === undefined ? '' : `/${Astro.params.language}`;
+const language = (Object.keys(languages) as Language[]).find((candidate) => languages[candidate].prefix === prefix);
+if (language === undefined) {
+  return new Response('Not found', { status: 404, headers });
+}
+const labels = {
+  en: { title: 'Search', field: 'Search words', submit: 'Search', results: (count: number) => (count === 1 ? '1 result' : `${count} results`), previous: 'Previous', next: 'Next', pages: 'Result pages', failed: 'The search could not be run.' },
+  de: { title: 'Suche', field: 'Suchbegriffe', submit: 'Suchen', results: (count: number) => `${count} Treffer`, previous: 'Zurück', next: 'Weiter', pages: 'Trefferseiten', failed: 'Die Suche ist nicht möglich.' },
+}[language];
+
+// Few results per page, so the fixture index already has more than one page.
+const itemsPerPage = 3;
+const query = Astro.url.searchParams.get('q') ?? '';
+const page = Astro.url.searchParams.get('page') ?? '1';
+const session = Astro.cookies.get(sessionCookie)?.value;
+let found: HeadlessSearchResults | null = null;
+let failed = false;
+if (query !== '') {
+  const api = createClient<paths>({ baseUrl: typo3Origin + languages[language].prefix });
+  try {
+    const result = await api.GET('/_api/headless_search', {
+      params: { query: { q: query, page: /^[1-9][0-9]{0,5}$/.test(page) ? Number(page) : 0, itemsPerPage } },
+      headers: session === undefined ? {} : { Cookie: `${sessionCookie}=${session}` },
+    });
+    if (result.data !== undefined) {
+      found = result.data;
+    } else if (result.response.status === 400) {
+      failed = true;
+      Astro.response.status = 400;
+    } else {
+      return new Response('Search unavailable', { status: 502, headers });
+    }
+  } catch {
+    return new Response('Search unavailable', { status: 503, headers });
+  }
+}
+const words = found?.words ?? [];
+const pageCount = found === null ? 0 : Math.ceil(found.totalItems / found.itemsPerPage);
+const pageHref = (number: number) => `?${new URLSearchParams({ q: query, page: String(number) })}`;
+---
+
+<!doctype html>
+<html lang={languages[language].htmlLang}>
+  <head><meta charset="utf-8" /><title>{labels.title}</title></head>
+  <body>
+    <main>
+      <h1>{labels.title}</h1>
+      <form method="get" role="search">
+        <label>{labels.field}<input type="search" name="q" value={query} required maxlength="200" /></label>
+        <button>{labels.submit}</button>
+      </form>
+      {failed && <p role="alert">{labels.failed}</p>}
+      {found !== null && (
+        <>
+          <p role="status">{labels.results(found.totalItems)}</p>
+          <ol start={(found.page - 1) * found.itemsPerPage + 1}>
+            {found.results.map((result) => (
+              <li>
+                <h2><a href={demoHref(result.url)}>{highlight(result.title, words).map((part) => part.marked ? <mark>{part.text}</mark> : part.text)}</a></h2>
+                {result.section !== null && <p class="section">{result.section.title}</p>}
+                <p>{highlight(result.excerpt, words).map((part) => part.marked ? <mark>{part.text}</mark> : part.text)}</p>
+              </li>
+            ))}
+          </ol>
+          {pageCount > 1 && (
+            <nav aria-label={labels.pages}>
+              {found.page > 1 && <a href={pageHref(found.page - 1)} rel="prev">{labels.previous}</a>}
+              {found.page < pageCount && <a href={pageHref(found.page + 1)} rel="next">{labels.next}</a>}
+            </nav>
+          )}
+        </>
+      )}
+    </main>
+  </body>
+</html>

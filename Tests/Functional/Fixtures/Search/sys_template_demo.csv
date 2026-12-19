@@ -1,0 +1,4 @@
+"sys_template"
+,"uid","pid","title","root","clear","config"
+,1,1,"Search index","1","3","@import 'EXT:form/Configuration/Sets/Form/setup.typoscript'
+@import 'EXT:tca_api_headless/Tests/Functional/Fixtures/TypoScript/search.typoscript'"
