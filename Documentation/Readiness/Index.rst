@@ -10,11 +10,12 @@ A pilot project is not a release prerequisite. The reference consumers are
 the server-rendered Astro demo in ``demo/`` and the static website in
 ``website/``.
 
-Every required row below has API tests on both cores and a reference consumer
-that exercises it. A functional test proves the API; it does not prove a
-frontend consumes it, so a row without consumer proof is marked **Gap** and
-blocks acceptance, even when its API tests pass. Releasing 1.0.0 is a separate
-gate, not implied by this matrix.
+Every required page, form and extension-point row below has API tests on both
+cores and a reference consumer that exercises it; the operational scenarios
+list their automated evidence and consumer proof separately. A functional test
+proves the API; it does not prove a frontend consumes it, so a row without
+consumer proof is marked **Gap** and blocks acceptance, even when its API
+tests pass. Releasing 1.0.0 is a separate gate, not implied by this matrix.
 
 Evidence and release gate
 =========================
@@ -365,22 +366,26 @@ Known limits
 Where TYPO3 13.4 lacks a core feature, the API follows the core and the
 tests skip or adapt the case there:
 
-*   Link pages (doktype 3) lead to a URL on 13.4, to a page on 14.3; shortcuts
-    follow link pages, and their cache lifetime the start of such a page, only
-    on 14.3 (:ref:`resources-shortcut-pages`).
-*   Changing a file flushes no cache tags on 13.4: a page with file links keeps
-    the old file metadata until its cache expires or is flushed.
+*   Link pages (doktype 3) lead to a URL on 13.4; on 14.3 also to a page and
+    its section. Only 14.3 follows a link page on the way of a shortcut, and
+    only there does the shortcut's cache entry expire when the page that
+    link leads to starts (:ref:`resources-shortcut-pages`).
+*   On 13.4 a change of the file itself flushes no cache tags (14.3 does with
+    core's ``frontend.cache.autoTagging``); metadata edits flush the pages
+    showing the file on both.
 *   Form fields of several files exist on 14.3 only. Stored uploads are proven
     on 13.4 by the demo, not by functional tests (:ref:`forms-uploads`).
-*   StaticText and checkbox labels are plain text on 13.4, rich text on 14.3.
+*   The StaticText ``text`` and the optional Checkbox ``richLabel`` keep their
+    bold, italic, links and lists on 14.3; 13.4 sends them as plain text.
 *   TypoScript form overrides apply on 13.4 only; 14.3 uses events and core
     label overrides (:ref:`forms-typoscript`).
 
 Not offered by this add-on:
 
-*   Exactly-once form submissions: retries never repeat a mail or a record,
-    but a system outside TYPO3 can take effect although its run is reported
-    as ``partial`` or ``unknown`` (:ref:`forms`).
+*   Exactly-once form submissions: a retry with the same ``requestId`` and
+    body gets the stored answer instead of running the finishers again, but a
+    system outside TYPO3 can take effect although its run is reported as
+    ``partial`` or ``unknown`` (:ref:`forms`).
 *   Cross-origin browser sessions (:ref:`login`), mount points
     (:ref:`resources-shortcut-pages`), simulated time/user groups and
     workspace preview links for visitors without a backend login
