@@ -12,8 +12,9 @@ export function highlight(text: string, words: string[]): TextPart[] {
     return [{ text, marked: false }];
   }
 
+  // With one capturing group, split() puts the matches at the odd indexes.
   return text
     .split(new RegExp(`(${escaped.join('|')})`, 'giu'))
-    .filter((part) => part !== '')
-    .map((part) => ({ text: part, marked: words.includes(part.toLowerCase()) }));
+    .map((part, index) => ({ text: part, marked: index % 2 === 1 }))
+    .filter((part) => part.text !== '');
 }

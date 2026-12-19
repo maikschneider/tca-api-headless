@@ -1,7 +1,7 @@
 ---
 import createClient from 'openapi-fetch';
 import type { paths, HeadlessSearchResults } from '../../api/schema';
-import { demoHref, type Language, languages, sessionCookie, typo3Origin } from '../../lib/api';
+import { demoHref, fetchWithRetries, type Language, languages, sessionCookie, typo3Origin } from '../../lib/api';
 import { highlight } from '../../lib/search';
 
 // The search of indexed_search on /search and /de/search: the results the
@@ -28,8 +28,13 @@ const page = Astro.url.searchParams.get('page') ?? '1';
 const session = Astro.cookies.get(sessionCookie)?.value;
 let found: HeadlessSearchResults | null = null;
 let failed = false;
+// Like a page: reads are tried again, and a TYPO3 that keeps failing gets a 503 to come back later.
+const unavailable = () => {
+  headers.set('Retry-After', '60');
+  return new Response('Search unavailable', { status: 503, headers });
+};
 if (query !== '') {
-  const api = createClient<paths>({ baseUrl: typo3Origin + languages[language].prefix });
+  const api = createClient<paths>({ baseUrl: typo3Origin + languages[language].prefix, fetch: fetchWithRetries });
   try {
     const result = await api.GET('/_api/headless_search', {
       params: { query: { q: query, page: /^[1-9][0-9]{0,5}$/.test(page) ? Number(page) : 0, itemsPerPage } },
@@ -41,10 +46,10 @@ if (query !== '') {
       failed = true;
       Astro.response.status = 400;
     } else {
-      return new Response('Search unavailable', { status: 502, headers });
+      return unavailable();
     }
   } catch {
-    return new Response('Search unavailable', { status: 503, headers });
+    return unavailable();
   }
 }
 const words = found?.words ?? [];
