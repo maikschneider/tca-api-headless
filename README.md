@@ -24,7 +24,7 @@ curl 'https://example.org/de/_api/headless_pages?path=/ueber-uns'
 
 See [Documentation/](Documentation/Index.rst) for the site settings, the resources and the OpenAPI contract. [demo/](demo/README.md) holds an Astro frontend built on the generated types. [website/](website/README.md) is the bilingual static product site, with feature proofs, an extension catalog and a fictional bike workshop, built from its own TYPO3 content trees and published at <https://maikschneider.github.io/tca-api-headless/>.
 
-The [production use-case matrix](Documentation/Readiness/Index.rst) records the required 1.0.0 scope, API and reference-consumer evidence, remaining acceptance gaps and compatibility policy. It is not a production-readiness sign-off.
+The [production use-case matrix](Documentation/Readiness/Index.rst) records the required 1.0.0 scope with its API and reference-consumer evidence, known limits, scope decisions and compatibility policy. Releasing 1.0.0 is a separate gate.
 
 ## License
 

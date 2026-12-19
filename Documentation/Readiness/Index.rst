@@ -10,10 +10,12 @@ A pilot project is not a release prerequisite. The reference consumers are
 the server-rendered Astro demo in ``demo/`` and the static website in
 ``website/``.
 
-This matrix is an evidence index, **not a declaration that 1.0.0 is ready**.
-A functional test proves the API; it does not prove a frontend consumes it.
-A generated declaration alone proves neither. Rows marked **Gap** still
-block the reference-consumer acceptance, even when their API tests pass.
+Every required page, form and extension-point row below has API tests on both
+cores and a reference consumer that exercises it; the operational scenarios
+list their automated evidence and consumer proof separately. A functional test
+proves the API; it does not prove a frontend consumes it, so a row without
+consumer proof is marked **Gap** and blocks acceptance, even when its API
+tests pass. Releasing 1.0.0 is a separate gate, not implied by this matrix.
 
 Evidence and release gate
 =========================
@@ -32,10 +34,9 @@ Website paths below use ``website/tests/showcases.spec.ts`` and
 extracted artifact with TYPO3 stopped. ``website.yml`` runs them on TYPO3
 13.4 and 14.3 and requires both builds to be identical.
 
-The matrix trackers remain open until the missing consumer proof is supplied.
 Every gap needs a follow-up in the 1.0.0 milestone; recording a gap does not
-waive it or release the contract-freeze gate. No row is currently marked
-**Gap**.
+waive it. No row is marked **Gap**. Behaviour that differs between the cores
+or is not offered at all is listed under :ref:`readiness-limits`.
 
 Required page-delivery use cases
 ================================
@@ -316,7 +317,7 @@ Operational acceptance
 
     *   -   Required scenario
         -   Automated evidence
-        -   Remaining consumer proof
+        -   Reference-consumer evidence
     *   -   TYPO3 outage and recovery
         -   ``demo/tests/demo.test.ts``: real fault proxy, read retries,
             503/no-store/Retry-After and recovery
@@ -356,6 +357,43 @@ Operational acceptance
             ``Tests/Http/performance.test.ts``, ``Performance/PageBudgetTest.php``
         -   Demo type comparison/check/build; website type comparison,
             recorded responses, accessibility and sampled Lighthouse
+
+..  _readiness-limits:
+
+Known limits
+============
+
+Where the cores differ, the API follows each core and the tests skip or adapt
+the case there:
+
+*   Link pages (doktype 3) lead to a URL on 13.4; on 14.3 also to a page and
+    its section. Only 14.3 follows a link page on the way of a shortcut, and
+    only there does the shortcut's cache entry expire when the page that
+    link leads to starts (:ref:`resources-shortcut-pages`).
+*   On 13.4 a change of the file itself flushes no cache tags (14.3 does with
+    core's ``frontend.cache.autoTagging``); metadata edits flush the pages
+    showing the file on both.
+*   Form fields of several files exist on 14.3 only. Stored uploads are proven
+    on 13.4 by the demo, not by functional tests (:ref:`forms-uploads`).
+*   The StaticText ``text`` and the optional Checkbox ``richLabel`` keep bold,
+    italic and links on 14.3, StaticText also lists; 13.4 sends both as plain
+    text.
+*   TypoScript form overrides apply on 13.4 only; 14.3 uses events and core
+    label overrides (:ref:`forms-typoscript`).
+
+Not offered by this add-on:
+
+*   Exactly-once form submissions: a retry with the same ``requestId`` and
+    body never runs the finishers twice, but a system outside TYPO3 can take
+    effect although its run is reported as ``partial`` or ``unknown``
+    (retries and their answers: :ref:`forms`).
+*   Cross-origin browser sessions (:ref:`login`), mount points
+    (:ref:`resources-shortcut-pages`), simulated time/user groups and
+    workspace preview links for visitors without a backend login
+    (:ref:`preview`).
+*   The rollback drill runs on CI artifacts; rolling back GitHub Pages or
+    another host follows ``website/HOSTING.md``.
+*   Deferred and rejected items under `Scope decisions`_.
 
 Scope decisions
 ===============
