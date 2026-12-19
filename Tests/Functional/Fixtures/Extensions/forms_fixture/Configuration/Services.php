@@ -13,6 +13,7 @@ use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ContactFormOverri
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\EndFormEarly;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ExpireLeaseOnMove;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\HookProbe;
+use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\OverridesFormDefinition;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ProbeFinisher;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\ProbeFinisherAdapter;
 use MaikSchneider\TcaApiHeadless\Tests\Functional\Form\Fixture\RejectingScanner;
@@ -43,6 +44,10 @@ return static function (ContainerConfigurator $configurator): void {
     ]);
     $services->set(ContactFormOverrides::class)->tag('event.listener', [
         'identifier' => 'forms-fixture/contact-form-overrides',
+        'event' => AfterFormDefinitionLoadedEvent::class,
+    ]);
+    $services->set(OverridesFormDefinition::class)->tag('event.listener', [
+        'identifier' => 'forms-fixture/overrides-form-definition',
         'event' => AfterFormDefinitionLoadedEvent::class,
     ]);
     $services->set(HookProbe::class)->public()->tag('event.listener', [

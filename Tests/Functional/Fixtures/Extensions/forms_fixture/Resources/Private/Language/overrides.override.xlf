@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+	<file source-language="en" datatype="plaintext" original="EXT:forms_fixture/Resources/Private/Language/overrides.override.xlf" date="2026-12-19T00:00:00Z" product-name="forms_fixture">
+		<header/>
+		<body>
+			<trans-unit id="probe-overrides.element.city.properties.label">
+				<source>Town or city</source>
+			</trans-unit>
+		</body>
+	</file>
+</xliff>

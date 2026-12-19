@@ -1,0 +1,34 @@
+renderingOptions:
+  translation:
+    translationFiles:
+      100: 'EXT:forms_fixture/Resources/Private/Language/overrides.xlf'
+type: Form
+identifier: probe-overrides
+label: Probe
+prototypeName: standard
+finishers:
+  -
+    identifier: Confirmation
+    options:
+      message: 'Thanks {name}.'
+renderables:
+  -
+    type: Page
+    identifier: page-1
+    label: Probe
+    renderables:
+      -
+        type: Text
+        identifier: name
+        label: Name
+        validators:
+          -
+            identifier: NotEmpty
+      -
+        type: Text
+        identifier: email
+        label: Email
+      -
+        type: Text
+        identifier: city
+        label: City
