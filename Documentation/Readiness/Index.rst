@@ -264,8 +264,8 @@ separate from reference-consumer proof.
     *   -   OnlineMediaProvider and VideoPoster
         -   ``ExtensionPoints/MediaProviderTest.php``,
             ``ExtensionPoints/DisabledPosterProcessingTest.php``
-        -   ``demo/tests/extensions.test.ts``: ``/media`` loads the Dailymotion
-            player of the fixture's provider, local videos show their poster
+        -   ``demo/tests/extensions.test.ts``: ``/media`` renders the Dailymotion
+            embed URL of the fixture's provider, local videos their poster
     *   -   Own resources, access checks and cache dependencies
         -   ``ExtensionPoints/ThirdPartyResourceTest.php``,
             ``ExtensionPoints/ThirdPartyResourceCacheTest.php``,
