@@ -29,18 +29,13 @@ commit, not an older green run.
 
 Website paths below use ``website/tests/showcases.spec.ts`` and
 ``website/tests/smoke.spec.ts``. They build from TYPO3's API, then test the
-extracted artifact with TYPO3 stopped. Currently ``website.yml`` runs on
-**14.3 only** and ``website-restore`` refuses 13.4: website coverage must not
-be reported as two-core evidence.
+extracted artifact with TYPO3 stopped. ``website.yml`` runs them on TYPO3
+13.4 and 14.3 and requires both builds to be identical.
 
 The matrix trackers remain open until the missing consumer proof is supplied.
 Every gap needs a follow-up in the 1.0.0 milestone; recording a gap does not
-waive it or release the contract-freeze gate.
-
-Outstanding acceptance work is tracked in the 1.0.0 milestone:
-
-*   `Two-core static website and artifact rollback
-    <https://github.com/maikschneider/tca-api-headless/issues/206>`__.
+waive it or release the contract-freeze gate. No row is currently marked
+**Gap**.
 
 Required page-delivery use cases
 ================================
@@ -341,10 +336,17 @@ Operational acceptance
             website rebuilds from the API on every build
     *   -   Clean installation and static artifact without TYPO3
         -   ``Tests/Deployment/clean-install.sh``, ``website.yml``
-        -   **Gap:** website fixture restore/build on 13.4
+        -   ``website.yml`` restores the fixture and builds both bases on 13.4
+            and 14.3, compares the generated clients, smoke-tests the
+            extracted artifacts with TYPO3 stopped, and its ``parity`` job
+            requires identical 13.4 and 14.3 builds; the export round trip
+            stays on 14.3
     *   -   Rollback to a previous frontend artifact
-        -   Deployment runbook; static smoke after stopping TYPO3
-        -   **Gap:** two-artifact swap and restore has not been scripted
+        -   ``website/HOSTING.md`` rollback per host
+        -   ``website/scripts/rollback.ts`` in ``website.yml``: a second build
+            after an editor change, an atomic docroot swap to it and back,
+            every route answering the active build's file after each swap;
+            the drill never touches GitHub Pages
     *   -   Redacted diagnostics and CLI health
         -   ``Form/FormDiagnosticsTest.php`` (real log writer),
             ``Tests/Http/deployment.test.ts`` (unhealthy/reaper/healthy CLI cycle)

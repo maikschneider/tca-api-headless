@@ -21,9 +21,18 @@ permissions:
 
 jobs:
   website:
-    name: Static website (TYPO3 14.3)
+    name: Static website (TYPO3 ${{ matrix.typo3-version }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - typo3-version: '13.4'
+            canonical: false
+          # The fixture is exported from 14.3, and only its build is published.
+          - typo3-version: '14.3'
+            canonical: true
     steps:
       - uses: actions/checkout@v4
       - uses: ddev/github-action-setup-ddev@v1
@@ -36,29 +45,37 @@ jobs:
       - name: Install and log resolved dependencies
         run: |
           ddev composer config --global github-oauth.github.com ${{ secrets.GITHUB_TOKEN }}
-          ddev composer update --no-progress --with=typo3/cms-core:^14.3
+          ddev composer update --no-progress --with=typo3/cms-core:"^${{ matrix.typo3-version }}"
           ddev composer show typo3/cms-core
           ddev composer show maikschneider/tca-api
-      - name: Restore a fresh instance, then prove the round trip twice
+      - name: Restore a fresh instance
         run: |
           ddev website-restore
           ddev restart
+      - name: Prove the export round trip twice
+        if: matrix.canonical
+        run: |
           ddev website-export
           test -z "$(git status --porcelain --untracked-files=all -- website/typo3)"
           ddev website-restore
           ddev website-export
           test -z "$(git status --porcelain --untracked-files=all -- website/typo3)"
-      - name: Generate both site contracts and the reference demo contract
+      - name: Generate both site contracts
         run: |
-          mkdir -p var/website var/http
+          mkdir -p var/website
           ddev exec vendor/bin/typo3 tca-api:openapi website --output var/website/website.json
           ddev exec vendor/bin/typo3 tca-api:openapi kettenblatt --output var/website/kettenblatt.json
+      - name: Generate the reference demo contract
+        if: matrix.canonical
+        run: |
+          mkdir -p var/http
           ddev exec vendor/bin/typo3 tca-api:openapi main --output var/http/openapi-main.json
       - uses: actions/setup-node@v4
         with:
           node-version: 26
       - uses: oven-sh/setup-bun@v2
       - name: Keep the reference demo working
+        if: matrix.canonical
         working-directory: demo
         run: |
           bun install --frozen-lockfile
@@ -72,6 +89,7 @@ jobs:
           bun run check
           bun test tests/unit
       - name: Check the discriminator values of the website's types
+        if: matrix.canonical
         working-directory: Tests/Http
         run: |
           bun install --frozen-lockfile
@@ -89,6 +107,15 @@ jobs:
           tar -czf ../var/website/root.tar.gz -C dist .
           WEBSITE_BASE=/tca-api-headless/ bun run build
           tar -czf ../var/website/website-dist.tar.gz -C dist .
+      - name: Build the next release after an editor change, for the rollback drill
+        if: matrix.canonical
+        working-directory: website
+        run: |
+          ddev edit-record tt_content 2000 header This page is the next release.
+          export TYPO3_BASE_URL="$(ddev exec printenv DDEV_PRIMARY_URL)"
+          export NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"
+          WEBSITE_BASE=/tca-api-headless/ bun run build
+          tar -czf ../var/website/next.tar.gz -C dist .
       - name: Stop TYPO3; test only the extracted artifacts
         working-directory: website
         run: |
@@ -98,7 +125,17 @@ jobs:
           tar -xzf ../var/website/website-dist.tar.gz -C ../var/website/project
           WEBSITE_DIST=../var/website/root WEBSITE_BASE=/ bun run smoke
           WEBSITE_DIST=../var/website/project WEBSITE_BASE=/tca-api-headless/ bun run smoke
+      - name: Deploy the next release, then roll back to the tested one
+        if: matrix.canonical
+        working-directory: website
+        run: |
+          mkdir -p ../var/website/next
+          tar -xzf ../var/website/next.tar.gz -C ../var/website/next
+          grep -q 'This page is the next release.' ../var/website/next/index.html
+          test "$(grep -c 'This page is the next release.' ../var/website/project/index.html)" = 0
+          WEBSITE_BASE=/tca-api-headless/ bun run rollback ../var/website/project ../var/website/next
       - name: Budgets and Lighthouse (mobile) on the extracted project build
+        if: matrix.canonical
         working-directory: website
         env:
           WEBSITE_DIST: ../var/website/project
@@ -109,27 +146,50 @@ jobs:
           bun run lighthouse
           jq -r '.[] | select(.isRepresentativeRun) | "\(.url) \(.summary | to_entries | map("\(.key)=\(.value)") | join(" "))"' ../var/website/lighthouse/manifest.json
       - name: Design detector (advisory)
+        if: matrix.canonical
         working-directory: website
         run: bunx impeccable@4.11.1 detect --github ../var/website/project || [ $? -eq 2 ]
       - name: Check the Composer dist exclusion
+        if: matrix.canonical
         run: |
           git archive HEAD > var/website/package.tar
           test "$(tar -tf var/website/package.tar | grep -c '^website/' || true)" = 0
           tar -tf var/website/package.tar | grep '^Classes/Composition/RegionMapper.php$'
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name != 'pull_request'
+        if: matrix.canonical && github.event_name != 'pull_request'
         with:
           path: var/website/project
       - uses: actions/upload-artifact@v4
         with:
-          name: website-dist
-          path: var/website/website-dist.tar.gz
+          name: website-dist-${{ matrix.typo3-version }}
+          path: |
+            var/website/root.tar.gz
+            var/website/website-dist.tar.gz
           retention-days: 14
+
+  parity:
+    name: Same website from TYPO3 13.4 and 14.3
+    needs: website
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: website-dist-*
+          path: artifacts
+      - name: Compare the extracted builds of both bases
+        run: |
+          for core in 13.4 14.3; do
+            for build in root website-dist; do
+              mkdir -p "builds/${core}/${build}"
+              tar -xzf "artifacts/website-dist-${core}/${build}.tar.gz" -C "builds/${core}/${build}"
+            done
+          done
+          diff -r builds/13.4 builds/14.3
 
   deploy:
     name: Deploy to GitHub Pages
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: website
+    needs: [website, parity]
     runs-on: ubuntu-24.04
     concurrency:
       group: pages
