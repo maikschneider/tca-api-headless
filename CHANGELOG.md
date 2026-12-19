@@ -47,6 +47,7 @@ Every breaking change since 0.1.0, oldest first; each links to its full entry. P
 ### Fixed
 
 - A form on a page in a free-mode language (`fallbackType: free`) begins: the page lists the form content element of its language by its own uid, which `GET /_api/headless_forms/{uid}` answered with `404`.
+- Website: the open mobile menu takes clicks on every entry (the page heading covered the first ones), Escape closes it and so does moving focus past it.
 
 ## [0.8.0] - 2026-12-16
 
