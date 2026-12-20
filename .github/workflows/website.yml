@@ -2,6 +2,8 @@ name: Website
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
   push:
     branches: [main]
   pull_request:
@@ -186,9 +188,56 @@ jobs:
           done
           diff -r builds/13.4 builds/14.3
 
+  sweep:
+    name: Lighthouse on every route (${{ matrix.shard }}/4)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: website
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: website-dist-14.3
+          path: var/website
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: oven-sh/setup-bun@v2
+      - name: Install Chromium
+        timeout-minutes: 3
+        working-directory: website
+        run: |
+          bun install --frozen-lockfile
+          bunx playwright install --with-deps --only-shell chromium
+      - name: Lighthouse (mobile) on the extracted project build
+        working-directory: website
+        env:
+          WEBSITE_DIST: ../var/website/project
+          WEBSITE_BASE: /tca-api-headless/
+          LIGHTHOUSE_SHARD: ${{ matrix.shard }}/4
+        run: |
+          mkdir -p ../var/website/project
+          tar -xzf ../var/website/website-dist.tar.gz -C ../var/website/project
+          export CHROME_PATH="$(find ~/.cache/ms-playwright -type f -name chrome-headless-shell | head -n 1)"
+          bun run lighthouse:sweep
+      - name: Median run per route
+        if: always()
+        run: jq -r '.[] | select(.isRepresentativeRun) | "\(.url) \(.summary | to_entries | map("\(.key)=\(.value)") | join(" "))"' var/website/lighthouse-sweep/${{ matrix.shard }}/manifest.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-sweep-${{ matrix.shard }}
+          path: var/website/lighthouse-sweep/${{ matrix.shard }}
+          retention-days: 14
+
   deploy:
     name: Deploy to GitHub Pages
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: [website, parity]
     runs-on: ubuntu-24.04
     concurrency:
