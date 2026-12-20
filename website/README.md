@@ -106,7 +106,7 @@ Pull requests only measure the four-URL sample above. `bun run lighthouse:sweep`
 WEBSITE_DIST=../var/website/project WEBSITE_BASE=/tca-api-headless/ LIGHTHOUSE_SHARD=1/4 bun run lighthouse:sweep
 ```
 
-CI runs the sweep in four shards on the tested 14.3 project build every Monday and on every manual run of the Website workflow; run it manually on the release commit before a release. A failure only shows as a red run. Flake policy: each URL runs three times and the median run is asserted, so one slow run does not fail. A red shard is rerun once (`gh run rerun <run id> --failed` reuses the build); if the same URL fails the same assertion again, it is a regression to fix, not to rerun, and budgets are never relaxed per page.
+CI runs the sweep in four shards on the tested 14.3 project build every Monday and on every manual run of the Website workflow, instead of the sample; run it manually on the release commit before a release. A manual run on `main` deploys only after its sweep passed. A failure only shows as a red run. Flake policy: each URL runs three times and the median run is asserted, so one slow run does not fail. A red shard is rerun once (`gh run rerun <run id> --failed` reuses the build); if the same URL fails the same assertion again, it is a regression to fix, not to rerun, and budgets are never relaxed per page.
 
 ## Rollback drill
 

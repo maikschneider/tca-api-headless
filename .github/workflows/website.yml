@@ -136,14 +136,20 @@ jobs:
           grep -q 'This page is the next release.' ../var/website/next/index.html
           test "$(grep -c 'This page is the next release.' ../var/website/project/index.html)" = 0
           WEBSITE_BASE=/tca-api-headless/ bun run rollback ../var/website/project ../var/website/next
-      - name: Budgets and Lighthouse (mobile) on the extracted project build
+      - name: Budgets on the extracted project build
         if: matrix.canonical
+        working-directory: website
+        env:
+          WEBSITE_DIST: ../var/website/project
+        run: bun run budget
+      # Scheduled and manual runs measure every route in the sweep job instead.
+      - name: Lighthouse (mobile) sample on the extracted project build
+        if: matrix.canonical && (github.event_name == 'push' || github.event_name == 'pull_request')
         working-directory: website
         env:
           WEBSITE_DIST: ../var/website/project
           WEBSITE_BASE: /tca-api-headless/
         run: |
-          bun run budget
           export CHROME_PATH="$(find ~/.cache/ms-playwright -type f -name chrome-headless-shell | head -n 1)"
           bun run lighthouse
           jq -r '.[] | select(.isRepresentativeRun) | "\(.url) \(.summary | to_entries | map("\(.key)=\(.value)") | join(" "))"' ../var/website/lighthouse/manifest.json
@@ -158,7 +164,7 @@ jobs:
           test "$(tar -tf var/website/package.tar | grep -c '^website/' || true)" = 0
           tar -tf var/website/package.tar | grep '^Classes/Composition/RegionMapper.php$'
       - uses: actions/upload-pages-artifact@v5
-        if: matrix.canonical && github.event_name != 'pull_request'
+        if: matrix.canonical && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         with:
           path: var/website/project
       - uses: actions/upload-artifact@v4
@@ -234,11 +240,13 @@ jobs:
           name: lighthouse-sweep-${{ matrix.shard }}
           path: var/website/lighthouse-sweep/${{ matrix.shard }}
           retention-days: 14
+          overwrite: true
 
   deploy:
     name: Deploy to GitHub Pages
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: [website, parity]
+    # A manual run deploys only after its sweep; pushes skip the sweep.
+    if: ${{ !failure() && !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    needs: [website, parity, sweep]
     runs-on: ubuntu-24.04
     concurrency:
       group: pages
