@@ -35,9 +35,6 @@ final class PageBudgetTest extends AbstractApiTestCase
     /** The queries of a page preview. */
     private const PREVIEW_QUERIES = 42;
 
-    /** The queries each menu adds: unlike other content, menus are read one by one. */
-    private const MENU_QUERIES = 5;
-
     /** The bytes a section adds to the response body. */
     private const SECTION_BYTES = 3300;
 
@@ -115,7 +112,7 @@ final class PageBudgetTest extends AbstractApiTestCase
     }
 
     #[Test]
-    public function eachMenuCostsAFewQueriesOfItsOwn(): void
+    public function tenMenusCostTheSameQueriesAsOne(): void
     {
         $counts = [];
         foreach ([9004 => 1, 9005 => 10] as $uid => $menus) {
@@ -125,7 +122,7 @@ final class PageBudgetTest extends AbstractApiTestCase
             self::assertSame(['Sections 1', 'Sections 10'], array_column($page['regions']['main'][$menus - 1]['menu'], 'title'));
         }
 
-        self::assertLessThanOrEqual(self::MENU_QUERIES, intdiv($counts[10] - $counts[1], 9), json_encode($counts, JSON_THROW_ON_ERROR));
+        self::assertSame($counts[1], $counts[10], json_encode($counts, JSON_THROW_ON_ERROR));
     }
 
     #[Test]
