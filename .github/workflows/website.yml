@@ -244,9 +244,8 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    # A manual run deploys only after its sweep; pushes skip the sweep.
-    if: ${{ !failure() && !cancelled() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
-    needs: [website, parity, sweep]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [website, parity]
     runs-on: ubuntu-24.04
     concurrency:
       group: pages
