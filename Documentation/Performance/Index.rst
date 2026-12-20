@@ -47,6 +47,7 @@ Counted for the whole request, from the site's middleware to the response
 Request                                            Queries
 =================================================  =======
 Page, not cached yet                               54
+Page with 1 or 10 page menus, not cached yet       33
 Page, cache hit                                    1
 Page preview (never cached)                        42
 Form, new interaction                              15
@@ -60,7 +61,9 @@ containers, shortcuts, file links, navigation, bootstrap) live in their own
 
 Two costs grow with the content, both outside the batched composition:
 
-*   Each menu content element is read on its own: a page menu adds 5 queries.
+*   A menu that searches (recently updated, related or categorized pages,
+    categorized content) runs its search on its own; the pages it finds are
+    read together with those of the other menus.
 *   Images are processed by TYPO3's file abstraction layer. TYPO3 14.3 reads
     the processed files of an image once per request; TYPO3 13.4 looks up each
     size of an image per file reference, 7 queries per section of the fixture.

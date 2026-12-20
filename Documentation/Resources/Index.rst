@@ -1136,8 +1136,11 @@ and content elements in the same order for every language mode and frontend
 user; a page the frontend lists without a link, because the visitor cannot open
 it, is left out.
 
-Unlike other content, each menu is read on its own: a page menu adds about five
-queries to the page (see :ref:`performance`).
+The menus of a page share their reads: their pages, their subpages of one depth
+(subpages or sitemaps), shortcut targets and sections are each read once for
+all menus, not per menu. A menu that searches (recently updated, related or
+categorized pages, categorized content) adds its own search queries (see
+:ref:`performance`).
 
 Other content types named ``menu_*`` are not part of the catalog; an extension
 adds them like any :ref:`project content type <resources-content-project-types>`
