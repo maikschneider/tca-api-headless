@@ -356,7 +356,8 @@ Operational acceptance
         -   ``Tests/Http/contract.ts``, ``Tests/Http/clients.test.ts``,
             ``Tests/Http/performance.test.ts``, ``Performance/PageBudgetTest.php``
         -   Demo type comparison/check/build; website type comparison,
-            recorded responses, accessibility and sampled Lighthouse
+            recorded responses, accessibility, sampled Lighthouse per pull
+            request and every route weekly
 
 ..  _readiness-limits:
 
@@ -439,9 +440,9 @@ refer to the `repository tracker
             authenticated preview sharing need a concrete project. Cross-site
             browser sessions and cross-site mounts are not promised.
     *   -   Deferred
-        -   123, 124, 125, 126, 133
-        -   powermail/ke_search are separate add-ons; static website search,
-            generated OG cards and a full-route Lighthouse sweep are backlog.
+        -   123, 124, 125, 133
+        -   powermail/ke_search are separate add-ons; static website search
+            and generated OG cards are backlog.
     *   -   Deferred
         -   110, 111
         -   Upstream per-column schema adoption and custom-handler example
