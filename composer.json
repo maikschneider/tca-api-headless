@@ -28,7 +28,7 @@
 		"php": "^8.2",
 		"ext-dom": "*",
 		"ext-sodium": "*",
-		"maikschneider/tca-api": "^2.4",
+		"maikschneider/tca-api": "^2.5",
 		"typo3/cms-backend": "^13.4 || ^14.3",
 		"typo3/cms-core": "^13.4 || ^14.3",
 		"typo3/cms-frontend": "^13.4 || ^14.3",
@@ -40,7 +40,6 @@
 		"ergebnis/composer-normalize": "^2.45",
 		"friendsofphp/php-cs-fixer": "^3.64",
 		"justinrainbow/json-schema": "^6.0",
-		"maikschneider/tca-api": "dev-main as 2.5.0",
 		"maikschneider/tca-api-headless-calendar-fixture": "@dev",
 		"maikschneider/tca-api-headless-content-catalog-fixture": "@dev",
 		"maikschneider/tca-api-headless-forms-fixture": "@dev",
@@ -75,10 +74,6 @@
 		"typo3/cms-redirects": "Answers the path lookup with the redirect EXT:redirects would send."
 	},
 	"repositories": [
-		{
-			"type": "vcs",
-			"url": "https://github.com/maikschneider/tca-api"
-		},
 		{
 			"type": "path",
 			"url": "Tests/Functional/Fixtures/Extensions/headless_calendar"
@@ -128,7 +123,7 @@
 				"providesPackages": {}
 			},
 			"extension-key": "tca_api_headless",
-			"version": "0.8.0",
+			"version": "1.0.0",
 			"web-dir": "public"
 		}
 	},

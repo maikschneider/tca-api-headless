@@ -7,14 +7,14 @@ $EM_CONF[$_EXTKEY] = [
     'author' => 'Maik Schneider',
     'author_email' => 'schneider.maik@me.com',
     'state' => 'stable',
-    'version' => '0.8.0',
+    'version' => '1.0.0',
     'constraints' => [
         'depends' => [
             'typo3' => '13.4.0-14.99.99',
             'backend' => '13.4.0-14.99.99',
             'frontend' => '13.4.0-14.99.99',
             'seo' => '13.4.0-14.99.99',
-            'tca_api' => '2.4.0-2.99.99',
+            'tca_api' => '2.5.0-2.99.99',
         ],
         'conflicts' => [],
         'suggests' => [

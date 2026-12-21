@@ -9,7 +9,7 @@ Requirements
 
 *   TYPO3 13.4 or 14.3
 *   PHP 8.2 or later
-*   `TCA API <https://github.com/maikschneider/tca-api>`__ 2.4 or later
+*   `TCA API <https://github.com/maikschneider/tca-api>`__ 2.5 or later
 *   EXT:seo (``typo3/cms-seo``) for the SEO fields of pages
 
 Composer
@@ -17,11 +17,10 @@ Composer
 
 ..  code-block:: bash
 
-    composer require "maikschneider/tca-api-headless:^0.8"
+    composer require "maikschneider/tca-api-headless:^1.0"
 
-Until 1.0.0, a new minor version may break the API responses, the OpenAPI
-contract, site settings and PHP classes, so the constraint stays on one minor
-version.
+The 1.0 constraint applies once the release is published. Before publication,
+use the latest tagged release instead.
 
 Site set
 ========

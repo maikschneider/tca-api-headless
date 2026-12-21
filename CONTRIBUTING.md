@@ -17,7 +17,7 @@ ddev restart
 curl http://tca-api-headless.ddev.site/_api/headless_pages/1
 ```
 
-Until TCA API 2.4.0 is released, `composer.json` installs its `main` branch from GitHub.
+Composer installs released TCA API packages from Packagist (`^2.5`). Only this repository's test fixture extensions use local path repositories.
 
 ## Running Tests
 

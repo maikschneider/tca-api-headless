@@ -12,7 +12,7 @@ The fixture has 64 emitted routes: product EN/DE (strict) and Kettenblatt EN/DE 
 
 A rich-text code block that is a single API GET is run at build time. `src/lib/requests.ts` resolves the literal site/language in the command; the response appears beside it, with status, JSON and generated type. Navigation commands render their recorded tree; OpenAPI commands render paths and a grouped schema browser with downloads. Large page/document proofs elide elements/schemas as JSONC, but every proof links to its complete recorded JSON. Recordings and generated downloads stay out of Git.
 
-The install snippets use the released constraints (`maikschneider/tca-api-headless:^0.8` with `maikschneider/tca-api:^2.5`). The curl and TypeScript examples use the same endpoints and shapes as `Documentation/`; the frontend uses direct OpenAPI tooling rather than a separate client library. Catalog facts and package ownership checks are in [typo3/catalog-sources.md](typo3/catalog-sources.md).
+The install snippets target 1.0 (`maikschneider/tca-api-headless:^1.0` with `maikschneider/tca-api:^2.5`); until 1.0 is published, use the latest tagged headless release instead. The curl and TypeScript examples use the same endpoints and shapes as `Documentation/`; the frontend uses direct OpenAPI tooling rather than a separate client library. Catalog facts and package ownership checks are in [typo3/catalog-sources.md](typo3/catalog-sources.md).
 
 Generated content images live in fileadmin and arrive through FAL; [assets/prompts.md](assets/prompts.md) and the adjacent sidecars retain their prompts and model. The hero plate is the default social image, and each dive reuses its plate with a social crop. Astro emits responsive AVIF/WebP derivatives and JPEG social output. Kettenblatt is clearly fictional and uses generated photographs, not photos of a real business.
 
@@ -126,10 +126,6 @@ ddev website-export \
 
 `website/` is excluded from Composer dist and from TER packages built with `TYPO3_EXCLUDE_FROM_PACKAGING` pointing to this repository's `packaging_exclude.php`, not from source checkouts. Tailor does not discover that custom file automatically. The existing demo can be checked independently with `cd demo && bun install && bun run check && bun run build`.
 
-### Known-good dependency snapshot
+### Dependency verification
 
-The fixture/build was exercised with TYPO3 `14.3.12` and tca-api `2.4.0` on PHP 8.4. CI logs the resolved versions. If upstream drifts, this temporary constraint was verified with Composer's resolver:
-
-```bash
-ddev composer update --no-progress --with=typo3/cms-core:14.3.12 --with=maikschneider/tca-api:2.4.0
-```
+Development and CI resolve released TCA API packages from Packagist (`^2.5`), without a VCS override or branch alias. CI logs the resolved version and source/dist references on both supported TYPO3 lines. To reproduce a run, pin the exact versions from its logs with Composer's `--with` options.

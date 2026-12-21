@@ -5,13 +5,15 @@ Headless page delivery for TYPO3 on top of [TCA API](https://github.com/maikschn
 > [!NOTE]
 > Semantic versioning from 1.0.0 on: the API responses, the OpenAPI contract, the site settings and the [extension points](Documentation/ExtensionPoints/Index.rst) break only in a major version. The 0.x versions could break them in every minor version; see [Upgrading to 1.0](CHANGELOG.md#upgrading-to-10) before updating from one.
 
-Requires `maikschneider/tca-api` ^2.4 and TYPO3 13.4 or 14.3.
+Requires `maikschneider/tca-api` ^2.5 and TYPO3 13.4 or 14.3.
 
 ## Installation
 
 ```bash
-composer require "maikschneider/tca-api-headless:^0.8"
+composer require "maikschneider/tca-api-headless:^1.0"
 ```
+
+The 1.0 constraint applies once the release is published. Before publication, use the latest tagged release instead.
 
 Add the site set `maikschneider/tca-api-headless` to every site that delivers headless pages. Sites without it don't serve the extension's resources.
 
