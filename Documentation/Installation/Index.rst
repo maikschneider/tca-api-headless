@@ -15,12 +15,12 @@ Requirements
 Composer
 ========
 
+The 1.0 constraint applies once the release is published. Before publication,
+use the latest tagged release instead.
+
 ..  code-block:: bash
 
     composer require "maikschneider/tca-api-headless:^1.0"
-
-The 1.0 constraint applies once the release is published. Before publication,
-use the latest tagged release instead.
 
 Site set
 ========

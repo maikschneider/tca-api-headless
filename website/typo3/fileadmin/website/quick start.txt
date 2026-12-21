@@ -1,5 +1,7 @@
 tca-api-headless quick start
 
+The 1.0 constraint applies once the release is published. Before publication, use the latest tagged release instead.
+
 1. composer require "maikschneider/tca-api-headless:^1.0" "maikschneider/tca-api:^2.5"
 2. Add the site set maikschneider/tca-api-headless to your site.
 3. curl 'https://example.org/_api/headless_pages?path=/'
@@ -8,4 +10,3 @@ tca-api-headless quick start
 6. Generate types: bunx openapi-typescript openapi.json -o src/api/schema.d.ts
 
 Requires TYPO3 13.4 or 14.3, PHP 8.2 or later, and EXT:seo for the SEO fields.
-The 1.0 constraint applies once the release is published. Before publication, use the latest tagged release instead.

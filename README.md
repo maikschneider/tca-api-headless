@@ -9,11 +9,11 @@ Requires `maikschneider/tca-api` ^2.5 and TYPO3 13.4 or 14.3.
 
 ## Installation
 
+The 1.0 constraint applies once the release is published. Before publication, use the latest tagged release instead.
+
 ```bash
 composer require "maikschneider/tca-api-headless:^1.0"
 ```
-
-The 1.0 constraint applies once the release is published. Before publication, use the latest tagged release instead.
 
 Add the site set `maikschneider/tca-api-headless` to every site that delivers headless pages. Sites without it don't serve the extension's resources.
 
