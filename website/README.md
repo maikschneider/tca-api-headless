@@ -96,7 +96,17 @@ Smoke opens **every** route in both languages with JS disabled, follows internal
 
 On the project build, `bun run budget` checks the home page weight (HTML ≤ 60 KB and JS ≤ 5 KB gzipped, at most two font files ≤ 120 KB), and `bun run lighthouse` runs Lighthouse mobile three times on `/`, `/de/`, `/features/regions/` and `/contract/` and asserts ≥ 95 in every category, CLS ≤ 0.01, LCP ≤ 2 s and TBT ≤ 50 ms (set `CHROME_PATH` to a Chromium). `bunx impeccable@4.11.1 detect ../var/website/project` runs the design detector; CI reports its findings without failing.
 
-The Actions workflow restores a fresh instance on TYPO3 13.4 and 14.3. On both it compares the generated declarations, builds and smoke-tests both bases and uploads the project build as `website-dist-<version>` (`website-dist.tar.gz`); the `parity` job requires both builds to be identical. On 14.3 it also verifies two restore/export round trips (tracked **and new** files) and the rollback drill below. Extract the artifact into a static host's document root configured for the chosen base and `404.html`; no Node/PHP backend is needed. On every push to `main`, the `deploy` job publishes the tested 14.3 `/tca-api-headless/` build to GitHub Pages: <https://maikschneider.github.io/tca-api-headless/>. [HOSTING.md](HOSTING.md) describes the setup, rollback and the other publishing options.
+The Actions workflow restores a fresh instance on TYPO3 13.4 and 14.3. On both it compares the generated declarations, builds and smoke-tests both bases and uploads the project build as `website-dist-<version>` (`website-dist.tar.gz`); the `parity` job requires both builds to be identical. On 14.3 it also verifies two restore/export round trips (tracked **and new** files) and the rollback drill below. Extract the artifact into a static host's document root configured for the chosen base and `404.html`; no Node/PHP backend is needed. On every push to `main` and manual run on `main` (not on the weekly schedule), the `deploy` job publishes the tested 14.3 `/tca-api-headless/` build to GitHub Pages: <https://maikschneider.github.io/tca-api-headless/>. [HOSTING.md](HOSTING.md) describes the setup, rollback and the other publishing options.
+
+### Lighthouse on every route
+
+Pull requests only measure the four-URL sample above. `bun run lighthouse:sweep` measures every route of the build's `routes.json` (both sites, EN and DE) plus `404.html`, with the runs and median budgets of `lighthouserc.json`. Noindex pages are explicit exceptions in `scripts/lighthouse-sweep.ts`: only their SEO category is waived, and the sweep fails if a listed page is indexable or a route is noindex without being listed. `LIGHTHOUSE_SHARD=2/4` measures every fourth URL; reports land in `../var/website/lighthouse-sweep/<shard>/`.
+
+```bash
+WEBSITE_DIST=../var/website/project WEBSITE_BASE=/tca-api-headless/ LIGHTHOUSE_SHARD=1/4 bun run lighthouse:sweep
+```
+
+CI runs the sweep in four shards on the tested 14.3 project build every Monday and on every manual run of the Website workflow, instead of the sample; run it manually on the release commit before a release. The sweep does not gate the deployment of a manual run on `main`. A failure only shows as a red run. Flake policy: each URL runs three times and the median run is asserted, so one slow run does not fail. A red shard is rerun once (`gh run rerun <run id> --failed` reuses the build); if the same URL fails the same assertion again, it is a regression to fix, not to rerun, and budgets are never relaxed per page.
 
 ## Rollback drill
 

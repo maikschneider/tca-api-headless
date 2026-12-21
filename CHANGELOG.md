@@ -44,6 +44,7 @@ Every breaking change since 0.1.0, oldest first; each links to its full entry. P
 
 - The public extension points are stable: from 1.0.0 on, breaking them needs a major version, after a deprecation in a minor version. The extension's state is `stable`, and the active-development notices are gone from the descriptions, the README and the documentation.
 - **Breaking:** On TYPO3 14, forms get no frontend TypoScript any more: EXT:form discovers form YAML itself, and `plugin.tx_form.settings.formDefinitionOverrides` and `yamlSettingsOverrides`, which answered `500` there, as well as `plugin.tx_form._LOCAL_LANG` label overrides are ignored. Override form definitions with an `AfterFormDefinitionLoadedEvent` listener and labels with `$GLOBALS['TYPO3_CONF_VARS']['LANG']['resourceOverrides']`, see the forms documentation. TYPO3 13 keeps building the page's TypoScript for forms, its only way to register form YAML; that exception ends with TYPO3 13 support.
+- Performance: the menu content elements of a page are read together, so 10 page menus cost as many queries as one (33 instead of 78 on the budget fixture). Menus that search (recently updated, related or categorized pages, categorized content) still run their search per element.
 
 ### Fixed
 

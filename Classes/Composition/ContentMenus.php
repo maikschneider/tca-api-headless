@@ -80,6 +80,15 @@ final readonly class ContentMenus
     /** Levels of a sitemap, as fluid_styled_content configures them. */
     public const SITEMAP_LEVELS = 7;
 
+    /** Levels of subpages the directory menus list. */
+    private const DIRECTORY_DEPTHS = [
+        'menu_abstract' => 1,
+        'menu_section_pages' => 1,
+        'menu_sitemap' => self::SITEMAP_LEVELS,
+        'menu_sitemap_pages' => self::SITEMAP_LEVELS,
+        'menu_subpages' => 1,
+    ];
+
     /** Age and number of recently updated and related pages, as fluid_styled_content and HMENU configure them. */
     public const RECENT_DAYS = 7;
     public const MAX_ITEMS = 10;
@@ -127,25 +136,69 @@ final readonly class ContentMenus
         }
         $scope = new MenuScope($request, $site, $language, $navigation, self::contentDefinition($catalog), $pageUid, $contentLanguageId);
 
-        $menus = [];
-        foreach ($rows as $key => $row) {
-            $type = (string)($row['CType'] ?? '');
-            $selected = self::selectedPages($row);
-            $menus[$key] = match ($type) {
-                'menu_pages' => $this->pageItems(self::PAGES, $this->listed($selected ?: [$pageUid], $scope), [], false, $scope),
-                'menu_section' => $this->sectionMenu($selected, $scope),
-                'menu_subpages', 'menu_abstract', 'menu_section_pages' => $this->directory(self::TYPES[$type], $selected ?: [$pageUid], 1, $scope),
-                'menu_sitemap_pages' => $this->directory(self::SITEMAP_PAGES, $selected ?: [$pageUid], self::SITEMAP_LEVELS, $scope),
-                'menu_sitemap' => $this->directory(self::SITEMAP_PAGES, [$site->getRootPageId()], self::SITEMAP_LEVELS, $scope),
-                'menu_recently_updated' => $this->pageItems(self::PAGES, $this->recentlyUpdated($selected ?: [$pageUid], $scope), [], false, $scope),
-                'menu_related_pages' => $this->pageItems(self::PAGES, $this->related($selected[0] ?? $pageUid, $scope), [], false, $scope),
-                'menu_categorized_pages' => $this->pageItems(self::PAGES, $this->categorizedPages($row, $scope), [], false, $scope),
-                'menu_categorized_content' => $this->categorizedContent($row, $scope),
+        $types = array_map(static fn (array $row): string => (string)($row['CType'] ?? ''), $rows);
+        // Without selected pages, a menu selects the current page.
+        $selected = array_map(static fn (array $row): array => self::selectedPages($row) ?: [$pageUid], $rows);
+        $isCurrentSection = array_map(static fn (array $row): bool => ($row['CType'] ?? '') === 'menu_section' && self::selectedPages($row) === [], $rows);
+
+        // The pages the menus list and the pages whose keywords they relate to, read together.
+        $wanted = [];
+        foreach ($types as $key => $type) {
+            $wanted[] = match ($type) {
+                'menu_pages', 'menu_section' => $selected[$key],
+                'menu_related_pages' => [$selected[$key][0]],
                 default => [],
             };
         }
+        $wanted = array_merge(...$wanted);
+        $pages = $this->pagesByUid($wanted, $scope);
 
-        return $menus;
+        // The pages each menu lists in its order, then those its search finds, read together too.
+        $contentPids = [];
+        foreach ($types as $key => $type) {
+            if ($type === 'menu_categorized_content') {
+                $contentPids[$key] = $this->categorizedContent($rows[$key], $scope);
+            }
+        }
+        $listed = [];
+        foreach ($types as $key => $type) {
+            $listed[$key] = match ($type) {
+                'menu_pages' => $selected[$key],
+                'menu_section' => $isCurrentSection[$key] ? self::sectionPageOf($pages[$pageUid] ?? null) : $selected[$key],
+                'menu_recently_updated' => $this->recentlyUpdated($selected[$key], $scope),
+                'menu_related_pages' => $this->related($selected[$key][0], $pages[$selected[$key][0]] ?? null, $scope),
+                'menu_categorized_pages' => self::categorizedPages($rows[$key]),
+                'menu_categorized_content' => array_values(array_unique($contentPids[$key])),
+                default => [],
+            };
+        }
+        $pages += $this->pagesByUid(array_diff(array_merge(...array_values($listed)), $wanted), $scope);
+
+        // The subpages of directories and sitemaps, read together per depth.
+        $parents = [];
+        foreach ($types as $key => $type) {
+            if (isset(self::DIRECTORY_DEPTHS[$type])) {
+                $parents[self::DIRECTORY_DEPTHS[$type]][$key] = $type === 'menu_sitemap' ? [$site->getRootPageId()] : $selected[$key];
+            }
+        }
+        $drafts = [];
+        foreach ($parents as $depth => $parentUidsByKey) {
+            $levels = $this->pageTree->levels($navigation, array_values(array_unique(array_merge(...array_values($parentUidsByKey)))), $depth, $request, $site, $language);
+            foreach ($parentUidsByKey as $key => $parentUids) {
+                $drafts[$key] = [self::TYPES[$types[$key]], self::subpagesOf($levels, $parentUids), self::levelsBelow($levels, $parentUids), false];
+            }
+        }
+
+        foreach ($types as $key => $type) {
+            if (!self::isMenu($type) || isset($drafts[$key])) {
+                continue;
+            }
+            $drafts[$key] = $type === 'menu_categorized_pages'
+                ? [self::TYPES[$type], self::byTitle(self::pick($pages, $listed[$key])), [], false]
+                : [self::TYPES[$type], self::pick($pages, $listed[$key]), [], $isCurrentSection[$key] || $type === 'menu_categorized_content'];
+        }
+
+        return array_replace(array_map(static fn (): array => [], $rows), $this->finish($drafts, $contentPids, $scope));
     }
 
     /**
@@ -232,30 +285,28 @@ final readonly class ContentMenus
      * A section menu without selected pages shows the current page, or the
      * page whose content the current page shows, even when hidden in menus.
      *
-     * @param list<int> $selected
-     * @return list<array<string, mixed>>
+     * @param array<string, mixed>|null $currentPage
+     * @return list<int>
      */
-    private function sectionMenu(array $selected, MenuScope $scope): array
+    private static function sectionPageOf(?array $currentPage): array
     {
-        if ($selected !== []) {
-            return $this->pageItems(self::SECTION_PAGES, $this->listed($selected, $scope), [], false, $scope);
+        if ($currentPage === null) {
+            return [];
         }
-        $page = $this->listed([$scope->pageUid], $scope)[0] ?? [];
-        $contentFrom = (int)($page['content_from_pid'] ?? 0);
-        $pages = $contentFrom > 0 ? $this->listed([$contentFrom], $scope) : ($page !== [] ? [$page] : []);
+        $contentFrom = (int)($currentPage['content_from_pid'] ?? 0);
 
-        return $this->pageItems(self::SECTION_PAGES, $pages, [], true, $scope);
+        return [$contentFrom > 0 ? $contentFrom : (int)$currentPage['uid']];
     }
 
     /**
-     * Subpages of the selected pages, in the order of the selection and the page tree.
+     * Subpages of the parents, in the order of the parents and the page tree.
      *
+     * @param Levels $levels
      * @param list<int> $parentUids
      * @return list<array<string, mixed>>
      */
-    private function directory(string $kind, array $parentUids, int $depth, MenuScope $scope): array
+    private static function subpagesOf(array $levels, array $parentUids): array
     {
-        $levels = $this->pageTree->levels($scope->navigation, $parentUids, $depth, $scope->request, $scope->site, $scope->language);
         $rows = [];
         foreach ($parentUids as $parentUid) {
             foreach ($levels[0][$parentUid] ?? [] as [$row]) {
@@ -263,36 +314,78 @@ final readonly class ContentMenus
             }
         }
 
-        return $this->pageItems($kind, $rows, $levels, false, $scope);
+        return $rows;
     }
 
     /**
-     * Pages in the order of $uids.
+     * The levels of $levels below the parents, as PageTree::levels() reads them for these parents alone.
      *
-     * @param list<int> $uids
-     * @return list<array<string, mixed>>
+     * @param Levels $levels
+     * @param list<int> $parentUids
+     * @return Levels
      */
-    private function listed(array $uids, MenuScope $scope): array
+    private static function levelsBelow(array $levels, array $parentUids): array
     {
-        $rows = [];
-        foreach ($this->recordReader->readByUid($scope->navigation, $uids, $scope->request, true, PageTree::linkableTypes($scope->navigation)) as [$row]) {
-            $rows[(int)$row['uid']] = $row;
+        $below = [];
+        foreach ($levels as $nodes) {
+            $level = array_intersect_key($nodes, array_flip($parentUids));
+            if ($level === []) {
+                break;
+            }
+            $below[] = $level;
+            $parentUids = array_keys(array_replace([], ...array_values($level)));
         }
-        $ordered = [];
+
+        return $below;
+    }
+
+    /**
+     * @param array<int> $uids
+     * @return array<int, array<string, mixed>> the pages by uid
+     */
+    private function pagesByUid(array $uids, MenuScope $scope): array
+    {
+        $pages = [];
+        foreach ($this->recordReader->readByUid($scope->navigation, array_values(array_unique($uids)), $scope->request, true, PageTree::linkableTypes($scope->navigation)) as [$row]) {
+            $pages[(int)$row['uid']] = $row;
+        }
+
+        return $pages;
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $pages by uid
+     * @param list<int> $uids
+     * @return list<array<string, mixed>> those of $pages in the order of $uids
+     */
+    private static function pick(array $pages, array $uids): array
+    {
+        $picked = [];
         foreach ($uids as $uid) {
-            if (isset($rows[$uid])) {
-                $ordered[] = $rows[$uid];
+            if (isset($pages[$uid])) {
+                $picked[] = $pages[$uid];
             }
         }
 
-        return $ordered;
+        return $picked;
+    }
+
+    /**
+     * @param list<array<string, mixed>> $pages
+     * @return list<array<string, mixed>>
+     */
+    private static function byTitle(array $pages): array
+    {
+        usort($pages, static fn (array $a, array $b): int => strnatcasecmp((string)$a['title'], (string)$b['title']));
+
+        return $pages;
     }
 
     /**
      * Like HMENU special = updated with a maxAge of 7 days.
      *
      * @param list<int> $parentUids
-     * @return list<array<string, mixed>>
+     * @return list<int> the pages, the latest first
      */
     private function recentlyUpdated(array $parentUids, MenuScope $scope): array
     {
@@ -319,18 +412,19 @@ final readonly class ContentMenus
         $changes = array_map(static fn (array $page): int => (int)$page['SYS_LASTCHANGED'], $pages);
         $this->cacheDependencies->expireAt($changes !== [] ? min($changes) + $maxAge : null);
 
-        return $this->listed(\array_slice(array_map(intval(...), array_column($pages, 'uid')), 0, self::MAX_ITEMS), $scope);
+        return \array_slice(array_map(intval(...), array_column($pages, 'uid')), 0, self::MAX_ITEMS);
     }
 
     /**
      * Like HMENU special = keywords from the site root, sorted by title.
      *
-     * @return list<array<string, mixed>>
+     * @param array<string, mixed>|null $page the page with uid $pageUid, unless it is left out
+     * @return list<int>
      */
-    private function related(int $pageUid, MenuScope $scope): array
+    private function related(int $pageUid, ?array $page, MenuScope $scope): array
     {
         $this->cacheDependencies->expireWithTable('pages');
-        $keywords = preg_split('/[,;\n]/', (string)($this->listed([$pageUid], $scope)[0]['keywords'] ?? '')) ?: [];
+        $keywords = preg_split('/[,;\n]/', (string)($page['keywords'] ?? '')) ?: [];
         $keywords = array_values(array_filter(array_map(trim(...), $keywords), static fn (string $keyword): bool => $keyword !== ''));
         if ($keywords === []) {
             return [];
@@ -361,16 +455,16 @@ final readonly class ContentMenus
             ->executeQuery()
             ->fetchFirstColumn();
 
-        return $this->listed(array_map(intval(...), $related), $scope);
+        return array_map(intval(...), $related);
     }
 
     /**
-     * Like HMENU special = categories, sorted by title.
+     * Like HMENU special = categories; read() sorts them by title.
      *
      * @param array<string, mixed> $row
-     * @return list<array<string, mixed>>
+     * @return list<int>
      */
-    private function categorizedPages(array $row, MenuScope $scope): array
+    private static function categorizedPages(array $row): array
     {
         $uids = [];
         foreach (GeneralUtility::intExplode(',', (string)($row['selected_categories'] ?? ''), true) as $category) {
@@ -379,19 +473,16 @@ final readonly class ContentMenus
             }
         }
 
-        $pages = $this->listed(array_values($uids), $scope);
-        usort($pages, static fn (array $a, array $b): int => strnatcasecmp((string)$a['title'], (string)$b['title']));
-
-        return $pages;
+        return array_values($uids);
     }
 
     /**
      * Like fluid_styled_content's database query of menu_categorized_content:
-     * the content elements in the selected categories stored in the site,
-     * by their sorting, linked to their page.
+     * the content elements in the selected categories stored in the site.
+     * finish() reads them by their sorting and links them to their page.
      *
      * @param array<string, mixed> $row
-     * @return list<array<string, mixed>>
+     * @return array<int, int> the page uids by content uid
      */
     private function categorizedContent(array $row, MenuScope $scope): array
     {
@@ -423,21 +514,92 @@ final readonly class ContentMenus
             )
             ->executeQuery()
             ->fetchAllAssociative();
-        $pidByUid = array_map(intval(...), array_column($candidates, 'pid', 'uid'));
-        if ($pidByUid === []) {
+        return array_map(intval(...), array_column($candidates, 'pid', 'uid'));
+    }
+
+    /**
+     * The items of the menus, with what all of them need read together:
+     * access to their pages, the targets of shortcuts and links, the sections
+     * of section menus and the content elements of categorized content menus.
+     *
+     * @param array<int, array{string, list<array<string, mixed>>, Levels, bool}> $drafts by key: the kind of
+     *        items, the pages of the menu in the request language in their order, the subpages of the pages from
+     *        the level below them on (for a sitemap), and whether pages hidden in menus are shown
+     * @param array<int, array<int, int>> $contentPids by key of a categorized content menu: the page uids by content uid
+     * @return array<int, list<array<string, mixed>>> by key
+     */
+    private function finish(array $drafts, array $contentPids, MenuScope $scope): array
+    {
+        $uids = [];
+        foreach ($drafts as $key => [, $pages, , $includeNotInMenu]) {
+            $drafts[$key][1] = array_values(array_filter($pages, fn (array $page): bool => $this->pageTree->isInMenu($page, $scope->language, $includeNotInMenu)));
+            foreach ($drafts[$key][1] as $page) {
+                $uids[] = (int)$page['uid'];
+            }
+        }
+        $deliverable = array_flip($this->deliverable(array_values(array_unique($uids)), $scope));
+
+        $leading = [];
+        $sectionPages = [];
+        foreach ($drafts as $key => [$kind, $pages, $levels]) {
+            $drafts[$key][1] = $pages = array_values(array_filter($pages, static fn (array $page): bool => isset($deliverable[(int)$page['uid']])));
+            if ($pages === [] || $kind === self::CONTENT) {
+                continue;
+            }
+            foreach ([$pages, ...array_map(static fn (array $nodes): array => array_column(array_merge(...array_values($nodes)), 0), \array_slice($levels, 1))] as $level) {
+                foreach ($level as $page) {
+                    if (PageTargets::leadsElsewhere($page)) {
+                        $leading[(int)$page['uid']] = $page;
+                    }
+                }
+            }
+            if ($kind === self::SECTION_PAGES) {
+                $sectionPages = [...$sectionPages, ...$pages];
+            }
+        }
+        $targets = $leading !== [] ? $this->pageTargets->resolve(array_values($leading), PageTree::linkableTypes($scope->navigation), $scope->request, $scope->site, $scope->language) : [];
+        $sections = $sectionPages !== [] ? $this->sections($sectionPages, $scope) : [];
+        $contents = $this->contents($contentPids, $scope);
+
+        $menus = [];
+        foreach ($drafts as $key => [$kind, $pages, $levels]) {
+            if ($kind === self::CONTENT) {
+                $menus[$key] = $this->contentItems($contents, $contentPids[$key] ?? [], $pages, $scope);
+                continue;
+            }
+            $menus[$key] = array_map(fn (array $page): array => $this->pageItem($kind, $page, $levels, 1, $targets, $sections, $scope), $pages);
+        }
+
+        return $menus;
+    }
+
+    /**
+     * The content elements of categorized content menus, by their sorting.
+     *
+     * @param array<int, array<int, int>> $contentPids
+     * @return list<array<string, mixed>>
+     */
+    private function contents(array $contentPids, MenuScope $scope): array
+    {
+        $uids = array_keys(array_replace([], ...array_values($contentPids)));
+        if ($uids === []) {
             return [];
         }
 
-        $pages = [];
-        foreach ($this->listed(array_values(array_unique($pidByUid)), $scope) as $page) {
-            if ($this->pageTree->isInMenu($page, $scope->language, true)) {
-                $pages[(int)$page['uid']] = $page;
-            }
-        }
-        $pages = array_intersect_key($pages, array_flip($this->deliverable(array_keys($pages), $scope)));
+        return array_column($this->recordReader->readByUid($scope->content, $uids, $scope->request, $scope->contentLanguageId === null), 0);
+    }
 
+    /**
+     * @param list<array<string, mixed>> $contents
+     * @param array<int, int> $pidByUid the content elements of the menu: the page uids by content uid
+     * @param list<array<string, mixed>> $pages the pages of the menu
+     * @return list<array<string, mixed>>
+     */
+    private function contentItems(array $contents, array $pidByUid, array $pages, MenuScope $scope): array
+    {
+        $pages = array_column($pages, null, 'uid');
         $items = [];
-        foreach ($this->recordReader->readByUid($scope->content, array_keys($pidByUid), $scope->request, $scope->contentLanguageId === null) as [$content]) {
+        foreach ($contents as $content) {
             $page = $pages[$pidByUid[(int)$content['uid']] ?? 0] ?? null;
             if ($page !== null) {
                 $items[] = self::contentItem($content) + ['url' => $this->frontendBase->pageUrl($page, $scope->site, $scope->language, $scope->request)];
@@ -445,34 +607,6 @@ final readonly class ContentMenus
         }
 
         return $items;
-    }
-
-    /**
-     * @param list<array<string, mixed>> $rows the pages of the menu in the request language, in their order
-     * @param Levels $levels the subpages of $rows from the level below them on, for a sitemap
-     * @return list<array<string, mixed>>
-     */
-    private function pageItems(string $kind, array $rows, array $levels, bool $includeNotInMenu, MenuScope $scope): array
-    {
-        $rows = array_values(array_filter($rows, fn (array $row): bool => $this->pageTree->isInMenu($row, $scope->language, $includeNotInMenu)));
-        $deliverable = array_flip($this->deliverable(array_map(static fn (array $row): int => (int)$row['uid'], $rows), $scope));
-        $rows = array_values(array_filter($rows, static fn (array $row): bool => isset($deliverable[(int)$row['uid']])));
-        if ($rows === []) {
-            return [];
-        }
-
-        $leading = [];
-        foreach ([$rows, ...array_map(static fn (array $nodes): array => array_column(array_merge(...array_values($nodes)), 0), \array_slice($levels, 1))] as $pages) {
-            foreach ($pages as $page) {
-                if (PageTargets::leadsElsewhere($page)) {
-                    $leading[] = $page;
-                }
-            }
-        }
-        $targets = $leading !== [] ? $this->pageTargets->resolve($leading, PageTree::linkableTypes($scope->navigation), $scope->request, $scope->site, $scope->language) : [];
-        $sections = $kind === self::SECTION_PAGES ? $this->sections($rows, $scope) : [];
-
-        return array_map(fn (array $row): array => $this->pageItem($kind, $row, $levels, 1, $targets, $sections, $scope), $rows);
     }
 
     /**

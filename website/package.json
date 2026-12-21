@@ -12,7 +12,8 @@
     "serve": "bun scripts/serve.ts",
     "budget": "bun tests/budget.ts",
     "rollback": "bun scripts/rollback.ts",
-    "lighthouse": "bunx @lhci/cli@0.16.1 autorun"
+    "lighthouse": "bunx @lhci/cli@0.16.1 autorun",
+    "lighthouse:sweep": "bun scripts/lighthouse-sweep.ts bunx @lhci/cli@0.16.1 autorun"
   },
   "dependencies": {
     "astro": "7.4.13",
