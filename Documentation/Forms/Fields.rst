@@ -105,10 +105,11 @@ Dates
 =====
 
 Send an existing date exactly in the field's format. Date uses ``Y-m-d``.
-DatePicker uses its ``dateFormat``, adding `` H:i`` with time selectors, for
-example ``"2027-02-03 04:05"``. Its initial value follows ``initialDate`` when
-no value is held. Do not convert time zones: the server reads and writes in
-its own zone. Invalid dates, shortened dates and zone suffixes are rejected.
+DatePicker uses its ``dateFormat``, adding a space and ``H:i`` with time
+selectors, for example ``"2027-02-03 04:05"``. Its initial value follows
+``initialDate`` when no value is held. Do not convert time zones: the server
+reads and writes in its own zone. Invalid dates, shortened dates and zone
+suffixes are rejected.
 DateRange validators still apply.
 
 Date's bounds reflect native input attributes. TYPO3 14.3 resolves relative

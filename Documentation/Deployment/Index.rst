@@ -45,7 +45,8 @@ Origins and cookies
 For browser sessions, proxy every language's API path below the frontend
 origin. If the frontend runs on another host than the TYPO3 site base, that
 proxy sends TYPO3's site host upstream (``proxy_set_header Host
-cms.example.org``) and passes the browser's ``Origin`` header unchanged;
+cms.example.org``, and the same in ``X-Forwarded-Host`` or none at all) and
+passes the browser's ``Origin`` header unchanged;
 form and login checks compare it with ``frontendBase``. Alternatively,
 forward cookies from a server-rendered frontend as
 shown in :doc:`../Frontend/Sessions`. Keep ``FE.cookieSameSite = lax``;

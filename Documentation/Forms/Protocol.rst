@@ -172,6 +172,8 @@ Handle answers
     *   - 429 / error
         - ``too_many_attempts``
         - The interaction reached its attempt cap. Offer an explicit restart.
+          A ``429`` without this code comes from a proxy rate limit: wait,
+          then retry with the same ``requestId`` and body.
     *   - 500 / failed
         - ``finisher_exception``, ``finisher_error``, ``navigation_rejected``, ``internal_error``, ``processing_orphaned``
         - Show failure; never automatically submit again.
