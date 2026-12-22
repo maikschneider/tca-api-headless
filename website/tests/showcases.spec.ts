@@ -13,13 +13,13 @@ const source = async (page: Page, request: APIRequestContext) => {
 };
 
 for (const language of ['en', 'de']) {
-  test(`all install snippets carry the released constraints ${language}`, async ({ page }) => {
+  test(`all install snippets carry the release constraints ${language}`, async ({ page }) => {
     for (const uid of [2000, 2001]) {
       await page.goto(path('website', uid, language));
       const commands = (await page.locator('main .prose code').allTextContents()).filter((text) => text.startsWith('composer require '));
       expect(commands.length).toBeGreaterThan(0);
       for (const command of commands) {
-        expect(command).toContain('"maikschneider/tca-api-headless:^0.8"');
+        expect(command).toContain('"maikschneider/tca-api-headless:^1.0"');
         expect(command).toContain('"maikschneider/tca-api:^2.5"');
         expect(command).not.toContain('dev-');
       }
@@ -176,7 +176,7 @@ for (const language of ['en', 'de']) {
         return run.textContent!.length < 30 && box.height > 1.5 * parseFloat(getComputedStyle(run).lineHeight);
       }).map((run) => run.textContent));
       expect(split).toEqual([]);
-      expect(await page.locator('main code .run', { hasText: 'tca-api-headless:^0.8' }).count()).toBeGreaterThan(0);
+      expect(await page.locator('main code .run', { hasText: 'tca-api-headless:^1.0' }).count()).toBeGreaterThan(0);
     }
   });
 

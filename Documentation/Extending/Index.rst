@@ -63,7 +63,7 @@ contracts too. See :doc:`../Frontend/Contract` and :doc:`../Configuration/Index`
 From 1.0.0, breaking these extension points requires a new major version.
 This covers their method signatures, service tags and attributes, resource
 settings, processor class names, schema names and documented behaviour.
-There is no 1.0.0 release yet; consult the changelog for changes before 1.0.0.
+The 0.x versions could break them in any minor version; see the changelog.
 
 From 1.0.0, a public extension point is deprecated in a minor version, listed
 in the changelog and emits ``E_USER_DEPRECATED`` when used. Removal happens

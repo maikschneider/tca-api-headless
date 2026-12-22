@@ -2,14 +2,14 @@
 
 Deliver editor-composed TYPO3 pages as JSON, with typed content, navigation and SEO. Built on [TCA API](https://github.com/maikschneider/tca-api).
 
-Requires TYPO3 13.4 or 14.3, PHP 8.2+ and EXT:seo. Use the released TCA API 2.5 line with the current headless release.
+Requires TYPO3 13.4 or 14.3, PHP 8.2+, EXT:seo and TCA API 2.5 or later.
 
 ## Get started
 
-1. Install the packages:
+1. Install the packages. The 1.0 constraint applies once the release is published; before publication, use the latest tagged release instead.
 
     ```bash
-    composer require "maikschneider/tca-api-headless:^0.8" "maikschneider/tca-api:^2.5"
+    composer require "maikschneider/tca-api-headless:^1.0" "maikschneider/tca-api:^2.5"
     ```
 
 2. Add the site set in `config/sites/<identifier>/config.yaml`:

@@ -73,6 +73,6 @@ Support and compatibility
 Supported core lines are TYPO3 13.4 and 14.3. See :doc:`../Installation/Index`
 for dependencies. From 1.0.0, responses, OpenAPI, documented settings and
 :doc:`public extension points <../Extending/Index>` follow semantic versioning;
-clients must tolerate additive properties. The current published release is
-0.8.0. Report defects with versions, minimal configuration and redacted
-output, never credentials, form state handles or submitted personal data.
+clients must tolerate additive properties. Report defects with versions,
+minimal configuration and redacted output, never credentials, form state
+handles or submitted personal data.

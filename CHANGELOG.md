@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-22
+
 ### Added
 
 - A production use-case matrix (`Tests/README.md`) linking the required page, form and public extension-point profiles to their API tests on TYPO3 13.4 and 14.3 and to the demo or website journeys that consume them, with known limits, scope decisions, support ownership and compatibility policy.
@@ -13,10 +15,12 @@ All notable changes to this project are documented in this file. The format foll
 - The calendar and media fixtures of the public extension points in the Astro demo on TYPO3 13.4 and 14.3: `/calendar/` renders the own resource of `headless_calendar` through its generated client, with the list and detail plugins (route arguments, mapped FlexForm, the custom page title provider), the output of every column processor including an image, embedded categories, the record sitemap and the members-only event; `/media` plays a video of a custom online media provider and shows video posters. `ddev edit-record` saves a field through the DataHandler, with which the demo checks that an edit refreshes cached event responses.
 - The remaining page profiles and editor workflows in the Astro demo on TYPO3 13.4 and 14.3: every core menu content element, navigation entries with subpages beyond the depth limit and spacers, free and fallback languages, file link sortings and file collections including recursive folders, and nested b13/container elements of the site `grid`. An editor's workspace change opens in the demo through the backend's View link (`ddev view-link`), previews there while visitors keep the cached live page, and goes live with `ddev publish-workspace`; saving, hiding and flushing caches refresh cached pages. `ddev init-typo3` imports the menu and file collection fixtures, and the tracked site configuration of `main` matches what it writes.
 - The static website builds from TYPO3 13.4 as well as 14.3: `ddev website-restore` imports the 14.3 fixture on 13.4, and CI requires identical builds from both. A rollback drill (`bun run rollback`) swaps a docroot from the tested build to a build after an editor change and back, checking every route after each swap.
-- The website presents every shipped feature: new pages for images/media/files, forms, login and search, start-up and sitemaps, preview and caching, extension points and production (EN/DE, with recorded bootstrap, sitemap, navigation-state and file-link responses), revised content, navigation, routing and specimen texts, and a Kettenblatt booking page with a download. Its install snippets use the released constraints `^0.8` with TCA API `^2.5`.
+- The website's Lighthouse workflow also checks every route weekly and on manual runs, with explicit noindex exceptions and a rerun policy.
+- The website presents every shipped feature: new pages for images/media/files, forms, login and search, start-up and sitemaps, preview and caching, extension points and production (EN/DE, with recorded bootstrap, sitemap, navigation-state and file-link responses), revised content, navigation, routing and specimen texts, and a Kettenblatt booking page with a download. Its install snippets target `^1.0` with TCA API `^2.5`.
 
 ### Changed
 
+- Requires released TCA API 2.5 or later; development and CI use Packagist rather than its main branch.
 - Docs: reorganized the README and manual around installation, configuration and frontend integration; moved contributor coverage to `Tests/README.md` and removed measurement tables and the alpha upgrade checklist.
 - The public extension points are stable: from 1.0.0 on, breaking them needs a major version, after a deprecation in a minor version. The extension's state is `stable`, and the active-development notices are gone from the descriptions, the README and the documentation.
 - **Breaking:** On TYPO3 14, forms get no frontend TypoScript any more: EXT:form discovers form YAML itself, and `plugin.tx_form.settings.formDefinitionOverrides` and `yamlSettingsOverrides`, which answered `500` there, as well as `plugin.tx_form._LOCAL_LANG` label overrides are ignored. Override form definitions with an `AfterFormDefinitionLoadedEvent` listener and labels with `$GLOBALS['TYPO3_CONF_VARS']['LANG']['resourceOverrides']`, see the forms documentation. TYPO3 13 keeps building the page's TypoScript for forms, its only way to register form YAML; that exception ends with TYPO3 13 support.
@@ -204,7 +208,8 @@ All notable changes to this project are documented in this file. The format foll
 - Publishing options for the website (GitHub Pages, custom domain, other static hosts) in `website/HOSTING.md`.
 - The website is published on GitHub Pages at https://maikschneider.github.io/tca-api-headless/ on every push to `main`.
 
-[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/0.8.0...HEAD
+[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/maikschneider/tca-api-headless/compare/0.8.0...1.0.0
 [0.8.0]: https://github.com/maikschneider/tca-api-headless/compare/0.7.0...0.8.0
 [0.7.0]: https://github.com/maikschneider/tca-api-headless/compare/0.6.0...0.7.0
 [0.6.0]: https://github.com/maikschneider/tca-api-headless/compare/0.5.0...0.6.0

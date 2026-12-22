@@ -10,19 +10,20 @@ Requirements
 *   TYPO3 13.4 or 14.3, with EXT:seo.
 *   PHP 8.2 or later, with DOM and Sodium; use a PHP version your TYPO3
     version supports.
-*   `TCA API <https://github.com/maikschneider/tca-api>`__ 2.5.
+*   `TCA API <https://github.com/maikschneider/tca-api>`__ 2.5 or later.
 *   An existing TYPO3 site with a root page and a configured base URL.
 
 Install packages
 ================
 
+The 1.0 constraint applies once the release is published. Before publication,
+use the latest tagged release instead.
+
 ..  code-block:: bash
 
-    composer require "maikschneider/tca-api-headless:^0.8" "maikschneider/tca-api:^2.5"
+    composer require "maikschneider/tca-api-headless:^1.0" "maikschneider/tca-api:^2.5"
 
-This installs the current published headless release with released TCA API
-2.5. The 1.0 documentation is being prepared; headless 1.0.0 is not yet a
-tagged release. Keep a project lockfile for reproducible deployments.
+Keep a project lockfile for reproducible deployments.
 
 Enable your site
 ================
