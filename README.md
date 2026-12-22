@@ -2,7 +2,7 @@
 
 Deliver editor-composed TYPO3 pages as JSON, with typed content, navigation and SEO. Built on [TCA API](https://github.com/maikschneider/tca-api).
 
-Requires TYPO3 13.4 or 14.3, PHP 8.2+, EXT:seo and TCA API 2.5.
+Requires TYPO3 13.4 or 14.3, PHP 8.2+, EXT:seo and TCA API 2.5 or later.
 
 ## Get started
 
