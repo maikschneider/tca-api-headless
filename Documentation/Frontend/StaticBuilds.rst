@@ -48,6 +48,6 @@ its interaction only when the browser talks to TYPO3; never bake state,
 request ids or a visitor's answers into HTML. See :doc:`../Forms/Protocol`.
 
 Serve the API below ``/_api/`` on the frontend's origin for browser form and
-session requests. The static HTML stays public; interaction responses stay
-private and are never added to the build. Use a request-time frontend instead
+session requests. The static HTML stays public; interaction responses are
+never cached or added to the build. Use a request-time frontend instead
 of a static build for member pages and editor previews.

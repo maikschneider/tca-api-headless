@@ -46,17 +46,17 @@ For browser sessions, proxy every language's API path below the frontend
 origin. If the frontend runs on another host than the TYPO3 site base, that
 proxy sends TYPO3's site host upstream (``proxy_set_header Host
 cms.example.org``, and the same in ``X-Forwarded-Host`` or none at all) and
-passes the browser's ``Origin`` header unchanged;
-form and login checks compare it with ``frontendBase``. Alternatively,
-forward cookies from a server-rendered frontend as
-shown in :doc:`../Frontend/Sessions`. Keep ``FE.cookieSameSite = lax``;
+passes the browser's ``Origin`` header unchanged; form and password recovery
+checks compare it with ``frontendBase``. Alternatively, forward cookies from a
+server-rendered frontend as shown in :doc:`../Frontend/Sessions`. Keep
+``FE.cookieSameSite = lax``;
 change ``FE.cookieDomain`` only when deliberately sharing a session between
 subdomains.
 
 For public cross-origin browser reads, set ``tca_api.corsEnabled`` and an
 explicit ``tca_api.corsOrigin``; keep ``tca_api.corsAllowCredentials`` off.
 Form submissions also need an accepted origin: the site, ``frontendBase``
-or ``forms.allowedOrigins``. Login/recovery accept the first two only.
+or ``forms.allowedOrigins``. Password recovery accepts the first two only.
 CORS does not make cross-origin sessions supported.
 
 Set ``tca_api.openApiExposed`` and ``tca_api.swaggerUiEnabled`` deliberately.
