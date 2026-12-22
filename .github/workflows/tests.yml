@@ -198,7 +198,7 @@ jobs:
           export BE_SESSION
           CONCURRENCY_CHECKS=1 bun test
 
-      # Documentation/Performance: latency, payload and peak memory of the pinned pages and forms.
+      # Latency, payload and peak memory of the pinned pages and forms.
       - name: Measure the performance budgets
         working-directory: Tests/Http
         run: |

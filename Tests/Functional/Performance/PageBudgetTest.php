@@ -20,7 +20,6 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
  * and 50 sections. A section is a text and media element with two images, two
  * categories and a page link, and a shortcut to a shortcut to a text and a
  * fallback-type element. Pages 9004 and 9005 show 1 and 10 page menus.
- * Documentation/Performance lists the measured numbers.
  */
 final class PageBudgetTest extends AbstractApiTestCase
 {

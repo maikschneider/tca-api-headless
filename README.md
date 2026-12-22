@@ -1,31 +1,36 @@
 # tca-api-headless
 
-Headless page delivery for TYPO3 on top of [TCA API](https://github.com/maikschneider/tca-api): editor-composed pages, typed content elements, navigation, SEO meta, forms of EXT:form, the frontend login of EXT:felogin and search results of EXT:indexed_search as JSON, described by TCA API's OpenAPI document.
+Deliver editor-composed TYPO3 pages as JSON, with typed content, navigation and SEO. Built on [TCA API](https://github.com/maikschneider/tca-api).
 
-> [!NOTE]
-> Semantic versioning from 1.0.0 on: the API responses, the OpenAPI contract, the site settings and the [extension points](Documentation/ExtensionPoints/Index.rst) break only in a major version. The 0.x versions could break them in every minor version; see [Upgrading to 1.0](CHANGELOG.md#upgrading-to-10) before updating from one.
+Requires TYPO3 13.4 or 14.3, PHP 8.2+ and EXT:seo. Use the released TCA API 2.5 line with the current headless release.
 
-Requires `maikschneider/tca-api` ^2.4 and TYPO3 13.4 or 14.3.
+## Get started
 
-## Installation
+1. Install the packages:
 
-```bash
-composer require "maikschneider/tca-api-headless:^0.8"
-```
+    ```bash
+    composer require "maikschneider/tca-api-headless:^0.8" "maikschneider/tca-api:^2.5"
+    ```
 
-Add the site set `maikschneider/tca-api-headless` to every site that delivers headless pages. Sites without it don't serve the extension's resources.
+2. Add the site set in `config/sites/<identifier>/config.yaml`:
 
-```bash
-curl https://example.org/_api/headless_pages/1
-curl 'https://example.org/de/_api/headless_pages?path=/ueber-uns'
-```
+    ```yaml
+    dependencies:
+      - maikschneider/tca-api-headless
+    ```
 
-## Documentation
+3. Set up the database, flush caches and request a page:
 
-See [Documentation/](Documentation/Index.rst) for the site settings, the resources and the OpenAPI contract. [demo/](demo/README.md) holds an Astro frontend built on the generated types. [website/](website/README.md) is the bilingual static product site, with feature proofs, an extension catalog and a fictional bike workshop, built from its own TYPO3 content trees and published at <https://maikschneider.github.io/tca-api-headless/>.
+    ```bash
+    vendor/bin/typo3 extension:setup
+    vendor/bin/typo3 cache:flush
+    curl 'https://cms.example.org/_api/headless_pages?path=/'
+    ```
 
-The [production use-case matrix](Documentation/Readiness/Index.rst) records the required 1.0.0 scope with its API and reference-consumer evidence, known limits, scope decisions and compatibility policy. Releasing 1.0.0 is a separate gate.
+Continue with the [documentation](https://docs.typo3.org/p/maikschneider/tca-api-headless/main/en-us/) and [quick start](Documentation/QuickStart/Index.rst) to connect your frontend.
 
-## License
+## Links
 
-GPL-2.0-or-later, see [LICENSE.md](LICENSE.md).
+- [Astro demo](demo/README.md) · [Static website](website/README.md)
+- [Changelog](CHANGELOG.md) · [Contributor coverage map](Tests/README.md)
+- [GPL-2.0-or-later](LICENSE.md)
