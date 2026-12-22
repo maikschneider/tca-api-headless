@@ -74,8 +74,8 @@ Optional features
         - Nested regions in :doc:`container content <../Endpoints/Content>`
 
 Missing packages leave their endpoints out of OpenAPI and answer ``404``.
-Forms, login and search also require an explicit site setting. Run cache
-flush and extension setup after changing installed packages or TCA; flush
-caches first when schema generation depends on changed TCA.
+Forms, login and search also require an explicit site setting. After
+changing installed packages or TCA, flush caches before and after
+``extension:setup``: setup reads the cached TCA.
 
 For proxy, mail and scheduled jobs, see :doc:`../Deployment/Index`.

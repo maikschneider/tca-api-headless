@@ -21,7 +21,7 @@ Add search with indexed_search
         "results": [{
             "uid": 42,
             "title": "Bicycles",
-            "url": "https://cms.example.org/products/bicycles",
+            "url": "https://www.example.org/products/bicycles",
             "excerpt": "Bicycles for city and gravel riding",
             "section": {"uid": 40, "title": "Products"}
         }]

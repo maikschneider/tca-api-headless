@@ -99,6 +99,10 @@ For Redis, for example:
         = \TYPO3\CMS\Core\Cache\Backend\RedisBackend::class;
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['tca_api']['options']
         = ['hostname' => 'redis', 'database' => 3];
+    $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['ratelimiter']['backend']
+        = \TYPO3\CMS\Core\Cache\Backend\RedisBackend::class;
+    $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['ratelimiter']['options']
+        = ['hostname' => 'redis', 'database' => 4];
 
 See :doc:`../Configuration/Caching` for invalidation and scheduled expiry.
 
