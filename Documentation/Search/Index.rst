@@ -6,7 +6,7 @@ Add search with indexed_search
 
 ..  code-block:: bash
 
-    curl --get 'https://example.org/_api/headless_search' \
+    curl --get 'https://cms.example.org/_api/headless_search' \
         --data-urlencode 'q=bicycle -helmets' \
         --data-urlencode 'itemsPerPage=10'
 
@@ -21,7 +21,7 @@ Add search with indexed_search
         "results": [{
             "uid": 42,
             "title": "Bicycles",
-            "url": "https://example.org/products/bicycles",
+            "url": "https://cms.example.org/products/bicycles",
             "excerpt": "Bicycles for city and gravel riding",
             "section": {"uid": 40, "title": "Products"}
         }]

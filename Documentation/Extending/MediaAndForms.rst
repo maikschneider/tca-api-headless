@@ -37,9 +37,10 @@ URL, and ``embedUrl()`` supplies the player URL, never iframe markup.
 YouTube and Vimeo already have providers. The service tag is
 ``tca_api_headless.online_media_provider``.
 
-Only one provider may claim an extension. A missing or duplicate provider
-causes column processing to fail and logs an error; TCA API's debug mode
-fails the response. Your frontend controls consent and its ``frame-src`` CSP.
+Without a provider, the file is left out and an error is logged. Only one
+provider may claim an extension: a duplicate empties the file columns and logs
+an error. In both cases TCA API's debug mode fails the response. Your
+frontend controls consent and its ``frame-src`` CSP.
 
 Supply local video posters
 ==========================

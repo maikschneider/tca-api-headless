@@ -90,6 +90,9 @@ nonce cookie and the site's user storage folders. If
         - Core's per-IP ``loginRateLimit`` exceeded (default: ten attempts
           in 15 minutes)
         - Show a wait-and-retry notice; do not assume JSON.
+    *   - 429 / proxy
+        - Proxy rate limit, see :doc:`../Deployment/Index`
+        - Show a wait notice; do not retry automatically.
 
 Recover and reset a password
 ============================

@@ -55,7 +55,7 @@ Generate types from your site's document rather than maintaining a second
 schema in your frontend.
 
 What stays in TYPO3
-==================
+===================
 
 Visibility, scheduled publishing, frontend groups, languages and fallbacks
 follow TYPO3's frontend rules. The site set opts each site in; other sites do

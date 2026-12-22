@@ -5,7 +5,7 @@ Deploy behind a proxy
 =========================
 
 Before going live
-================
+=================
 
 #.  Use TYPO3's ``Production`` context. Turn ``SYS.displayErrors`` and
     ``tca_api.debugMode`` off.

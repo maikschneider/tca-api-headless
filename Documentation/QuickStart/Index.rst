@@ -21,7 +21,7 @@ Use your existing site identifier instead of ``main``. Keep its base,
 languages and other configuration.
 
 2. Name your content region
-==========================
+===========================
 
 ..  code-block:: yaml
     :caption: config/sites/main/settings.yaml
@@ -37,7 +37,7 @@ columns when you need them; :doc:`../Configuration/Regions` explains backend
 layout identifiers and content type selection.
 
 3. Resolve the frontend path
-===========================
+============================
 
 ..  code-block:: bash
 
@@ -52,7 +52,7 @@ translated page, use that language's API base and a path relative to it,
 for example ``/de/_api/headless_pages?path=/ueber-uns``.
 
 4. Fetch and render the page
-===========================
+============================
 
 ..  code-block:: bash
 

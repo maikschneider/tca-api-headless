@@ -6,7 +6,7 @@ Generate types for your frontend
 
 ..  code-block:: bash
 
-    curl https://example.org/_api/openapi.json --output openapi.json
+    curl https://cms.example.org/_api/openapi.json --output openapi.json
     vendor/bin/typo3 tca-api:openapi <site-identifier> --output openapi.json
     bun add @xima-media/tca-api-client
     bunx tca-api-client generate openapi.json src/api/schema.d.ts
@@ -32,9 +32,9 @@ Narrow content by CType
     import { createApiClient } from '@xima-media/tca-api-client';
     import type { paths } from './api/schema';
 
-    const api = createApiClient<paths>({ baseUrl: 'https://example.org' });
+    const api = createApiClient<paths>({ baseUrl: 'https://cms.example.org' });
     const { data: page } = await api.GET('/_api/headless_pages/{uid}', {
-      baseUrl: 'https://example.org/de',
+      baseUrl: 'https://cms.example.org/de',
       params: { path: { uid: 12 } },
     });
     for (const content of page!.regions.main ?? []) {
