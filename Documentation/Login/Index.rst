@@ -161,6 +161,9 @@ address in 15 minutes) and plain-text mail. Its ``SendRecoveryEmailEvent``
 and ``PasswordChangeEvent``, and core's
 ``EnrichPasswordValidationContextDataEvent``, still run.
 
-There is no registration or logged-in password-change endpoint. Plugin
-redirects, Fluid-view events and permalogin checkbox state are not API output;
-core authentication events still run. See :doc:`../KnownProblems/Index`.
+There is no registration or logged-in password-change endpoint. felogin's
+redirect settings, its Fluid-view events (``LoginConfirmedEvent``,
+``LogoutConfirmedEvent``, ``ModifyLoginFormViewEvent``) and the permalogin
+checkbox state do not apply. Core's authentication events
+(``AfterUserLoggedInEvent``, ``LoginAttemptFailedEvent``,
+``AfterUserLoggedOutEvent``) still run. See :doc:`../KnownProblems/Index`.
