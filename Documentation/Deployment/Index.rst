@@ -1,242 +1,176 @@
 ..  _deployment:
 
-==========
-Deployment
-==========
+=========================
+Deploy behind a proxy
+=========================
 
-A production profile for TYPO3 behind a reverse proxy, serving a headless
-frontend. The repository exercises it in CI on TYPO3 13.4 and 14.3: a clean
-installation without optional dependencies
-(``Tests/Deployment/clean-install.sh``), and the nginx recipe below, the
-scheduled clean-up, its recovery of a crashed submission and the health
-command against the test site (``Tests/Http/deployment.test.ts``).
+Before going live
+================
 
-Checklist
-=========
+#.  Use TYPO3's ``Production`` context. Turn ``SYS.displayErrors`` and
+    ``tca_api.debugMode`` off.
+#.  Configure trusted proxy addresses and the public scheme/host.
+#.  Serve session-based features through one origin.
+#.  Bypass shared caches for sessions, credentials and previews.
+#.  Share TYPO3 cache backends between web servers.
+#.  Schedule form clean-up and monitor its health command.
+#.  Configure mail, backups, log retention and proxy rate limits.
 
-#.  Run TYPO3 in the ``Production`` context, with ``SYS.displayErrors`` off
-    and TCA API's ``tca_api.debugMode`` off: errors answer a generic body and
-    are logged (see `Failures and logging`_).
-#.  Tell TYPO3 about the reverse proxy, see `Reverse proxy`_.
-#.  Serve the frontend and the API on one origin, or configure CORS for
-    reads only, see `Origins, CORS and cookies`_.
-#.  Let shared caches store public responses only, see `Shared caches`_.
-#.  Put TCA API's response cache on a backend all web servers share, see
-    `Response cache`_.
-#.  With forms, schedule the clean-up, see `Scheduled clean-up and recovery`_,
-    and monitor them, see `Monitoring forms`_.
-#.  With forms or password recovery, configure a mail transport, see `Mail`_.
-#.  Limit submissions at the proxy or WAF, see `Rate limits`_.
-
-Clean installation
-==================
-
-The extension needs only TCA API, ``typo3/cms-core``, ``-frontend``,
-``-backend`` and ``-seo``. A site without the optional packages serves pages,
-content, navigation, bootstrap and sitemaps; the resources of a missing
-package are not served (``404``) and not in the OpenAPI document, and their
-CLI commands don't exist:
-
-==============================  ==============================================================
-Package                         Without it
-==============================  ==============================================================
-``typo3/cms-form``              No ``headless_forms``, no ``tca-api-headless:forms:clean-up``
-``typo3/cms-felogin``           No ``headless_session``, ``headless_password_*``
-``typo3/cms-indexed-search``    No ``headless_search``
-``typo3/cms-redirects``         The path lookup answers no redirects
-``b13/container``               No nested regions of container elements
-==============================  ==============================================================
-
-Install as in :ref:`installation`, then set up the database and flush the
-caches, also after every update:
-
-..  code-block:: bash
-
-    vendor/bin/typo3 extension:setup
-    vendor/bin/typo3 cache:flush
-
-Reverse proxy
-=============
-
-TYPO3 trusts the forwarded headers of the proxies it knows only:
+Configure the reverse proxy
+===========================
 
 ..  code-block:: php
     :caption: config/system/additional.php
 
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['reverseProxyIP'] = '10.0.0.10';
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['reverseProxyHeaderMultiValue'] = 'last';
-    $GLOBALS['TYPO3_CONF_VARS']['SYS']['trustedHostsPattern'] = 'cms\.example\.org';
+    $GLOBALS['TYPO3_CONF_VARS']['SYS']['trustedHostsPattern'] = 'cms\\.example\\.org';
 
-*   Without ``reverseProxyIP``, every request comes from the proxy's address:
-    core's login rate limit (``FE.loginRateLimit``) then locks out every
-    visitor at once after a few failed logins.
-*   With TLS terminated at the proxy, ``X-Forwarded-Proto`` tells TYPO3 the
-    scheme (or set ``reverseProxySSL``). TYPO3 marks its session cookies
-    secure only for requests it knows are HTTPS.
-*   The site base is the host visitors and the frontend use. Pages, links and
-    redirects carry absolute URLs built from it, see
-    :ref:`configuration-urls`.
+Replace the proxy IP and host. Without a trusted proxy, login limits count
+all visitors as one client. Forward the real host, scheme and client address.
+With TLS termination, use ``X-Forwarded-Proto`` or ``reverseProxySSL`` so
+TYPO3 sets secure cookies and matches an HTTPS site base.
+See :doc:`../Configuration/FrontendHost` for generated URL rules.
 
-The recipe for nginx terminates TLS, forwards host, scheme and client address,
-caches public API responses for a minute, never caches or serves cached
-responses to requests with a session, credentials or the preview header, and
-limits submissions per client. Responses of TYPO3 carry
-``Vary: Origin, X-Locale``, which nginx honours. TYPO3 matches the site by the
-forwarded scheme too: a request it takes for ``http`` doesn't reach an
-``https`` site base.
+The nginx recipe below terminates TLS and caches anonymous API reads briefly.
+Adjust certificates, upstream address and limits for your installation.
 
 ..  literalinclude:: nginx.conf
     :language: nginx
     :caption: nginx.conf (http context)
 
-Origins, CORS and cookies
-=========================
+Origins and cookies
+===================
 
-Sessions work on one origin only: frontend user logins and editor previews
-send TYPO3's session cookies (``fe_typo_user``, ``be_typo_user``), which a
-browser sends to the TYPO3 host only. Serve the API below the frontend's
-origin (the proxy forwards ``/_api/`` to TYPO3), or let a server-rendered
-frontend forward the visitor's cookie, see :ref:`contract`.
+For browser sessions, proxy every language's API path below the frontend
+origin. If the frontend runs on another host than the TYPO3 site base, that
+proxy sends TYPO3's site host upstream (``proxy_set_header Host
+cms.example.org``) and passes the browser's ``Origin`` header unchanged;
+form and login checks compare it with ``frontendBase``. Alternatively,
+forward cookies from a server-rendered frontend as
+shown in :doc:`../Frontend/Sessions`. Keep ``FE.cookieSameSite = lax``;
+change ``FE.cookieDomain`` only when deliberately sharing a session between
+subdomains.
 
-*   Keep core's cookie defaults (``FE.cookieSameSite = lax``). Set
-    ``FE.cookieDomain`` only to share the session between subdomains.
-*   For public reads from a browser on another origin, enable TCA API's
-    ``tca_api.corsEnabled`` with ``tca_api.corsOrigin`` set to that origin;
-    keep ``tca_api.corsAllowCredentials`` off.
-*   Forms accept submissions from the site's origin, the origin of
-    :confval:`tca-api-headless-frontendbase` and
-    :confval:`tca-api-headless-forms-allowedorigins` only; login and password
-    recovery from the first two.
-*   ``tca_api.openApiExposed`` and ``tca_api.swaggerUiEnabled`` decide who
-    reads the OpenAPI document and the Swagger UI; generate client types at
-    build time with ``vendor/bin/typo3 tca-api:openapi <site>`` instead.
+For public cross-origin browser reads, set ``tca_api.corsEnabled`` and an
+explicit ``tca_api.corsOrigin``; keep ``tca_api.corsAllowCredentials`` off.
+Form submissions also need an accepted origin: the site, ``frontendBase``
+or ``forms.allowedOrigins``. Login/recovery accept the first two only.
+CORS does not make cross-origin sessions supported.
+
+Set ``tca_api.openApiExposed`` and ``tca_api.swaggerUiEnabled`` deliberately.
+You can export the contract with ``tca-api:openapi`` instead of exposing it.
 
 Shared caches
 =============
 
-A shared cache (CDN, proxy) may store a response without ``Cache-Control``,
-for the time it is configured to. Every other response says that no cache may
-keep it:
+..  list-table::
+    :header-rows: 1
+    :widths: 60 40
 
-==============================================  ==================================
-Response                                        Cache-Control
-==============================================  ==================================
-Anonymous reads (pages, navigation, bootstrap)  none: public
-Any API response to a logged-in frontend user   ``private, no-store``
-Preview (``X-TCA-API-Preview``)                 ``private, no-store``
-Forms                                           ``no-store``
-Login, password recovery, search                ``private, no-store``
-==============================================  ==================================
+    *   - Response
+        - Cache-Control
+    *   - Anonymous page, navigation, bootstrap or JSON sitemap
+        - No header; proxy policy decides
+    *   - API response to a logged-in frontend user
+        - ``private, no-store``
+    *   - Editor preview
+        - ``private, no-store``
+    *   - Forms
+        - ``no-store``
+    *   - Login, recovery and search
+        - ``private, no-store``
 
-On TYPO3 13.4, responses to a request with a backend session carry
-``no-cache, no-store`` instead.
+TYPO3 13.4 can send ``no-cache, no-store`` for backend sessions instead.
+Never serve an anonymous cached response to a request with session cookies,
+``Authorization`` or ``X-TCA-API-Preview``. Honour ``Vary: Origin, X-Locale``
+and ``Set-Cookie``. Keep public TTLs short: a TYPO3 edit does not purge a CDN
+or proxy cache. XML sitemaps bypass TYPO3's response cache.
 
-The cache must not serve a stored public response to a request with a
-session, an ``Authorization`` header or the preview header either: it would
-answer a member with what anonymous visitors see. Skip the cache for such
-requests (``proxy_cache_bypass`` in the recipe), or key it by them. A shared
-cache keeps a response for as long as it is configured to, also after an
-editor changed the page: keep the lifetime short, TCA API's response cache
-is flushed on every edit.
-
-Response cache
-==============
-
-:confval:`tca-api-headless-cache-enabled` stores responses in TCA API's cache
-``tca_api`` (database backend by default, cache group ``pages``), see
-:ref:`configuration-caching`. With several web servers, all of them must
-share it, e.g. the database backend or Redis, or a flush on one server leaves
-stale entries on the others. The same applies to core's ``ratelimiter`` cache
-(a file backend by default), whose login and recovery limits are otherwise
-counted per server.
+Share the ``tca_api`` response cache and core's ``ratelimiter`` backend
+between all web servers. The default response cache is database-backed;
+core's rate limiter otherwise uses files and counts per server.
+For Redis, for example:
 
 ..  code-block:: php
-    :caption: config/system/additional.php
 
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['tca_api']['backend']
         = \TYPO3\CMS\Core\Cache\Backend\RedisBackend::class;
     $GLOBALS['TYPO3_CONF_VARS']['SYS']['caching']['cacheConfigurations']['tca_api']['options']
         = ['hostname' => 'redis', 'database' => 3];
 
-Scheduled clean-up and recovery
-===============================
+See :doc:`../Configuration/Caching` for invalidation and scheduled expiry.
 
-Form interactions live in the database tables
-``tx_tcaapiheadless_form_interaction`` and ``tx_tcaapiheadless_form_attempt``.
-Schedule the clean-up on one server, every few minutes:
+Schedule form clean-up
+======================
 
 ..  code-block:: text
-    :caption: crontab
+    :caption: crontab, on one server
 
     */5 * * * * /var/www/html/vendor/bin/typo3 tca-api-headless:forms:clean-up
 
-Or as a task of EXT:scheduler that runs the command. Each run prints what it
-did and exits ``0``:
+You can also schedule this command with EXT:scheduler. It requires EXT:form.
+It deletes expired interactions, attempts and quarantined uploads, including
+orphaned quarantine folders. Interactions normally expire after 15 minutes;
+submitted results stay for a day for retries.
 
-*   A submission whose request died (a crashed PHP worker, a timeout) holds
-    its interaction as ``processing`` until its lease (30 seconds) or deadline
-    (two minutes) runs out. The clean-up then ends it as ``failed``
-    (``processing_orphaned``, ``outcome`` ``partial`` if a finisher with an
-    effect ran, else ``unknown``); resuming the interaction answers that.
-    It never runs the finishers again, see :ref:`forms`.
-*   Interactions are deleted once expired (15 minutes after they began,
-    submitted ones a day after the submission began), with the files of their
-    uploads in the quarantine folder, and so are orphaned quarantine folders.
+A crashed submission remains ``processing`` until its lease (30 seconds) or
+deadline (two minutes) expires. Clean-up ends it as ``failed`` with
+``processing_orphaned`` and ``outcome: partial`` if an effectful finisher ran,
+otherwise ``unknown``. It never reruns finishers. Without clean-up, clients
+can remain on ``202`` indefinitely and storage grows. Restoring a database
+backup can remove recent interactions: their clients receive ``410``.
 
-Without the clean-up, abandoned submissions stay ``processing`` (clients
-keep getting ``202``) and the tables grow. After restoring a database backup,
-interactions of the time after the backup are gone: their clients get ``410``
-and begin again.
-
-Monitoring forms
-================
-
-The health command prints how many interactions are in which state and when
-the clean-up last ran, and exits ``1`` when one is above its threshold. Let
-any monitor run it, e.g. every five minutes on one server:
+Monitor forms
+=============
 
 ..  code-block:: bash
 
     vendor/bin/typo3 tca-api-headless:forms:health --max-failed=10
 
-..  code-block:: text
-    :caption: Output, exit code 1
+The command prints counters and the age of the last clean-up. Exit ``0``
+means thresholds are met; ``1`` means unhealthy. Run it from your monitor.
 
-    active: 12
-    processing: 0
-    orphaned: 1
-    completed: 140
-    failed: 3
-    expired: 4
-    clean-up: 1260 seconds ago
-    FAILED: orphaned 1 is above 0
-    FAILED: the clean-up ran 1260 seconds ago, more than 900
+..  list-table::
+    :header-rows: 1
+    :widths: 35 15 50
 
-==========================  =========  ==================================================
-Option                      Default    Counts
-==========================  =========  ==================================================
-``--max-active``            none       Interactions that accept submissions
-``--max-processing``        none       Submissions running their finishers
-``--max-orphaned``          ``0``      Runs past their lease or deadline the clean-up
-                                       has not ended yet: it doesn't run or fails
-``--max-completed``         none       Completed submissions, kept a day for retries
-``--max-failed``            none       Failed submissions, kept a day for retries: a
-                                       failing mail server or finisher
-``--max-expired``           none       Expired interactions the clean-up has not
-                                       deleted yet
-``--max-clean-up-age``      ``900``    Seconds since the last clean-up; one that never
-                                       ran fails
-==========================  =========  ==================================================
+    *   - Option
+        - Default
+        - Counts
+    *   - ``--max-active``
+        - none
+        - Interactions accepting submissions
+    *   - ``--max-processing``
+        - none
+        - Running submissions
+    *   - ``--max-orphaned``
+        - ``0``
+        - Runs beyond their lease or deadline
+    *   - ``--max-completed``
+        - none
+        - Stored completed submissions
+    *   - ``--max-failed``
+        - none
+        - Stored failed submissions
+    *   - ``--max-expired``
+        - none
+        - Expired interactions awaiting deletion
+    *   - ``--max-clean-up-age``
+        - ``900``
+        - Seconds since clean-up; never run is unhealthy
 
-An empty value (``--max-orphaned=``) turns a default off. The output holds
-counters only, nothing of an interaction.
+An empty option value, for example ``--max-orphaned=``, disables its default.
+The output contains counters, not submitted data.
 
-The extension logs through TYPO3's logging API, on the channel
-``MaikSchneider.TcaApiHeadless``: an error for every failed submission, a
-warning for every run the clean-up ends and for a run that lost its claim
-meanwhile (a finisher took longer than the lease), and the result of every
-clean-up as info. TYPO3's default writer keeps warnings and errors in
-``var/log``; for the info entries, or another writer, configure the channel:
+Mail and diagnostics
+====================
+
+Configure ``MAIL.transport``, ``MAIL.defaultMailFromAddress`` and
+``MAIL.defaultMailFromName``. Password recovery can use ``felogin.emailFrom``
+and ``felogin.emailFromName`` instead; missing sender configuration answers
+``500 incomplete_configuration``. A mail failure may still mean the server
+accepted the message. Check the interaction outcome before resubmitting.
 
 ..  code-block:: php
     :caption: config/system/additional.php
@@ -247,59 +181,28 @@ clean-up as info. TYPO3's default writer keeps warnings and errors in
         ],
     ];
 
-An entry names the interaction's uid, the form's content element, site,
-language, the failure ``code`` and ``outcome``, and the class and code of the
-exception, never its message (it may quote a submitted value, e.g. a mail
-address), the ``state`` handle, the ``requestId`` or anything submitted.
-Entries rotate with the installation's logs; interactions are deleted by the
-clean-up, see `Scheduled clean-up and recovery`_. Exceptions TYPO3 or a
-finisher logs itself (e.g. finisher exceptions on TYPO3 14) keep their
-message.
+The channel logs failed submissions as errors, orphan recovery/lost claims
+as warnings and clean-up as info. Default writers keep warnings and errors.
+Entries identify the interaction UID, form, site, language, failure code,
+outcome and exception class/code. They exclude exception messages, state
+handles, request IDs and submitted values. Core or custom finisher logs may
+still contain exception messages; protect access and retention accordingly.
 
-When a visitor reports a failed submission:
+For support, ask for time, page and request ID, never the state handle.
+Inspect status columns, not stored ``response`` or ``form_state`` values.
+For ``partial`` or ``unknown``, check database/mail/external effects before
+starting again. See :doc:`../Forms/Protocol`.
 
-#.  Ask for the time, the page and the ``requestId`` if the client shows it,
-    never for the ``state``: it is the only key to the interaction, and
-    whoever has it can resume it and read its answer.
-#.  Find the interaction by the log entry of that time, or by the
-    ``requestId``: ``SELECT uid, form, status, http_status, created FROM
-    tx_tcaapiheadless_form_interaction WHERE request_id = '<requestId>';``
-#.  Read the ``outcome``: ``none`` means nothing took effect, the visitor
-    can submit again; ``partial`` or ``unknown`` means a record or a mail may
-    exist, check there first.
-#.  Don't copy the columns ``response`` and ``form_state`` into a ticket:
-    stored answers carry submitted values, the form state holds them
-    encrypted. The status columns and the log carry none.
+Other exceptions use TYPO3's production exception handler. File processor
+errors omit the file and log it; debug mode throws instead. Limit POST
+traffic at the proxy/WAF; core login and recovery limits still apply. The
+nginx example returns ``429`` beyond its configured per-client limit.
 
-Mail
-====
+What costs queries
+==================
 
-The mail finishers of forms and the password recovery send through TYPO3's
-mailer: configure ``MAIL.transport`` (e.g. ``smtp``),
-``MAIL.defaultMailFromAddress`` and ``MAIL.defaultMailFromName`` (or felogin's
-``felogin.emailFrom`` and ``felogin.emailFromName``). Without a sender address
-and name, password recovery answers ``500`` ``incomplete_configuration``. A
-finisher whose mail fails ends the interaction as ``failed``, with ``outcome``
-``partial`` if a finisher with an effect ran before, else ``unknown``: the
-mail server may have taken the mail all the same.
-
-Failures and logging
-====================
-
-TCA API answers its own errors as JSON, without details while
-``tca_api.debugMode`` is off. Other exceptions reach TYPO3's exception
-handler, which in the Production context shows no details and logs them
-through the installation's ``LOG`` writers. A processor error of a file
-leaves that file out and logs it; with ``tca_api.debugMode`` on, it fails the
-response instead. Form answers name their failure in ``code`` (see
-:ref:`forms`); failed submissions are logged, see `Monitoring forms`_.
-
-Rate limits
-===========
-
-The API caps what one request and one interaction may do (submission size,
-attempts, uploads), but not how many requests a client sends: limit them at
-the proxy or WAF, at least the ``POST`` requests of forms, login and password
-recovery (the recipe answers ``429`` beyond 30 a minute per address, with a
-burst of 10). Core's login rate limit and felogin's recovery limit apply as
-well.
+Page composition batches content and menu targets. Menus that search run a
+search per element. TYPO3 processes each requested image size; 13.4 performs
+more processed-file lookups than 14.3. Reuse responsive profiles and enable
+the response cache. Measure your own content and infrastructure before
+choosing proxy TTLs or building large navigation trees.

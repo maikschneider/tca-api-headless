@@ -1,56 +1,14 @@
 ..  _search:
 
-======
-Search
-======
+==============================
+Add search with indexed_search
+==============================
 
-Visitors search the pages of a site through the API. The index is the one of
-EXT:indexed_search, and the search is the one of its plugin: the same words,
-operators, ranking and access rules. The API returns the results with their
-frontend URLs; it adds no index of its own.
+..  code-block:: bash
 
-Setup
-=====
-
-#.  Require EXT:indexed_search: ``composer require typo3/cms-indexed-search``.
-    TYPO3 13.4 and 14.3 are supported.
-#.  Set :confval:`tca_api_headless.search.enabled <tca-api-headless-search-enabled>`
-    to ``true``.
-#.  Fill the index. indexed_search indexes a page while TYPO3 renders it in
-    the frontend with ``config.index_enable = 1``, in every language and for
-    every combination of frontend user groups it is rendered with. A headless
-    site keeps a TYPO3 frontend for that (it may stay unlinked), and a crawler
-    or a scheduled warm-up renders its pages. The API reads no TypoScript.
-
-Without EXT:indexed_search the site has no search resource, whatever the
-setting says.
-
-Searching
-=========
-
-``GET /_api/headless_search?q=<words>``
-    Searches the pages of the request site in the request language. The
-    parameters are closed; anything else is ignored.
-
-    ``q`` (required)
-        Up to 200 characters. Words of at least two characters, as in the
-        plugin: a word matches as part of an indexed word, ``"quoted
-        phrases"`` match as written, and ``+`` (and, the default), ``|`` (or)
-        and ``-`` (not) before a word combine them. Only the first ten words
-        count.
-
-    ``page``, ``itemsPerPage``
-        A page of the results: ``page`` from 1, ``itemsPerPage`` from 1 to
-        50 (default 10). A page after the last one is empty.
-
-    ``section``
-        uid of a page on the first level below the site root: only results on
-        or below it.
-
-    A missing or empty query, a longer one, and a value that is no positive
-    integer or out of bounds answer ``400`` (``{"error": "invalid_request"}``).
-
-The answer:
+    curl --get 'https://example.org/_api/headless_search' \
+        --data-urlencode 'q=bicycle -helmets' \
+        --data-urlencode 'itemsPerPage=10'
 
 ..  code-block:: json
 
@@ -60,76 +18,93 @@ The answer:
         "totalItems": 1,
         "page": 1,
         "itemsPerPage": 10,
-        "results": [
-            {
-                "uid": 8101,
-                "title": "Bicycles",
-                "url": "https://www.example.com/products/bicycles",
-                "excerpt": "Bicycles Our bicycle range for city and gravel riding",
-                "section": { "uid": 8100, "title": "Products" }
-            }
-        ]
+        "results": [{
+            "uid": 42,
+            "title": "Bicycles",
+            "url": "https://example.org/products/bicycles",
+            "excerpt": "Bicycles for city and gravel riding",
+            "section": {"uid": 40, "title": "Products"}
+        }]
     }
 
-``words``
-    The search words in the results, lower-cased, to highlight them in
-    ``title`` and ``excerpt``; excluded words are not listed.
+Set up and fill the index
+=========================
 
-``totalItems``
-    The exact number of results the visitor may see.
+#.  Install ``typo3/cms-indexed-search``.
+#.  Set ``tca_api_headless.search.enabled: true`` in your site settings.
+#.  Keep a TYPO3 frontend rendering of your pages with ``config.index_enable = 1``.
+    Let a crawler or scheduled warm-up render every language and frontend
+    user-group combination you need. API requests do not fill the index.
 
-``results``
-    Ranked like the plugin: by where the words appear (title, keywords and
-    description before the text), then by how often.
+The TYPO3 rendering can stay unlinked from your headless frontend. Without
+EXT:indexed_search, there is no search resource, regardless of the setting.
 
-    ``uid``, ``title``
-        The page (default-language uid) and its title as indexed.
+Choose request parameters
+=========================
 
-    ``url``
-        Absolute URL of the page in the request language, on the site's
-        frontend base (:ref:`configuration-urls`), with the route arguments it
-        was indexed with: a detail page of a record links to that record.
+..  list-table:: GET /_api/headless_search
+    :header-rows: 1
+    :widths: 20 80
 
-    ``excerpt``
-        Plain text: up to 200 characters around the first search word in the
-        indexed text (which starts with the title), or the start of the
-        indexed description, plus "…" at either end where text is left out.
-        It contains no markup; highlighting is up to the frontend.
+    *   - Parameter
+        - Accepted values
+    *   - ``q``
+        - Required, non-empty, at most 200 characters. Only the first ten
+          search words count; words need at least two characters.
+    *   - ``page``
+        - Positive integer, default ``1``. Pages beyond the last are empty.
+    *   - ``itemsPerPage``
+        - Integer from ``1`` to ``50``, default ``10``.
+    *   - ``section``
+        - Positive page uid of a first-level page below the site root.
+          Searches that page and its descendants.
 
-    ``section``
-        The page on the first level below the site root that the result is on
-        or below, with its title in the request language, or ``null`` for the
-        site root. Use its ``uid`` as ``section`` parameter to search only
-        there.
+Words match parts of indexed words. Use ``"quoted phrases"`` for phrases,
+``+`` for AND (the default), ``|`` for OR and ``-`` for NOT before a word.
+URL-encode the query, especially ``+``. Other parameters are ignored.
+
+..  list-table::
+    :header-rows: 1
+    :widths: 20 40 40
+
+    *   - Status
+        - Meaning
+        - Your frontend action
+    *   - 200
+        - Results, possibly empty
+        - Render and paginate with ``totalItems``.
+    *   - 400 / invalid_request
+        - Missing, empty or oversized query; invalid integer or bounds
+        - Correct the query or pagination input.
+
+Render the result
+=================
+
+``uid`` is the default-language page uid. ``title`` is the indexed title;
+``url`` is absolute, uses ``frontendBase`` and keeps indexed static route
+arguments, including record-detail routes. See :doc:`../Configuration/FrontendHost`.
+
+``excerpt`` is plain text around the first matching word, or the indexed
+description's start, up to 200 characters plus omission marks. Highlight it
+and the title yourself with the lower-cased ``words``; excluded words are not
+listed. ``section`` identifies the first-level ancestor, or is ``null`` for
+the site root. Use its uid to filter results.
+
+Ranking follows indexed_search: title, keywords and description matches rank
+before body text, then frequency decides. ``totalItems`` counts deliverable
+results before pagination. Responses send ``Cache-Control: private, no-store``;
+search statistics are not written.
 
 Access and languages
 ====================
 
-*   Only pages of the request site and its language are found: the index of
-    each language holds the pages as rendered in it. A page served in a
-    fallback language is not indexed in that language (indexed_search skips
-    pages with fallback content).
-*   Like the plugin, a result is shown only to visitors with the frontend user
-    groups it was indexed with: a logged-in member finds the pages TYPO3
-    rendered for the groups of the member. Render protected pages logged in to
-    index them.
-*   Pages that are hidden, scheduled, deleted or protected for other groups
-    since they were indexed, below an ancestor that hides its subpages, no
-    longer available in the request language or of a type headless_pages
-    does not deliver (a page that became a folder) are left out before
-    paging, so ``totalItems`` and the pages stay exact.
+*   Search is limited to the request site and language. indexed_search skips
+    fallback-content renders, so those do not create an index for that language.
+*   Results match the exact frontend user-group combination used when indexing.
+    Render public pages for members too; index protected pages while logged in.
+*   Delivery is checked again before pagination. Pages no longer available to
+    the visitor or no longer of a delivered page type are omitted.
 
-Limits
-======
-
-*   Pages only: documents indexed from links (PDF and others), records of
-    indexing configurations, external URLs and pages rendered as another page
-    type (``typeNum``) are not searched.
-*   Search options of the plugin's extended form (search type, sort order,
-    grouping, media types) are fixed. Mount point paths are not reproduced:
-    a page of a mount point links to its own URL.
-*   Search statistics are not written, and responses are never cached
-    (``Cache-Control: private, no-store``): results change with the index and
-    depend on the visitor's groups.
-*   indexed_search's search classes are internal to TYPO3. The extension uses
-    them as they are on TYPO3 13.4 and 14.3 and is tested against both.
+Only normal TYPO3 pages are searched, not documents, external URLs, indexing
+configuration records or other ``typeNum`` renders. Extended plugin options
+are fixed; mount point paths are not reproduced. See :doc:`../KnownProblems/Index`.
