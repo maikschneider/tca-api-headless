@@ -9,7 +9,7 @@
 //   memory   peak memory of the request, public/index.php run by the PHP CLI
 //            of the web container with OPcache
 //
-// Prints the measurements as a Markdown table for Documentation/Performance.
+// Prints the measurements as a Markdown table in the test output.
 //
 //   PERFORMANCE_CHECKS  "1": runs the checks (needs ddev)
 //   TYPO3_BASE_URL, BE_SESSION  as in api.test.ts

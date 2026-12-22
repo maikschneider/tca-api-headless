@@ -4,44 +4,16 @@
 TCA API Headless
 ================
 
-:Extension key:
-   tca_api_headless
+:Extension key: tca_api_headless
+:Package name: maikschneider/tca-api-headless
+:Author: Maik Schneider & Contributors
+:License: Open Publication License
 
-:Package name:
-   maikschneider/tca-api-headless
+Deliver editor-composed TYPO3 pages as JSON. Your frontend chooses how to
+render them; TYPO3 keeps managing content, languages, access and SEO.
 
-:Version:
-   |release|
-
-:Language:
-   en
-
-:Author:
-   Maik Schneider & Contributors
-
-:License:
-   This document is published under the
-   `Open Publication License <https://www.opencontent.org/openpub/>`__.
-
-:Rendered:
-   |today|
-
-----
-
-TCA API Headless delivers editor-composed TYPO3 pages as JSON for headless
-frontends. It is an add-on to `TCA API <https://github.com/maikschneider/tca-api>`__:
-pages, content elements and navigation are TCA API resources, and TCA API's
-OpenAPI document describes every response.
-
-..  note::
-
-    The extension follows semantic versioning from 1.0.0 on: the API
-    responses, the OpenAPI contract, the site settings and the
-    :ref:`extension points <extension-points>` break only in a major version.
-    The 0.x versions could break them in every minor version; read the
-    changelog's "Upgrading to 1.0" section before updating from one.
-
-----
+Start with :doc:`Installation/Index`, then follow :doc:`QuickStart/Index`
+to render your first page.
 
 ..  card-grid::
     :columns: 1
@@ -50,71 +22,34 @@ OpenAPI document describes every response.
     :class: pb-4
     :card-height: 100
 
-    ..  card:: :ref:`Introduction <introduction>`
+    ..  card:: Set up your project
 
-        What the extension delivers and how it builds on TCA API.
+        :doc:`Introduction/Index` · :doc:`Installation/Index` ·
+        :doc:`QuickStart/Index` · :doc:`Configuration/Index`
 
-    ..  card:: :ref:`Installation <installation>`
+    ..  card:: Read pages and content
 
-        Composer and the site set.
+        :doc:`Endpoints/Pages` · :doc:`Endpoints/Content` ·
+        :doc:`Endpoints/Navigation` · :doc:`Endpoints/Sitemaps`
 
-    ..  card:: :ref:`Configuration <configuration>`
+    ..  card:: Enable features
 
-        Site settings.
+        :doc:`Forms/Index` · :doc:`Login/Index` ·
+        :doc:`Search/Index` · :doc:`Preview/Index`
 
-    ..  card:: :ref:`Resources <resources>`
+    ..  card:: Connect your frontend
 
-        The endpoints and their responses.
+        :doc:`Frontend/Index` · :doc:`Frontend/Contract` ·
+        :doc:`Frontend/Sessions` · :doc:`Frontend/StaticBuilds`
 
-    ..  card:: :ref:`Contract <contract>`
+    ..  card:: Go live
 
-        The OpenAPI document and generated client types.
+        :doc:`Deployment/Index` · :doc:`KnownProblems/Index`
 
-    ..  card:: :ref:`Client integration <clients>`
+    ..  card:: Extend the API
 
-        Routing, redirects, errors, sessions, caching, retries and static builds.
-
-    ..  card:: :ref:`Forms <forms>`
-
-        Forms of EXT:form: interactions, retries and limits.
-
-    ..  card:: :ref:`Login <login>`
-
-        Login, logout and password recovery of EXT:felogin.
-
-    ..  card:: :ref:`Search <search>`
-
-        Search results of EXT:indexed_search with frontend URLs.
-
-    ..  card:: :ref:`Sitemap <sitemap>`
-
-        XML and JSON sitemaps of pages and records with frontend URLs.
-
-    ..  card:: :ref:`Editor preview <preview>`
-
-        Hidden, scheduled and workspace content in the frontend; backend "View".
-
-    ..  card:: :ref:`Deployment <deployment>`
-
-        Reverse proxy, shared caches, clean-up, mail and rate limits in production.
-
-    ..  card:: :ref:`Performance <performance>`
-
-        Measured query, payload, latency and memory budgets.
-
-    ..  card:: :ref:`Production use-case matrix <readiness>`
-
-        Required scope, test and consumer evidence, outstanding acceptance gaps.
-
-    ..  card:: :ref:`Extension points <extension-points>`
-
-        Content types and resources of other extensions; stability policy.
-
-    ..  card:: :ref:`Custom Extbase records <extbase-records>`
-
-        The records of an Extbase extension as a resource: list, detail, filters, languages.
-
-..  Table of Contents
+        :doc:`Extending/Index` · :doc:`Extending/ContentTypes` ·
+        :doc:`Extending/Records` · :doc:`Extending/MediaAndForms`
 
 ..  toctree::
     :maxdepth: 2
@@ -123,17 +58,17 @@ OpenAPI document describes every response.
 
     Introduction/Index
     Installation/Index
+    QuickStart/Index
     Configuration/Index
-    Resources/Index
-    Contract/Index
-    Clients/Index
+    Endpoints/Pages
+    Endpoints/Content
+    Endpoints/Navigation
+    Endpoints/Sitemaps
     Forms/Index
     Login/Index
     Search/Index
-    Sitemap/Index
     Preview/Index
+    Frontend/Index
     Deployment/Index
-    Performance/Index
-    Readiness/Index
-    ExtensionPoints/Index
-    ExtbaseRecords/Index
+    Extending/Index
+    KnownProblems/Index

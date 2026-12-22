@@ -22,7 +22,7 @@
 	"support": {
 		"issues": "https://github.com/maikschneider/tca-api-headless/issues",
 		"source": "https://github.com/maikschneider/tca-api-headless",
-		"docs": "https://github.com/maikschneider/tca-api-headless/tree/main/Documentation"
+		"docs": "https://docs.typo3.org/p/maikschneider/tca-api-headless/main/en-us/"
 	},
 	"require": {
 		"php": "^8.2",
