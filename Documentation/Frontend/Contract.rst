@@ -89,7 +89,8 @@ or schemas.
             See :doc:`../Search/Index`.
 
 ``headless_markdown`` answers ``text/markdown`` documented as a string; its
-errors use ``HydraError``. See :doc:`../Endpoints/Markdown`.
+errors use ``HydraError``. See :doc:`../Endpoints/Markdown`. So does
+``headless_llms``, see :doc:`../Endpoints/Llms`.
 
 This document is the schema source, not a second hand-maintained frontend
 model. TypeScript declarations describe values but do not validate JSON at

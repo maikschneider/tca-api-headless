@@ -1,0 +1,4 @@
+services:
+  MaikSchneider\TcaApiHeadless\Tests\Functional\Sitemap\ScopedCredentialAuthenticator:
+    tags:
+      - name: tca_api.authenticator

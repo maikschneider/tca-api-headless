@@ -1,0 +1,3 @@
+tca_api:
+  allowedResources: 'headless_llms,headless_pages'
+  openApiExposed: BE_ADMIN

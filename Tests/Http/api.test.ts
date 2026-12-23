@@ -565,7 +565,7 @@ describe('contract', () => {
 
   test('every site answers its root page, navigation and bootstrap within its own contract in every language', async () => {
     for (const { identifier, spec: document, bases, rootPageId } of sites) {
-      const paths = ['/_api/headless_pages/{uid}', '/_api/headless_navigation/{uid}', '/_api/headless_bootstrap', '/_api/headless_markdown/{uid}']
+      const paths = ['/_api/headless_pages/{uid}', '/_api/headless_navigation/{uid}', '/_api/headless_bootstrap', '/_api/headless_markdown/{uid}', '/_api/headless_llms']
         .filter((path) => document.paths[path] !== undefined)
         .map((path) => path.replace('{uid}', String(rootPageId)));
       const statuses: number[] = [];
@@ -582,7 +582,7 @@ describe('contract', () => {
       }
       expect(paths.length === 0 || statuses.includes(200), identifier).toBe(true);
     }
-  });
+  }, 30000);
 
   test('the validation rejects bodies that break the contract', async () => {
     const page = await get('/_api/headless_pages/1');
@@ -1174,6 +1174,38 @@ describe('markdown', () => {
     await get('/_api/headless_markdown?path=/missing', 404);
     await get('/de/_api/headless_markdown?path=/about', 404);
     await get('/_api/headless_markdown', 400);
+  });
+});
+
+describe('llms', () => {
+  /** GET the llms.txt and assert it matches the spec of its site. */
+  async function llms(path: string): Promise<string> {
+    const response = await fetch(base + path);
+    const text = await response.text();
+    expect(response.status, `${path}: ${text.slice(0, 300)}`).toBe(200);
+    expect(response.headers.get('content-type')).toBe('text/markdown; charset=utf-8');
+    expect(response.headers.has('x-tca-api-cache')).toBe(false);
+    assertContract(base + path, 'get', 200, 'text/markdown', text);
+
+    return text;
+  }
+
+  test('lists the pages of the pages sitemap, with full=1 with their Markdown, in every language', async () => {
+    for (const language of ['', '/de']) {
+      const sitemap = await (await fetch(`${base}${language}/_api/headless_sitemap?sitemap=pages`)).json();
+      const urls: string[] = sitemap.urls.map((url: { loc: string }) => url.loc);
+      const index = await llms(`${language}/_api/headless_llms`);
+      const listed = [...index.matchAll(/^- \[.*\]\((\S+)\)(?:: .*)?$/gm)].map((match) => match[1]).filter((url) => !url.includes('/_api/'));
+      expect(listed).toEqual(urls);
+
+      const full = await llms(`${language}/_api/headless_llms?full=1`);
+      const page = await (await fetch(`${base}${language}/_api/headless_markdown?path=/`)).text();
+      expect(full).toContain(`### [${page.split('\n')[0].slice(2)}](${urls[0]})\n\n${page}`);
+    }
+  }, 30000);
+
+  test('answers an invalid full with its Hydra error', async () => {
+    await get('/_api/headless_llms?full=yes', 400);
   });
 });
 
