@@ -35,9 +35,9 @@ final class PageMarkdown
         if ($title !== '') {
             $blocks[] = '# ' . $title;
         }
-        $summary = trim((string)($page['description'] ?? '')) ?: trim((string)($page['abstract'] ?? ''));
+        $summary = self::summary($page);
         if ($summary !== '') {
-            $blocks[] = '> ' . str_replace("\n", "\n> ", PortableTextMarkdown::escape($summary));
+            $blocks[] = self::quote($summary);
         }
         foreach ((array)($page['regions'] ?? []) as $elements) {
             array_push($blocks, ...self::elements((array)$elements, $origin));
@@ -210,9 +210,27 @@ final class PageMarkdown
     }
 
     /**
+     * The description of a page, else its abstract.
+     *
+     * @param array<string, mixed> $page
+     */
+    public static function summary(array $page): string
+    {
+        return trim((string)($page['description'] ?? '')) ?: trim((string)($page['abstract'] ?? ''));
+    }
+
+    /**
+     * Plain text as block quote, escaped.
+     */
+    public static function quote(string $text): string
+    {
+        return '> ' . str_replace("\n", "\n> ", PortableTextMarkdown::escape($text));
+    }
+
+    /**
      * Plain text on one line, escaped.
      */
-    private static function line(string $text): string
+    public static function line(string $text): string
     {
         return PortableTextMarkdown::escape(trim((string)preg_replace('/\s+/u', ' ', $text)));
     }

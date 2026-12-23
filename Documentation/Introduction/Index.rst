@@ -39,6 +39,9 @@ What you get
     *   - ``headless_markdown``
         - Pages as Markdown for agents and LLM crawlers
         - Core packages
+    *   - ``headless_llms``
+        - The site's llms.txt and llms-full.txt
+        - EXT:seo
     *   - ``headless_forms``
         - Form fields, validation and submission
         - EXT:form

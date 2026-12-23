@@ -63,6 +63,15 @@ final class MarkdownAccessTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function whoMayNotReadThePagesGetsNoFullTextOfLlmsTxt(): void
+    {
+        self::assertSame(200, $this->request('http://localhost/_api/headless_llms')->getStatusCode());
+        self::assertSame(403, $this->request('http://localhost/_api/headless_llms?full=1')->getStatusCode());
+        $member = (new InternalRequestContext())->withFrontendUserId(1);
+        self::assertSame(200, $this->executeFrontendSubRequest(new InternalRequest('http://localhost/_api/headless_llms?full=1'), $member)->getStatusCode());
+    }
+
+    #[Test]
     public function withoutPreviewsOfHeadlessPagesItsMarkdownHasNone(): void
     {
         $context = (new InternalRequestContext())->withFrontendUserId(2)->withBackendUserId(9400);

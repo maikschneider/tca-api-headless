@@ -1,0 +1,16 @@
+"pages"
+,"uid","pid","title","slug","doktype","is_siteroot","sorting","sys_language_uid","l10n_parent","hidden","no_index","description","abstract"
+,9500,0,"Llms pages","/",1,1,9500,0,0,0,0,"Pages
+without their content","An abstract"
+,9501,9500,"With [brackets]","/brackets",1,0,256,0,0,0,0,"","The child's abstract"
+,9502,9500,"Hidden","/hidden",1,0,512,0,0,1,0,"",""
+,9503,9500,"Not indexed","/not-indexed",1,0,768,0,0,0,1,"",""
+,9510,0,"Llms only","/",1,1,9510,0,0,0,0,"",""
+,9511,9510,"Only child","/child",1,0,256,0,0,0,0,"Its description",""
+,9520,0,"Llms markdown","/",1,1,9520,0,0,0,1,"",""
+"be_users"
+,"uid","pid","username","password","admin","disable","deleted"
+,9500,0,"llms-admin","",1,0,0
+"tt_content"
+,"uid","pid","sorting","colPos","CType","header","bodytext"
+,9500,9501,256,0,"text","Not served","Content the site does not serve"

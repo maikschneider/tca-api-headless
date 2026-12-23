@@ -14,7 +14,7 @@ use TYPO3\TestingFramework\Core\Unit\UnitTestCase;
 /**
  * Every resource of the add-on is switched on per site by its site set (forms,
  * login and search by their own opt-in), is cached only on sites that turn the cache
- * on (forms, login, search and Markdown never) and exposes only the columns it lists (login
+ * on (forms, login, search, Markdown and llms.txt never) and exposes only the columns it lists (login
  * and search none: their handlers answer everything).
  */
 final class ResourceDefinitionsTest extends UnitTestCase
@@ -27,9 +27,9 @@ final class ResourceDefinitionsTest extends UnitTestCase
         'HeadlessSearch' => 'tca_api_headless.search.enabled',
     ];
 
-    private const UNCACHED = ['HeadlessForms', 'HeadlessSession', 'HeadlessPasswordRecovery', 'HeadlessPasswordReset', 'HeadlessSearch', 'HeadlessMarkdown'];
+    private const UNCACHED = ['HeadlessForms', 'HeadlessSession', 'HeadlessPasswordRecovery', 'HeadlessPasswordReset', 'HeadlessSearch', 'HeadlessMarkdown', 'HeadlessLlms'];
 
-    private const WITHOUT_COLUMNS = ['HeadlessSession', 'HeadlessPasswordRecovery', 'HeadlessPasswordReset', 'HeadlessSearch', 'HeadlessSitemap', 'HeadlessBootstrap', 'HeadlessMarkdown'];
+    private const WITHOUT_COLUMNS = ['HeadlessSession', 'HeadlessPasswordRecovery', 'HeadlessPasswordReset', 'HeadlessSearch', 'HeadlessSitemap', 'HeadlessBootstrap', 'HeadlessMarkdown', 'HeadlessLlms'];
 
     protected function setUp(): void
     {

@@ -23,7 +23,8 @@ Serve pages as Markdown
     ![The workshop](https://cms.example.org/fileadmin/workshop.jpg)
 
 ``headless_markdown`` answers the page ``headless_pages`` delivers, written as
-one Markdown document for agents, LLM crawlers and ``llms.txt`` generators:
+one Markdown document for agents, LLM crawlers and the site's
+:doc:`llms.txt <Llms>`:
 the same page by uid or by ``path``, in the request language, with the same
 visibility, frontend groups, language availability and
 :doc:`preview </Preview/Index>`. It never answers more than

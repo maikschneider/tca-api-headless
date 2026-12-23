@@ -31,7 +31,7 @@ to render your first page.
 
         :doc:`Endpoints/Pages` · :doc:`Endpoints/Content` ·
         :doc:`Endpoints/Navigation` · :doc:`Endpoints/Sitemaps` ·
-        :doc:`Endpoints/Markdown`
+        :doc:`Endpoints/Markdown` · :doc:`Endpoints/Llms`
 
     ..  card:: Enable features
 
@@ -66,6 +66,7 @@ to render your first page.
     Endpoints/Navigation
     Endpoints/Sitemaps
     Endpoints/Markdown
+    Endpoints/Llms
     Forms/Index
     Login/Index
     Search/Index

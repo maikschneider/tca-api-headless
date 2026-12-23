@@ -101,7 +101,7 @@ final readonly class SitemapReader
         $recordSitemap = $sitemaps[$key];
 
         return $recordSitemap === null
-            ? $this->pages($config, $request, $site, $language)
+            ? array_column($this->pageRecords($config, $request, $site, $language), 1)
             : $this->records($recordSitemap[0], $recordSitemap[1], $request, $language);
     }
 
@@ -132,28 +132,30 @@ final readonly class SitemapReader
     }
 
     /**
-     * The pages of the site that the frontend serves in the language, by uid.
+     * The pages of the pages sitemap: the pages of the site that the frontend
+     * serves in the language, by uid, each as the record in the language and
+     * its URL.
      *
-     * @return list<Url>
+     * @return list<array{array<string, mixed>, Url}>
      */
-    private function pages(ApiDefinition $config, ServerRequestInterface $request, Site $site, SiteLanguage $language): array
+    public function pageRecords(ApiDefinition $config, ServerRequestInterface $request, Site $site, SiteLanguage $language): array
     {
-        $urls = [];
+        $pages = [];
         foreach ($this->recordReader->readByUid($config, $this->candidates($site, $language), $request, true) as [$page]) {
             if (!$this->pageTree->isInMenu($page, $language, true)) {
                 continue;
             }
             $changefreq = (string)($page['sitemap_changefreq'] ?? '');
-            $urls[(int)$page['uid']] = [
+            $pages[(int)$page['uid']] = [$page, [
                 'loc' => $this->frontendBase->pageUrl($page, $site, $language, $request),
                 'lastModified' => (int)(($page['SYS_LASTCHANGED'] ?? 0) ?: ($page['tstamp'] ?? 0)),
                 'changefreq' => $changefreq !== '' ? $changefreq : null,
                 'priority' => (float)($page['sitemap_priority'] ?? 0),
-            ];
+            ]];
         }
-        ksort($urls);
+        ksort($pages);
 
-        return array_values($urls);
+        return array_values($pages);
     }
 
     /**
