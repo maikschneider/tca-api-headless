@@ -68,6 +68,7 @@ final class PageTitleTest extends AbstractApiTestCase
 
         self::assertSame(['page' => $title, 'document' => $title], $meta['title']);
         self::assertSame($title, $meta['schema']['name']);
+        self::assertArrayNotHasKey('name', $meta['schema']['isPartOf']);
         self::assertSame($this->frontendTitle($path), $meta['title']['document']);
     }
 
@@ -82,10 +83,12 @@ final class PageTitleTest extends AbstractApiTestCase
             return $configuration;
         });
 
-        $document = $this->meta($api)['title']['document'];
+        $meta = $this->meta($api);
+        $websiteTitle = str_starts_with($path, '/de/') ? 'Beispiel' : 'Example';
 
-        self::assertSame((str_starts_with($path, '/de/') ? 'Beispiel' : 'Example') . ': ' . $title, $document);
-        self::assertSame($this->frontendTitle($path), $document);
+        self::assertSame($websiteTitle . ': ' . $title, $meta['title']['document']);
+        self::assertSame($this->frontendTitle($path), $meta['title']['document']);
+        self::assertSame($websiteTitle, $meta['schema']['isPartOf']['name']);
     }
 
     #[Test]
@@ -98,10 +101,11 @@ final class PageTitleTest extends AbstractApiTestCase
             return $configuration;
         });
 
-        $document = $this->meta('/_api/headless_pages/40')['title']['document'];
+        $meta = $this->meta('/_api/headless_pages/40');
 
-        self::assertSame('0: Meta defaults', $document);
-        self::assertSame($this->frontendTitle('/meta-defaults'), $document);
+        self::assertSame('0: Meta defaults', $meta['title']['document']);
+        self::assertSame($this->frontendTitle('/meta-defaults'), $meta['title']['document']);
+        self::assertSame('0', $meta['schema']['isPartOf']['name']);
     }
 
     #[Test]

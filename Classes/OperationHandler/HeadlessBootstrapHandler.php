@@ -12,6 +12,7 @@ use MaikSchneider\TcaApi\Registry\ApiRegistry;
 use MaikSchneider\TcaApi\Serializer\HydraResponseBuilder;
 use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use MaikSchneider\TcaApiHeadless\EventListener\BuildNavigationTree;
+use MaikSchneider\TcaApiHeadless\PageTitle\PageTitle;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -186,16 +187,9 @@ final readonly class HeadlessBootstrapHandler implements OperationHandlerInterfa
         return $data instanceof \stdClass ? $data : null;
     }
 
-    /**
-     * The website title of the language, or else of the site, like the
-     * frontend's title tag; null without one.
-     */
     private static function websiteTitle(Site $site, SiteLanguage $language): ?string
     {
-        $title = trim($language->getWebsiteTitle());
-        if ($title === '') {
-            $title = trim((string)($site->getConfiguration()['websiteTitle'] ?? ''));
-        }
+        $title = PageTitle::websiteTitle($site, $language);
 
         return $title !== '' ? $title : null;
     }

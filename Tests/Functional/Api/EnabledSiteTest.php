@@ -64,6 +64,14 @@ final class EnabledSiteTest extends AbstractApiTestCase
                     'url' => 'http://localhost/about',
                     'name' => 'About',
                     'inLanguage' => 'en-US',
+                    'isPartOf' => ['@type' => 'WebSite', 'url' => 'http://localhost/', 'inLanguage' => 'en-US'],
+                    'breadcrumb' => [
+                        '@type' => 'BreadcrumbList',
+                        'itemListElement' => [
+                            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => 'http://localhost/'],
+                            ['@type' => 'ListItem', 'position' => 2, 'name' => 'About us', 'item' => 'http://localhost/about'],
+                        ],
+                    ],
                 ],
                 'alternates' => [
                     ['hreflang' => 'en-US', 'href' => 'http://localhost/about'],

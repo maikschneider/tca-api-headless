@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\EventListener;
 
 use MaikSchneider\TcaApi\Event\AfterOperationEvent;
+use MaikSchneider\TcaApiHeadless\Composition\Breadcrumbs;
 use MaikSchneider\TcaApiHeadless\Composition\LanguageVersions;
 use MaikSchneider\TcaApiHeadless\PageTitle\PageTitle;
 use MaikSchneider\TcaApiHeadless\Routing\FrontendBase;
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
 
 /**
- * Adds the resolved title, robots, canonical URL, a schema.org WebPage, the
- * hreflang alternates and the Twitter card to a headless_pages show response.
+ * Adds the resolved title, robots, canonical URL, a schema.org WebPage with
+ * its website and breadcrumbs, the hreflang alternates and the Twitter card
+ * to a headless_pages show response.
  *
  * @internal
  */
@@ -25,6 +28,7 @@ final readonly class AddPageMeta
         private LanguageVersions $languageVersions,
         private FrontendBase $frontendBase,
         private PageTitle $pageTitle,
+        private Breadcrumbs $breadcrumbs,
     ) {
     }
 
@@ -55,6 +59,8 @@ final readonly class AddPageMeta
         if (($data['description'] ?? '') !== '') {
             $schema['description'] = (string)$data['description'];
         }
+        $schema['isPartOf'] = $this->webSite($site, $language, $request);
+        $schema['breadcrumb'] = $this->breadcrumbList($this->breadcrumbs->trail((int)$data['uid'], $site, $language, $request));
 
         $data['meta'] = [
             'title' => $title,
@@ -95,6 +101,42 @@ final readonly class AddPageMeta
             'description' => $description,
             'images' => $images,
         ];
+    }
+
+    /**
+     * @return array{'@type': 'WebSite', url: string, name?: string, inLanguage: string}
+     */
+    private function webSite(Site $site, SiteLanguage $language, ServerRequestInterface $request): array
+    {
+        $webSite = ['@type' => 'WebSite', 'url' => $this->frontendBase->languageBase($site, $language, $request)];
+        $name = PageTitle::websiteTitle($site, $language);
+        if ($name !== '') {
+            $webSite['name'] = $name;
+        }
+        $webSite['inLanguage'] = $language->getHreflang();
+
+        return $webSite;
+    }
+
+    /**
+     * The breadcrumbs as a schema.org BreadcrumbList.
+     *
+     * @param list<array{title: string, nav_title: string, url: string}> $trail
+     * @return array{'@type': 'BreadcrumbList', itemListElement: list<array{'@type': 'ListItem', position: int, name: string, item: string}>}
+     */
+    private function breadcrumbList(array $trail): array
+    {
+        $items = [];
+        foreach ($trail as $index => $page) {
+            $items[] = [
+                '@type' => 'ListItem',
+                'position' => $index + 1,
+                'name' => $page['nav_title'] !== '' ? $page['nav_title'] : $page['title'],
+                'item' => $page['url'],
+            ];
+        }
+
+        return ['@type' => 'BreadcrumbList', 'itemListElement' => $items];
     }
 
     /**

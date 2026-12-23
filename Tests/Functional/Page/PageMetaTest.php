@@ -25,6 +25,10 @@ final class PageMetaTest extends AbstractApiTestCase
 
     private const NO_TWITTER_CARD = ['card' => null, 'title' => null, 'description' => null, 'images' => []];
 
+    private const WEBSITE_EN = ['@type' => 'WebSite', 'url' => 'http://localhost/', 'inLanguage' => 'en-US'];
+
+    private const WEBSITE_DE = ['@type' => 'WebSite', 'url' => 'http://localhost/de/', 'inLanguage' => 'de-DE'];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -51,6 +55,8 @@ final class PageMetaTest extends AbstractApiTestCase
                 'url' => 'http://localhost/meta-defaults',
                 'name' => 'Meta defaults',
                 'inLanguage' => 'en-US',
+                'isPartOf' => self::WEBSITE_EN,
+                'breadcrumb' => self::breadcrumbList(['Home' => 'http://localhost/', 'Meta defaults' => 'http://localhost/meta-defaults']),
             ],
             'alternates' => self::ALTERNATES_OF_PAGE_40,
             'twitter' => self::NO_TWITTER_CARD,
@@ -66,6 +72,8 @@ final class PageMetaTest extends AbstractApiTestCase
                 'url' => 'http://localhost/de/meta-standard',
                 'name' => 'Meta Standard',
                 'inLanguage' => 'de-DE',
+                'isPartOf' => self::WEBSITE_DE,
+                'breadcrumb' => self::breadcrumbList(['Start' => 'http://localhost/de/', 'Meta Standard' => 'http://localhost/de/meta-standard']),
             ],
             'alternates' => self::ALTERNATES_OF_PAGE_40,
             'twitter' => self::NO_TWITTER_CARD,
@@ -104,6 +112,9 @@ final class PageMetaTest extends AbstractApiTestCase
                 'name' => 'Explicit SEO title',
                 'inLanguage' => 'en-US',
                 'description' => 'Explicit description',
+                'isPartOf' => self::WEBSITE_EN,
+                // The breadcrumb names the page by its title, the WebPage by its SEO title.
+                'breadcrumb' => self::breadcrumbList(['Home' => 'http://localhost/', 'Meta explicit' => 'http://localhost/meta-explicit']),
             ],
             // Its only version has a canonical URL of its own.
             'alternates' => [],
@@ -266,8 +277,13 @@ final class PageMetaTest extends AbstractApiTestCase
         self::assertSame(['$ref' => '#/components/schemas/HeadlessPagesMeta'], $schemas['HeadlessPagesRead']['properties']['meta']);
         self::assertSame(['title', 'robots', 'canonical', 'schema', 'alternates', 'twitter'], $schemas['HeadlessPagesMeta']['required']);
         self::assertSame(
-            ['@context', '@type', 'url', 'name', 'inLanguage', 'description'],
+            ['@context', '@type', 'url', 'name', 'inLanguage', 'description', 'isPartOf', 'breadcrumb'],
             array_keys($schemas['HeadlessPagesMeta']['properties']['schema']['properties']),
+        );
+        self::assertSame(['@type', 'url', 'inLanguage'], $schemas['HeadlessPagesMeta']['properties']['schema']['properties']['isPartOf']['required']);
+        self::assertSame(
+            ['@type', 'position', 'name', 'item'],
+            $schemas['HeadlessPagesMeta']['properties']['schema']['properties']['breadcrumb']['properties']['itemListElement']['items']['required'],
         );
         self::assertSame(['card', 'title', 'description', 'images'], $schemas['HeadlessPagesMeta']['properties']['twitter']['required']);
         self::assertSame(['url', 'alt'], $schemas['HeadlessPagesMeta']['properties']['twitter']['properties']['images']['items']['required']);
@@ -282,6 +298,20 @@ final class PageMetaTest extends AbstractApiTestCase
     public function aSiteWithoutTheSetHasNoMetaSchema(): void
     {
         self::assertArrayNotHasKey('HeadlessPagesMeta', $this->openApiDocument('other')['components']['schemas']);
+    }
+
+    /**
+     * @param array<string, string> $urls URL by name, from the site root down
+     * @return array<string, mixed>
+     */
+    private static function breadcrumbList(array $urls): array
+    {
+        $items = [];
+        foreach ($urls as $name => $url) {
+            $items[] = ['@type' => 'ListItem', 'position' => \count($items) + 1, 'name' => $name, 'item' => $url];
+        }
+
+        return ['@type' => 'BreadcrumbList', 'itemListElement' => $items];
     }
 
     /**

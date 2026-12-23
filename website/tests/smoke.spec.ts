@@ -70,6 +70,10 @@ for (const route of manifest.routes) {
     }
     const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
     expect(schema.url).toBe(`${siteOrigin}${route.output}`);
+    for (const url of [schema.isPartOf.url, ...schema.breadcrumb.itemListElement.map((item: { item: string }) => item.item)]) {
+      expect(url.startsWith(`${siteOrigin}${prefix}/`), url).toBeTruthy();
+      expect((await request.get(new URL(url).pathname)).status(), url).toBe(200);
+    }
     const alternates = await page.locator('.masthead-inner > .languages a').evaluateAll((elements) => elements.map((element) => ({ href: element.getAttribute('href'), language: element.getAttribute('lang'), translated: !element.hasAttribute('data-untranslated') })));
     for (const alternate of alternates) {
       expect(manifest.routes.find((other) => other.output === alternate.href)).toMatchObject({ site: route.site, uid: alternate.translated ? route.uid : route.site === 'website' ? 2000 : 3000, language: alternate.language });
