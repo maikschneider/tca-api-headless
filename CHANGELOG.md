@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-23
+
 ### Added
 
 - Pages as Markdown: `headless_markdown` answers the page `headless_pages` delivers, by uid or `path`, as one `text/markdown` document for agents and LLM crawlers: title, description, then the content of its regions with headers, rich text, lists, tables, images, files, shortcuts, containers and menus. Same visibility, language availability and preview as `headless_pages`; not cached.
@@ -219,7 +221,8 @@ All notable changes to this project are documented in this file. The format foll
 - Publishing options for the website (GitHub Pages, custom domain, other static hosts) in `website/HOSTING.md`.
 - The website is published on GitHub Pages at https://maikschneider.github.io/tca-api-headless/ on every push to `main`.
 
-[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/maikschneider/tca-api-headless/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/maikschneider/tca-api-headless/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/maikschneider/tca-api-headless/compare/0.8.0...1.0.0
 [0.8.0]: https://github.com/maikschneider/tca-api-headless/compare/0.7.0...0.8.0
 [0.7.0]: https://github.com/maikschneider/tca-api-headless/compare/0.6.0...0.7.0
