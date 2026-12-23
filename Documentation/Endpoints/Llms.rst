@@ -25,7 +25,6 @@ Serve an llms.txt
 
     - [OpenAPI document](https://cms.example.org/_api/openapi.json): the contract of every resource of this API
     - [Pages sitemap](https://cms.example.org/_api/headless_sitemap?sitemap=pages): the URLs of these pages as JSON
-    - [Pages as Markdown](https://cms.example.org/_api/headless_markdown?path=/): the root page, any other by its path
     - [Full text](https://cms.example.org/_api/headless_llms?full=1): this list with the Markdown of every page
 
 ``headless_llms`` answers the `llms.txt <https://llmstxt.org/>`__ of the
@@ -42,9 +41,8 @@ request site in the request language, so a frontend serves it at
     other sites. Each entry links the title to the frontend URL, followed by
     the SEO description, else the abstract.
 *   ``## API`` links the OpenAPI document and, where the site serves them,
-    the pages sitemap, the Markdown pages with the full text (only when the
-    request may read them), and :doc:`search </Search/Index>`, on the host of
-    the request.
+    the pages sitemap, the full text (only when the request may read it) and
+    :doc:`search </Search/Index>`, on the host of the request.
 
 With ``full=1``, the answer is the llms-full.txt: every page of the list
 follows as ``### [Title](URL)`` with its Markdown, exactly as

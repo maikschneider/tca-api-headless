@@ -140,7 +140,7 @@ final readonly class HeadlessLlmsHandler implements OperationHandlerInterface
      *
      * @return list<string>
      */
-    private function apiLinks(RequestContext $context, ServerRequestInterface $request, bool $readsMarkdown): array
+    private function apiLinks(RequestContext $context, ServerRequestInterface $request, bool $readsFullText): array
     {
         $normalizedParams = $request->getAttribute('normalizedParams');
         $origin = $normalizedParams instanceof NormalizedParams ? $normalizedParams->getRequestHost() : '';
@@ -151,8 +151,7 @@ final readonly class HeadlessLlmsHandler implements OperationHandlerInterface
         if ($this->served(HeadlessSitemapHandler::RESOURCE, $context) !== null) {
             $links[] = $link('Pages sitemap', '/' . HeadlessSitemapHandler::RESOURCE . '?sitemap=' . SitemapReader::PAGES, 'the URLs of these pages as JSON');
         }
-        if ($readsMarkdown) {
-            $links[] = $link('Pages as Markdown', '/' . HeadlessMarkdownHandler::RESOURCE . '?path=/', 'the root page, any other by its path');
+        if ($readsFullText) {
             $links[] = $link('Full text', '/' . self::RESOURCE . '?full=1', 'this list with the Markdown of every page');
         }
         if ($this->served(HeadlessSearchHandler::RESOURCE, $context) !== null) {
@@ -166,7 +165,7 @@ final readonly class HeadlessLlmsHandler implements OperationHandlerInterface
      * The definition of headless_markdown when the request may read the
      * Markdown of the pages, else the status that denies it: 404 when the
      * site doesn't serve headless_markdown or headless_pages, 403 when the
-     * request may not show them.
+     * request may not show them, by role or by the scopes of its credential.
      *
      * @return ApiDefinition|403|404
      */
@@ -178,7 +177,9 @@ final readonly class HeadlessLlmsHandler implements OperationHandlerInterface
             return 404;
         }
         foreach ([$markdown, $pages] as $definition) {
-            if (!$this->accessController->isAllowed($definition->readRole('show'), $request, [], $definition)) {
+            if (!$this->accessController->isAllowed($definition->readRole('show'), $request, [], $definition)
+                || !$this->accessController->isOperationInScope($request, $definition->resourceName, 'show')
+            ) {
                 return 403;
             }
         }

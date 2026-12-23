@@ -37,7 +37,7 @@ final class LlmsAccessTest extends AbstractApiTestCase
         $member = (new InternalRequestContext())->withFrontendUserId(1);
 
         self::assertSame(200, $this->executeFrontendSubRequest($request(''))->getStatusCode());
-        self::assertStringNotContainsString('headless_markdown', (string)$this->executeFrontendSubRequest($request(''))->getBody());
+        self::assertStringNotContainsString('?full=1', (string)$this->executeFrontendSubRequest($request(''))->getBody());
         self::assertSame(403, $this->executeFrontendSubRequest($request('?full=1'))->getStatusCode());
         self::assertStringContainsString('- [Full text](http://llms-pages.localhost/_api/headless_llms?full=1)', (string)$this->executeFrontendSubRequest($request(''), $member)->getBody());
         $full = $this->executeFrontendSubRequest($request('?full=1'), $member);

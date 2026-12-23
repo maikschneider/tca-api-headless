@@ -85,7 +85,6 @@ final class LlmsTest extends AbstractApiTestCase
             ## API
 
             - [OpenAPI document](http://llms-pages.localhost/_api/openapi.json): the contract of every resource of this API
-            - [Pages as Markdown](http://llms-pages.localhost/_api/headless_markdown?path=/): the root page, any other by its path
             - [Full text](http://llms-pages.localhost/_api/headless_llms?full=1): this list with the Markdown of every page
 
             MARKDOWN, $this->llms('http://llms-pages.localhost/_api/headless_llms'));
@@ -130,7 +129,6 @@ final class LlmsTest extends AbstractApiTestCase
 
             - [OpenAPI document](http://localhost/de/_api/openapi.json): the contract of every resource of this API
             - [Pages sitemap](http://localhost/de/_api/headless_sitemap?sitemap=pages): the URLs of these pages as JSON
-            - [Pages as Markdown](http://localhost/de/_api/headless_markdown?path=/): the root page, any other by its path
             - [Full text](http://localhost/de/_api/headless_llms?full=1): this list with the Markdown of every page
             - [Search](http://localhost/de/_api/headless_search): search the pages by the query parameter q
 
