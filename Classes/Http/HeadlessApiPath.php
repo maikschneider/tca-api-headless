@@ -25,7 +25,7 @@ final class HeadlessApiPath
             return null;
         }
         $settings = $site->getSettings();
-        if (!$settings->get('tca_api_headless.enabled', false) || !$settings->has('tca_api.apiPrefix')) {
+        if (!$settings->get('tca_api_headless.enabled', false) || !$settings->get('tca_api.enabled', true) || !$settings->has('tca_api.apiPrefix')) {
             return null;
         }
 
@@ -33,7 +33,7 @@ final class HeadlessApiPath
         $language = $request->getAttribute('language');
         $languagePath = $language instanceof SiteLanguage ? rtrim($language->getBase()->getPath(), '/') : '';
         $path = $request->getUri()->getPath();
-        foreach ([$prefix, $languagePath . $prefix] as $candidate) {
+        foreach ([$languagePath . $prefix, $prefix] as $candidate) {
             if ($path === $candidate || str_starts_with($path, $candidate . '/')) {
                 return $candidate;
             }

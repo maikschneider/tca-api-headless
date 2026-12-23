@@ -126,6 +126,18 @@ final class CrawlerHeadersTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function aSiteWithoutTheApiIsLeftAlone(): void
+    {
+        $this->writePagesOnlySettings("  enabled: false\n");
+
+        $response = $this->request('http://pages-only.localhost/_api/headless_pages/500');
+
+        self::assertStringNotContainsString('hydra', (string)$response->getBody());
+        self::assertFalse($response->hasHeader('X-Robots-Tag'));
+        self::assertFalse($response->hasHeader('Link'));
+    }
+
+    #[Test]
     public function aCorsPreflightStillPasses(): void
     {
         $response = $this->executeFrontendSubRequest(

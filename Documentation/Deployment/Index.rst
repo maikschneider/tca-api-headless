@@ -72,9 +72,10 @@ language, the resource segment starts with ``headless_``), errors included,
 carries ``X-Robots-Tag: noindex, nofollow``: search engines index the
 frontend's pages, not their API answers. Other resources, the entrypoint and
 the OpenAPI document keep their headers. To let ``/_api`` be indexed anyway,
-remove the header at the proxy (``proxy_hide_header X-Robots-Tag``). The
-same applies to a frontend that passes API answers through as its own files,
-such as ``/llms.txt`` or ``/sitemap.xml``: they arrive with both headers below.
+remove the header at the proxy (``proxy_hide_header X-Robots-Tag``). A
+frontend that serves API answers as its own files, such as ``/llms.txt`` or
+``/sitemap.xml``, passes on whichever of these headers it forwards: the Astro
+examples of this manual forward only ``Content-Type``.
 
 The same answers link the contract in a ``Link`` header, on the request host
 below the API prefix of the request, next to TCA API's own links:
