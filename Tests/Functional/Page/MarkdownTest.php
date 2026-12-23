@@ -256,7 +256,8 @@ final class MarkdownTest extends AbstractApiTestCase
         foreach (['http://localhost/_api/headless_markdown/9406', 'http://localhost/_api/headless_markdown?path=/hidden-markdown'] as $url) {
             $response = $this->executeFrontendSubRequest($preview($url), $context);
             self::assertSame("# Hidden markdown\n", $this->body($response), $url);
-            self::assertSame('private, no-store', $response->getHeaderLine('Cache-Control'));
+            // TYPO3 13.4 sends "no-cache, no-store" for every response with a backend session.
+            self::assertStringContainsString('no-store', $response->getHeaderLine('Cache-Control'));
         }
     }
 
