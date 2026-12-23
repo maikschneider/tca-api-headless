@@ -56,6 +56,9 @@ final class MarkdownAccessTest extends AbstractApiTestCase
         foreach ($statuses as $url => $status) {
             $response = $this->executeFrontendSubRequest(new InternalRequest('http://localhost' . $url), $context);
             self::assertSame($status, $response->getStatusCode(), $url . ': ' . $response->getBody());
+            if ($frontendUser > 0 && $status === 200) {
+                self::assertSame('private, no-store', $response->getHeaderLine('Cache-Control'), $url);
+            }
         }
     }
 }

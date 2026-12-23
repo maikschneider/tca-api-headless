@@ -56,4 +56,10 @@ final class PageMarkdownTest extends UnitTestCase
 
             MARKDOWN, PageMarkdown::render($page, 'https://example.org'));
     }
+
+    #[Test]
+    public function aSummaryKeepsItsLineBreaksInsideTheQuote(): void
+    {
+        self::assertSame("> First line\\\n> second line\\\n> third line\n", PageMarkdown::render(['description' => "First line\r\nsecond line\rthird line"], ''));
+    }
 }

@@ -47,7 +47,7 @@ S|5 *
 Total|5",0,"Price list",124,34,1,1,0,0,"",""
 ,9407,9400,2048,0,"textpic","Picture","",0,"","<p>Text first</p>",0,"",0,0,0,0,1,0,"",""
 ,9408,9400,2304,0,"uploads","Downloads","",0,"","",0,"",0,0,0,0,0,1,"",""
-,9409,9400,2560,0,"html","Embed","",0,"","<p>Raw <b>markup</b></p><script>track()</script>",0,"",0,0,0,0,0,0,"",""
+,9409,9400,2560,0,"html","Embed","",0,"","<p>Raw <strong>markup</strong> and <a href=""/contact"">a link</a></p><script>track()</script>",0,"",0,0,0,0,0,0,"",""
 ,9410,9400,2816,0,"shortcut","Shared","",0,"","",0,"",0,0,0,0,0,0,"9420",""
 ,9411,9400,3072,0,"menu_subpages","Subpages","",0,"","",0,"",0,0,0,0,0,0,"","9400"
 ,9412,9400,256,5,"text","Aside","",0,"","<p>Beside the content</p>",0,"",0,0,0,0,0,0,"",""

@@ -288,7 +288,7 @@ final class PortableTextMarkdown
     {
         $escaped = (string)preg_replace('/[\\\\`*_\[\]<>~]/', '\\\\$0', $text);
 
-        return str_replace("\n", "\\\n", $escaped);
+        return (string)preg_replace('/\r\n?|\n/', "\\\\\n", $escaped);
     }
 
     /**

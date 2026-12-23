@@ -116,7 +116,7 @@ final class MarkdownTest extends AbstractApiTestCase
 
             ## Embed
 
-            Raw markup
+            Raw markup and a link
 
             ## Shared
 
