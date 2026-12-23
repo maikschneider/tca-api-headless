@@ -48,7 +48,7 @@ final readonly class DescribeLlms
                 'description' => 'The llms.txt of the site',
                 'content' => [DescribeMarkdown::MEDIA_TYPE => ['schema' => [
                     'type' => 'string',
-                    'description' => 'The website title as heading, the description of the root page as block quote, "## Pages" with a link per page (with full=1 a heading per page and its Markdown), then "## API" (CommonMark).',
+                    'description' => 'The website title as heading, the description of the root page as block quote, "## Pages" with a link per page (with full=1 a heading per page and its Markdown), then "## API" with the links the request may follow (CommonMark).',
                 ]]],
             ],
             '400' => $error('"full" is not "1"'),
