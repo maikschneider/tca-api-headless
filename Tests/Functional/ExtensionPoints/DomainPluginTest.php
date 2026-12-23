@@ -70,6 +70,13 @@ final class DomainPluginTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function aDetailPathHasNoMarkdownOfItsPage(): void
+    {
+        self::assertSame(404, $this->request('http://calendar.localhost/_api/headless_markdown?path=/event/concert')->getStatusCode());
+        self::assertSame(200, $this->request('http://calendar.localhost/_api/headless_markdown/1903')->getStatusCode());
+    }
+
+    #[Test]
     public function onlyTheArgumentsAndValuesAPluginAllowsAreSent(): void
     {
         $plugins = $this->domainPlugins(new EventListPlugin(), new EventDetailPlugin(), new class() implements DomainPlugin {

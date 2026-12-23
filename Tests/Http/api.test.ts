@@ -551,7 +551,7 @@ describe('contract', () => {
 
   test('every site answers its root page, navigation and bootstrap within its own contract in every language', async () => {
     for (const { identifier, spec: document, bases, rootPageId } of sites) {
-      const paths = ['/_api/headless_pages/{uid}', '/_api/headless_navigation/{uid}', '/_api/headless_bootstrap']
+      const paths = ['/_api/headless_pages/{uid}', '/_api/headless_navigation/{uid}', '/_api/headless_bootstrap', '/_api/headless_markdown/{uid}']
         .filter((path) => document.paths[path] !== undefined)
         .map((path) => path.replace('{uid}', String(rootPageId)));
       const statuses: number[] = [];
@@ -561,7 +561,8 @@ describe('contract', () => {
           const response = await fetch(url);
           // A root page without a translation in the request language answers 404.
           expect([200, 404], url).toContain(response.status);
-          assertContract(url, 'get', response.status, response.headers.get('content-type') ?? '', await response.json());
+          const mediaType = (response.headers.get('content-type') ?? '').split(';')[0];
+          assertContract(url, 'get', response.status, mediaType, mediaType === 'text/markdown' ? await response.text() : await response.json());
           statuses.push(response.status);
         }
       }
@@ -1130,6 +1131,35 @@ describe('sitemap', () => {
   test('rejects invalid parameters and unknown sitemaps', async () => {
     await get('/_api/headless_sitemap?format=json', 400);
     await get('/_api/headless_sitemap?sitemap=news', 404);
+  });
+});
+
+describe('markdown', () => {
+  /** GET a page as Markdown and assert it matches the spec of its site. */
+  async function markdown(path: string): Promise<string> {
+    const response = await fetch(base + path);
+    const text = await response.text();
+    expect(response.status, `${path}: ${text.slice(0, 300)}`).toBe(200);
+    expect(response.headers.get('content-type')).toBe('text/markdown; charset=utf-8');
+    expect(response.headers.has('x-tca-api-cache')).toBe(false);
+    assertContract(base + path, 'get', 200, 'text/markdown', text);
+
+    return text;
+  }
+
+  test('writes a page by uid and by path in every language', async () => {
+    const page = await markdown('/_api/headless_markdown/900');
+    expect(page.startsWith('# Content types\n\n## Raw HTML\n\n## Text and picture\n\nPicture text\n\n![A picture](')).toBe(true);
+    expect(await markdown('/_api/headless_markdown?path=/content-types')).toBe(page);
+    expect((await markdown('/de/_api/headless_markdown/900')).startsWith('# Inhaltstypen\n')).toBe(true);
+    expect(await markdown('/grid/_api/headless_markdown/5000')).toContain('## Columns\n\n## Left first\n\nLeft\n\n## Nested section\n\n## Deep divider\n');
+  });
+
+  test('answers what headless_pages does not serve with its Hydra error', async () => {
+    await get('/_api/headless_markdown/999', 404);
+    await get('/_api/headless_markdown?path=/missing', 404);
+    await get('/de/_api/headless_markdown?path=/about', 404);
+    await get('/_api/headless_markdown', 400);
   });
 });
 

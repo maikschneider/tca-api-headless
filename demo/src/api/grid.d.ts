@@ -24,6 +24,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/_api/headless_markdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A page as Markdown by its path
+         * @description The page as headless_pages composes it, written as Markdown: same visibility, language availability and preview. Never cached. The path is resolved like the page lookup; a path without a page, or with a redirect, answers 404.
+         */
+        get: operations["listHeadless_markdown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/_api/headless_markdown/{uid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uid: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * A page as Markdown
+         * @description The page as headless_pages composes it, written as Markdown: same visibility, language availability and preview. Never cached.
+         */
+        get: operations["showHeadless_markdown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/_api/headless_navigation/{uid}": {
         parameters: {
             query?: never;
@@ -1135,6 +1177,120 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+        };
+    };
+    listHeadless_markdown: {
+        parameters: {
+            query: {
+                /** @description Page path below the base of the request language, e.g. "/about". */
+                path: string;
+            };
+            header?: {
+                /** @description Preview: also return hidden and scheduled records and the versions of the backend user's workspace, each with its previewState. Needs a backend user who may read the records in the backend; an API key also needs the scope "headless_markdown:preview". Anyone else gets 403. Preview responses are never cached. */
+                "X-TCA-API-Preview"?: "1" | "true";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page as Markdown */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": string;
+                };
+            };
+            /** @description The path is missing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+            /** @description The page is not found or not served in the request language */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+        };
+    };
+    showHeadless_markdown: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Preview: also return hidden and scheduled records and the versions of the backend user's workspace, each with its previewState. Needs a backend user who may read the records in the backend; an API key also needs the scope "headless_markdown:preview". Anyone else gets 403. Preview responses are never cached. */
+                "X-TCA-API-Preview"?: "1" | "true";
+            };
+            path: {
+                uid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page as Markdown */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": string;
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+            /** @description The page is not found or not served in the request language */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/ld+json": components["schemas"]["HydraError"];
+                };
+            };
+            /** @description Internal server error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

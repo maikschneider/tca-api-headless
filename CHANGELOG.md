@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Pages as Markdown: `headless_markdown` answers the page `headless_pages` delivers, by uid or `path`, as one `text/markdown` document for agents and LLM crawlers: title, description, then the content of its regions with headers, rich text, lists, tables, images, files, shortcuts, containers and menus. Same visibility, language availability and preview as `headless_pages`; not cached.
+
 ## [1.0.0] - 2026-12-22
 
 ### Added
