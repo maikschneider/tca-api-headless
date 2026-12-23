@@ -14,9 +14,10 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
 /**
  * headless_llms: the pages of Fixtures/pages*.csv on the site "main" in every
  * language, compared with the pages sitemap and the Markdown of each page; the
- * sites "llms-pages" (no content, sitemap or search) and "llms-only" (pages
- * without Markdown), "llms-markdown" (Markdown without pages) of Llms/llms.csv;
- * the site "second" with a frontend base and without search.
+ * sites "llms-pages" (no content, sitemap or search), "llms-only" (pages
+ * without Markdown, OpenAPI for admins only) and "llms-markdown" (Markdown
+ * without pages) of Llms/llms.csv; the site "second" with a frontend base and
+ * without search.
  */
 final class LlmsTest extends AbstractApiTestCase
 {
@@ -105,6 +106,7 @@ final class LlmsTest extends AbstractApiTestCase
     #[Test]
     public function withoutWebsiteTitleTheRootPageNamesTheSite(): void
     {
+        // The site serves the OpenAPI document to backend admins only, and nothing else to link.
         self::assertSame(<<<'MARKDOWN'
             # Llms only
 
@@ -112,10 +114,6 @@ final class LlmsTest extends AbstractApiTestCase
 
             - [Llms only](http://llms-only.localhost/)
             - [Only child](http://llms-only.localhost/child): Its description
-
-            ## API
-
-            - [OpenAPI document](http://llms-only.localhost/_api/openapi.json): the contract of every resource of this API
 
             MARKDOWN, $this->llms('http://llms-only.localhost/_api/headless_llms'));
     }

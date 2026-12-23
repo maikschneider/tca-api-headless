@@ -40,8 +40,9 @@ request site in the request language, so a frontend serves it at
     language availability and page types, no no-index pages and no pages of
     other sites. Each entry links the title to the frontend URL, followed by
     the SEO description, else the abstract.
-*   ``## API`` links the OpenAPI document and, where the site serves them,
-    the pages sitemap, the full text (only when the request may read it) and
+*   ``## API`` links the OpenAPI document (where ``tca_api.openApiExposed``
+    lets the request read it) and, where the site serves them, the pages
+    sitemap, the full text (only when the request may read it) and
     :doc:`search </Search/Index>`, on the host of the request.
 
 With ``full=1``, the answer is the llms-full.txt: every page of the list

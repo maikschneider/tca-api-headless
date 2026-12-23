@@ -6,6 +6,7 @@ namespace MaikSchneider\TcaApiHeadless\OperationHandler;
 
 use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\Dispatcher\RequestContext;
+use MaikSchneider\TcaApi\Enum\AccessRole;
 use MaikSchneider\TcaApi\OperationHandler\OperationHandlerInterface;
 use MaikSchneider\TcaApi\Registry\ApiRegistry;
 use MaikSchneider\TcaApi\Security\AccessController;
@@ -107,8 +108,11 @@ final readonly class HeadlessLlmsHandler implements OperationHandlerInterface
         if ($entries !== []) {
             $blocks[] = implode("\n", $entries);
         }
-        $blocks[] = '## API';
-        $blocks[] = implode("\n", $this->apiLinks($context, $request, $fullText instanceof ApiDefinition));
+        $links = $this->apiLinks($context, $request, $fullText instanceof ApiDefinition);
+        if ($links !== []) {
+            $blocks[] = '## API';
+            $blocks[] = implode("\n", $links);
+        }
 
         $response = $this->responseFactory->createResponse(200)->withHeader('Content-Type', HeadlessMarkdownHandler::CONTENT_TYPE);
         $response->getBody()->write(implode("\n\n", $blocks) . "\n");
@@ -135,8 +139,9 @@ final readonly class HeadlessLlmsHandler implements OperationHandlerInterface
     }
 
     /**
-     * The OpenAPI document and the resources the site serves that help to
-     * read it, on the request host below the API prefix of the request.
+     * The OpenAPI document, where the request may read it, and the resources
+     * the site serves that help to read the site, on the request host below
+     * the API prefix of the request.
      *
      * @return list<string>
      */
@@ -147,7 +152,11 @@ final readonly class HeadlessLlmsHandler implements OperationHandlerInterface
         $api = $origin . rtrim((string)$request->getAttribute('tca_api.request_prefix', $context->prefix), '/');
         $link = static fn (string $label, string $path, string $description): string => '- [' . $label . '](' . PortableTextMarkdown::url($api . $path) . '): ' . $description;
 
-        $links = [$link('OpenAPI document', '/openapi.json', 'the contract of every resource of this API')];
+        $links = [];
+        $openApiRole = AccessRole::tryFrom((string)$context->settings->get('tca_api.openApiExposed', 'PUBLIC'));
+        if ($openApiRole !== null && $this->accessController->isAllowed($openApiRole, $request)) {
+            $links[] = $link('OpenAPI document', '/openapi.json', 'the contract of every resource of this API');
+        }
         if ($this->served(HeadlessSitemapHandler::RESOURCE, $context) !== null) {
             $links[] = $link('Pages sitemap', '/' . HeadlessSitemapHandler::RESOURCE . '?sitemap=' . SitemapReader::PAGES, 'the URLs of these pages as JSON');
         }
