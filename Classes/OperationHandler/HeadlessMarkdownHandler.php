@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace MaikSchneider\TcaApiHeadless\OperationHandler;
 
 use MaikSchneider\TcaApi\Configuration\ApiDefinition;
+use MaikSchneider\TcaApi\Dispatcher\RequestContext;
+use MaikSchneider\TcaApi\Dispatcher\RequestDispatcher;
 use MaikSchneider\TcaApi\OperationHandler\OperationHandlerInterface;
 use MaikSchneider\TcaApi\Registry\ApiRegistry;
 use MaikSchneider\TcaApi\Security\AccessController;
@@ -14,15 +16,19 @@ use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Http\NormalizedParams;
+use TYPO3\CMS\Core\Site\Entity\Site;
 
 /**
  * A page as Markdown, see PageMarkdown: by its uid or, like the page lookup,
  * by its path. The page is composed by HeadlessPageHandler as headless_pages
  * shows it, so visibility, language availability and preview are the same;
  * every answer other than a page is its Hydra error. A path that finds no
- * page, or a redirect, answers 404.
+ * page, a redirect, or a page with plugin route arguments (a record the page
+ * shows, which the Markdown wouldn't) answers 404.
  *
- * Who may not read headless_pages may not read its Markdown either.
+ * Who may not read headless_pages may not read its Markdown either, a site
+ * that doesn't serve headless_pages serves none, and a preview needs
+ * headless_pages to allow previews.
  *
  * @internal
  */
@@ -54,8 +60,14 @@ final readonly class HeadlessMarkdownHandler implements OperationHandlerInterfac
     public function handle(ServerRequestInterface $request, ApiDefinition $config): ResponseInterface
     {
         $pages = $this->apiRegistry->get(HeadlessPageHandler::LOOKUP_RESOURCE);
+        $site = $request->getAttribute('site');
+        $context = $site instanceof Site ? new RequestContext($site->getSettings(), $request) : null;
+        if ($pages === null || $context === null || !$context->isDefinitionEnabled($pages) || !$context->isResourceAllowed($pages->resourceName)) {
+            return $this->hydraResponseBuilder->buildError(404, 'Resource not found', 'Not Found');
+        }
         $lookUp = $request->getAttribute('tca_api.operation') === 'list';
-        if ($pages === null || !$this->mayRead($pages, $lookUp ? ['list', 'show'] : ['show'], $request)) {
+        $previews = $request->getAttribute(RequestDispatcher::PREVIEW_ATTRIBUTE) === true;
+        if (($previews && !$pages->preview) || !$this->mayRead($pages, $lookUp ? ['list', 'show'] : ['show'], $request)) {
             return $this->hydraResponseBuilder->buildError(403, 'Access Denied', 'Access Denied');
         }
 
@@ -65,7 +77,8 @@ final readonly class HeadlessMarkdownHandler implements OperationHandlerInterfac
             if ($lookup->getStatusCode() !== 200) {
                 return $lookup;
             }
-            $pageUid = (int)(json_decode((string)$lookup->getBody(), true, 512, JSON_THROW_ON_ERROR)['hydra:member'][0]['uid'] ?? 0);
+            $member = json_decode((string)$lookup->getBody(), true, 512, JSON_THROW_ON_ERROR)['hydra:member'][0] ?? [];
+            $pageUid = isset($member[HeadlessPageHandler::PLUGINS]) ? 0 : (int)($member['uid'] ?? 0);
             if ($pageUid === 0) {
                 return $this->hydraResponseBuilder->buildError(404, 'Resource not found', 'Not Found');
             }

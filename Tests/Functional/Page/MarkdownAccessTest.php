@@ -12,8 +12,8 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequestCon
 
 /**
  * The fixture extension members_pages serves headless_pages to frontend users
- * only, and its path lookup only to the group 2 (fe_user 2, not 1): the
- * Markdown of a page must not be any more public than the page.
+ * only, and its path lookup only to the group 2 (fe_user 2, not 1), without
+ * previews: the Markdown of a page must not be any more public than the page.
  */
 final class MarkdownAccessTest extends AbstractApiTestCase
 {
@@ -60,5 +60,15 @@ final class MarkdownAccessTest extends AbstractApiTestCase
                 self::assertSame('private, no-store', $response->getHeaderLine('Cache-Control'), $url);
             }
         }
+    }
+
+    #[Test]
+    public function withoutPreviewsOfHeadlessPagesItsMarkdownHasNone(): void
+    {
+        $context = (new InternalRequestContext())->withFrontendUserId(2)->withBackendUserId(9400);
+        $preview = static fn (string $url): InternalRequest => (new InternalRequest('http://localhost' . $url))->withAddedHeader('X-TCA-API-Preview', '1');
+
+        self::assertSame(404, $this->executeFrontendSubRequest($preview('/_api/headless_pages/9406'), $context)->getStatusCode());
+        self::assertSame(403, $this->executeFrontendSubRequest($preview('/_api/headless_markdown/9406'), $context)->getStatusCode());
     }
 }

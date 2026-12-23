@@ -269,6 +269,14 @@ final class MarkdownTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function aSiteThatDoesNotServeHeadlessPagesServesNoMarkdown(): void
+    {
+        foreach (['http://markdown-only.localhost/_api/headless_markdown/9430', 'http://markdown-only.localhost/_api/headless_markdown?path=/'] as $url) {
+            self::assertSame(404, $this->request($url)->getStatusCode(), $url);
+        }
+    }
+
+    #[Test]
     public function theOpenApiDocumentTypesTheMarkdownResponses(): void
     {
         $document = $this->openApiDocument('main');

@@ -49,6 +49,14 @@ final class PortableTextMarkdownTest extends UnitTestCase
             '<p># a</p><p>1. b</p><p>- c</p><p>+ d</p><p>*e* _f_ [g](h) &lt;i&gt; ~j~ \k</p>',
             "\\# a\n\n1\\. b\n\n\\- c\n\n\\+ d\n\n\\*e\\* \\_f\\_ \\[g\\](h) \\<i\\> \\~j\\~ \\\\k",
         ];
+        yield 'spans written alike form one emphasis' => [
+            '<p><strong>a<u>b</u></strong> <em>c</em><em><sup>d</sup></em></p>',
+            '**ab** *cd*',
+        ];
+        yield 'entities stay text' => [
+            '<p>&amp;copy; &amp;#65; Tom &amp; Jerry</p>',
+            '\\&copy; \\&#65; Tom & Jerry',
+        ];
         yield 'a line break at the start or the end of a block is dropped' => [
             '<p><br>Text<br></p>',
             'Text',

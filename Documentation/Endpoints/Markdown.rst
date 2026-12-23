@@ -75,15 +75,17 @@ tables and strikethrough.
         -   ``path`` is missing.
     *   -   ``403``
         -   The request may not read ``headless_pages``, or a preview without
-            a backend user.
+            a backend user or where ``headless_pages`` allows none.
     *   -   ``404``
         -   Unknown or hidden page, a page not served in the request language,
-            a path without a page or with a redirect. Unlike
-            ``headless_pages``, without the site's error page.
+            a path without a page, with a redirect or with plugin route
+            arguments (a record the page shows). Unlike ``headless_pages``,
+            without the site's error page.
 
 Errors are Hydra JSON-LD like every other resource. Markdown responses are
 never cached; the response cache keeps JSON only. Cache them at your frontend
 or CDN if needed, but never responses marked ``no-store`` (to logged-in
-frontend users and previews). Sites that narrow ``tca_api.allowedResources`` serve
-Markdown only when they list ``headless_markdown``, and its content only when
-they list ``headless_content`` too.
+frontend users and previews). Sites that narrow ``tca_api.allowedResources``
+serve Markdown only when they list ``headless_markdown`` and
+``headless_pages``, and its content only when they list ``headless_content``
+too.

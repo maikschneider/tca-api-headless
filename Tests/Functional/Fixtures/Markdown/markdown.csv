@@ -25,6 +25,7 @@
 ,9404,9402,"Below the first","/markdown/first/below",1,256,0,0,0,"","","",""
 ,9405,1,"Abstract only","/abstract-only",1,9405,0,0,0,"","The abstract","",""
 ,9406,1,"Hidden markdown","/hidden-markdown",1,9406,0,0,1,"","","",""
+,9430,0,"Markdown only","/",1,9430,0,0,0,"","","",""
 "tt_content"
 ,"uid","pid","sorting","colPos","CType","header","subheader","header_layout","header_link","bodytext","bullets_type","table_caption","table_delimiter","table_enclosure","table_header_position","table_tfoot","image","media","records","pages"
 ,9400,9400,256,0,"text","Rich text","",1,"","<h2>Overview</h2>

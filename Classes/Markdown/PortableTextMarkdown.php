@@ -15,6 +15,8 @@ namespace MaikSchneider\TcaApiHeadless\Markdown;
  */
 final class PortableTextMarkdown
 {
+    private const DECORATORS = ['code', 'strike-through', 'em', 'strong'];
+
     /**
      * @param array<array-key, mixed> $blocks
      * @return list<string> the Markdown blocks; consecutive list items form one block
@@ -84,7 +86,14 @@ final class PortableTextMarkdown
                 $markdown .= self::linkRun($run, $runLink !== null ? $links[$runLink] : null);
                 $run = [];
             }
-            $run[] = ['text' => (string)($span['text'] ?? ''), 'marks' => $marks];
+            $decorators = array_values(array_intersect(self::DECORATORS, $marks));
+            $last = array_key_last($run);
+            if ($last !== null && $run[$last]['marks'] === $decorators) {
+                // Spans written alike join: touching delimiters (**a****b**) are no emphasis.
+                $run[$last]['text'] .= (string)($span['text'] ?? '');
+            } else {
+                $run[] = ['text' => (string)($span['text'] ?? ''), 'marks' => $decorators];
+            }
             $runLink = $link;
         }
         if ($run !== []) {
@@ -286,7 +295,7 @@ final class PortableTextMarkdown
 
     private static function escapeInline(string $text): string
     {
-        $escaped = (string)preg_replace('/[\\\\`*_\[\]<>~]/', '\\\\$0', $text);
+        $escaped = (string)preg_replace('/[\\\\`*_\[\]<>~]|&(?=#?[A-Za-z0-9]+;)/', '\\\\$0', $text);
 
         return (string)preg_replace('/\r\n?|\n/', "\\\\\n", $escaped);
     }
