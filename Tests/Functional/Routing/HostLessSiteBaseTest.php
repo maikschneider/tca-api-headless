@@ -140,7 +140,7 @@ final class HostLessSiteBaseTest extends AbstractApiTestCase
 
     /**
      * @param string $pageBase base of page URLs
-     * @param string $relativeBase base of root-relative link and redirect targets to pages
+     * @param string $relativeBase base of root-relative link and redirect targets to pages, and of the website
      * @param string $fileOrigin origin of file URLs
      * @param string|null $linkOrigin origin of root-relative links to other paths, the file origin by default
      * @return array<string, mixed>
@@ -151,6 +151,7 @@ final class HostLessSiteBaseTest extends AbstractApiTestCase
             'languages' => [$pageBase . 'meta-defaults', $pageBase . 'de/meta-standard', null, $pageBase . 'es/meta-defaults', $pageBase . 'it/meta-defaults'],
             'canonical' => $pageBase . 'de/meta-standard',
             'schema' => $pageBase . 'de/meta-standard',
+            'website' => $relativeBase . 'de/',
             'alternates' => [$pageBase . 'meta-defaults', $pageBase . 'de/meta-standard', $pageBase . 'meta-defaults'],
             'canonical link' => $pageBase . 'about',
             'breadcrumbs' => [$pageBase . 'de/', $pageBase . 'de/pfad', $pageBase . 'de/pfad/nicht-im-menue', $pageBase . 'de/pfad/ziel'],
@@ -178,6 +179,7 @@ final class HostLessSiteBaseTest extends AbstractApiTestCase
             'languages' => array_column($page['languages'], 'url'),
             'canonical' => $page['meta']['canonical'],
             'schema' => $page['meta']['schema']['url'],
+            'website' => $page['meta']['schema']['isPartOf']['url'],
             'alternates' => array_column($page['meta']['alternates'], 'href'),
             'canonical link' => $this->json($this->request($origin . '/_api/headless_pages/43'))['meta']['canonical'],
             'breadcrumbs' => array_column($this->json($this->request($origin . '/de/_api/headless_pages/708'))['breadcrumbs'], 'url'),

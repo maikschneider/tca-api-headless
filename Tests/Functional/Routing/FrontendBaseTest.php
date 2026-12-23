@@ -68,6 +68,11 @@ final class FrontendBaseTest extends AbstractApiTestCase
         $meta = $this->json($this->request('http://localhost/de/_api/headless_pages/40'))['meta'];
         self::assertSame('https://www.example.org/app/de/meta-standard', $meta['canonical']);
         self::assertSame('https://www.example.org/app/de/meta-standard', $meta['schema']['url']);
+        self::assertSame('https://www.example.org/app/de/', $meta['schema']['isPartOf']['url']);
+        self::assertSame(
+            ['https://www.example.org/app/de/', 'https://www.example.org/app/de/meta-standard'],
+            array_column($meta['schema']['breadcrumb']['itemListElement'], 'item'),
+        );
         self::assertSame($alternates, $meta['alternates']);
 
         // A canonical link to a page.

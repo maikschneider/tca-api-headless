@@ -154,7 +154,11 @@ Use the derived ``meta`` object for your document head:
     *   -   ``canonical``
         -   Web canonical link, otherwise page URL; ``null`` for ``no_index``.
     *   -   ``schema``
-        -   schema.org ``WebPage`` with URL, name, language and optional description.
+        -   schema.org ``WebPage`` with URL, name, language and optional
+            description, ``isPartOf`` (the ``WebSite``: language base, website
+            title when set, language) and ``breadcrumb`` (a ``BreadcrumbList``
+            of ``breadcrumbs``, named by navigation title, else title). Print it
+            as JSON-LD.
     *   -   ``alternates``
         -   ``{hreflang, href}`` entries and ``x-default``. Omits unavailable or
             untranslated versions, versions with their own canonical, and all

@@ -963,6 +963,33 @@ export interface components {
                 name: string;
                 inLanguage: string;
                 description?: string;
+                /** @description The website in the request language. */
+                isPartOf: {
+                    /** @constant */
+                    "@type": "WebSite";
+                    /**
+                     * Format: uri
+                     * @description Base of the request language.
+                     */
+                    url: string;
+                    /** @description Website title of the site language, else of the site; left out without one. */
+                    name?: string;
+                    inLanguage: string;
+                };
+                /** @description The breadcrumbs of the page, from the site root down to the page. */
+                breadcrumb: {
+                    /** @constant */
+                    "@type": "BreadcrumbList";
+                    itemListElement: {
+                        /** @constant */
+                        "@type": "ListItem";
+                        position: number;
+                        /** @description nav_title of the breadcrumb, else its title. */
+                        name: string;
+                        /** Format: uri */
+                        item: string;
+                    }[];
+                };
             };
             /** @description hreflang alternates as the frontend renders them with EXT:seo: the translated versions and x-default for the default language; none for a single one. */
             alternates: {

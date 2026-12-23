@@ -162,9 +162,10 @@ export async function prepare(): Promise<void> {
         }]));
         return [key, rewrite(variants)];
       }
-      if (typeof item === 'string' && ['href', 'url', 'canonical', 'publicUrl'].includes(key)) {
+      const link = ['href', 'url', 'canonical', 'publicUrl'].includes(key) || (key === 'item' && (value as { '@type'?: unknown })['@type'] === 'ListItem');
+      if (typeof item === 'string' && link) {
         const mapped = rewriteHref(item, pages, files);
-        return [key, ['canonical', 'url'].includes(key) ? new URL(mapped, deployment).href : mapped];
+        return [key, ['canonical', 'url', 'item'].includes(key) ? new URL(mapped, deployment).href : mapped];
       }
       return [key, rewrite(item)];
     }));

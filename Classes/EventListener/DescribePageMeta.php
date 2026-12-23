@@ -55,8 +55,44 @@ final class DescribePageMeta
                         'name' => $string,
                         'inLanguage' => $string,
                         'description' => $string,
+                        'isPartOf' => [
+                            'type' => 'object',
+                            'description' => 'The website in the request language.',
+                            'properties' => [
+                                '@type' => ['const' => 'WebSite'],
+                                'url' => ['type' => 'string', 'format' => 'uri', 'description' => 'Base of the request language.'],
+                                'name' => ['type' => 'string', 'description' => 'Website title of the site language, else of the site; left out without one.'],
+                                'inLanguage' => $string,
+                            ],
+                            'required' => ['@type', 'url', 'inLanguage'],
+                            'additionalProperties' => false,
+                        ],
+                        'breadcrumb' => [
+                            'type' => 'object',
+                            'description' => 'The breadcrumbs of the page, from the site root down to the page.',
+                            'properties' => [
+                                '@type' => ['const' => 'BreadcrumbList'],
+                                'itemListElement' => [
+                                    'type' => 'array',
+                                    'minItems' => 1,
+                                    'items' => [
+                                        'type' => 'object',
+                                        'properties' => [
+                                            '@type' => ['const' => 'ListItem'],
+                                            'position' => ['type' => 'integer', 'minimum' => 1],
+                                            'name' => ['type' => 'string', 'description' => 'nav_title of the breadcrumb, else its title.'],
+                                            'item' => ['type' => 'string', 'format' => 'uri'],
+                                        ],
+                                        'required' => ['@type', 'position', 'name', 'item'],
+                                        'additionalProperties' => false,
+                                    ],
+                                ],
+                            ],
+                            'required' => ['@type', 'itemListElement'],
+                            'additionalProperties' => false,
+                        ],
                     ],
-                    'required' => ['@context', '@type', 'url', 'name', 'inLanguage'],
+                    'required' => ['@context', '@type', 'url', 'name', 'inLanguage', 'isPartOf', 'breadcrumb'],
                     'additionalProperties' => false,
                 ],
                 'alternates' => [

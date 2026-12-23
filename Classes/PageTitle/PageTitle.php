@@ -87,10 +87,7 @@ final readonly class PageTitle
      */
     private function document(string $pageTitle, Site $site, SiteLanguage $language): string
     {
-        $websiteTitle = trim($language->getWebsiteTitle());
-        if ($websiteTitle === '') {
-            $websiteTitle = trim((string)($site->getConfiguration()['websiteTitle'] ?? ''));
-        }
+        $websiteTitle = self::websiteTitle($site, $language);
         if ($pageTitle === '' || $websiteTitle === '') {
             return $pageTitle . $websiteTitle;
         }
@@ -101,6 +98,16 @@ final readonly class PageTitle
         return $settings->get('tca_api_headless.pageTitle.titleFirst', false)
             ? $pageTitle . $separator . $websiteTitle
             : $websiteTitle . $separator . $pageTitle;
+    }
+
+    /**
+     * The website title of the language, else of the site; empty without one.
+     */
+    public static function websiteTitle(Site $site, SiteLanguage $language): string
+    {
+        $websiteTitle = trim($language->getWebsiteTitle());
+
+        return $websiteTitle !== '' ? $websiteTitle : trim((string)($site->getConfiguration()['websiteTitle'] ?? ''));
     }
 
     /**

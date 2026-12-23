@@ -81,6 +81,20 @@ final class BreadcrumbsTest extends AbstractApiTestCase
     }
 
     #[Test]
+    public function theSchemaOrgBreadcrumbListNamesTheTrailByNavigationTitle(): void
+    {
+        self::assertSame([
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => 'http://localhost/'],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Trail menu', 'item' => 'http://localhost/trail'],
+                ['@type' => 'ListItem', 'position' => 3, 'name' => 'Not in menu', 'item' => 'http://localhost/trail/not-in-menu'],
+                ['@type' => 'ListItem', 'position' => 4, 'name' => 'Destination', 'item' => 'http://localhost/trail/destination'],
+            ],
+        ], $this->page('http://localhost/_api/headless_pages/708')['meta']['schema']['breadcrumb']);
+    }
+
+    #[Test]
     public function breadcrumbsAreTyped(): void
     {
         $schemas = $this->openApiDocument('main')['components']['schemas'];
@@ -98,6 +112,14 @@ final class BreadcrumbsTest extends AbstractApiTestCase
      */
     private function breadcrumbs(string $url, ?int $frontendUser = null): array
     {
+        return $this->page($url, $frontendUser)['breadcrumbs'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function page(string $url, ?int $frontendUser = null): array
+    {
         $context = new InternalRequestContext();
         if ($frontendUser !== null) {
             $context = $context->withFrontendUserId($frontendUser);
@@ -105,6 +127,6 @@ final class BreadcrumbsTest extends AbstractApiTestCase
         $response = $this->executeFrontendSubRequest(new InternalRequest($url), $context);
         self::assertSame(200, $response->getStatusCode(), (string)$response->getBody());
 
-        return $this->json($response)['breadcrumbs'];
+        return $this->json($response);
     }
 }
