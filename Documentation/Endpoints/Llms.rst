@@ -45,6 +45,10 @@ request site in the request language, so a frontend serves it at
     sitemap, the full text (only when the request may read it) and
     :doc:`search </Search/Index>`, on the host of the request.
 
+Every answer of a headless resource links the llms.txt below the API prefix
+of the request in its ``Link`` header (``rel="describedby"``, see
+:ref:`deployment-crawlers`), so an agent that reads one answer finds it.
+
 With ``full=1``, the answer is the llms-full.txt: every page of the list
 follows as ``### [Title](URL)`` with its Markdown, exactly as
 :doc:`headless_markdown <Markdown>` writes it. The full text never answers

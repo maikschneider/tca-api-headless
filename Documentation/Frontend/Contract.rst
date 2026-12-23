@@ -13,7 +13,9 @@ Generate types for your frontend
     bunx tca-api-client compare openapi.json src/api/schema.d.ts
 
 Use either HTTP or the CLI to obtain the site's OpenAPI document; they
-describe the same contract. Install
+describe the same contract. Every answer of a headless resource links it in
+its ``Link`` header (``rel="service-desc"``, see
+:ref:`deployment-crawlers`). Install
 `@xima-media/tca-api-client <https://www.npmjs.com/package/@xima-media/tca-api-client>`__
 in your frontend, generate types with its CLI and use ``compare`` to detect
 stale declarations.

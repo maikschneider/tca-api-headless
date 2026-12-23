@@ -62,6 +62,34 @@ CORS does not make cross-origin sessions supported.
 Set ``tca_api.openApiExposed`` and ``tca_api.swaggerUiEnabled`` deliberately.
 You can export the contract with ``tca-api:openapi`` instead of exposing it.
 
+..  _deployment-crawlers:
+
+Crawlers and agents
+===================
+
+Every answer of a headless resource (below the API prefix of the site or of a
+language, the resource segment starts with ``headless_``), errors included,
+carries ``X-Robots-Tag: noindex, nofollow``: search engines index the
+frontend's pages, not their API answers. Other resources, the entrypoint and
+the OpenAPI document keep their headers. To let ``/_api`` be indexed anyway,
+remove the header at the proxy (``proxy_hide_header X-Robots-Tag``). The
+same applies to a frontend that passes API answers through as its own files,
+such as ``/llms.txt`` or ``/sitemap.xml``: they arrive with both headers below.
+
+The same answers link the contract in a ``Link`` header, on the request host
+below the API prefix of the request, next to TCA API's own links:
+
+..  code-block:: text
+
+    Link: <https://cms.example.org/_api/openapi.json>; rel="service-desc"; type="application/json"
+    Link: <https://cms.example.org/_api/headless_llms>; rel="describedby"; type="text/markdown"
+
+``service-desc`` is left out when ``tca_api.openApiExposed`` is ``DISABLED``,
+``describedby`` when the site doesn't serve :doc:`headless_llms
+<../Endpoints/Llms>`. The frontend's ``robots.txt`` stays the frontend's job.
+Keep both headers when a proxy caches answers; ``Link`` is listed in
+``Access-Control-Expose-Headers`` for cross-origin reads.
+
 Shared caches
 =============
 

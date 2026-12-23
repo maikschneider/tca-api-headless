@@ -9,6 +9,11 @@ All notable changes to this project are documented in this file. The format foll
 - Pages as Markdown: `headless_markdown` answers the page `headless_pages` delivers, by uid or `path`, as one `text/markdown` document for agents and LLM crawlers: title, description, then the content of its regions with headers, rich text, lists, tables, images, files, shortcuts, containers and menus. Same visibility, language availability and preview as `headless_pages`; not cached.
 - The schema.org `WebPage` in a page's `meta.schema` names its website (`isPartOf`: a `WebSite` with the base of the request language, the website title and the language) and its breadcrumbs (`breadcrumb`: a `BreadcrumbList` of `breadcrumbs`, named by navigation title, else title), so the JSON-LD a frontend prints from it carries both.
 - llms.txt: `headless_llms` answers the llms.txt of the site in the request language as `text/markdown`: the website title, the description of the root page, the pages of the `pages` sitemap (same selection and order) with their descriptions, and links to the OpenAPI document, the sitemap, the full text and search where the site serves them. With `full=1` every page follows with its Markdown from `headless_markdown` (llms-full.txt), never more than that resource and `headless_pages` allow. Not cached.
+- Every answer of a headless resource links the contract in its `Link` header: the OpenAPI document (`rel="service-desc"`, unless `tca_api.openApiExposed` is `DISABLED`) and the llms.txt (`rel="describedby"`, where the site serves `headless_llms`), both on the request host below the API prefix of the request.
+
+### Changed
+
+- Every answer of a headless resource (`/_api/headless_*` and its language variants), errors included, carries `X-Robots-Tag: noindex, nofollow`, so search engines no longer index API answers next to the frontend's pages. Response bodies and the OpenAPI document are unchanged; a project that wants `/_api` indexed removes the header at its proxy.
 
 ## [1.0.0] - 2026-12-22
 

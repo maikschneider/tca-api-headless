@@ -47,6 +47,14 @@ describe.skipIf(proxy === '')('reverse proxy recipe', () => {
     expect(second.text).toBe(await (await fetch(base + path)).text());
   });
 
+  test('keeps the crawler headers of an answer, also from the cache', async () => {
+    const path = `/_api/headless_pages?path=%2F&proxy=${crypto.randomUUID()}`;
+    for (const { response } of [await viaProxy(path), await viaProxy(path)]) {
+      expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+      expect(response.headers.get('link')).toMatch(/\/_api\/openapi\.json>; rel="service-desc".*\/_api\/headless_llms>; rel="describedby"/);
+    }
+  });
+
   test('keeps the language of language bases and X-Locale apart', async () => {
     const path = `/de/_api/headless_pages/1?proxy=${crypto.randomUUID()}`;
     await viaProxy(path);
