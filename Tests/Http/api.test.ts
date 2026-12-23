@@ -377,7 +377,21 @@ describe('meta', () => {
       title: { page: 'Meta defaults', document: 'Meta defaults' },
       robots: 'index,follow',
       canonical: `${base}/meta-defaults`,
-      schema: { '@context': 'https://schema.org', '@type': 'WebPage', url: `${base}/meta-defaults`, name: 'Meta defaults', inLanguage: 'en-US' },
+      schema: {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        url: `${base}/meta-defaults`,
+        name: 'Meta defaults',
+        inLanguage: 'en-US',
+        isPartOf: { '@type': 'WebSite', url: `${base}/`, inLanguage: 'en-US' },
+        breadcrumb: {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${base}/` },
+            { '@type': 'ListItem', position: 2, name: 'Meta defaults', item: `${base}/meta-defaults` },
+          ],
+        },
+      },
       alternates: [
         { hreflang: 'en-US', href: `${base}/meta-defaults` },
         { hreflang: 'de-DE', href: `${base}/de/meta-standard` },
