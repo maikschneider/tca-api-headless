@@ -36,6 +36,9 @@ What you get
     *   - ``headless_sitemap``
         - XML for crawlers, JSON for static builds
         - EXT:seo
+    *   - ``headless_markdown``
+        - Pages as Markdown for agents and LLM crawlers
+        - Core packages
     *   - ``headless_forms``
         - Form fields, validation and submission
         - EXT:form

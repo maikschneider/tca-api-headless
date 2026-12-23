@@ -88,6 +88,9 @@ or schemas.
         -   Search query, words, paging and results, or an error.
             See :doc:`../Search/Index`.
 
+``headless_markdown`` answers ``text/markdown`` documented as a string; its
+errors use ``HydraError``. See :doc:`../Endpoints/Markdown`.
+
 This document is the schema source, not a second hand-maintained frontend
 model. TypeScript declarations describe values but do not validate JSON at
 runtime; use the OpenAPI schemas if you also need runtime validation.
