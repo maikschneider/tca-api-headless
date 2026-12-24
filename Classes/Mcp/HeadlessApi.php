@@ -31,6 +31,9 @@ final readonly class HeadlessApi
     /** The authentication result EXT:api_key's middleware attaches; TCA API trusts it over the headers. */
     private const API_KEY_ATTRIBUTE = 'api_key';
 
+    /** What locates the read in the site; no other attribute goes along, as any could carry an authentication result. */
+    private const ATTRIBUTES = ['site', 'language', 'routing', 'normalizedParams', 'applicationType', 'frontend.cache.instruction'];
+
     public function __construct(
         private TcaApiMiddleware $tcaApi,
         private ResponseFactoryInterface $responseFactory,
@@ -51,11 +54,13 @@ final readonly class HeadlessApi
         $headers = ['Accept' => ['application/ld+json']];
         $serverParams = array_filter(
             $request->getServerParams(),
-            static fn (string $name): bool => !str_starts_with($name, 'HTTP_') && !str_starts_with($name, 'REDIRECT_HTTP_'),
+            static fn (string $name): bool => !str_starts_with($name, 'HTTP_') && !str_starts_with($name, 'REDIRECT_HTTP_') && !str_starts_with($name, 'PHP_AUTH_') && $name !== 'AUTH_TYPE',
             ARRAY_FILTER_USE_KEY,
         );
+        $attributes = self::ATTRIBUTES;
         if ($previews) {
             $headers += ['Authorization' => [BearerToken::authorization($request)], RequestDispatcher::PREVIEW_HEADER => ['1']];
+            $attributes[] = self::API_KEY_ATTRIBUTE;
         }
 
         $apiRequest = (new ServerRequest(
@@ -65,10 +70,8 @@ final readonly class HeadlessApi
             $headers,
             $serverParams,
         ))->withQueryParams($query);
-        foreach ($request->getAttributes() as $name => $value) {
-            if ($previews || $name !== self::API_KEY_ATTRIBUTE) {
-                $apiRequest = $apiRequest->withAttribute($name, $value);
-            }
+        foreach (array_intersect_key($request->getAttributes(), array_flip($attributes)) as $name => $value) {
+            $apiRequest = $apiRequest->withAttribute($name, $value);
         }
 
         $globalRequest = $GLOBALS['TYPO3_REQUEST'] ?? null;

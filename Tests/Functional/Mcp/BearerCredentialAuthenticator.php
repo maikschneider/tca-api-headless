@@ -19,6 +19,9 @@ final readonly class BearerCredentialAuthenticator implements RequestHeaderAuthe
 
     public function authenticate(ServerRequestInterface $request): AuthenticationResult
     {
+        if ($request->getAttribute(CredentialAttribute::NAME) === true) {
+            return AuthenticationResult::failed('Bearer', 'Rejected credential attribute');
+        }
         if ($request->getHeaderLine('Authorization') !== 'Bearer ' . self::TOKEN) {
             return AuthenticationResult::notApplicable();
         }

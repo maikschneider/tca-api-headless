@@ -75,7 +75,7 @@ final readonly class McpServer
             return [$error->status, ['jsonrpc' => '2.0', 'id' => $id, 'error' => $error->toArray()]];
         }
 
-        return [200, ['jsonrpc' => '2.0', 'id' => $id, 'result' => $result]];
+        return [200, ['jsonrpc' => '2.0', 'id' => $id, 'result' => $result === [] ? new \stdClass() : $result]];
     }
 
     /**
@@ -126,18 +126,23 @@ final readonly class McpServer
                 : new ProtocolError(ProtocolError::UNSUPPORTED_PROTOCOL_VERSION, 'Unsupported protocol version', 400, ['supported' => self::supportedVersions(), 'requested' => $version]);
         }
 
-        return match ($method) {
-            'initialize' => [
-                'protocolVersion' => \in_array($params['protocolVersion'] ?? null, self::LEGACY_VERSIONS, true) ? $params['protocolVersion'] : self::LEGACY_VERSIONS[0],
-                'capabilities' => ['tools' => ['listChanged' => false]],
-                'serverInfo' => self::serverInfo(),
-                'instructions' => $this->tools->instructions($request),
-            ],
-            'ping' => [],
-            'tools/list' => ['tools' => $this->tools->definitions()],
-            'tools/call' => $this->callTool($params, $request),
-            default => throw new ProtocolError(ProtocolError::METHOD_NOT_FOUND, 'Method not found', 200),
-        };
+        // Clients of these versions take any status but 200 for a broken transport.
+        try {
+            return match ($method) {
+                'initialize' => [
+                    'protocolVersion' => \in_array($params['protocolVersion'] ?? null, self::LEGACY_VERSIONS, true) ? $params['protocolVersion'] : self::LEGACY_VERSIONS[0],
+                    'capabilities' => ['tools' => ['listChanged' => false]],
+                    'serverInfo' => self::serverInfo(),
+                    'instructions' => $this->tools->instructions($request),
+                ],
+                'ping' => [],
+                'tools/list' => ['tools' => $this->tools->definitions()],
+                'tools/call' => $this->callTool($params, $request),
+                default => throw new ProtocolError(ProtocolError::METHOD_NOT_FOUND, 'Method not found'),
+            };
+        } catch (ProtocolError $error) {
+            throw new ProtocolError($error->getCode(), $error->getMessage(), 200, $error->data);
+        }
     }
 
     /**

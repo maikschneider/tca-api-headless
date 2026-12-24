@@ -14,7 +14,7 @@ use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 use TYPO3\TestingFramework\Core\Testbase;
 
 /**
- * The MCP endpoint of the site "main", turned on by Mcp/main-settings.yaml,
+ * The MCP endpoint of the site "main", turned on in its settings.yaml,
  * over pages of Markdown/markdown.csv: page 9400 with content, hidden page
  * 9406. The fixture extension bearer_credential makes Bearer test-admin a
  * credential of the backend administrator 2.
@@ -73,7 +73,7 @@ final class McpEndpointTest extends AbstractApiTestCase
         self::assertSame('', (string)$initialized->getBody());
 
         $legacy = ['MCP-Protocol-Version' => '2025-06-18'];
-        self::assertSame([], $this->json($this->post(self::ENDPOINT, self::message('ping'), $legacy))['result']);
+        self::assertStringContainsString('"result":{}', (string)$this->post(self::ENDPOINT, self::message('ping'), $legacy)->getBody());
         $tools = $this->json($this->post(self::ENDPOINT, self::message('tools/list'), $legacy))['result']['tools'];
         self::assertSame(['get_page', 'search', 'get_navigation', 'list_pages'], array_column($tools, 'name'));
         foreach ($tools as $tool) {
@@ -145,7 +145,9 @@ final class McpEndpointTest extends AbstractApiTestCase
         self::assertSame(404, $modern->getStatusCode());
         self::assertSame(-32601, $this->json($modern)['error']['code']);
         self::assertSame(-32601, $this->json($this->post(self::ENDPOINT, self::message('resources/list')))['error']['code']);
-        self::assertSame(-32602, $this->json($this->post(self::ENDPOINT, self::message('tools/call', ['name' => 'delete_page'])))['error']['code']);
+        $unknownTool = $this->post(self::ENDPOINT, self::message('tools/call', ['name' => 'delete_page']));
+        self::assertSame(200, $unknownTool->getStatusCode());
+        self::assertSame(-32602, $this->json($unknownTool)['error']['code']);
     }
 
     #[Test]
@@ -201,6 +203,9 @@ final class McpEndpointTest extends AbstractApiTestCase
         // Neither the preview header nor a backend session cookie of the agent's request goes along.
         $headers = ['X-TCA-API-Preview' => '1', 'Cookie' => 'be_typo_user=anything'];
         self::assertStringContainsString('answered 404', $this->callTool('get_page', ['uid' => 9406], true, $headers));
+
+        // Nor does a credential another middleware attached to the request.
+        self::assertStringStartsWith("# Markdown\n", $this->callTool('get_page', ['uid' => 9400], false, ['X-Test-Credential' => BearerCredentialAuthenticator::TOKEN]));
     }
 
     #[Test]

@@ -99,7 +99,7 @@ final readonly class SiteTools
                 'get_navigation' => self::encode($this->readJson($request, 'headless_navigation/' . ($arguments['uid'] ?? self::site($request)->getRootPageId()), ['depth' => $arguments['depth'] ?? null], true)),
                 default => self::encode($this->listPages($request, (int)($arguments['page'] ?? 1))),
             };
-        } catch (ToolCallFailed $failure) {
+        } catch (ToolCallFailed|\JsonException $failure) {
             return ['content' => [self::text($failure->getMessage())], 'isError' => true];
         }
 

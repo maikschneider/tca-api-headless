@@ -128,7 +128,7 @@ Security and limits
     ``403``; hosts are checked by ``trustedHostsPattern``.
 *   A request body is one JSON-RPC message of at most 64 KiB (``413``
     otherwise); ``q`` takes up to 200 characters, ``path`` up to 2000.
-*   Each tool call is one API read (a path lookup plus the page for
+*   Each tool call is one or two API reads (a path lookup plus the page for
     ``get_page`` by path), so cached pages are cheap: turn on the
     :ref:`response cache <configuration-caching>`.
 *   There is no rate limit: limit ``/_mcp`` at your reverse proxy, like the API.
