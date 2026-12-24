@@ -3,6 +3,7 @@ import type { HeadlessContentImageRead } from '../../api/schema';
 import type { Language } from '../../lib/config';
 import Heading from '../Heading.astro';
 import Figure from '../Figure.astro';
+import { figures } from '../../lib/images';
 
 export type Props = { content: HeadlessContentImageRead; language: Language; region: string; priority?: boolean };
 
@@ -11,5 +12,5 @@ const { content, language, priority = false } = Astro.props;
 
 <section class="block block-image">
   <Heading header={content.header} link={content.header_link} language={language} />
-  {(content.image ?? []).map((file, index) => <Figure file={file} priority={priority && index === 0} />)}
+  {figures(content).map((file, index) => <Figure file={file} priority={priority && index === 0} />)}
 </section>
