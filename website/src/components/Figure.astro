@@ -41,7 +41,7 @@ const loading = priority ? 'eager' : 'lazy';
     <figure class={className}>
       {file.mimeType?.startsWith('image/') ? (
         imageFormat(file.publicUrl) ? (
-          <Picture src={imageSource(file.publicUrl)} formats={['avif', 'webp']} quality={75} widths={[480, 768, 1024, 1536]} sizes={sizes} alt={file.metadata?.alternative ?? ''} loading={loading} fetchpriority={priority ? 'high' : undefined} />
+          <Picture src={imageSource(file.publicUrl)} formats={['avif', 'webp']} widths={[480, 768, 1024, 1536]} sizes={sizes} alt={file.metadata?.alternative ?? ''} loading={loading} fetchpriority={priority ? 'high' : 'low'} />
         ) : (
           <img src={file.publicUrl} alt={file.metadata?.alternative ?? ''} width={file.variants.default?.fallback.width || undefined} height={file.variants.default?.fallback.height || undefined} loading={loading} />
         )

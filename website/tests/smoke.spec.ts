@@ -19,6 +19,7 @@ for (const route of manifest.routes) {
     expect(response?.status()).toBe(200);
     await expect(page.locator('html')).toHaveAttribute('lang', route.language);
     await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /\S/);
     const panels = page.locator('details.proof');
     expect(await panels.count()).toBeGreaterThan(0);
     await panels.first().locator('summary').click();

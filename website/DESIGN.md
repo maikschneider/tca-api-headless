@@ -122,7 +122,7 @@ Strategy: paper and ink carry the reading; process inks carry identity. Each sec
 ### Named Rules
 - **One red job.** Red means "this is where it came from". Use it for marks, focus and selection, nothing else. The sixth section ink is key, not red.
 - **Fills never carry text.** Text sits on paper, sheet or a wash; fills are bars, plates and drawings. Light cyan, yellow and green fills are below 3:1 on paper by design and never convey information alone.
-- **The plate switches scheme, not colours.** `.closing-inner` sets `color-scheme: dark`, so every `light-dark()` token resolves to its dark value on the ink plate, including the Shiki themes.
+- **The plate switches scheme, not colours.** `.closing-inner` sets `color-scheme: dark`, so every `light-dark()` token resolves to its dark value on the ink plate, including the proof token colours.
 - **Kettenblatt keeps its workshop palette.** No section inks or colour bars on the specimen site.
 
 Contrast (WCAG, computed from the OKLCH values, light / dark): ink on paper 15.3 / 14.7; ink-soft on sheet 6.8 / 8.4; proof red on sheet 4.9 / 6.6; process blue on sheet 6.6 / 8.8. Section inks on sheet: cyan 4.8 / 9.6, magenta 5.6 / 8.2, yellow 5.3 / 11.3, green 5.0 / 9.7. On every wash: ink ≥ 13.8 / 12.7, ink-soft ≥ 6.8 / 8.1, links ≥ 6.6 / 8.4, the section's own ink ≥ 4.9 / 8.0.

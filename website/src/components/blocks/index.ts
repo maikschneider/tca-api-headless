@@ -11,7 +11,7 @@ import Uploads from './Uploads.astro';
 import type { Language } from '../../lib/config';
 
 export type Content = HeadlessContentRead | HeadlessContentFallbackRead;
-type Props<T extends Content['CType']> = { content: Extract<Content, { CType: T }>; language: Language; region: string };
+type Props<T extends Content['CType']> = { content: Extract<Content, { CType: T }>; language: Language; region: string; priority?: boolean };
 
 // One component per content type. A type the API adds without a component here
 // fails `astro check`, so the demo can't silently drop it.

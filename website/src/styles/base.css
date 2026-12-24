@@ -281,8 +281,13 @@
 
   .astro-code { margin: 0; padding: 0; overflow: visible !important; background-color: transparent !important; font-size: var(--step--1); line-height: 1.6; }
   .astro-code code { display: flex; flex-direction: column; overflow-wrap: anywhere; }
-  .astro-code, .astro-code span { color: light-dark(var(--shiki-light), var(--shiki-dark)); }
-  .astro-code span { font-style: var(--shiki-light-font-style); }
+  /* Proof token roles from lib/shiki.ts, AA on the sheet ground in both schemes. */
+  .astro-code, .astro-code .tk-ink { color: light-dark(#11212f, #e2e9ee); }
+  .astro-code .tk-soft, .astro-code .tk-comment { color: light-dark(#435260, #afbdc6); }
+  .astro-code .tk-comment { font-style: italic; }
+  .astro-code .tk-value { color: light-dark(#035397, #86c5fa); }
+  .astro-code .tk-literal { color: light-dark(#ac1b6e, #fd9ac6); }
+  .astro-code .tk-type { color: light-dark(#006f8c, #70d5ed); }
   .astro-code .line { position: relative; padding-inline-start: calc(var(--indent, 0ch) + 2ch); text-indent: calc(-1 * (var(--indent, 0ch) + 2ch)); }
   .astro-code .line.marked { margin-block: 0.15rem; margin-inline: calc(-1 * var(--space-m)); padding: 0.15rem var(--space-m); padding-inline-start: calc(var(--space-m) + var(--indent, 0ch) + 2ch); background: var(--proof-wash); }
   .astro-code .line.marked::before {
@@ -360,9 +365,11 @@
   .card .block > .prose > :last-child:not(:first-child) { margin-block-start: auto; padding-block-start: var(--space-s); }
   .card .block > figure { position: relative; order: 0; margin: 0 0.5rem calc(var(--space-2xs) + 0.5rem) 0; }
   .card .block > figure::before { content: ''; position: absolute; inset: 0.5rem -0.5rem -0.5rem 0.5rem; background: var(--accent-fill); border-radius: var(--radius); }
-  .card .block > figure picture, .card .block > figure img { position: relative; }
-  .card .block > figure img { aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius); transition: translate var(--duration) var(--ease-out); }
-  .card:hover .block > figure img, .card:focus-within .block > figure img { translate: -0.25rem -0.25rem; }
+  .card .block > figure > :is(picture, img) { position: relative; transition: translate var(--duration) var(--ease-out); }
+  /* Off screen a card's picture skips rendering, so its lazy image loads when the card comes near, not with the page. */
+  .card .block > figure > picture { display: block; aspect-ratio: 3 / 2; content-visibility: auto; }
+  .card .block > figure img { aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius); }
+  .card:hover .block > figure > :is(picture, img), .card:focus-within .block > figure > :is(picture, img) { translate: -0.25rem -0.25rem; }
   .card h2 a { color: var(--ink); text-decoration: none; }
   .card h2 a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
   .package-mark { inline-size: 3.5rem; block-size: 3.25rem; margin-block-end: var(--space-xs); }

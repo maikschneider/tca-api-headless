@@ -24,26 +24,40 @@ export const wrapRuns: ShikiTransformer = {
   },
 };
 
-// Proof themes: ink for structure, process blue for strings, magenta for
-// numbers and literals, cyan for type names, muted punctuation. Proof red stays
-// reserved for marks. Hex values mirror tokens.css (AA on the sheet ground).
-const theme = (name: string, type: 'light' | 'dark', ink: string, soft: string, value: string, literal: string, typeName: string): ThemeRegistration => ({
-  name,
-  type,
-  colors: { 'editor.background': '#00000000', 'editor.foreground': ink },
-  tokenColors: [
-    { settings: { foreground: ink } },
-    { scope: ['punctuation', 'meta.brace', 'keyword.operator', 'meta.structure.dictionary.json punctuation'], settings: { foreground: soft } },
-    { scope: ['string', 'string.quoted', 'string.template'], settings: { foreground: value } },
-    { scope: ['constant.numeric', 'constant.language'], settings: { foreground: literal } },
-    { scope: ['support.type.property-name', 'support.type.property-name.json', 'meta.object-literal.key', 'variable.other.property'], settings: { foreground: ink } },
-    { scope: ['entity.name.type'], settings: { foreground: typeName } },
-    { scope: ['keyword', 'storage', 'storage.type', 'storage.modifier', 'support.type.primitive', 'support.type.builtin'], settings: { foreground: soft } },
-    { scope: ['comment', 'punctuation.definition.comment'], settings: { foreground: soft, fontStyle: 'italic' } },
-  ],
-});
+// Proof tokens by role: ink for structure, process blue for strings, magenta
+// for numbers and literals, cyan for type names, muted punctuation, keywords
+// and comments. Proof red stays reserved for marks. The theme only assigns the
+// roles, as marker colours; base.css colours them in both schemes. A class per
+// token instead of two inline colours keeps the proofs, most of every page, small.
+const roles = ['ink', 'soft', 'value', 'literal', 'type', 'comment'] as const;
+const role = Object.fromEntries(roles.map((name, index) => [name, `#00000${index}`])) as Record<(typeof roles)[number], string>;
+const marker = /(?:^|;)\s*color:\s*#00000(\d)\s*(?:;|$)/i;
 
-export const proofThemes = {
-  light: theme('proof-light', 'light', '#11212f', '#435260', '#035397', '#ac1b6e', '#006f8c'),
-  dark: theme('proof-dark', 'dark', '#e2e9ee', '#afbdc6', '#86c5fa', '#fd9ac6', '#70d5ed'),
+export const proofTheme: ThemeRegistration = {
+  name: 'proof-theme',
+  type: 'light',
+  colors: { 'editor.background': '#00000000', 'editor.foreground': role.ink },
+  tokenColors: [
+    { settings: { foreground: role.ink } },
+    { scope: ['punctuation', 'meta.brace', 'keyword.operator', 'meta.structure.dictionary.json punctuation'], settings: { foreground: role.soft } },
+    { scope: ['string', 'string.quoted', 'string.template'], settings: { foreground: role.value } },
+    { scope: ['constant.numeric', 'constant.language'], settings: { foreground: role.literal } },
+    { scope: ['support.type.property-name', 'support.type.property-name.json', 'meta.object-literal.key', 'variable.other.property'], settings: { foreground: role.ink } },
+    { scope: ['entity.name.type'], settings: { foreground: role.type } },
+    { scope: ['keyword', 'storage', 'storage.type', 'storage.modifier', 'support.type.primitive', 'support.type.builtin'], settings: { foreground: role.soft } },
+    { scope: ['comment', 'punctuation.definition.comment'], settings: { foreground: role.comment } },
+  ],
+};
+
+export const tokenRoles: ShikiTransformer = {
+  pre(node) {
+    node.properties.style = String(node.properties.style ?? '').replace(marker, ';');
+  },
+  span(node) {
+    const style = String(node.properties.style ?? '');
+    const index = marker.exec(style)?.[1];
+    if (style && index === undefined) throw new Error(`Proof token without a role: ${style}`);
+    delete node.properties.style;
+    if (index) this.addClassToHast(node, `tk-${roles[Number(index)]}`);
+  },
 };
