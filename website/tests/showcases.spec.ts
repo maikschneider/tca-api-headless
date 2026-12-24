@@ -150,7 +150,7 @@ test('sitemap XML uses exactly emitted pages and actual language alternates', as
   expect(xml.match(/<loc>/g)).toHaveLength(manifest.routes.length);
   expect(xml).toContain('/de/funktionen/regionen/');
   expect(xml).not.toContain('/de/colophon');
-  expect(await page.locator('main .tree a').count()).toBe(21);
+  expect(await page.locator('main .tree a').count()).toBe(22);
 });
 
 for (const language of ['en', 'de']) {

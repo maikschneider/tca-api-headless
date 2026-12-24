@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format foll
 
 - Markdown pages are cached: with `tca_api_headless.cache.enabled`, `headless_markdown` answers come from the response cache like the page of `headless_pages`, by uid or per `path`, flushed and expired with the same edits and start/end times, and a cache hit is still `text/markdown`. Sites where `headless_pages` is not public don't cache Markdown, since a cache hit skips its access check.
 - An MCP server for AI agents (experimental, opt-in with `tca_api_headless.mcp.enabled`): `/_mcp` of every site language serves the read-only tools `get_page` (Markdown, or JSON on request, by path or uid), `search`, `get_navigation` and `list_pages` over Streamable HTTP, answering clients of protocol versions 2025-03-26 to 2025-11-25 and the stateless 2026-07-28 without sessions. The tools read the API in-process, anonymously, without session cookies; an EXT:api_key key as Bearer token over HTTPS previews pages and navigation. Answers are `no-store` and `noindex`; browsers may call from the origins in `tca_api_headless.mcp.allowedOrigins`. The tools, their answers and settings are excluded from the compatibility promise while experimental.
+- The website presents the MCP server on a feature page of its own (EN/DE), with a tool call recorded from its TYPO3.
 
 ## [1.1.0] - 2026-12-23
 

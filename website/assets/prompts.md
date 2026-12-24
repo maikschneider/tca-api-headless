@@ -108,7 +108,7 @@ Documentary still life photograph in a bright, quiet print room, cool daylight, 
 
 ## Plates of the later feature pages
 
-The seven plates for images/media/files, forms, login/search, start-up/sitemaps, preview/caching, extension points and production follow the colour plates: same tool and model at medium quality, shipped as JPEG at quality 80 (mozjpeg), each reused as its social image. They have been visually inspected for legible text.
+The eight plates for images/media/files, forms, login/search, start-up/sitemaps, preview/caching, extension points, production and agents (MCP) follow the colour plates: same tool and model at medium quality, shipped as JPEG at quality 80 (mozjpeg), each reused as its social image. They have been visually inspected for legible text.
 
 ### media
 
@@ -137,3 +137,7 @@ Documentary still life photograph in a bright, quiet print room, cool daylight, 
 ### production
 
 Documentary still life photograph in a bright, quiet print room, cool daylight, shallow depth of field, calm and precise editorial look, but vivid: saturated process inks (cyan, magenta, yellow) and coloured paper stocks against paper white and slate blue. A small offset proof press in a clean print room, a neat stack of finished printed sheets in solid cyan, magenta and yellow blocks beside it, a printer colour control strip pinned to the wall, a steel ruler and a vermilion registration mark on the top sheet. Absolutely no legible text, no letters, no numbers, no logos, no brand marks, no trademarks.
+
+### agents
+
+Documentary still life photograph in a bright, quiet print room, cool daylight, shallow depth of field, calm and precise editorial look, but vivid: saturated process inks (cyan, magenta, yellow) and coloured paper stocks against paper white and slate blue. A small wooden service hatch in a print room wall, its sliding pane open: on the sill a blank request slip in a cyan tray and a brass desk bell, behind the hatch four neat stacks of proof sheets in yellow, magenta, cyan and white stocks, one sheet passed halfway through the hatch with a small vermilion registration mark in its margin. Absolutely no legible text, no letters, no numbers, no logos, no brand marks, no trademarks.
