@@ -12,9 +12,8 @@ type Pagefind = {
 const shown = 8;
 
 export async function attach(dialog: HTMLDialogElement): Promise<void> {
-  const { index, base, site, one, many, none } = dialog.dataset as Record<string, string>;
-  const form = dialog.querySelector<HTMLFormElement>('form[role="search"]')!;
-  const input = form.querySelector<HTMLInputElement>('input')!;
+  const { index, base, site, one, many, none, failed } = dialog.dataset as Record<string, string>;
+  const input = dialog.querySelector<HTMLInputElement>('form[role="search"] input')!;
   const status = dialog.querySelector<HTMLElement>('[role="status"]')!;
   const list = dialog.querySelector<HTMLOListElement>('.search-results')!;
   const pagefind = (await import(index)) as Pagefind;
@@ -36,17 +35,18 @@ export async function attach(dialog: HTMLDialogElement): Promise<void> {
     const count = search.results.length;
     status.textContent = count === 0 ? none : count === 1 ? one : many.replace('{n}', String(count));
   };
-
-  input.addEventListener('input', run);
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    list.querySelector('a')?.click();
+  // The index and its fragments load with the first query, so that is where loading fails.
+  const search = () => run().catch(() => {
+    list.replaceChildren();
+    status.textContent = failed;
   });
+
+  input.addEventListener('input', search);
   // A click on the backdrop lands on the dialog element itself.
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
   });
-  await run();
+  search();
 }
 
 function item(result: Result): HTMLLIElement {

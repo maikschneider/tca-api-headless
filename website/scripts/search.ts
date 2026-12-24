@@ -17,6 +17,5 @@ fail('indexing', added.errors);
 fail('writing', (await index!.writeFiles({ outputPath: `${root}/pagefind` })).errors);
 await pagefind.close();
 
-const bundle = await Bun.build({ entrypoints: ['src/search/dialog.ts'], outdir: root, naming: 'search.js', target: 'browser', format: 'esm', minify: true });
-if (!bundle.success) fail('bundle', bundle.logs.map(String));
+await Bun.build({ entrypoints: ['src/search/dialog.ts'], outdir: root, naming: 'search.js', target: 'browser', format: 'esm', minify: true });
 console.log(`Search: ${added.page_count} pages indexed, dialog module bundled.`);

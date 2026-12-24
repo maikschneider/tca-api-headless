@@ -139,6 +139,12 @@ const indexable = !meta.robots.includes('noindex');
         });
       };
       document.querySelector('.search-open').addEventListener('click', openSearch);
+      // Enter opens the first result; the form never submits, even before the module loaded.
+      search.querySelector('form[role=search]').addEventListener('submit', function (event) {
+        event.preventDefault();
+        var first = search.querySelector('.search-results a');
+        if (first) first.click();
+      });
       document.addEventListener('keydown', function (event) {
         var typing = event.target.closest('input, textarea, select, [contenteditable]');
         var shortcut = (event.key === '/' && !typing) || ((event.ctrlKey || event.metaKey) && (event.key === 'k' || event.key === 'K'));

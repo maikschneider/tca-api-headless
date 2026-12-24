@@ -80,6 +80,24 @@ test.describe('with JS', () => {
     expect(urls).not.toContain(`${prefix}/404.html`);
   });
 
+  test('Enter before the module loaded keeps the dialog, and a failed index load says so', async ({ page }) => {
+    let release = () => {};
+    await page.route('**/search.js', async (route) => {
+      await new Promise<void>((resolve) => { release = resolve; });
+      await route.continue();
+    });
+    await page.route('**/pagefind/*.pf_meta', (route) => route.abort());
+    const url = home('website', 'en');
+    await page.goto(url);
+    await page.locator('.search-open').click();
+    await page.getByRole('searchbox').fill('regions');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    expect(page.url()).toBe(new URL(url, page.url()).href);
+    release();
+    await expect(page.getByRole('status')).toHaveText('Search could not be loaded.');
+  });
+
   test('keyboard: button, / and Ctrl+K open, Escape closes and returns focus', async ({ page }) => {
     await page.goto(home('website', 'de'));
     const dialog = page.getByRole('dialog');
