@@ -72,8 +72,8 @@ your site has many pages.
         -   With ``full=1``: the site doesn't serve ``headless_markdown`` or
             ``headless_pages``.
 
-Errors are Hydra JSON-LD like every other resource. Neither answer is cached:
-the response cache keeps JSON only. Sites that narrow
+Errors are Hydra JSON-LD like every other resource. Neither answer is cached
+by the response cache. Sites that narrow
 ``tca_api.allowedResources`` serve the llms.txt only when they list
 ``headless_llms``.
 
