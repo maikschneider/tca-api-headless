@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Website pages without an editorial social image get a generated card: their localized title, set in the site's fonts and colours at build time (1200 × 630 PNG, the same bytes on every build). Pages with an editorial image keep it; `og:image` and `twitter:image` carry the same absolute URL.
+
 ## [1.2.0] - 2026-12-25
 
 ### Added
