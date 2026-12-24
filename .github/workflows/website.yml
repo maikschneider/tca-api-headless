@@ -25,7 +25,7 @@ jobs:
   website:
     name: Static website (TYPO3 ${{ matrix.typo3-version }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
