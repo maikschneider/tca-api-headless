@@ -8,6 +8,8 @@
     "check": "tsc -p tsconfig.records.json"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@types/bun": "^1.3.0",
     "@xima-media/tca-api-client": "0.1.1",
     "ajv": "^8.17.1",

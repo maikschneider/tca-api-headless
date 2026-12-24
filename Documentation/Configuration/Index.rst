@@ -245,6 +245,26 @@ Search
     Enables results from ``typo3/cms-indexed-search``. You must fill the index
     through TYPO3 frontend rendering; see :doc:`/Search/Index`.
 
+MCP server
+==========
+
+..  confval:: tca_api_headless.mcp.enabled
+    :name: tca-api-headless-mcp-enabled
+    :type: bool
+    :default: false
+
+    Serves read-only tools for AI agents at ``/_mcp`` of every language of the
+    site. Experimental; see :doc:`/Mcp/Index`.
+
+..  confval:: tca_api_headless.mcp.allowedOrigins
+    :name: tca-api-headless-mcp-allowedorigins
+    :type: stringlist
+    :default: []
+
+    Origins of browser-based MCP clients, e.g. ``http://localhost:6274`` for
+    the MCP Inspector. Requests with another ``Origin`` header answer ``403``;
+    clients outside a browser send none.
+
 Sitemap
 ========
 

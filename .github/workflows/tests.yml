@@ -274,3 +274,96 @@ jobs:
           export TYPO3_BASE_URL="$(ddev exec printenv DDEV_PRIMARY_URL)"
           export NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"
           bun run browser
+
+  # The MCP endpoint of the DDEV site behind nginx and Apache (TYPO3's own
+  # .htaccess, unchanged), with the SDK clients of both protocol eras and a
+  # preview key of EXT:api_key, which only this job installs.
+  mcp-tests:
+    name: MCP (TYPO3 ${{ matrix.typo3-version }}, ${{ matrix.webserver }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        typo3-version: ["13.4", "14.3"]
+        webserver: [nginx-fpm, apache-fpm]
+        include:
+          - typo3-version: "13.4"
+            php-version: "8.2"
+          - typo3-version: "14.3"
+            php-version: "8.4"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup DDEV
+        uses: ddev/github-action-setup-ddev@v1
+        with:
+          autostart: false
+
+      - name: Configure and start DDEV
+        run: |
+          ddev config --project-type=typo3 --php-version=${{ matrix.php-version }} --webserver-type=${{ matrix.webserver }}
+          ddev start
+
+      - name: Install Composer dependencies
+        run: |
+          ddev composer config --global github-oauth.github.com ${{ secrets.GITHUB_TOKEN }}
+          ddev composer require --dev --no-update --no-progress maikschneider/api-key
+          ddev composer update --no-progress --with=typo3/cms-core:"^${{ matrix.typo3-version }}"
+
+      - name: Log versions
+        run: |
+          ddev exec php --version
+          ddev composer show typo3/cms-core
+          ddev composer show maikschneider/tca-api
+          ddev composer show maikschneider/api-key
+
+      - name: Init TYPO3
+        run: |
+          ddev init-typo3
+          if [ "${{ matrix.webserver }}" = apache-fpm ]; then
+            # TYPO3's own .htaccess, as `typo3 setup` writes it for Apache.
+            ddev exec cp vendor/typo3/cms-install/Resources/Private/FolderStructureTemplateFiles/root-htaccess public/.htaccess
+          fi
+          ddev restart
+          ddev index-search
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install test dependencies
+        working-directory: Tests/Http
+        run: bun install --frozen-lockfile
+
+      - name: MCP over HTTP
+        working-directory: Tests/Http
+        run: |
+          primaryUrl="$(ddev exec printenv DDEV_PRIMARY_URL)"
+          export NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"
+          curl -sS --cacert "$NODE_EXTRA_CA_CERTS" -o /dev/null -D - -X POST "${primaryUrl}/_mcp" | grep -i '^server:'
+          admin="$(ddev mysql -Nse "SELECT uid FROM be_users WHERE username = 'admin' AND deleted = 0")"
+          MCP_PREVIEW_KEY="$(ddev exec vendor/bin/typo3 apikey:create --title=mcp --be-user="$admin" --site=main --expires="+1 day" \
+            --scope=headless_markdown:read --scope=headless_markdown:preview --scope=headless_pages:read \
+            --scope=headless_pages:preview --scope=headless_navigation:read --scope=headless_navigation:preview \
+            | grep -oE 't3key_[A-Za-z0-9_-]{43}')"
+          echo "::add-mask::${MCP_PREVIEW_KEY}"
+          export MCP_PREVIEW_KEY
+          FE_SESSION="$(ddev fe-session member | cut -d= -f2-)"
+          echo "::add-mask::${FE_SESSION}"
+          export FE_SESSION
+          export MCP_URL="${primaryUrl}/_mcp"
+          export MCP_INSECURE_URL="http://${primaryUrl#*://}/_mcp"
+          SEARCH_INDEXED=1 bun test mcp.test.ts
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Transcript of the MCP Inspector CLI
+        run: |
+          set -o pipefail
+          export NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"
+          {
+            echo "## MCP Inspector CLI: TYPO3 ${{ matrix.typo3-version }}, ${{ matrix.webserver }}"
+            echo
+            Tests/Http/inspector-transcript.sh "$(ddev exec printenv DDEV_PRIMARY_URL)/_mcp"
+          } | tee -a "$GITHUB_STEP_SUMMARY"

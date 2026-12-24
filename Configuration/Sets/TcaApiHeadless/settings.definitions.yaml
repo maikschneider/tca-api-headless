@@ -139,6 +139,16 @@ settings:
     type: bool
     default: false
 
+  tca_api_headless.mcp.enabled:
+    category: TcaApiHeadless
+    type: bool
+    default: false
+
+  tca_api_headless.mcp.allowedOrigins:
+    category: TcaApiHeadless
+    type: stringlist
+    default: []
+
   tca_api_headless.sitemap.itemsPerPage:
     category: TcaApiHeadless
     type: int

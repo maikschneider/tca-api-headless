@@ -68,6 +68,7 @@
 	},
 	"suggest": {
 		"b13/container": "Nests the content of container elements in their regions.",
+		"maikschneider/api-key": "Lets agents preview pages through the MCP server with an API key as Bearer token.",
 		"typo3/cms-felogin": "Serves login, logout and password recovery of EXT:felogin through the API.",
 		"typo3/cms-form": "Serves forms of EXT:form through the API.",
 		"typo3/cms-indexed-search": "Serves search results of EXT:indexed_search through the API.",
