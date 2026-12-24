@@ -4,7 +4,7 @@ import type { Reveal } from '../lib/content';
 import type { Language } from '../lib/config';
 import { pointerLabel } from '../lib/excerpt';
 import { t } from '../lib/i18n';
-import { hangingIndent, proofThemes } from '../lib/shiki';
+import { hangingIndent, proofTheme, tokenRoles } from '../lib/shiki';
 import Mark from './Mark.astro';
 import Wrap from './Wrap.astro';
 
@@ -30,12 +30,12 @@ const s = t(language);
     <div class="panes">
       <div class="pane" data-pane="json" data-format={recording.lang}>
         <p class="pane-label">{s.json}</p>
-        <Code code={recording.json} lang={recording.lang} themes={proofThemes} defaultColor={false} wrap transformers={[hangingIndent(recording.json)]} />
+        <Code code={recording.json} lang={recording.lang} theme={proofTheme} wrap transformers={[tokenRoles, hangingIndent(recording.json)]} />
       </div>
       {recording.type && (
         <div class="pane" data-pane="type">
           <p class="pane-label">{s.type}</p>
-          <Code code={recording.type} lang="typescript" themes={proofThemes} defaultColor={false} wrap transformers={[hangingIndent(recording.type)]} />
+          <Code code={recording.type} lang="typescript" theme={proofTheme} wrap transformers={[tokenRoles, hangingIndent(recording.type)]} />
         </div>
       )}
     </div>

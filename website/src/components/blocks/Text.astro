@@ -4,15 +4,15 @@ import type { Language } from '../../lib/config';
 import Heading from '../Heading.astro';
 import RichText from '../RichText.astro';
 import Figure from '../Figure.astro';
+import { figures } from '../../lib/images';
 
-export type Props = { content: HeadlessContentTextRead | HeadlessContentTextmediaRead | HeadlessContentTextpicRead; language: Language; region: string };
+export type Props = { content: HeadlessContentTextRead | HeadlessContentTextmediaRead | HeadlessContentTextpicRead; language: Language; region: string; priority?: boolean };
 
-const { content, language } = Astro.props;
-const assets = content.CType === 'textmedia' ? (content.assets ?? []) : content.CType === 'textpic' ? (content.image ?? []) : [];
+const { content, language, priority = false } = Astro.props;
 ---
 
 <section class="block block-text">
   <Heading header={content.header} link={content.header_link} language={language} />
   <RichText value={content.bodytext} />
-  {assets.map((file) => <Figure file={file} />)}
+  {figures(content).map((file, index) => <Figure file={file} priority={priority && index === 0} />)}
 </section>

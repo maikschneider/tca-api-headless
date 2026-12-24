@@ -122,7 +122,7 @@ Strategy: paper and ink carry the reading; process inks carry identity. Each sec
 ### Named Rules
 - **One red job.** Red means "this is where it came from". Use it for marks, focus and selection, nothing else. The sixth section ink is key, not red.
 - **Fills never carry text.** Text sits on paper, sheet or a wash; fills are bars, plates and drawings. Light cyan, yellow and green fills are below 3:1 on paper by design and never convey information alone.
-- **The plate switches scheme, not colours.** `.closing-inner` sets `color-scheme: dark`, so every `light-dark()` token resolves to its dark value on the ink plate, including the Shiki themes.
+- **The plate switches scheme, not colours.** `.closing-inner` sets `color-scheme: dark`, so every `light-dark()` token resolves to its dark value on the ink plate, including the proof token colours.
 - **Kettenblatt keeps its workshop palette.** No section inks or colour bars on the specimen site.
 
 Contrast (WCAG, computed from the OKLCH values, light / dark): ink on paper 15.3 / 14.7; ink-soft on sheet 6.8 / 8.4; proof red on sheet 4.9 / 6.6; process blue on sheet 6.6 / 8.8. Section inks on sheet: cyan 4.8 / 9.6, magenta 5.6 / 8.2, yellow 5.3 / 11.3, green 5.0 / 9.7. On every wash: ink ≥ 13.8 / 12.7, ink-soft ≥ 6.8 / 8.1, links ≥ 6.6 / 8.4, the section's own ink ≥ 4.9 / 8.0.
@@ -162,7 +162,7 @@ Square print shapes: 3 px radius on buttons, galleys and commands; everything el
 Header elements with a link, set as the region's actions. **Primary**: ink fill, paper text, 1.5 px ink border, 3 rem tall. **Secondary**: outlined in ink, sheet fill on hover. On the plate the secondary actions become a ruled list with outbound arrows. Outbound arrows nudge 2 px towards their target on hover.
 
 ### Proof (signature)
-A native `<details>`: the summary is the registration mark, the label and the element's place in the response (`regions.story[1]`) on the section's wash. Opening rotates the mark 45° and turns it red, the galley wipes down (clip-path, 220 ms, exponential ease-out) and its crop marks settle in. Closing is instant: an animated `::details-content` collapse kept the panel's links out of the tab order for its duration. The galley's top edge carries the section ink. Inside: the request with pointer and status, the recording note, then JSON and type, highlighted at build time with two custom Shiki themes.
+A native `<details>`: the summary is the registration mark, the label and the element's place in the response (`regions.story[1]`) on the section's wash. Opening rotates the mark 45° and turns it red, the galley wipes down (clip-path, 220 ms, exponential ease-out) and its crop marks settle in. Closing is instant: an animated `::details-content` collapse kept the panel's links out of the tab order for its duration. The galley's top edge carries the section ink. Inside: the request with pointer and status, the recording note, then JSON and type, highlighted at build time; Shiki assigns each token a role class, which the token colours style in both schemes.
 
 ### Galley excerpt
 The hero's always-open proof: request, the element's JSON with nested arrays collapsed to `[/* n items */]` (JSONC), and the `header` line washed in proof red with a mark in the margin, matching the mark beside the h1.

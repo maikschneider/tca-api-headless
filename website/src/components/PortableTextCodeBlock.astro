@@ -5,7 +5,7 @@ import type { Props as TypeProps } from 'astro-portabletext/types';
 import type { PortableTextCode } from '../api/schema';
 import type { RequestBlock } from '../lib/content';
 import { t } from '../lib/i18n';
-import { hangingIndent, proofThemes, wrapRuns } from '../lib/shiki';
+import { hangingIndent, proofTheme, tokenRoles, wrapRuns } from '../lib/shiki';
 import Contract from './Contract.astro';
 import Proof from './Proof.astro';
 import Tree from './Tree.astro';
@@ -21,7 +21,7 @@ const request = node._request;
 
 <div class:list={['command', { 'has-response': request }]}>
   {node.language
-    ? <Code code={node.code} lang={node.language as CodeLanguage} themes={proofThemes} defaultColor={false} wrap transformers={[hangingIndent(node.code), wrapRuns]} data-copy />
+    ? <Code code={node.code} lang={node.language as CodeLanguage} theme={proofTheme} wrap transformers={[tokenRoles, hangingIndent(node.code), wrapRuns]} data-copy />
     : <pre data-copy><code><Wrap text={node.code} /></code></pre>}
   {request && (
     <div class="response">
