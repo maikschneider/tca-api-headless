@@ -1,7 +1,7 @@
 ---
 import { getImage } from 'astro:assets';
 import type { Entry } from '../lib/content';
-import { deployment, output } from '../lib/config';
+import { deployment, output, prefix } from '../lib/config';
 import { imageSource } from '../lib/images';
 import { imageFormat } from '../lib/formats';
 import { jsonLd } from '../lib/api';
@@ -24,6 +24,7 @@ const socialUrl = social?.src ?? image;
 // A spacer, the only entry without URL, is never a navigation root.
 const home = new URL(navigation.url ?? '/', 'https://static.example').pathname;
 const file = (name: string) => output(`contracts/${name}`).replace(/\/$/, '');
+const indexable = !meta.robots.includes('noindex');
 ---
 
 <!doctype html>
@@ -51,10 +52,25 @@ const file = (name: string) => output(`contracts/${name}`).replace(/\/$/, '');
             <Languages entry={entry} />
           </div>
         </details>
+        <button class="search-open" type="button" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K Meta+K">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.75" fill="none" stroke="currentColor" stroke-width="1.75" /><path d="m12.75 12.75 4.75 4.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /></svg>
+          <span class="visually-hidden">{s.search}</span>
+        </button>
         <Languages entry={entry} />
       </div>
     </header>
-    <main id="main">
+    <dialog class="search" aria-label={s.searchLabel} data-index={`${prefix}/pagefind/pagefind.js`} data-module={`${prefix}/search.js`} data-base={`${prefix}/`} data-site={entry.site} data-one={s.searchOne} data-many={s.searchMany} data-none={s.searchNone} data-failed={s.searchFailed}>
+      <div class="search-head">
+        <form role="search">
+          <label class="visually-hidden" for="search-term">{s.searchLabel}</label>
+          <input id="search-term" type="search" autocomplete="off" spellcheck="false" autofocus placeholder={s.searchLabel} />
+        </form>
+        <form method="dialog"><button class="search-close" type="submit">{s.searchClose}</button></form>
+      </div>
+      <p class="search-status" role="status"></p>
+      <ol class="search-results"></ol>
+    </dialog>
+    <main id="main" data-pagefind-body={indexable ? '' : undefined} data-pagefind-filter={indexable ? `site:${entry.site}` : undefined}>
       <slot />
     </main>
     <footer class="colophon">
@@ -110,6 +126,25 @@ const file = (name: string) => output(`contracts/${name}`).replace(/\/$/, '');
       document.addEventListener('focusin', function (event) {
         var menu = document.querySelector('.nav-menu[open]');
         if (menu && !menu.contains(event.target)) menu.open = false;
+      });
+      // The search index and its module load on first open, never with the page.
+      var search = document.querySelector('dialog.search');
+      var loading;
+      var openSearch = function () {
+        if (search.open) return;
+        search.showModal();
+        loading = loading || import(search.dataset.module).then(function (module) { return module.attach(search); }).catch(function () {
+          loading = null;
+          search.querySelector('[role=status]').textContent = search.dataset.failed;
+        });
+      };
+      document.querySelector('.search-open').addEventListener('click', openSearch);
+      document.addEventListener('keydown', function (event) {
+        var typing = event.target.closest('input, textarea, select, [contenteditable]');
+        var shortcut = (event.key === '/' && !typing) || ((event.ctrlKey || event.metaKey) && (event.key === 'k' || event.key === 'K'));
+        if (!shortcut) return;
+        event.preventDefault();
+        openSearch();
       });
     </script>
   </body>

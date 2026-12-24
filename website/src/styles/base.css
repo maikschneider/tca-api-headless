@@ -116,6 +116,26 @@
     .nav-menu { display: block; margin-inline-start: auto; }
   }
 
+  /* Search: needs JS, so it only shows where scripting runs. */
+  .search-open { display: none; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: 0; color: var(--ink); background: none; border: var(--hairline) solid var(--rule-strong); border-radius: var(--radius); cursor: pointer; }
+  .search-open:hover { border-color: var(--ink); }
+  @media (scripting: enabled) { .search-open { display: inline-flex; } }
+  .search { width: min(42rem, calc(100% - 2 * var(--gutter))); max-height: min(36rem, calc(100% - 4rem)); margin: 4rem auto auto; padding: 0; color: var(--ink); background: var(--paper); border: var(--hairline) solid var(--rule-strong); border-radius: var(--radius); }
+  .search::backdrop { background: color-mix(in srgb, var(--ink) 40%, transparent); }
+  .search-head { display: flex; gap: var(--space-xs); padding: var(--space-s); border-block-end: var(--hairline) solid var(--rule); }
+  .search-head form[role='search'] { flex: 1; }
+  .search-head input { width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem; color: var(--ink); font: inherit; background: var(--sheet); border: var(--hairline) solid var(--rule-strong); border-radius: var(--radius); }
+  .search-close { min-height: 2.75rem; padding: 0.5rem 0.75rem; color: var(--ink); font: inherit; font-size: var(--step--1); background: none; border: var(--hairline) solid var(--rule-strong); border-radius: var(--radius); cursor: pointer; }
+  .search-status { padding: var(--space-xs) var(--space-s) 0; color: var(--ink-soft); font-size: var(--step--1); }
+  .search-status:empty { display: none; }
+  .search-results { list-style: none; padding: var(--space-2xs) var(--space-s) var(--space-s); }
+  .search-results li { padding-block: var(--space-xs); border-block-end: var(--hairline) solid var(--rule); }
+  .search-results li:last-child { border-block-end: 0; }
+  .search-results a { color: var(--ink); font-weight: 650; text-decoration-color: var(--rule-strong); text-underline-offset: 0.25em; }
+  .search-results a:hover { text-decoration-color: currentColor; }
+  .search-results p { margin-block-start: var(--space-3xs); color: var(--ink-soft); font-size: var(--step--1); }
+  .search-results mark { color: inherit; background: var(--proof-wash); }
+
   /* Hero: the claim beside the proof of the claim. */
   .hero { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); row-gap: var(--space-xl); padding-block: var(--space-xl) var(--space-2xl); }
   .hero-copy, .hero-proof, .hero-media { grid-column: 1 / -1; min-width: 0; }
