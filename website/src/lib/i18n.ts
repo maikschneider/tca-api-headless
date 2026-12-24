@@ -55,6 +55,7 @@ const strings = {
       preview: 'A preview shows what visitors don\'t see yet; a backend edit flushes the cached answer, a start or end time expires it.',
       extensions: 'Extension points add content types, FlexForm values, plugin routes and form elements, all typed in the OpenAPI document.',
       production: 'Every use case has API tests on both cores and a reference frontend that consumes it.',
+      mcp: 'Four read-only tools answer an agent from the API in-process: pages as Markdown, search results, the menu tree and every path.',
     },
   },
   de: {
@@ -109,6 +110,7 @@ const strings = {
       preview: 'Eine Vorschau zeigt, was Besucher noch nicht sehen; eine Backend-Änderung leert die gecachte Antwort, eine Start- oder Endzeit lässt sie ablaufen.',
       extensions: 'Erweiterungspunkte ergänzen Inhaltstypen, FlexForm-Werte, Plugin-Routen und Formularelemente, alle typisiert im OpenAPI-Dokument.',
       production: 'Jeder Anwendungsfall hat API-Tests auf beiden Cores und ein Referenz-Frontend, das ihn nutzt.',
+      mcp: 'Vier lesende Werkzeuge beantworten einen Agenten aus der API im selben Prozess: Seiten als Markdown, Suchtreffer, den Menübaum und jeden Pfad.',
     },
   },
 } as const;

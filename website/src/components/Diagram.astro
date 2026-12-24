@@ -23,6 +23,7 @@ const fans: Record<number, [keyof ReturnType<typeof t>['diagrams'], FanProps]> =
   2044: ['preview', { label: 'request', sources: ['X-TCA-API-Preview', 'backend edit', 'starttime'], target: 'response', keys: ['previewState', 'flushed', 'expires'] }],
   2045: ['extensions', { label: 'extension points', sources: ['headless_content', 'FlexFormMapping', 'DomainPlugin', 'FormElementAdapter'], target: 'openapi.json', keys: ['content types', 'pi_flexform', 'plugins', 'elements'] }],
   2046: ['production', { label: 'evidence', sources: ['TYPO3 13.4', 'TYPO3 14.3', 'demo and website'], target: 'use case', keys: ['API tests', 'consumer', 'budgets'] }],
+  2047: ['mcp', { label: 'POST /_mcp', sources: ['get_page', 'search', 'get_navigation', 'list_pages'], target: 'agent', keys: ['Markdown', 'results', 'tree', 'paths'] }],
 };
 const { uid, language } = Astro.props;
 const diagram = uid ? drawings[uid as keyof typeof drawings] : undefined;
