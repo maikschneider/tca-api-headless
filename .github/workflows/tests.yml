@@ -325,6 +325,10 @@ jobs:
             # TYPO3's own .htaccess, as `typo3 setup` writes it for Apache.
             ddev exec cp vendor/typo3/cms-install/Resources/Private/FolderStructureTemplateFiles/root-htaccess public/.htaccess
           fi
+          # A scheme-less base serves the site over HTTP and HTTPS, so the HTTPS-only Bearer check is reachable.
+          host="$(ddev exec printenv DDEV_HOSTNAME | cut -d, -f1)"
+          sed -i "1s#^base: .*#base: '//${host}/'#" config/sites/main/config.yaml
+          ddev exec vendor/bin/typo3 cache:flush
           ddev restart
           ddev index-search
 
