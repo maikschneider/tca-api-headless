@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // A page as Markdown, see HeadlessMarkdownHandler: composed like headless_pages, by uid
-// or by path. Not cached: the response cache replays JSON only.
+// or by path, and cached with its tags and expiry.
 return [
     'general' => [
         'table' => 'pages',
@@ -19,6 +19,9 @@ return [
         'title' => ['groups' => []],
     ],
     'cache' => [
-        'enabled' => false,
+        'enabled' => true,
+        'enabledSetting' => 'tca_api_headless.cache.enabled',
+        // The path lookup (list) is answered by the path parameter.
+        'varyByParameters' => ['path'],
     ],
 ];

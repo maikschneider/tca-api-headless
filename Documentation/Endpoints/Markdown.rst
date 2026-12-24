@@ -84,9 +84,11 @@ tables and strikethrough.
             without the site's error page.
 
 Errors are Hydra JSON-LD like every other resource. Markdown responses are
-never cached; the response cache keeps JSON only. Cache them at your frontend
-or CDN if needed, but never responses marked ``no-store`` (to logged-in
-frontend users and previews). Sites that narrow ``tca_api.allowedResources``
+cached like the page where the site turns on
+:ref:`the response cache <configuration-caching>`, as long as
+``headless_pages`` is public. A shared cache at your frontend or CDN must
+never keep responses marked ``no-store`` (to logged-in frontend users and
+previews). Sites that narrow ``tca_api.allowedResources``
 serve Markdown only when they list ``headless_markdown`` and
 ``headless_pages``, and its content only when they list ``headless_content``
 too.

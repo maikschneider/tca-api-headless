@@ -7,10 +7,12 @@ namespace MaikSchneider\TcaApiHeadless\OperationHandler;
 use MaikSchneider\TcaApi\Configuration\ApiDefinition;
 use MaikSchneider\TcaApi\Dispatcher\RequestContext;
 use MaikSchneider\TcaApi\Dispatcher\RequestDispatcher;
+use MaikSchneider\TcaApi\Enum\AccessRole;
 use MaikSchneider\TcaApi\OperationHandler\OperationHandlerInterface;
 use MaikSchneider\TcaApi\Registry\ApiRegistry;
 use MaikSchneider\TcaApi\Security\AccessController;
 use MaikSchneider\TcaApi\Serializer\HydraResponseBuilder;
+use MaikSchneider\TcaApiHeadless\Cache\CacheDependencies;
 use MaikSchneider\TcaApiHeadless\Markdown\PageMarkdown;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -44,6 +46,7 @@ final readonly class HeadlessMarkdownHandler implements OperationHandlerInterfac
         private AccessController $accessController,
         private HydraResponseBuilder $hydraResponseBuilder,
         private ResponseFactoryInterface $responseFactory,
+        private CacheDependencies $cacheDependencies,
     ) {
     }
 
@@ -67,8 +70,13 @@ final readonly class HeadlessMarkdownHandler implements OperationHandlerInterfac
         }
         $lookUp = $request->getAttribute('tca_api.operation') === 'list';
         $previews = $request->getAttribute(RequestDispatcher::PREVIEW_ATTRIBUTE) === true;
-        if (($previews && !$pages->preview) || !$this->mayRead($pages, $lookUp ? ['list', 'show'] : ['show'], $request)) {
+        $operations = $lookUp ? ['list', 'show'] : ['show'];
+        if (($previews && !$pages->preview) || !$this->mayRead($pages, $operations, $request)) {
             return $this->hydraResponseBuilder->buildError(403, 'Access Denied', 'Access Denied');
+        }
+        // A cache hit is answered without this handler, so without the role check above.
+        if (!self::isPublic($pages, $operations)) {
+            $this->cacheDependencies->skip();
         }
 
         $pageUid = (int)$request->getAttribute('tca_api.uid');
@@ -115,6 +123,20 @@ final readonly class HeadlessMarkdownHandler implements OperationHandlerInterfac
     {
         foreach ($operations as $operation) {
             if (!$this->accessController->isAllowed($pages->readRole($operation), $request, [], $pages)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param list<string> $operations
+     */
+    private static function isPublic(ApiDefinition $pages, array $operations): bool
+    {
+        foreach ($operations as $operation) {
+            if ($pages->readRole($operation) !== AccessRole::PUBLIC) {
                 return false;
             }
         }

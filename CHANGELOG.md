@@ -4,6 +4,10 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- Markdown pages are cached: with `tca_api_headless.cache.enabled`, `headless_markdown` answers come from the response cache like the page of `headless_pages`, by uid or per `path`, flushed and expired with the same edits and start/end times, and a cache hit is still `text/markdown`. Sites where `headless_pages` is not public don't cache Markdown, since a cache hit skips its access check.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added

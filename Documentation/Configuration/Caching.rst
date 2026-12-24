@@ -12,8 +12,8 @@ Enable and refresh response caching
         enabled: true
 
 This enables TCA API's response cache for composed pages, path lookups,
-navigation, bootstrap and JSON sitemaps. The default lifetime is one day,
-shortened by scheduled visibility changes.
+navigation, bootstrap, Markdown pages and JSON sitemaps. The default lifetime
+is one day, shortened by scheduled visibility changes.
 
 Know what shares an entry
 =========================
@@ -34,6 +34,8 @@ operation, plus the relevant request parameters:
         -   Root uid, ``depth`` and ``current``.
     *   -   Bootstrap
         -   Once per language and group context.
+    *   -   Markdown page
+        -   Page uid, or ``path``. Same refresh as the page.
     *   -   JSON sitemap
         -   ``sitemap`` and ``page``.
 
@@ -66,9 +68,10 @@ the cached target until refresh.
 Bypass and flush
 ================
 
-Forms, login, search, preview, XML sitemaps and non-success responses are not
-stored. Responses from host-less site bases bypass the cache because their URLs
-use the request host.
+Forms, login, search, llms.txt, preview, XML sitemaps and non-success
+responses are not stored. Responses from host-less site bases bypass the cache
+because their URLs use the request host. Markdown pages are stored only while
+``headless_pages`` is public: a cache hit skips the check of its access roles.
 
 ..  code-block:: bash
 
