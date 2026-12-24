@@ -2,7 +2,7 @@
 
 **Option A is live:** every push to `main` deploys the tested `/tca-api-headless/` build to GitHub Pages at <https://maikschneider.github.io/tca-api-headless/>. The `Website` workflow builds and tests the site on TYPO3 13.4 and 14.3, uploads each `/tca-api-headless/` build as the workflow artifact `website-dist-<version>` and, outside pull requests, the 14.3 build as the Pages artifact that the `deploy` job publishes from `main`. Options B and C stay documented for a later move.
 
-The build output is plain static files: `index.html` per route, `404.html`, `.nojekyll`, `sitemap.xml`, assets under `_astro/`, downloads under `files/`, recorded JSON under `proofs/` and the OpenAPI documents under `contracts/`. No server code runs. Two variables decide where it works:
+The build output is plain static files: `index.html` per route, `404.html`, `.nojekyll`, `sitemap.xml`, assets under `_astro/`, downloads under `files/`, recorded JSON under `proofs/`, the OpenAPI documents under `contracts/`, and the search index under `pagefind/` with its dialog module `search.js` (WebAssembly and binary index fragments, fetched by the browser only when search opens; any static host serves them). No server code runs. Two variables decide where it works:
 
 | Variable | Project page (default) | Custom domain |
 | --- | --- | --- |
