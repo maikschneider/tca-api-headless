@@ -339,7 +339,6 @@ jobs:
         run: |
           primaryUrl="$(ddev exec printenv DDEV_PRIMARY_URL)"
           export NODE_EXTRA_CA_CERTS="$(mkcert -CAROOT)/rootCA.pem"
-          curl -sS --cacert "$NODE_EXTRA_CA_CERTS" -o /dev/null -D - -X POST "${primaryUrl}/_mcp" | grep -i '^server:'
           admin="$(ddev mysql -Nse "SELECT uid FROM be_users WHERE username = 'admin' AND deleted = 0")"
           MCP_PREVIEW_KEY="$(ddev exec vendor/bin/typo3 apikey:create --title=mcp --be-user="$admin" --site=main --expires="+1 day" \
             --scope=headless_markdown:read --scope=headless_markdown:preview --scope=headless_pages:read \
