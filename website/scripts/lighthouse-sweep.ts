@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 // Turns the pull request sample (lighthouserc.json) into a sweep over every
-// emitted route of the build, with the same runs and median budgets.
+// emitted route of the build, with the same runs and budgets.
 const root = resolve(process.env.WEBSITE_DIST ?? 'dist');
 const manifest = JSON.parse(await readFile(`${root}/routes.json`, 'utf8')) as { base: string; routes: { output: string }[] };
 const sample = JSON.parse(await readFile('lighthouserc.json', 'utf8'));
