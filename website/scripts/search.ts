@@ -12,10 +12,16 @@ const fail = (step: string, errors: string[]) => {
 
 const { index, errors } = await pagefind.createIndex({ excludeSelectors: ['.proof', 'svg'] });
 fail('index', errors);
-const added = await index!.addDirectory({ path: root });
-fail('indexing', added.errors);
+// One page after another in path order: with addDirectory the file system's
+// listing order leaks into the index files, which must be the same on every
+// build (the CI parity job compares builds byte for byte).
+const files = [...new Bun.Glob('**/*.html').scanSync(root)].sort();
+for (const file of files) {
+  const url = '/' + file.replace(/(^|\/)index\.html$/, '$1');
+  fail(`indexing ${file}`, (await index!.addHTMLFile({ url, content: await Bun.file(`${root}/${file}`).text() })).errors);
+}
 fail('writing', (await index!.writeFiles({ outputPath: `${root}/pagefind` })).errors);
 await pagefind.close();
 
 await Bun.build({ entrypoints: ['src/search/dialog.ts'], outdir: root, naming: 'search.js', target: 'browser', format: 'esm', minify: true });
-console.log(`Search: ${added.page_count} pages indexed, dialog module bundled.`);
+console.log(`Search: ${files.length} pages read, dialog module bundled.`);
