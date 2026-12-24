@@ -135,6 +135,18 @@
 			<trans-unit id="settings.description.tca_api_headless.search.enabled" resname="settings.description.tca_api_headless.search.enabled">
 				<source>Serve search results of EXT:indexed_search on this site: the resource headless_search. The index is filled by rendering the TYPO3 frontend with indexing enabled.</source>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.mcp.enabled" resname="settings.tca_api_headless.mcp.enabled">
+				<source>Enable the MCP server (experimental)</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.mcp.enabled" resname="settings.description.tca_api_headless.mcp.enabled">
+				<source>Serve read-only tools for AI agents at /_mcp of every language of this site (Model Context Protocol, Streamable HTTP): pages as Markdown or JSON, search, navigation and the page list.</source>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.mcp.allowedOrigins" resname="settings.tca_api_headless.mcp.allowedOrigins">
+				<source>Allowed browser origins of MCP clients</source>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.mcp.allowedOrigins" resname="settings.description.tca_api_headless.mcp.allowedOrigins">
+				<source>Origins of browser-based MCP clients that may call the MCP server, e.g. http://localhost:6274 for the MCP Inspector. Requests with another Origin header are rejected; clients outside a browser send none.</source>
+			</trans-unit>
 			<trans-unit id="settings.tca_api_headless.sitemap.itemsPerPage" resname="settings.tca_api_headless.sitemap.itemsPerPage">
 				<source>URLs per sitemap page</source>
 			</trans-unit>

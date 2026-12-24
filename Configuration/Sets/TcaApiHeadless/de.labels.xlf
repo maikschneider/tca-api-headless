@@ -179,6 +179,22 @@
 				<source>Serve search results of EXT:indexed_search on this site: the resource headless_search. The index is filled by rendering the TYPO3 frontend with indexing enabled.</source>
 				<target>Suchergebnisse von EXT:indexed_search auf dieser Seite ausliefern: die Ressource headless_search. Der Index wird gefüllt, wenn das TYPO3-Frontend mit aktivierter Indexierung rendert.</target>
 			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.mcp.enabled" resname="settings.tca_api_headless.mcp.enabled">
+				<source>Enable the MCP server (experimental)</source>
+				<target>MCP-Server aktivieren (experimentell)</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.mcp.enabled" resname="settings.description.tca_api_headless.mcp.enabled">
+				<source>Serve read-only tools for AI agents at /_mcp of every language of this site (Model Context Protocol, Streamable HTTP): pages as Markdown or JSON, search, navigation and the page list.</source>
+				<target>Lesende Werkzeuge für KI-Agenten unter /_mcp jeder Sprache dieser Seite ausliefern (Model Context Protocol, Streamable HTTP): Seiten als Markdown oder JSON, Suche, Navigation und die Seitenliste.</target>
+			</trans-unit>
+			<trans-unit id="settings.tca_api_headless.mcp.allowedOrigins" resname="settings.tca_api_headless.mcp.allowedOrigins">
+				<source>Allowed browser origins of MCP clients</source>
+				<target>Erlaubte Browser-Origins von MCP-Clients</target>
+			</trans-unit>
+			<trans-unit id="settings.description.tca_api_headless.mcp.allowedOrigins" resname="settings.description.tca_api_headless.mcp.allowedOrigins">
+				<source>Origins of browser-based MCP clients that may call the MCP server, e.g. http://localhost:6274 for the MCP Inspector. Requests with another Origin header are rejected; clients outside a browser send none.</source>
+				<target>Origins browserbasierter MCP-Clients, die den MCP-Server aufrufen dürfen, z. B. http://localhost:6274 für den MCP Inspector. Anfragen mit einem anderen Origin-Header werden abgelehnt; Clients außerhalb eines Browsers senden keinen.</target>
+			</trans-unit>
 			<trans-unit id="settings.tca_api_headless.sitemap.itemsPerPage" resname="settings.tca_api_headless.sitemap.itemsPerPage">
 				<source>URLs per sitemap page</source>
 				<target>URLs pro Sitemap-Seite</target>

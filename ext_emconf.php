@@ -18,6 +18,7 @@ $EM_CONF[$_EXTKEY] = [
         ],
         'conflicts' => [],
         'suggests' => [
+            'api_key' => '1.0.0-1.99.99',
             'container' => '4.1.0-4.99.99',
             'felogin' => '13.4.10-14.99.99',
             'form' => '13.4.0-14.99.99',

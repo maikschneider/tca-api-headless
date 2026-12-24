@@ -18,6 +18,10 @@ tca_api_headless:
   login:
     enabled: true
     passwordResetPage: 8001
+  mcp:
+    enabled: true
+    allowedOrigins:
+      - 'http://localhost:6274'
   search:
     enabled: true
 tca_api:

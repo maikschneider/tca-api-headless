@@ -36,7 +36,7 @@ to render your first page.
     ..  card:: Enable features
 
         :doc:`Forms/Index` · :doc:`Login/Index` ·
-        :doc:`Search/Index` · :doc:`Preview/Index`
+        :doc:`Search/Index` · :doc:`Preview/Index` · :doc:`Mcp/Index`
 
     ..  card:: Connect your frontend
 
@@ -71,6 +71,7 @@ to render your first page.
     Login/Index
     Search/Index
     Preview/Index
+    Mcp/Index
     Frontend/Index
     Deployment/Index
     Extending/Index

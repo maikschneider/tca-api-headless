@@ -1,0 +1,18 @@
+{
+	"name": "maikschneider/tca-api-headless-bearer-credential",
+	"description": "Functional test fixture: authenticates the Bearer token test-admin as a credential of the backend administrator 2",
+	"license": "GPL-2.0-or-later",
+	"type": "typo3-cms-extension",
+	"require": {
+		"maikschneider/tca-api-headless": "*"
+	},
+	"extra": {
+		"typo3/cms": {
+			"Package": {
+				"providesPackages": {}
+			},
+			"extension-key": "bearer_credential",
+			"version": "1.0.0"
+		}
+	}
+}
