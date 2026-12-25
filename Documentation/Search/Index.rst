@@ -27,6 +27,9 @@ Add search with indexed_search
         }]
     }
 
+A static frontend can search without TYPO3 at runtime, see
+:ref:`frontend-static-search`.
+
 Set up and fill the index
 =========================
 
