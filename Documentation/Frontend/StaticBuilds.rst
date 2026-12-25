@@ -73,13 +73,13 @@ the finished build and searches it in the browser.
         -   Yes, and an index filled by TYPO3's own page rendering
     *   -   Login-protected pages
         -   No, anyone can download the whole index
-        -   Yes, per frontend user group
+        -   Yes, for the user group combinations TYPO3 indexed
     *   -   New content appears
         -   With the next build
         -   When TYPO3 indexes the page again
     *   -   Finds
-        -   Words and beginnings of words
-        -   Parts of words, phrases and operators
+        -   Words, beginnings of words and quoted phrases
+        -   Parts of words, quoted phrases and the operators ``+``, ``|``, ``-``
 
 Mark the content of every page that search engines may index, in its layout:
 
@@ -126,8 +126,9 @@ Load Pagefind when the visitor starts to search, not with the page:
     }
 
 Below a sub-path, prefix ``bundle`` with it. ``excerpt`` is HTML with the
-matches in ``<mark>``. If your host sends a content security policy with every
-file, it must allow ``'wasm-unsafe-eval'`` in ``script-src``.
+matches in ``<mark>``. If your site sends a content security policy, allow
+``'wasm-unsafe-eval'`` in ``script-src``. The bundle exists only in the built
+output, so test the search on a preview of ``dist/``, not on the dev server.
 
 The index holds what the build rendered. Rebuild after content changes, and
 index only builds that fetched public data as described above.
