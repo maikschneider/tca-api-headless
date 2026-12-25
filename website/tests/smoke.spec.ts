@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const root = resolve(process.env.WEBSITE_DIST ?? 'dist');
@@ -7,6 +7,7 @@ const manifest = JSON.parse(await readFile(root + '/routes.json', 'utf8')) as { 
 const base = '/' + manifest.base.split('/').filter(Boolean).join('/');
 const prefix = base === '/' ? '' : base;
 const siteOrigin = new URL(process.env.WEBSITE_SITE ?? 'https://maikschneider.github.io').origin;
+const cardOf = (output: string) => `${prefix}/cards/${output.slice(prefix.length).replace(/^\/|\/$/g, '') || 'index'}.png`;
 
 for (const route of manifest.routes) {
   test(`${route.site}/${route.language}: ${route.output}`, async ({ page, request }) => {
@@ -69,6 +70,13 @@ for (const route of manifest.routes) {
       expect(url.pathname.startsWith(prefix + '/'), href).toBeTruthy();
       expect((await request.get(url.pathname)).status(), href).toBe(200);
     }
+    const social = await page.locator('meta[property="og:image"]').getAttribute('content') ?? '';
+    expect(await page.locator('meta[name="twitter:image"]').getAttribute('content')).toBe(social);
+    if (social.startsWith(`${siteOrigin}${prefix}/cards/`)) {
+      expect(new URL(social).pathname).toBe(cardOf(route.output));
+      const png = await (await request.get(new URL(social).pathname)).body();
+      expect([png.subarray(1, 4).toString(), png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual(['PNG', 1200, 630]);
+    }
     const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').innerText());
     expect(schema.url).toBe(`${siteOrigin}${route.output}`);
     for (const url of [schema.isPartOf.url, ...schema.breadcrumb.itemListElement.map((item: { item: string }) => item.item)]) {
@@ -98,6 +106,19 @@ test('standalone artifact, 404, downloads and no hidden-file loss', async ({ pag
     expect(Boolean(schemas.HeadlessContentFallbackRead)).toBe(site === 'kettenblatt');
     expect((await request.get(`${prefix}/contracts/${site}.d.ts`)).status()).toBe(200);
   }
+});
+
+test('social cards exist exactly for the pages that use them', async () => {
+  const used = new Set<string>();
+  for (const route of manifest.routes) {
+    const html = await readFile(`${root}${route.output.slice(prefix.length)}index.html`, 'utf8');
+    const social = new URL(html.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? '').pathname;
+    if (social.startsWith(`${prefix}/cards/`)) used.add(social);
+  }
+  const built = (await readdir(`${root}/cards`, { recursive: true })).filter((file) => file.endsWith('.png')).map((file) => `${prefix}/cards/${file}`);
+  expect(used.size).toBeGreaterThan(0);
+  expect(used.size).toBeLessThan(manifest.routes.length);
+  expect(built.sort()).toEqual([...used].sort());
 });
 
 test('desktop and mobile evidence', async ({ page }) => {
