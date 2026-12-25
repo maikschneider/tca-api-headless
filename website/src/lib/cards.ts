@@ -115,7 +115,7 @@ function wrap(text: string, fits: (line: string) => boolean, breakWords: boolean
 }
 
 /** The largest size at which the text fits the box; at the smallest, long words break and the last line ends in an ellipsis. */
-export function fitText(text: string, style: Style, box: Box): TextLayout {
+function fitText(text: string, style: Style, box: Box): TextLayout {
   const widthAt = (size: number) => (line: string) => shape(line, style, size).width;
   const layout = (size: number, lines: string[]): TextLayout => ({ size, lines: lines.map((line) => ({ text: line, width: widthAt(size)(line) })) });
   for (const size of style.sizes) {
@@ -151,14 +151,14 @@ export async function cardLayout(entry: Entry) {
     markWidth,
     styles: { title, address, wordmark, label },
     title: fitText(text, title, { width: measure, lines: 3, height: 250 }),
-    address: fitText(url.host + url.pathname, address, line),
+    address: fitText(url.host + decodeURI(url.pathname), address, line),
     wordmark: fitText(entry.navigation.title ?? '', wordmark, { ...line, width: measure - markWidth }),
     // Kettenblatt is made up; its cards say so, as its pages do.
     label: specimen ? fitText(t(entry.language).specimen, label, line) : undefined,
   };
 }
 
-export async function cardSvg(entry: Entry): Promise<string> {
+async function cardSvg(entry: Entry): Promise<string> {
   const colour = await loadColours();
   const tone = (name: string) => {
     const value = colour[name];

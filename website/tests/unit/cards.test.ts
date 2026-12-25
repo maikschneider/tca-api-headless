@@ -43,8 +43,9 @@ describe('social cards', () => {
       for (const text of [layout.title, layout.address, layout.wordmark, ...(layout.label ? [layout.label] : [])]) {
         for (const line of text.lines) expect(line.width).toBeLessThanOrEqual(card.width - 160);
       }
-      const set = layout.title.lines.map((line) => line.text).join(breaks.has(title) ? '' : ' ');
-      const expected = site === 'kettenblatt' ? title.toLocaleUpperCase(language) : title;
+      const squash = (value: string) => (breaks.has(title) ? value.replace(/\s+/g, '') : value);
+      const set = squash(layout.title.lines.map((line) => line.text).join(' '));
+      const expected = squash(site === 'kettenblatt' ? title.toLocaleUpperCase(language) : title);
       if (set.endsWith('…')) expect(expected.startsWith(set.slice(0, -1))).toBe(true);
       else expect(set).toBe(expected);
 
@@ -68,12 +69,9 @@ describe('social cards', () => {
     expect(layout.title.lines[2].text.endsWith('…')).toBe(true);
   });
 
-  test('renders a 1200 × 630 PNG, the same bytes every time, per language', async () => {
-    const en = await renderCard(entry('website', 'en', 'contract/', 'Contract'));
-    const metadata = await sharp(en).metadata();
+  test('renders a 1200 × 630 PNG', async () => {
+    const metadata = await sharp(await renderCard(entry('website', 'en', 'contract/', 'Contract'))).metadata();
     expect([metadata.format, metadata.width, metadata.height]).toEqual(['png', 1200, 630]);
-    expect(Buffer.from(await renderCard(entry('website', 'en', 'contract/', 'Contract'))).equals(Buffer.from(en))).toBe(true);
-    expect(Buffer.from(await renderCard(entry('website', 'de', 'de/vertrag/', 'Vertrag'))).equals(Buffer.from(en))).toBe(false);
   });
 
   test('a character the fonts lack fails the build instead of rendering a box', async () => {

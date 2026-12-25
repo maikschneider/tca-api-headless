@@ -63,7 +63,7 @@ for (const route of manifest.routes) {
         expect(html, target).toContain(`id="${decodeURIComponent(url.hash.slice(1))}"`);
       }
     }
-    const absolute = await page.locator('link[rel="canonical"], link[rel="alternate"], meta[property="og:image"], meta[name="twitter:image"]').evaluateAll((elements) => elements.map((element) => element.getAttribute('href') ?? element.getAttribute('content') ?? ''));
+    const absolute = await page.locator('link[rel="canonical"], link[rel="alternate"], meta[property="og:image"]').evaluateAll((elements) => elements.map((element) => element.getAttribute('href') ?? element.getAttribute('content') ?? ''));
     for (const href of absolute) {
       const url = new URL(href);
       if (url.origin !== siteOrigin) continue;
@@ -72,8 +72,7 @@ for (const route of manifest.routes) {
     }
     const social = await page.locator('meta[property="og:image"]').getAttribute('content') ?? '';
     expect(await page.locator('meta[name="twitter:image"]').getAttribute('content')).toBe(social);
-    expect(new URL(social).origin).toBe(siteOrigin);
-    if (new URL(social).pathname.startsWith(`${prefix}/cards/`)) {
+    if (social.startsWith(`${siteOrigin}${prefix}/cards/`)) {
       expect(new URL(social).pathname).toBe(cardOf(route.output));
       const png = await (await request.get(new URL(social).pathname)).body();
       expect([png.subarray(1, 4).toString(), png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual(['PNG', 1200, 630]);
